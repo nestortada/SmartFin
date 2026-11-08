@@ -1,0 +1,43 @@
+32a33,44
+> /**
+>  * C3A r4: identity of the current Android process, created in Application.onCreate (the synthetic MainApplication calls
+>  * onApplicationCreate before React Native loads). A new process gets a new nonce; restarting JS modules does not.
+>  */
+> object PhaseC3AProcess {
+>   @Volatile var nonce: String? = null
+>   @Volatile var applicationCreatedAtMs: Long = 0
+>   fun onApplicationCreate() = synchronized(this) {
+>     if (nonce == null) { nonce = UUID.randomUUID().toString(); applicationCreatedAtMs = System.currentTimeMillis() }
+>   }
+> }
+> 
+518c530,532
+<     .put("jsBinding", SmartFinDatabaseLocation.openJsBinding() ?: JSONObject.NULL).toString()
+---
+>     .put("jsBinding", SmartFinDatabaseLocation.openJsBinding() ?: JSONObject.NULL)
+>     .put("fileSizes", JSONObject().apply { for (entry in (directory().list() ?: arrayOf()).sorted()) put(entry, File(directory(), entry).length()) })
+>     .toString()
+519a534,556
+> 
+>   // ─── C3A r4: evidence for the two-process adoption ──────────────────────────
+>   @ReactMethod fun processIdentity(promise: Promise) = run(promise) {
+>     JSONObject().put("nonce", PhaseC3AProcess.nonce ?: JSONObject.NULL)
+>       .put("applicationCreatedAtMs", PhaseC3AProcess.applicationCreatedAtMs)
+>       .put("pid", android.os.Process.myPid())
+>       .put("processStartElapsedRealtime", android.os.Process.getStartElapsedRealtime())
+>       .put("elapsedRealtime", android.os.SystemClock.elapsedRealtime())
+>       .put("bootCount", android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1))
+>       .toString()
+>   }
+>   /** Stage A writes the marker (its process nonce); stage B reads it to prove the app data was not cleared. */
+>   @ReactMethod fun stageMarker(write: Boolean, promise: Promise) = run(promise) {
+>     val marker = File(context.filesDir, "phasec3a-stage-marker.json")
+>     if (write) marker.writeText(JSONObject().put("nonce", PhaseC3AProcess.nonce ?: JSONObject.NULL).toString())
+>     if (marker.isFile) marker.readText() else JSONObject().put("absent", true).toString()
+>   }
+>   /** The host copy of the stage A evidence, pushed by the runner between stages; returned with its SHA-256. */
+>   @ReactMethod fun readHostEvidence(promise: Promise) = run(promise) {
+>     val file = File(context.getExternalFilesDir(null), "phasec3a-stageA.json")
+>     check(file.isFile) { "Host stage A evidence missing" }
+>     JSONObject().put("sha256", sha(file)).put("text", file.readText()).toString()
+>   }
