@@ -1,0 +1,65 @@
+[
+  {
+    "label": "before-launch",
+    "at": "2026-11-13T01:56:32.2463033Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=100",
+      "mStayOn=true",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647"
+    ],
+    "battery": [
+      "AC powered: true",
+      "USB powered: false",
+      "status: 2",
+      "level: 100",
+      "temperature: 0"
+    ],
+    "thermal": [],
+    "pid": ""
+  },
+  {
+    "label": "during",
+    "at": "2026-11-13T01:56:55.2839834Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=100",
+      "mStayOn=true",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647"
+    ],
+    "battery": [
+      "AC powered: true",
+      "USB powered: false",
+      "status: 2",
+      "level: 100",
+      "temperature: 0"
+    ],
+    "thermal": [],
+    "pid": "11817"
+  },
+  {
+    "label": "after-completion",
+    "at": "2026-11-13T01:57:14.0564547Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=100",
+      "mStayOn=true",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647"
+    ],
+    "battery": [
+      "AC powered: true",
+      "USB powered: false",
+      "status: 2",
+      "level: 100",
+      "temperature: 0"
+    ],
+    "thermal": [],
+    "pid": "11817"
+  }
+]

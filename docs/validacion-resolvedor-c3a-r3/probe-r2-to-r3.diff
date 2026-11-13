@@ -1,0 +1,45 @@
+70c70,89
+<   private fun metadataJson(): JSONObject? = if (metadata().isFile) JSONObject(metadata().readText()) else null
+---
+>   /**
+>    * C3A r3: diagnostic copy of the resolver metadata for the evidence, read only (never repaired or rewritten). A text that
+>    * is not a JSON object (malformed, truncated, empty, another JSON type) is recorded as data with parseFailed=true and
+>    * its exact text. Only org.json.JSONException is caught: file, permission and every other error still fail the case.
+>    */
+>   private fun metadataJson(): JSONObject? {
+>     if (!metadata().isFile) return null
+>     val text = metadata().readText()
+>     return try {
+>       JSONObject(text)
+>     } catch (error: org.json.JSONException) {
+>       JSONObject().put("diagnostic", "metadataParseFailed").put("parseFailed", true)
+>         .put("parseError", error.message ?: "").put("unparsedText", text)
+>     }
+>   }
+>   private fun parseFailedWith(record: JSONObject, text: String): Boolean {
+>     val metadata = record.optJSONObject("metadata") ?: return false
+>     return metadata.optBoolean("parseFailed", false) && metadata.optString("unparsedText", "\u0000") == text
+>   }
+>   private fun recoveryRequired(record: JSONObject) = record.getJSONObject("observed").optBoolean("recoveryRequired", false)
+172c191,205
+<       case(r, "metadata-corrupt-$p", "METADATA_CORRUPT", false, policy, { createDatabase(legacy()); writeMetadata("{not json") })
+---
+>       case(r, "metadata-corrupt-$p", "METADATA_CORRUPT", false, policy, { createDatabase(legacy()); writeMetadata("{not json") }) {
+>         parseFailedWith(it, "{not json") && recoveryRequired(it)
+>       }
+>       // C3A r3: the typed refusal is kept and the corrupt text is recorded as diagnostic data, for every unparsable shape.
+>       for ((shape, text) in listOf("truncated" to "{\"formatVersion\":1,\"installationId\":\"", "empty" to "", "array" to "[1,2]",
+>           "json-null" to "null", "json-string" to "\"metadata\"", "json-number" to "1")) {
+>         case(r, "metadata-unparsable-$shape-$p", "METADATA_CORRUPT", false, policy, { createDatabase(legacy()); writeMetadata(text) }) {
+>           parseFailedWith(it, text) && recoveryRequired(it)
+>         }
+>       }
+>       // The matrix continues after an expected refusal: a valid legacy database adopts normally in its own clean state.
+>       case(r, "after-corrupt-valid-adoption-$p", "active", true, policy, { createDatabase(legacy()) }) {
+>         val metadata = it.getJSONObject("metadata")
+>         !metadata.has("parseFailed") && metadata.getJSONObject("activeGeneration").getString("origin") == "legacyAdoption"
+>       }
+175c208
+<       })
+---
+>       }) { !it.getJSONObject("metadata").has("parseFailed") && it.getJSONObject("metadata").getInt("formatVersion") == 2 && recoveryRequired(it) }

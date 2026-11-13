@@ -1,0 +1,69 @@
+{
+  "serial": "AXCC6R3919012932",
+  "expectedApi": 35,
+  "at": "2026-11-13T02:01:15.1697735Z",
+  "devices": "List of devices attached\r\nAXCC6R3919012932       device product:CRT-NX3 model:CRT_NX3 device:HNCRT-M2 transport_id:1",
+  "devicesExit": 0,
+  "getState": {
+    "cmd": "get-state",
+    "text": "device",
+    "exit": 0
+  },
+  "sdkProbes": 40,
+  "sdkFailures": 0,
+  "echoProbes": 20,
+  "echoFailures": 0,
+  "exitPropagation": {
+    "cmd": "shell exit 7",
+    "text": "",
+    "exit": 7
+  },
+  "bootCompleted": {
+    "cmd": "shell getprop sys.boot_completed",
+    "text": "1",
+    "exit": 0
+  },
+  "model": {
+    "cmd": "shell getprop ro.product.model",
+    "text": "CRT-NX3",
+    "exit": 0
+  },
+  "uptime": {
+    "cmd": "shell uptime",
+    "text": "21:01:20 up 8 days,  4:31,  0 users,  load average: 22.49, 23.01, 22.59",
+    "exit": 0
+  },
+  "productionPackagePath": {
+    "cmd": "shell pm path com.smartfin",
+    "text": "package:/data/app/~~PJvnmBQ5XoX97fAGuRhneg==/com.smartfin-zwE8ZPkH3KHPeHEwCClVfA==/base.apk",
+    "exit": 0
+  },
+  "productionPackageMeta": "versionCode=1 minSdk=24 targetSdk=36; versionName=1.0; lastUpdateTime=2026-10-11 16:27:48; firstInstallTime=2026-09-27 21:10:23",
+  "syntheticPackagePath": {
+    "cmd": "shell pm path com.smartfin.snapshot5b2.tests",
+    "text": "package:/data/app/~~02S9UWh1q3WrsswZg8-kGw==/com.smartfin.snapshot5b2.tests-jpONeKPDmW5ICsUO5844bw==/base.apk",
+    "exit": 0
+  },
+  "syntheticPid": {
+    "cmd": "shell pidof com.smartfin.snapshot5b2.tests",
+    "text": "",
+    "exit": 1
+  },
+  "adbServer": [
+    {
+      "pid": 30560,
+      "start": "2026-11-13T01:48:34.7891128Z"
+    }
+  ],
+  "adbVersion": "Android Debug Bridge version 1.0.41 | Version 37.0.1-15733141",
+  "otherValidation": [
+    "32000 cmd.exe",
+    "12712 java.exe",
+    "32480 java.exe",
+    "27840 cmd.exe",
+    "31460 java.exe",
+    "3576 java.exe"
+  ],
+  "campaignMutexFree": true,
+  "stable": false
+}

@@ -1,0 +1,345 @@
+  Class descriptor  : 'Lorg/pgsqlite/SQLitePlugin$DBRunner;'
+  Access flags      : 0x0000 ()
+  Superclass        : 'Ljava/lang/Object;'
+  Interfaces        -
+    #0              : 'Ljava/lang/Runnable;'
+  Static fields     -
+  Instance fields   -
+    #0              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'androidLockWorkaround'
+      type          : 'Z'
+      access        : 0x0002 (PRIVATE)
+    #1              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'assetFilename'
+      type          : 'Ljava/lang/String;'
+      access        : 0x0002 (PRIVATE)
+    #2              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'dbname'
+      type          : 'Ljava/lang/String;'
+      access        : 0x0010 (FINAL)
+    #3              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'mydb'
+      type          : 'Landroid/database/sqlite/SQLiteDatabase;'
+      access        : 0x0000 ()
+    #4              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'openCbc'
+      type          : 'Lorg/pgsqlite/CallbackContext;'
+      access        : 0x0010 (FINAL)
+    #5              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'openFlags'
+      type          : 'I'
+      access        : 0x0010 (FINAL)
+    #6              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'q'
+      type          : 'Ljava/util/concurrent/BlockingQueue;'
+      access        : 0x0010 (FINAL)
+    #7              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'this$0'
+      type          : 'Lorg/pgsqlite/SQLitePlugin;'
+      access        : 0x1010 (FINAL SYNTHETIC)
+  Direct methods    -
+    #0              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : '<init>'
+      type          : '(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;Lcom/facebook/react/bridge/ReadableMap;Lorg/pgsqlite/CallbackContext;)V'
+      access        : 0x10000 (CONSTRUCTOR)
+      code          -
+      registers     : 8
+      ins           : 5
+      outs          : 3
+      insns size    : 93 16-bit code units
+112ac0:                                        |[112ac0] org.pgsqlite.SQLitePlugin$DBRunner.<init>:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;Lcom/facebook/react/bridge/ReadableMap;Lorg/pgsqlite/CallbackContext;)V
+112ad0: 5b34 f110                              |0000: iput-object v4, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112ad4: 7010 4801 0300                         |0002: invoke-direct {v3}, Ljava/lang/Object;.<init>:()V // method@0148
+112ada: 5b35 ec10                              |0005: iput-object v5, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112ade: 1204                                   |0007: const/4 v4, #int 0 // #0
+112ae0: 1505 0010                              |0008: const/high16 v5, #int 268435456 // #1000
+112ae4: 1a00 4d28                              |000a: const-string v0, "assetFilename" // string@284d
+112ae8: 1201                                   |000c: const/4 v1, #int 0 // #0
+112aea: 7130 8535 0601                         |000d: invoke-static {v6, v0, v1}, Lorg/pgsqlite/SQLitePluginConverter;.getString:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; // method@3585
+112af0: 0c00                                   |0010: move-result-object v0
+112af2: 5b30 eb10                              |0011: iput-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.assetFilename:Ljava/lang/String; // field@10eb
+112af6: 3800 1a00                              |0013: if-eqz v0, 002d // +001a
+112afa: 6e10 8101 0000                         |0015: invoke-virtual {v0}, Ljava/lang/String;.length:()I // method@0181
+112b00: 0a00                                   |0018: move-result v0
+112b02: 3d00 1400                              |0019: if-lez v0, 002d // +0014
+112b06: 1a00 ad3b                              |001b: const-string v0, "readOnly" // string@3bad
+112b0a: 7130 8335 0604                         |001d: invoke-static {v6, v0, v4}, Lorg/pgsqlite/SQLitePluginConverter;.getBoolean:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Z)Z // method@3583
+112b10: 0a00                                   |0020: move-result v0
+112b12: 3800 0c00                              |0021: if-eqz v0, 002d // +000c
+112b16: 1215                                   |0023: const/4 v5, #int 1 // #1
+112b18: 2809                                   |0024: goto 002d // +0009
+112b1a: 0d00                                   |0025: move-exception v0
+112b1c: 6201 fd10                              |0026: sget-object v1, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112b20: 1a02 d410                              |0028: const-string v2, "Error retrieving assetFilename or mode from options:" // string@10d4
+112b24: 7130 3a00 2100                         |002a: invoke-static {v1, v2, v0}, Lcom/facebook/common/logging/FLog;.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V // method@003a
+112b2a: 1a00 303f                              |002d: const-string v0, "smartfinOpenExisting" // string@3f30
+112b2e: 7130 8335 0604                         |002f: invoke-static {v6, v0, v4}, Lorg/pgsqlite/SQLitePluginConverter;.getBoolean:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Z)Z // method@3583
+112b34: 0a00                                   |0032: move-result v0
+112b36: 3800 0d00                              |0033: if-eqz v0, 0040 // +000d
+112b3a: 5430 eb10                              |0035: iget-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.assetFilename:Ljava/lang/String; // field@10eb
+112b3e: 3800 0800                              |0037: if-eqz v0, 003f // +0008
+112b42: 6e10 8101 0000                         |0039: invoke-virtual {v0}, Ljava/lang/String;.length:()I // method@0181
+112b48: 0a00                                   |003c: move-result v0
+112b4a: 3900 0300                              |003d: if-nez v0, 0040 // +0003
+112b4e: 0145                                   |003f: move v5, v4
+112b50: 5935 ef10                              |0040: iput v5, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openFlags:I // field@10ef
+112b54: 1a05 fa27                              |0042: const-string v5, "androidLockWorkaround" // string@27fa
+112b58: 7130 8335 5604                         |0044: invoke-static {v6, v5, v4}, Lorg/pgsqlite/SQLitePluginConverter;.getBoolean:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Z)Z // method@3583
+112b5e: 0a04                                   |0047: move-result v4
+112b60: 5c34 ea10                              |0048: iput-boolean v4, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.androidLockWorkaround:Z // field@10ea
+112b64: 3804 0900                              |004a: if-eqz v4, 0053 // +0009
+112b68: 6204 fd10                              |004c: sget-object v4, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112b6c: 1a05 5c0e                              |004e: const-string v5, "Android db closing/locking workaround applied" // string@0e5c
+112b70: 7120 3b00 5400                         |0050: invoke-static {v4, v5}, Lcom/facebook/common/logging/FLog;.i:(Ljava/lang/String;Ljava/lang/String;)V // method@003b
+112b76: 2204 1501                              |0053: new-instance v4, Ljava/util/concurrent/LinkedBlockingQueue; // type@0115
+112b7a: 7010 4303 0400                         |0055: invoke-direct {v4}, Ljava/util/concurrent/LinkedBlockingQueue;.<init>:()V // method@0343
+112b80: 5b34 f010                              |0058: iput-object v4, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.q:Ljava/util/concurrent/BlockingQueue; // field@10f0
+112b84: 5b37 ee10                              |005a: iput-object v7, v3, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openCbc:Lorg/pgsqlite/CallbackContext; // field@10ee
+112b88: 0e00                                   |005c: return-void
+      catches       : 1
+        0x000a - 0x0021
+          Ljava/lang/Exception; -> 0x0025
+      positions     :
+        0x0000 line=891
+        0x0005 line=892
+        0x000a line=895
+        0x0015 line=896
+        0x001b line=897
+        0x0026 line=901
+        0x002d line=904
+        0x0039 line=905
+        0x0040 line=908
+        0x0042 line=909
+        0x004c line=911
+        0x0053 line=913
+        0x005a line=914
+      locals        :
+        0x0000 - 0x005d reg=3 this Lorg/pgsqlite/SQLitePlugin$DBRunner;
+        0x0000 - 0x005d reg=4 (null) Lorg/pgsqlite/SQLitePlugin;
+        0x0000 - 0x005d reg=5 (null) Ljava/lang/String;
+        0x0000 - 0x005d reg=6 (null) Lcom/facebook/react/bridge/ReadableMap;
+        0x0000 - 0x005d reg=7 (null) Lorg/pgsqlite/CallbackContext;
+
+  Virtual methods   -
+    #0              : (in Lorg/pgsqlite/SQLitePlugin$DBRunner;)
+      name          : 'run'
+      type          : '()V'
+      access        : 0x0001 (PUBLIC)
+      code          -
+      registers     : 11
+      ins           : 1
+      outs          : 6
+      insns size    : 318 16-bit code units
+112b98:                                        |[112b98] org.pgsqlite.SQLitePlugin$DBRunner.run:()V
+112ba8: 1a01 bf2b                              |0000: const-string v1, "couldn't delete database" // string@2bbf
+112bac: 1a02 3f0f                              |0002: const-string v2, "Can't open database." // string@0f3f
+112bb0: 54a0 f110                              |0004: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112bb4: 54a3 ec10                              |0006: iget-object v3, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112bb8: 54a4 eb10                              |0008: iget-object v4, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.assetFilename:Ljava/lang/String; // field@10eb
+112bbc: 52a5 ef10                              |000a: iget v5, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openFlags:I // field@10ef
+112bc0: 54a6 ee10                              |000c: iget-object v6, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openCbc:Lorg/pgsqlite/CallbackContext; // field@10ee
+112bc4: 7156 5f35 3054                         |000e: invoke-static {v0, v3, v4, v5, v6}, Lorg/pgsqlite/SQLitePlugin;.-$$Nest$mopenDatabase:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;Ljava/lang/String;ILorg/pgsqlite/CallbackContext;)Landroid/database/sqlite/SQLiteDatabase; // method@355f
+112bca: 0c00                                   |0011: move-result-object v0
+112bcc: 5ba0 ed10                              |0012: iput-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.mydb:Landroid/database/sqlite/SQLiteDatabase; // field@10ed
+112bd0: 1202                                   |0014: const/4 v2, #int 0 // #0
+112bd2: 54a0 f010                              |0015: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.q:Ljava/util/concurrent/BlockingQueue; // field@10f0
+112bd6: 7210 1a03 0000                         |0017: invoke-interface {v0}, Ljava/util/concurrent/BlockingQueue;.take:()Ljava/lang/Object; // method@031a
+112bdc: 0c00                                   |001a: move-result-object v0
+112bde: 1f00 7508                              |001b: check-cast v0, Lorg/pgsqlite/SQLitePlugin$DBQuery; // type@0875
+112be2: 0703                                   |001d: move-object v3, v0
+112be4: 5530 e810                              |001e: iget-boolean v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.stop:Z // field@10e8
+112be8: 3900 5200                              |0020: if-nez v0, 0072 // +0052
+112bec: 54a4 f110                              |0022: iget-object v4, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112bf0: 54a5 ec10                              |0024: iget-object v5, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112bf4: 5436 e510                              |0026: iget-object v6, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.queries:[Ljava/lang/String; // field@10e5
+112bf8: 5437 e710                              |0028: iget-object v7, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.queryParams:[Lcom/facebook/react/bridge/ReadableArray; // field@10e7
+112bfc: 5438 e610                              |002a: iget-object v8, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.queryIDs:[Ljava/lang/String; // field@10e6
+112c00: 5439 e210                              |002c: iget-object v9, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112c04: 7706 5e35 0400                         |002e: invoke-static/range {v4, v5, v6, v7, v8, v9}, Lorg/pgsqlite/SQLitePlugin;.-$$Nest$mexecuteSqlBatch:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;[Ljava/lang/String;[Lcom/facebook/react/bridge/ReadableArray;[Ljava/lang/String;Lorg/pgsqlite/CallbackContext;)V // method@355e
+112c0a: 55a0 ea10                              |0031: iget-boolean v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.androidLockWorkaround:Z // field@10ea
+112c0e: 3800 2a00                              |0033: if-eqz v0, 005d // +002a
+112c12: 5430 e510                              |0035: iget-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.queries:[Ljava/lang/String; // field@10e5
+112c16: 2100                                   |0037: array-length v0, v0
+112c18: 1214                                   |0038: const/4 v4, #int 1 // #1
+112c1a: 3340 2400                              |0039: if-ne v0, v4, 005d // +0024
+112c1e: 5430 e510                              |003b: iget-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.queries:[Ljava/lang/String; // field@10e5
+112c22: 1204                                   |003d: const/4 v4, #int 0 // #0
+112c24: 4600 0004                              |003e: aget-object v0, v0, v4
+112c28: 1a04 090f                              |0040: const-string v4, "COMMIT" // string@0f09
+112c2c: 6e20 7401 4000                         |0042: invoke-virtual {v0, v4}, Ljava/lang/String;.equals:(Ljava/lang/Object;)Z // method@0174
+112c32: 0a00                                   |0045: move-result v0
+112c34: 3800 1700                              |0046: if-eqz v0, 005d // +0017
+112c38: 54a0 f110                              |0048: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112c3c: 54a4 ec10                              |004a: iget-object v4, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112c40: 7120 5c35 4000                         |004c: invoke-static {v0, v4}, Lorg/pgsqlite/SQLitePlugin;.-$$Nest$mcloseDatabaseNow:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;)V // method@355c
+112c46: 54a0 f110                              |004f: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112c4a: 54a4 ec10                              |0051: iget-object v4, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112c4e: 1a05 0000                              |0053: const-string v5, "" // string@0000
+112c52: 52a6 ef10                              |0055: iget v6, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openFlags:I // field@10ef
+112c56: 7152 5f35 4065                         |0057: invoke-static {v0, v4, v5, v6, v2}, Lorg/pgsqlite/SQLitePlugin;.-$$Nest$mopenDatabase:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;Ljava/lang/String;ILorg/pgsqlite/CallbackContext;)Landroid/database/sqlite/SQLiteDatabase; // method@355f
+112c5c: 0c00                                   |005a: move-result-object v0
+112c5e: 5ba0 ed10                              |005b: iput-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.mydb:Landroid/database/sqlite/SQLiteDatabase; // field@10ed
+112c62: 54a0 f010                              |005d: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.q:Ljava/util/concurrent/BlockingQueue; // field@10f0
+112c66: 7210 1a03 0000                         |005f: invoke-interface {v0}, Ljava/util/concurrent/BlockingQueue;.take:()Ljava/lang/Object; // method@031a
+112c6c: 0c00                                   |0062: move-result-object v0
+112c6e: 1f00 7508                              |0063: check-cast v0, Lorg/pgsqlite/SQLitePlugin$DBQuery; // type@0875
+112c72: 28b8                                   |0065: goto 001d // -0048
+112c74: 0d00                                   |0066: move-exception v0
+112c76: 0732                                   |0067: move-object v2, v3
+112c78: 2802                                   |0068: goto 006a // +0002
+112c7a: 0d00                                   |0069: move-exception v0
+112c7c: 6203 fd10                              |006a: sget-object v3, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112c80: 1a04 d541                              |006c: const-string v4, "unexpected error" // string@41d5
+112c84: 7130 3a00 4300                         |006e: invoke-static {v3, v4, v0}, Lcom/facebook/common/logging/FLog;.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V // method@003a
+112c8a: 0723                                   |0071: move-object v3, v2
+112c8c: 3803 8300                              |0072: if-eqz v3, 00f5 // +0083
+112c90: 5530 e310                              |0074: iget-boolean v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.close:Z // field@10e3
+112c94: 3800 7f00                              |0076: if-eqz v0, 00f5 // +007f
+112c98: 54a0 ed10                              |0078: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.mydb:Landroid/database/sqlite/SQLiteDatabase; // field@10ed
+112c9c: 6e10 1600 0000                         |007a: invoke-virtual {v0}, Landroid/database/sqlite/SQLiteDatabase;.inTransaction:()Z // method@0016
+112ca2: 0a00                                   |007d: move-result v0
+112ca4: 3800 0800                              |007e: if-eqz v0, 0086 // +0008
+112ca8: 54a0 ed10                              |0080: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.mydb:Landroid/database/sqlite/SQLiteDatabase; // field@10ed
+112cac: 6e10 1500 0000                         |0082: invoke-virtual {v0}, Landroid/database/sqlite/SQLiteDatabase;.endTransaction:()V // method@0015
+112cb2: 28f3                                   |0085: goto 0078 // -000d
+112cb4: 54a0 f110                              |0086: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112cb8: 54a2 ec10                              |0088: iget-object v2, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112cbc: 7120 5c35 2000                         |008a: invoke-static {v0, v2}, Lorg/pgsqlite/SQLitePlugin;.-$$Nest$mcloseDatabaseNow:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;)V // method@355c
+112cc2: 6200 ff10                              |008d: sget-object v0, Lorg/pgsqlite/SQLitePlugin;.dbrmap:Ljava/util/concurrent/ConcurrentHashMap; // field@10ff
+112cc6: 54a2 ec10                              |008f: iget-object v2, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112cca: 6e20 2e03 2000                         |0091: invoke-virtual {v0, v2}, Ljava/util/concurrent/ConcurrentHashMap;.remove:(Ljava/lang/Object;)Ljava/lang/Object; // method@032e
+112cd0: 5530 e410                              |0094: iget-boolean v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.delete:Z // field@10e4
+112cd4: 1a02 2e2c                              |0096: const-string v2, "database removed" // string@2c2e
+112cd8: 3900 0800                              |0098: if-nez v0, 00a0 // +0008
+112cdc: 5430 e210                              |009a: iget-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112ce0: 6e20 4735 2000                         |009c: invoke-virtual {v0, v2}, Lorg/pgsqlite/CallbackContext;.success:(Ljava/lang/String;)V // method@3547
+112ce6: 2856                                   |009f: goto 00f5 // +0056
+112ce8: 54a0 f110                              |00a0: iget-object v0, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.this$0:Lorg/pgsqlite/SQLitePlugin; // field@10f1
+112cec: 54a4 ec10                              |00a2: iget-object v4, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112cf0: 7120 5d35 4000                         |00a4: invoke-static {v0, v4}, Lorg/pgsqlite/SQLitePlugin;.-$$Nest$mdeleteDatabaseNow:(Lorg/pgsqlite/SQLitePlugin;Ljava/lang/String;)Z // method@355d
+112cf6: 0a00                                   |00a7: move-result v0
+112cf8: 3800 0800                              |00a8: if-eqz v0, 00b0 // +0008
+112cfc: 5430 e210                              |00aa: iget-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112d00: 6e20 4735 2000                         |00ac: invoke-virtual {v0, v2}, Lorg/pgsqlite/CallbackContext;.success:(Ljava/lang/String;)V // method@3547
+112d06: 2846                                   |00af: goto 00f5 // +0046
+112d08: 5430 e210                              |00b0: iget-object v0, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112d0c: 6e20 4335 1000                         |00b2: invoke-virtual {v0, v1}, Lorg/pgsqlite/CallbackContext;.error:(Ljava/lang/String;)V // method@3543
+112d12: 2840                                   |00b5: goto 00f5 // +0040
+112d14: 0d00                                   |00b6: move-exception v0
+112d16: 6202 fd10                              |00b7: sget-object v2, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112d1a: 7130 3a00 1200                         |00b9: invoke-static {v2, v1, v0}, Lcom/facebook/common/logging/FLog;.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V // method@003a
+112d20: 5431 e210                              |00bc: iget-object v1, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112d24: 2202 7b00                              |00be: new-instance v2, Ljava/lang/StringBuilder; // type@007b
+112d28: 7010 9601 0200                         |00c0: invoke-direct {v2}, Ljava/lang/StringBuilder;.<init>:()V // method@0196
+112d2e: 1a04 c02b                              |00c3: const-string v4, "couldn't delete database: " // string@2bc0
+112d32: 6e20 a201 4200                         |00c5: invoke-virtual {v2, v4}, Ljava/lang/StringBuilder;.append:(Ljava/lang/String;)Ljava/lang/StringBuilder; // method@01a2
+112d38: 0c02                                   |00c8: move-result-object v2
+112d3a: 6e20 a101 0200                         |00c9: invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder; // method@01a1
+112d40: 0c00                                   |00cc: move-result-object v0
+112d42: 6e10 b301 0000                         |00cd: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@01b3
+112d48: 0c00                                   |00d0: move-result-object v0
+112d4a: 6e20 4335 0100                         |00d1: invoke-virtual {v1, v0}, Lorg/pgsqlite/CallbackContext;.error:(Ljava/lang/String;)V // method@3543
+112d50: 2821                                   |00d4: goto 00f5 // +0021
+112d52: 0d00                                   |00d5: move-exception v0
+112d54: 6201 fd10                              |00d6: sget-object v1, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112d58: 1a02 bd2b                              |00d8: const-string v2, "couldn't close database" // string@2bbd
+112d5c: 7130 3a00 2100                         |00da: invoke-static {v1, v2, v0}, Lcom/facebook/common/logging/FLog;.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V // method@003a
+112d62: 5431 e210                              |00dd: iget-object v1, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112d66: 3801 1600                              |00df: if-eqz v1, 00f5 // +0016
+112d6a: 5431 e210                              |00e1: iget-object v1, v3, Lorg/pgsqlite/SQLitePlugin$DBQuery;.cbc:Lorg/pgsqlite/CallbackContext; // field@10e2
+112d6e: 2202 7b00                              |00e3: new-instance v2, Ljava/lang/StringBuilder; // type@007b
+112d72: 1a03 be2b                              |00e5: const-string v3, "couldn't close database: " // string@2bbe
+112d76: 7020 9901 3200                         |00e7: invoke-direct {v2, v3}, Ljava/lang/StringBuilder;.<init>:(Ljava/lang/String;)V // method@0199
+112d7c: 6e20 a101 0200                         |00ea: invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder; // method@01a1
+112d82: 0c00                                   |00ed: move-result-object v0
+112d84: 6e10 b301 0000                         |00ee: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@01b3
+112d8a: 0c00                                   |00f1: move-result-object v0
+112d8c: 6e20 4335 0100                         |00f2: invoke-virtual {v1, v0}, Lorg/pgsqlite/CallbackContext;.error:(Ljava/lang/String;)V // method@3543
+112d92: 0e00                                   |00f5: return-void
+112d94: 0d00                                   |00f6: move-exception v0
+112d96: 6201 fd10                              |00f7: sget-object v1, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112d9a: 1a03 c123                              |00f9: const-string v3, "Unexpected error opening database, stopping db thread" // string@23c1
+112d9e: 7130 3a00 3100                         |00fb: invoke-static {v1, v3, v0}, Lcom/facebook/common/logging/FLog;.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V // method@003a
+112da4: 54a1 ee10                              |00fe: iget-object v1, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openCbc:Lorg/pgsqlite/CallbackContext; // field@10ee
+112da8: 3801 1200                              |0100: if-eqz v1, 0112 // +0012
+112dac: 2203 7b00                              |0102: new-instance v3, Ljava/lang/StringBuilder; // type@007b
+112db0: 7020 9901 2300                         |0104: invoke-direct {v3, v2}, Ljava/lang/StringBuilder;.<init>:(Ljava/lang/String;)V // method@0199
+112db6: 6e20 a101 0300                         |0107: invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder; // method@01a1
+112dbc: 0c00                                   |010a: move-result-object v0
+112dbe: 6e10 b301 0000                         |010b: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@01b3
+112dc4: 0c00                                   |010e: move-result-object v0
+112dc6: 6e20 4335 0100                         |010f: invoke-virtual {v1, v0}, Lorg/pgsqlite/CallbackContext;.error:(Ljava/lang/String;)V // method@3543
+112dcc: 6200 ff10                              |0112: sget-object v0, Lorg/pgsqlite/SQLitePlugin;.dbrmap:Ljava/util/concurrent/ConcurrentHashMap; // field@10ff
+112dd0: 54a1 ec10                              |0114: iget-object v1, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112dd4: 6e20 2e03 1000                         |0116: invoke-virtual {v0, v1}, Ljava/util/concurrent/ConcurrentHashMap;.remove:(Ljava/lang/Object;)Ljava/lang/Object; // method@032e
+112dda: 0e00                                   |0119: return-void
+112ddc: 0d00                                   |011a: move-exception v0
+112dde: 6201 fd10                              |011b: sget-object v1, Lorg/pgsqlite/SQLitePlugin;.TAG:Ljava/lang/String; // field@10fd
+112de2: 1a03 fa20                              |011d: const-string v3, "SQLite error opening database, stopping db thread" // string@20fa
+112de6: 7130 3a00 3100                         |011f: invoke-static {v1, v3, v0}, Lcom/facebook/common/logging/FLog;.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V // method@003a
+112dec: 54a1 ee10                              |0122: iget-object v1, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.openCbc:Lorg/pgsqlite/CallbackContext; // field@10ee
+112df0: 3801 1200                              |0124: if-eqz v1, 0136 // +0012
+112df4: 2203 7b00                              |0126: new-instance v3, Ljava/lang/StringBuilder; // type@007b
+112df8: 7020 9901 2300                         |0128: invoke-direct {v3, v2}, Ljava/lang/StringBuilder;.<init>:(Ljava/lang/String;)V // method@0199
+112dfe: 6e20 a101 0300                         |012b: invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder; // method@01a1
+112e04: 0c00                                   |012e: move-result-object v0
+112e06: 6e10 b301 0000                         |012f: invoke-virtual {v0}, Ljava/lang/StringBuilder;.toString:()Ljava/lang/String; // method@01b3
+112e0c: 0c00                                   |0132: move-result-object v0
+112e0e: 6e20 4335 0100                         |0133: invoke-virtual {v1, v0}, Lorg/pgsqlite/CallbackContext;.error:(Ljava/lang/String;)V // method@3543
+112e14: 6200 ff10                              |0136: sget-object v0, Lorg/pgsqlite/SQLitePlugin;.dbrmap:Ljava/util/concurrent/ConcurrentHashMap; // field@10ff
+112e18: 54a1 ec10                              |0138: iget-object v1, v10, Lorg/pgsqlite/SQLitePlugin$DBRunner;.dbname:Ljava/lang/String; // field@10ec
+112e1c: 6e20 2e03 1000                         |013a: invoke-virtual {v0, v1}, Ljava/util/concurrent/ConcurrentHashMap;.remove:(Ljava/lang/Object;)Ljava/lang/Object; // method@032e
+112e22: 0e00                                   |013d: return-void
+      catches       : 7
+        0x0004 - 0x0014
+          Landroid/database/sqlite/SQLiteException; -> 0x011a
+          Ljava/lang/Exception; -> 0x00f6
+        0x0015 - 0x001d
+          Ljava/lang/Exception; -> 0x0069
+        0x001e - 0x0065
+          Ljava/lang/Exception; -> 0x0066
+        0x0078 - 0x0096
+          Ljava/lang/Exception; -> 0x00d5
+        0x009a - 0x009f
+          Ljava/lang/Exception; -> 0x00d5
+        0x00a0 - 0x00b5
+          Ljava/lang/Exception; -> 0x00b6
+        0x00b7 - 0x00d4
+          Ljava/lang/Exception; -> 0x00d5
+      positions     :
+        0x0000 line=919
+        0x0015 line=939
+        0x001e line=941
+        0x0022 line=942
+        0x0031 line=945
+        0x0048 line=947
+        0x004f line=948
+        0x005d line=952
+        0x006a line=955
+        0x0074 line=958
+        0x0078 line=962
+        0x0080 line=963
+        0x0086 line=965
+        0x008d line=967
+        0x0094 line=969
+        0x009a line=970
+        0x00a0 line=973
+        0x00aa line=975
+        0x00b0 line=977
+        0x00b7 line=980
+        0x00bc line=981
+        0x00d6 line=985
+        0x00dd line=986
+        0x00e1 line=987
+        0x00f7 line=928
+        0x00fe line=929
+        0x0102 line=930
+        0x0112 line=932
+        0x011b line=921
+        0x0122 line=922
+        0x0126 line=923
+        0x0136 line=925
+      locals        :
+        0x0000 - 0x013e reg=10 this Lorg/pgsqlite/SQLitePlugin$DBRunner;
+
+  source_file_idx   : 8450 (SQLitePlugin.java)

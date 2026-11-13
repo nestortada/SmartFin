@@ -1,0 +1,322 @@
+PASS __tests__/databaseOpenFailureC3AR5.test.ts (21.77 s)
+  C3A r5 — D-5: reproducción con el driver real simulado fielmente
+    √ 1-7. base registrada que desaparece entre resolución y apertura: DATABASE_LOST, estado liberado, sin creación ni migraciones; el segundo intento se rechaza sin bloqueo (778 ms)
+    √ 2b. el texto genérico del driver nunca se convierte por sí solo en DATABASE_LOST (1 ms)
+  C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia)
+    √ 8. archivo corrupto (sobrescrito en el sitio, misma identidad): DATABASE_INVALID; el archivo se conserva (711 ms)
+    √ 9-11. permisos (stat EACCES) ⇒ { statError: [Function: statError] } (729 ms)
+    √ 9-11. permisos (sin lectura/escritura) ⇒ { accessible: [Function: accessible] } (725 ms)
+    √ 9-11. E/S (stat EIO) ⇒ { statError: [Function: statError] } (721 ms)
+    √ 9-11. E/S (lectura de cabecera) ⇒ { readFails: [Function: readFails] } (721 ms)
+    √ 9-11. causa desconocida (archivo intacto) ⇒ {} (701 ms)
+    √ 18. instalación nueva: un fallo del driver al crear es DATABASE_OPEN_FAILED; la siguiente apertura reanuda la misma generación (457 ms)
+  C3A r5 — D-5: correlación con la tentativa y limpieza
+    √ 12. dos tentativas concurrentes con resultados distintos: la primera falla (clasificada), la segunda abre; ninguna afecta a la otra (734 ms)
+    √ 12c. carrera del driver (ruta O4): un reintento inmediato que encuentra el hilo nativo moribundo termina en un fallo controlado, sin SQL ni espera ilimitada (10761 ms)
+    √ 12b. especificación Kotlin: la clasificación de una tentativa no toca el vínculo ni el registro de otra (2 ms)
+    √ 13. limpieza repetida: la clasificación se consume, el mapa no crece y una tentativa desalojada nunca es DATABASE_LOST (749 ms)
+    √ 14. una conexión válida (otra base del driver) no se ve afectada por el fallo de apertura (723 ms)
+  C3A r5 — D-5 no debilita D-2 ni la recuperación pendiente
+    √ 15. una generación invalidada sigue bloqueada después de liberar una apertura fallida (727 ms)
+    √ 16-17. recuperación pendiente: la clasificación es RESTORE_PENDING (no pérdida), sin estado nuevo; Worker y receptor siguen sin abrir (685 ms)
+    √ D-1. sin cambios: una base registrada vacía o ajena se sigue rechazando antes del driver (698 ms)
+
+PASS __tests__/restoreProtocolPocC1.test.ts (14.188 s)
+  C1 PoC — validación de candidatas (modelo de C2, solo lectura del archivo elegido)
+    √ acepta un respaldo actual y no modifica el archivo elegido (460 ms)
+    √ rechaza archivo truncado con diagnóstico (9 ms)
+    √ rechaza archivo cabecera alterada con diagnóstico (8 ms)
+    √ rechaza archivo no SQLite con diagnóstico (16 ms)
+    √ rechaza archivo vacío con diagnóstico (3 ms)
+    √ rechaza un esquema futuro sin migrarlo ni abrirlo como base activa (23 ms)
+    √ rechaza un esquema incompleto (tabla de la migración 5 ausente) con diagnóstico (29 ms)
+    √ rechaza una relación financiera manipulada aunque estructura y FK sean correctas (40 ms)
+    √ esquema antiguo (v4 reconstruido): migra solo la copia privada y la revalida; el original queda intacto (133 ms)
+  C1 PoC — protocolo de sustitución recuperable (sin garantías Android)
+    √ sin fallos: activa la candidata, verifica su contenido y conserva intacta la generación anterior (693 ms)
+    √ cierre inesperado en CADA punto: tras recuperar, la base activa es exactamente la anterior o la candidata (9784 ms)
+    √ verificación posterior fallida: vuelve a la generación anterior y conserva la candidata para diagnóstico (688 ms)
+    √ doble ejecución: la segunda restauración se rechaza mientras hay una en curso o pendiente (667 ms)
+    √ después de restaurar: apertura con el orden de la app sin escrituras de esquema, idempotencia y operación nueva única (692 ms)
+
+PASS __tests__/databaseResolverC3AR2.test.ts (12.852 s)
+  C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta
+    √ 1. instalación nueva legítima: crea con CREATE, verifica la base abierta y confirma después del esquema (472 ms)
+    √ 2. instalación registrada válida: se abre sin CREATE y se verifica antes de cualquier sentencia de esquema (939 ms)
+    √ 3. instalación registrada con base desaparecida: DATABASE_LOST sin invocar el driver ni crear archivo (13 ms)
+    √ 4. instalación registrada con archivo de cero bytes: DATABASE_EMPTY; el archivo se conserva intacto (12 ms)
+    √ 5. base heredada válida sin metadatos: adopción sin alterar bytes ni historial (1111 ms)
+    √ 6. base heredada vacía sin metadatos: no se asume instalación nueva; bloquea y conserva el archivo (12 ms)
+    √ 6b. base heredada que no es SQLite o con esquema ajeno: bloquea sin metadatos y sin modificarla (37 ms)
+    √ 7. archivo sustituido entre resolución y apertura: FILE_IDENTITY_MISMATCH sin ejecutar esquema ni migraciones (2112 ms)
+    √ 8. archivo eliminado entre resolución y apertura: el driver no lo crea; DATABASE_LOST tipado (1032 ms)
+    √ 8b. aunque un driver sin parche creara la base en la carrera (con identidad nueva), no se ejecuta ninguna migración sobre ella (944 ms)
+    √ 8b. aunque un driver sin parche creara la base en la carrera (reutilizando el inodo registrado), no se ejecuta ninguna migración sobre ella (882 ms)
+    √ 9. archivo registrado con esquema incorrecto: SCHEMA_UNRECOGNIZED sin abrir para escribir (24 ms)
+    √ 10. archivo nuevo que reutiliza el nombre (otra identidad): FILE_IDENTITY_MISMATCH antes del driver (1641 ms)
+    √ 11. reutilización de inodo: un archivo vacío con la identidad registrada se rechaza; otra base SmartFin válida con la misma identidad NO es distinguible (límite documentado) (1697 ms)
+    √ 12-13. escritura legítima, cierre y reapertura: misma generación e identidad, sin falsos bloqueos (873 ms)
+  C3A r2 — D-2: estado coherente tras GENERATION_INVALIDATED
+    √ 14-16. lectura y escritura rechazadas; reapertura rechazada sin dejar vínculo nativo; reintentos coherentes (865 ms)
+  C3A r2 — D-4 y componentes nativos (especificación ejecutable)
+    √ 17. formatVersion cadena "1" ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17. formatVersion 1.5 ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion booleano ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion null ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion fuera de rango ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion entero enorme ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion futura ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion negativa ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion objeto ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17b. Kotlin interpreta formatVersion sin conversión implícita (solo Int 1) (8 ms)
+    √ 18. WorkManager antes de JS: nunca inicializa; base vacía, inválida o ajena ⇒ fallo permanente sin abrir (2 ms)
+    √ 19. receptor con recuperación pendiente: RESTORE_PENDING reintentable, sin abrir ni encolar trabajo distinto (1 ms)
+    √ 20. el respaldo lee solo la generación activa descrita, y nunca una base vacía o ajena (18 ms)
+
+PASS __tests__/backupRestoreAuditPhaseC.test.ts (8.476 s)
+  Estados A–D: respaldo y restauración de un historial sintético de cuotas
+    √ estado C difiere del respaldo (la prueba distingue el estado respaldado del actual) (1 ms)
+    √ el archivo de respaldo tiene integridad, FK y conteos iguales al origen (1 ms)
+    √ restauración: estado completo idéntico al Estado A (tablas, métricas, integridad) (2 ms)
+    √ integridad SQLite y referencial tras restaurar
+    √ tablas críticas: imputaciones, revisiones, primeros ciclos y reglas se recuperan con sus filas (2 ms)
+    √ contador financiero restaurado al valor respaldado
+    √ ausencia de filas huérfanas por valor (sin FK en payment_transaction_id): solo imputaciones revertidas de pagos borrados
+    √ restricciones tras restaurar: compra con imputaciones y revisión posterior confirmada no admite nuevas imputaciones (35 ms)
+    √ ningún dinero adicional: métricas idénticas a A tras el intento bloqueado (2 ms)
+    √ idempotencia tras restaurar: repetir un comando ya procesado no escribe (25 ms)
+    √ la imputación revertida no se reactiva con el comando original tras restaurar (21 ms)
+    √ una transacción nueva válida se confirma una sola vez tras restaurar (15 ms)
+    √ la restauración no fusiona datos del estado C: ninguna fila creada después del respaldo sobrevive (1 ms)
+    √ límite documentado: el contador de revisión se restaura con el archivo, igual que el resto (1 ms)
+    √ volcado opcional de evidencia (SMARTFIN_AUDIT_C_EVIDENCE=<archivo.json>), sin datos personales
+  pruebas de fallo sobre el archivo de respaldo (sintético)
+    √ archivo truncado: se detecta por apertura, integridad o SHA-256 del manifiesto (787 ms)
+    √ archivo corrupto (byte alterado en el interior): se detecta por SHA-256 aunque SQLite lo abra (805 ms)
+    √ archivo que no es SQLite: apertura explícitamente fallida (20 ms)
+    √ ruta inexistente: SQLite crea una base vacía sin ninguna señal de que existía una instalación previa (519 ms)
+    √ restauración interrumpida sobre la base activa: sin copia previa la base queda ilegible (826 ms)
+    √ copia sin escritor abierto: integridad correcta y solo filas comprometidas (18 ms)
+    √ evidencia: una copia de archivo tomada con transacción abierta contiene filas no confirmadas aunque integrity_check sea ok (119 ms)
+  compatibilidad de versiones y esquemas
+    √ PRAGMA user_version nunca lo escribe la aplicación: queda en 0 (808 ms)
+    √ base de una versión anterior (esquema v4 reconstruido, migración 5 ausente) se migra al abrir (685 ms)
+    √ base con un esquema más nuevo (migración 6 desconocida): la aplicación la abre sin validar la versión máxima (830 ms)
+    √ tabla de la migración 5 ausente en la copia: la apertura no la repara, no falla y el error aparece al consultarla (845 ms)
+    √ el contador financiero puede coincidir entre historias distintas: la comparación de respaldo no basta (897 ms)
+
+PASS __tests__/localSnapshotCoordination.test.ts (6.791 s)
+  √ snapshot owns JS/native until confirmed close, complete private copy and verified reopen (647 ms)
+  √ a real second connection sees committed state only and incomplete WAL checkpoint rejects before close/copy (624 ms)
+  √ captures complete tables after verified delete mode (613 ms)
+  √ captures complete tables after verified persist mode (616 ms)
+  √ captures complete tables after verified truncate mode (604 ms)
+  √ captures complete tables after verified wal mode (607 ms)
+  √ copy failure restores a verified managed handle and does not imply financial rollback (591 ms)
+  √ lost close response before native close keeps quarantine and prevents snapshot (592 ms)
+  √ lost close response after native close keeps quarantine and prevents snapshot (579 ms)
+  √ borrowed permission reuses its native owner and escaped tokens are rejected (12 ms)
+  √ a snapshot after actual COMMIT with lost response keeps the original unknown result (628 ms)
+  √ revoked native owner cannot initiate recovery opening after capture failure (570 ms)
+  √ malformed native acquisition response quarantines before SQLite is opened (14 ms)
+  √ busy, incomplete, malformed and uncertain checkpoints never certify capture (15 ms)
+
+PASS __tests__/databaseResolverC3A.test.ts (6.346 s)
+  C3A (A) — tabla de decisión de SmartFinDatabaseLocation (especificación ejecutable)
+    √ instalación nueva legítima: solo el dueño JS inicializa; queda "initializing" hasta confirmar (2 ms)
+    √ Worker o receptor antes que JS en una instalación nueva: no inicializa ni escribe metadatos (1 ms)
+    √ adopción heredada: registra smartfin.db existente sin tocarlo; repetirla no vuelve a escribir (2 ms)
+    √ el Worker puede adoptar una base existente (escritura atómica de metadatos, base intacta) (1 ms)
+    √ adopción interrumpida: los metadatos siguen ausentes (AtomicFile) y el siguiente arranque la reanuda (21 ms)
+    √ inicialización interrumpida antes de confirmar: el dueño JS la reanuda con la misma generación (1 ms)
+    √ puntero corrupto ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ formato futuro ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ metadatos incompletos ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ generación no reconocida ⇒ rechazo controlado, sin crear ni elegir otra base (2 ms)
+    √ nombre con ruta ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ base registrada ausente (R6) ⇒ rechazo controlado, sin crear ni elegir otra base
+    √ archivo sustituido (otra identidad) ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ generación sin metadatos ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ diario de restauración pendiente ⇒ rechazo controlado, sin crear ni elegir otra base (1 ms)
+    √ los 13 escenarios de C2 frente a C3A (divergencia explícita: en C3A ningún diario se recupera) (3 ms)
+  C3A (B) — integración JS con el resolvedor
+    √ instalación existente: abre exactamente smartfin.db, la adopta sin alterar un byte ni el historial financiero (982 ms)
+    √ instalación nueva: el driver crea la base y la generación solo se confirma tras esquema y verificación (572 ms)
+    √ inicialización interrumpida: sin confirmación; el siguiente arranque la reanuda sobre la misma generación (587 ms)
+    √ diario de restauración pendiente: error tipado con recuperación requerida; el driver no se invoca y no se crea ninguna base (12 ms)
+    √ base registrada perdida: error tipado con recuperación requerida; el driver no se invoca y no se crea ninguna base (13 ms)
+    √ metadatos corruptos: error tipado con recuperación requerida; el driver no se invoca y no se crea ninguna base (15 ms)
+    √ nativo sin resolvedor (bundle JS más nuevo que el nativo): rechazo, nunca nombre fijo por defecto (11 ms)
+    √ respuesta nativa inválida (no JSON): RESOLUTION_INVALID sin abrir (11 ms)
+    √ respuesta nativa inválida (ruta en el nombre): RESOLUTION_INVALID sin abrir (12 ms)
+    √ respuesta nativa inválida (abierta sin identidad): RESOLUTION_INVALID sin abrir (12 ms)
+    √ respuesta nativa inválida (época inválida): RESOLUTION_INVALID sin abrir (12 ms)
+    √ respuesta nativa inválida (rechazo mal formado): RESOLUTION_INVALID sin abrir (11 ms)
+    √ dos aperturas simultáneas: una resolución, una conexión, el mismo handle (889 ms)
+    √ conexión residual: tras invalidar su generación no puede leer ni escribir; reabrir nunca la reutiliza (895 ms)
+    √ una generación nueva (simulada) recibe conexión propia y la anterior sigue bloqueada (960 ms)
+    √ el contador de respaldo y la huella no cambian por resolver, adoptar, abrir y cerrar repetidamente (1164 ms)
+
+PASS __tests__/restoreValidationC2.test.ts
+  C2 — validación satisfactoria y garantías de solo lectura
+    √ respaldo actual válido: aceptado, con resumen; el archivo elegido, la copia privada y la base activa no cambian (759 ms)
+    √ candidata con cabecera WAL: se normaliza solo en una copia de trabajo; el original queda intacto (87 ms)
+  C2 — compatibilidad de esquemas (rechazo, migración sobre copia, aceptación)
+    √ versión antigua conocida (v4 reconstruida): migración solo en copia de trabajo y revalidación completa (252 ms)
+    √ migración 5 incompleta (versión 5 registrada, tabla ausente) ⇒ rechazo (30 ms)
+    √ sin schema_migrations ⇒ rechazo (26 ms)
+    √ versión futura ⇒ rechazo (23 ms)
+    √ versiones no contiguas ⇒ rechazo (25 ms)
+    √ tabla obligatoria ausente ⇒ rechazo (33 ms)
+    √ tabla desconocida ⇒ rechazo (37 ms)
+    √ columna obligatoria ausente ⇒ rechazo (36 ms)
+    √ índice ausente ⇒ rechazo (38 ms)
+    √ trigger obligatorio ausente ⇒ rechazo (39 ms)
+    √ trigger alterado ⇒ rechazo (32 ms)
+    √ user_version desconocido ⇒ rechazo (21 ms)
+    √ referencia huérfana con FK ⇒ rechazo (22 ms)
+    √ versión futura: nunca se crea una copia migrada ni se ejecuta DDL sobre ella (23 ms)
+  C2 — relaciones financieras: integrity_check aprueba pero la candidata se rechaza
+    √ imputación hacia una compra inexistente (44 ms)
+    √ pago con importe menor que su imputación activa (47 ms)
+    √ pago imputado redirigido a otra tarjeta (39 ms)
+    √ reversión sin su revisión allocationReversal (30 ms)
+    √ revisión intermedia eliminada (historial con huecos) (30 ms)
+    √ motivo de verificación desconocido (39 ms)
+    √ regla de facturación en una cuenta que no es tarjeta (31 ms)
+    √ command_id ligado a dos pagos distintos (42 ms)
+    √ copia tomada durante un borrado financiero (33 ms)
+  C2 — archivos corruptos, truncados o ajenos
+    √ truncado a la mitad (alineado a página): TRUNCATED por la cabecera, antes de abrir SQLite (5 ms)
+    √ página dañada: rechazo por integridad o apertura (7 ms)
+    √ no SQLite (3 ms)
+    √ vacío (1 ms)
+    √ archivo inexistente (1 ms)
+  C2 — huella canónica del contenido (formato v1)
+    √ vectores de codificación exactos (referencia para la implementación Kotlin) (1 ms)
+    √ determinista e independiente de los bytes del archivo (VACUUM cambia el SHA-256, no la huella) (60 ms)
+    √ independiente del orden de inserción y del rowid (54 ms)
+    √ sensible a un centavo, a la representación REAL exacta, al tipo y a NULL frente a vacío (188 ms)
+    √ las claves reservadas de app_settings no alteran la huella; las demás sí (72 ms)
+    √ financial_data_revision no basta: mismo contador, contenido distinto, huellas distintas (61 ms)
+  C2 — idempotencia e historial íntegros sobre la candidata validada (copia aislada)
+    √ abrir con el orden de la app y repetir un comando no escribe ni cambia la huella; una operación nueva sí, una vez (72 ms)
+  C2 — contrato del resolvedor único (modelo puro de la tabla de decisión)
+    √ instalación nueva (sin base, sin marcador)
+    √ instalación nueva vista por un receptor nativo
+    √ instalación actual con smartfin.db (adopción sin copiar)
+    √ smartfin.db ya adoptada (1 ms)
+    √ base perdida tras haber existido (R6)
+    √ generación sin puntero
+    √ puntero válido
+    √ puntero a generación inexistente
+    √ puntero con ruta no permitida (1 ms)
+    √ puntero corrupto
+    √ diario pendiente, dueño exclusivo
+    √ diario pendiente, participante independiente
+    √ diario corrupto (1 ms)
+    √ una conexión residual de la generación anterior deja de ser válida tras cambiar el puntero
+
+PASS __tests__/phaseC3AAdoptionR4.test.ts
+  C3A r4 — instalación heredada preparada sin el resolvedor
+    √ la etapa A crea la base con esquema vigente e historia 1a.4B sin llamar al resolvedor ni escribir metadatos (991 ms)
+    √ la fuente del constructor no usa el resolvedor (2 ms)
+  C3A r4 — adopción en un proceso nuevo
+    √ etapa B: adopta sin cambiar un byte ni una fila; schema_migrations y financial_data_revision idénticos (942 ms)
+    √ variante con WAL pendiente: la imagen tras un cierre abrupto conserva las filas del -wal al adoptar (973 ms)
+  C3A r4 — escenario r3 en el mismo proceso (prueba negativa) y después de reiniciar
+    √ sin reiniciar módulos: rechazo por generación obsoleta, B persistida, sin escrituras en la base; tras reiniciar se acepta B (789 ms)
+  C3A r4 — veredicto conjunto de dos etapas (host)
+    √ par completo y coherente: aprobado (4 ms)
+    √ evidencia A alterada tras el hash del runner: nunca aprobado (4 ms)
+    √ mismo nonce (no es un proceso nuevo): nunca aprobado (3 ms)
+    √ etapa B ausente: nunca aprobado (2 ms)
+    √ etapa B no aprobada: nunca aprobado (2 ms)
+    √ proceso A vivo tras force-stop: nunca aprobado (4 ms)
+  C3A r4 — arnés y runner (fuente)
+    √ la etapa B compara contra la copia del host y exige un proceso nuevo y datos no borrados (1 ms)
+    √ el runner termina solo el paquete sintético con force-stop verificado por pidof y nunca limpia datos entre etapas (1 ms)
+
+PASS __tests__/databaseOpenersStaticC3A.test.ts
+  C3A — todas las aperturas SQLite pasan por el resolvedor o son copias privadas inventariadas
+    √ getDatabasePath y el nombre smartfin.db solo existen en SmartFinDatabaseLocation (Kotlin) (1 ms)
+    √ aperturas nativas inventariadas: activa solo tras resolver; el resto son copias privadas
+    √ JS: el driver solo se abre en sqliteLifecycle y con el nombre resuelto; ningún abridor usa el nombre fijo (3 ms)
+    √ el driver no usa rutas que reabran o creen bases por nombre (attach, delete, asset import, lock workaround) (5 ms)
+
+PASS __tests__/sqliteOpenExistingPatch.test.ts
+  √ el parche cambia solo los tres puntos aprobados y es idempotente (LF y CRLF) (24 ms)
+  √ con smartfinOpenExisting: OPEN_READWRITE sin CREATE y rechazo explícito si el archivo falta
+  √ diseños no revisados, duplicados o parcialmente parcheados fallan en vez de aceptar el parche (18 ms)
+
+PASS __tests__/driverSimulatorFidelityC3AR5.test.ts
+  C3A r5 — tabla de fidelidad: hashes fijados del driver real
+    √ package.json conserva el SHA-256 auditado (1 ms)
+    √ sqlite.js conserva el SHA-256 auditado (1 ms)
+    √ lib/sqlite.core.js conserva el SHA-256 auditado
+    √ platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java conserva el SHA-256 auditado
+    √ platforms/android/src/main/java/org/pgsqlite/CallbackContext.java conserva el SHA-256 auditado (3 ms)
+    √ versión del driver y SQLitePlugin.java con el parche C3A (el que compila el APK sintético) (1 ms)
+  C3A r5 — tabla de fidelidad: anclas de cada ruta en el código real
+    √ O3: openerrorcb descarta el mensaje nativo, borra openDBs y aborta las transacciones pendientes
+    √ O1/O5: la promesa provisional de openDatabase se resuelve con el objeto (returnValueExpected) y solo rechaza si el constructor lanza (1 ms)
+    √ O2/O4: nombre ya abierto sin llamada nativa; un DBRunner existente responde «database started» sin abrir
+    √ S1/S2/S3: error SQL solo con message; lote sin DBRunner solo se registra; transacción sin callback de error queda atascada
+    √ C1-C4: cierre
+  C3A r5 — el simulador reproduce cada ruta
+    √ O1 + C1 + O2 (4 ms)
+    √ O3: la promesa provisional se resuelve; JS solo recibe Error("Could not open database") con code 0; el mensaje nativo queda en logcat (4 ms)
+    √ O3 + S3: un executeSql encolado durante la apertura fallida nunca se resuelve (1 ms)
+    √ O4 + S2: con el DBRunner moribundo aún registrado, la reapertura «arranca» sin abrir y su SQL nunca responde (1 ms)
+    √ O5: sin nombre, la promesa provisional rechaza con Error (1 ms)
+    √ S1: un error SQL rechaza con un objeto plano {message, code: 0}, no con Error (2 ms)
+    √ S3 + C2 + C4 + C3 (3 ms)
+    √ todas las rutas de la tabla tienen prueba en este archivo (1 ms)
+
+PASS __tests__/phaseC3AProbeDiagnosticR3.test.ts
+  C3A r3 (A) — fuente Kotlin de la sonda
+    √ metadataJson captura solo org.json.JSONException, sin catch general, y no escribe nada (1 ms)
+    √ la evidencia de case() y de state() (phasec3a-refused-corrupt) usa la captura diagnóstica
+    √ resolverMatrix conserva todos los casos de r2 y añade las formas no interpretables y la continuación (1 ms)
+  C3A r3 (B) — contrato de la captura diagnóstica (especificación ejecutable)
+    √ JSON válido: se conserva la representación exacta (1 ms)
+    √ malformado: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios
+    √ truncado: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios
+    √ vacío: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios
+    √ array: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ null JSON: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios
+    √ cadena JSON: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ número JSON: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios
+    √ formato futuro (JSON válido): METADATA_UNSUPPORTED con los metadatos tal cual, sin marca de fallo de interpretación (1 ms)
+    √ recuperación requerida tras un diario pendiente: la captura no altera el código reintentable (1 ms)
+    √ la matriz continúa: tras todos los rechazos esperados, un caso posterior en estado limpio adopta normalmente
+    √ un error que no es de interpretación JSON no se silencia (13 ms)
+
+PASS __tests__/phaseC3AHarnessR5.test.ts
+  C3A r5 — arnés Android de D-5
+    √ la interceptación solo actúa en la apertura con smartfinOpenExisting, una vez, y luego llama al driver real sin cambios (1 ms)
+    √ el driver real solo entrega el error genérico (ruta O3) y no crea el archivo
+    √ pérdida entre resolución y apertura: DATABASE_LOST tipado, tres capas liberadas, segundo intento sin bloqueo ni driver, conexión concurrente intacta
+    √ caso negativo en dispositivo: base corrompida en la ruta registrada ⇒ DATABASE_INVALID, nunca DATABASE_LOST; bytes conservados
+    √ el arnés exige el método nativo nuevo y ejecuta la matriz de clasificación Kotlin
+  C3A r5 — matriz de clasificación Kotlin (sonda) frente a la especificación
+    √ registered-file-deleted-is-lost ⇒ DATABASE_LOST (código presente en Kotlin y en la especificación)
+    √ registered-file-replaced-is-identity-mismatch ⇒ FILE_IDENTITY_MISMATCH (código presente en Kotlin y en la especificación)
+    √ registered-file-overwritten-in-place-is-invalid ⇒ DATABASE_INVALID (código presente en Kotlin y en la especificación)
+    √ registered-file-truncated-in-place-is-empty ⇒ DATABASE_EMPTY (código presente en Kotlin y en la especificación)
+    √ registered-file-without-permission-is-access-denied ⇒ DATABASE_ACCESS_DENIED (código presente en Kotlin y en la especificación)
+    √ intact-file-is-open-failed-not-lost ⇒ DATABASE_OPEN_FAILED (código presente en Kotlin y en la especificación)
+    √ generation-changed-after-resolution ⇒ GENERATION_CHANGED (código presente en Kotlin y en la especificación)
+    √ restore-journal-after-resolution ⇒ RESTORE_PENDING (código presente en Kotlin y en la especificación)
+    √ fresh-installation-is-open-failed-never-lost ⇒ DATABASE_OPEN_FAILED (código presente en Kotlin y en la especificación)
+    √ consumo, tentativa desconocida, aislamiento, liberación y límite
+    √ cada caso exige metadatos intactos, ningún archivo nuevo y el vínculo y el registro de la tentativa liberados
+  C3A r5 — contrato Kotlin de D-5 (fuente de producción)
+    √ DATABASE_LOST solo por ENOENT tras comprobar generación, archivo e identidad registrados de la tentativa
+    √ la clasificación consume el registro y libera solo el vínculo de esa tentativa; no escribe metadatos ni archivos
+
+Test Suites: 13 passed, 13 total
+Tests:       256 passed, 256 total
+Snapshots:   0 total
+Time:        80.674 s, estimated 86 s
+Ran all test suites matching /__tests__\\databaseOpenFailureC3AR5.test.ts|__tests__\\driverSimulatorFidelityC3AR5.test.ts|__tests__\\phaseC3AHarnessR5.test.ts|__tests__\\databaseResolverC3A.test.ts|__tests__\\databaseResolverC3AR2.test.ts|__tests__\\phaseC3AAdoptionR4.test.ts|__tests__\\localSnapshotCoordination.test.ts|__tests__\\databaseOpenersStaticC3A.test.ts|__tests__\\phaseC3AProbeDiagnosticR3.test.ts|__tests__\\sqliteOpenExistingPatch.test.ts|__tests__\\restoreProtocolPocC1.test.ts|__tests__\\restoreValidationC2.test.ts|__tests__\\backupRestoreAuditPhaseC.test.ts/i.

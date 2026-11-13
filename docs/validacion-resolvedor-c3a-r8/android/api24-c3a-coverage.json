@@ -1,0 +1,135 @@
+{
+  "api": 24,
+  "scope": "c3a",
+  "c3aCampaigns": "29/29",
+  "nativeKotlinCases": "113 expected",
+  "twoStageApproved": {
+    "adopt-twostage": true,
+    "adopt-wal-twostage": true,
+    "same-process-twostage": true
+  },
+  "adoptionScenarios": {
+    "adopt-twostage": "js",
+    "adopt-wal-twostage": "js"
+  },
+  "perC3ACampaign": {
+    "phasec3a-native": {
+      "records": 9,
+      "passed": 9
+    },
+    "phasec3a-js-fresh": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-js-adopt-stage": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-js-adopt-verify": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-js-adopt-wal-stage": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-js-adopt-wal-verify": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-js-adopt-same-process": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-js-adopt-same-process-restart": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-journal": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-corrupt": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-unsupported": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-incomplete": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-unrecognized": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-lost": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-identity": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-pointer": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-legacy-empty": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-legacy-invalid": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-legacy-foreign": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-registered-empty": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-refused-registered-foreign": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-driver-open-existing": {
+      "records": 4,
+      "passed": 4
+    },
+    "phasec3a-driver-open-corrupt": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-stale": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-capture": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-init-interrupted": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-init-resume": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-restart-stage": {
+      "records": 3,
+      "passed": 3
+    },
+    "phasec3a-restart-verify": {
+      "records": 3,
+      "passed": 3
+    }
+  },
+  "approved": true,
+  "problems": []
+}

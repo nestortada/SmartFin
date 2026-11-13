@@ -1,0 +1,99 @@
+diff --git a/run-android-c3a-r7.ps1 b/run-android-c3a-r7-attempt2.ps1
+index ccddbef..50ba542 100644
+--- a/run-android-c3a-r7.ps1
++++ b/run-android-c3a-r7-attempt2.ps1
+@@ -0,0 +1 @@
++# C3A r7 ATTEMPT 2 OUTPUT VARIANT of run-android-c3a-r7.ps1 (unchanged original kept beside it): only evidence paths (android/api<N> -> android/api<N>-attempt2) and the names of the sibling variant scripts differ. Not covered by the r7 preparation hashes of the original.
+~
+@@ -19 +20 @@ param(
+   
+-[string]$Output='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api24/phasec3a-native',
++[string]$Output='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api24-attempt2/phasec3a-native',
+~
+@@ -33 +34 @@ $expectedApi=if($Serial -eq 'emulator-5554'){24}else{35}
+ if($Output -cne 
+-"C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api$expectedApi/$Campaign"){throw
++"C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api$expectedApi-attempt2/$Campaign"){throw
+  'Output path must be exact'}
+~
+diff --git a/run-c3a-twostage-r7.ps1 b/run-c3a-twostage-r7-attempt2.ps1
+index 38e026d..1de60d2 100644
+--- a/run-c3a-twostage-r7.ps1
++++ b/run-c3a-twostage-r7-attempt2.ps1
+@@ -0,0 +1 @@
++# C3A r7 ATTEMPT 2 OUTPUT VARIANT of run-c3a-twostage-r7.ps1 (unchanged original kept beside it): only evidence paths (android/api<N> -> android/api<N>-attempt2) and the names of the sibling variant scripts differ. Not covered by the r7 preparation hashes of the original.
+~
+@@ -19 +20 @@ $tools='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/
+-$evidence="C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api$Api"
++$evidence="C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api$Api-attempt2"
+~
+@@ -33 +34 @@ function Write-Json([string]$Path,$Value){[System.IO.File]::WriteAllText($Path,(
+ & 
+-"$tools/run-android-c3a-r7.ps1"
++"$tools/run-android-c3a-r7-attempt2.ps1"
+  -Serial $Serial -Campaign $stageACampaign -Output "$evidence/$stageACampaign" -KeepRunning
+~
+@@ -62 +63 @@ Write-Json "$out/twostage-manifest.json" ([ordered]@{pair=$Pair;stageA=$stageACa
+   forceStopAt=(Get-Date).ToUniversalTime().ToString('o');dataCleared=$false;relaunch='am start 
+-(run-android-c3a-r7.ps1
++(run-android-c3a-r7-attempt2.ps1
+  -PreserveData)'})
+~
+@@ -66 +67 @@ if($pushedMd5 -ne $stageAMd5){throw 'The pushed copy differs from the host copy'
+ & 
+-"$tools/run-android-c3a-r7.ps1"
++"$tools/run-android-c3a-r7-attempt2.ps1"
+  -Serial $Serial -Campaign $stageBCampaign -Output "$evidence/$stageBCampaign" -PreserveData
+~
+diff --git a/run-all-c3a-r7.ps1 b/run-all-c3a-r7-attempt2.ps1
+index 24d7b08..5b19cad 100644
+--- a/run-all-c3a-r7.ps1
++++ b/run-all-c3a-r7-attempt2.ps1
+@@ -0,0 +1 @@
++# C3A r7 ATTEMPT 2 OUTPUT VARIANT of run-all-c3a-r7.ps1 (unchanged original kept beside it): only evidence paths (android/api<N> -> android/api<N>-attempt2) and the names of the sibling variant scripts differ. Not covered by the r7 preparation hashes of the original.
+~
+@@ -17 +18 @@ $tools='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/
+-$evidence="C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api$Api"
++$evidence="C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api$Api-attempt2"
+~
+@@ -20 +21 @@ function Invoke-Campaign([string]$campaign){
+   & 
+-"$tools/run-android-c3a-r7.ps1"
++"$tools/run-android-c3a-r7-attempt2.ps1"
+  -Serial $Serial -Campaign $campaign -Output "$evidence/$campaign" -PreserveData:($campaign -in $preserved)
+~
+@@ -24 +25 @@ foreach($pair in @('adopt','adopt-wal','same-process')){
+   & 
+-"$tools/run-c3a-twostage-r7.ps1"
++"$tools/run-c3a-twostage-r7-attempt2.ps1"
+  -Serial $Serial -Api $Api -Pair $pair
+~
+@@ -27 +28 @@ foreach($campaign in @('phasec3a-refused-journal','phasec3a-refused-corrupt','ph
+ & node 
+-"$tools/check-coverage-c3a-r7.cjs"
++"$tools/check-coverage-c3a-r7-attempt2.cjs"
+  "$Api" c3a
+~
+@@ -30 +31 @@ foreach($campaign in @('phase1a4b-register','phase1a4b-reversal','phase1a4b-guar
+ & node 
+-"$tools/check-coverage-c3a-r7.cjs"
++"$tools/check-coverage-c3a-r7-attempt2.cjs"
+  "$Api" all
+~
+diff --git a/check-coverage-c3a-r7.cjs b/check-coverage-c3a-r7-attempt2.cjs
+index d866d17..69375f7 100644
+--- a/check-coverage-c3a-r7.cjs
++++ b/check-coverage-c3a-r7-attempt2.cjs
+@@ -0,0 +1 @@
++// C3A r7 ATTEMPT 2 OUTPUT VARIANT of check-coverage-c3a-r7.cjs (unchanged original kept beside it): only evidence paths (android/api<N> -> android/api<N>-attempt2) and the names of the sibling variant scripts differ. Not covered by the r7 preparation hashes of the original.
+~
+@@ -134,2 +135,2 @@ if (require.main === module) {
+   const dir = path.join(root, 'docs/validacion-resolvedor-c3a-r7/android/api' + 
+-api);
++api + '-attempt2');
+~
+   const output = path.join(root, 
+-`docs/validacion-resolvedor-c3a-r7/android/api${api}${scope
++`docs/validacion-resolvedor-c3a-r7/android/api${api}-attempt2${scope
+  === 'c3a' ? '-c3a' : ''}-coverage.json`);
+~
