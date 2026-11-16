@@ -1,0 +1,499 @@
+{
+  "phase": "C3A r8",
+  "apkSha256": "7b9ea582549a53ad3bd1d0ac51bee23dd834caa7da6bcaec746c231015d979d8",
+  "attestationSha256": "50331cf785b5b24e41d7d0b2b089cdd9b77f28d3be67d85d2943499a21f28c2d",
+  "perDevice": {
+    "c3aCampaigns": 29,
+    "c3aRecords": 94,
+    "nativeKotlinCases": 113,
+    "twoStageHostVerdicts": 3,
+    "regressionCampaigns": 32,
+    "regressionCases": 568,
+    "failurePoints": 356,
+    "totalCampaigns": 61
+  },
+  "devices": [
+    {
+      "api": 24,
+      "serial": "emulator-5554",
+      "command": "run-all-c3a-r8.ps1 -Serial emulator-5554 -Api 24 (from C:/sf-c3a-r8-src)"
+    },
+    {
+      "api": 35,
+      "serial": "AXCC6R3919012932",
+      "command": "run-all-c3a-r8.ps1 -Serial AXCC6R3919012932 -Api 35 (from C:/sf-c3a-r8-src)",
+      "condition": "only after API 24 is fully approved"
+    }
+  ],
+  "gates": [
+    "check-coverage-c3a-r8.cjs <api> c3a, between the 29 C3A campaigns and the regressions",
+    "check-coverage-c3a-r8.cjs <api> all, at the end"
+  ],
+  "manual": [
+    "phasec3a-reboot-verify (device reboot; not part of run-all)"
+  ],
+  "c3a": [
+    {
+      "order": 1,
+      "campaign": "phasec3a-native",
+      "records": [
+        "isolation",
+        "runtime",
+        "resolverMatrix",
+        "confirmationMatrix",
+        "verifyOpenedMatrix",
+        "classificationMatrix",
+        "identityMatrix",
+        "concurrencyMatrix",
+        "nativeOpenersMatrix"
+      ]
+    },
+    {
+      "order": 2,
+      "campaign": "phasec3a-js-fresh",
+      "records": [
+        "isolation",
+        "runtime",
+        "fresh-installation-through-js"
+      ]
+    },
+    {
+      "order": 3,
+      "campaign": "phasec3a-js-adopt-stage",
+      "records": [
+        "isolation",
+        "runtime",
+        "legacy-installation-stage"
+      ]
+    },
+    {
+      "order": 4,
+      "campaign": "phasec3a-js-adopt-verify",
+      "records": [
+        "isolation",
+        "runtime",
+        "legacy-installation-adopted-in-new-process"
+      ]
+    },
+    {
+      "order": 5,
+      "campaign": "phasec3a-js-adopt-wal-stage",
+      "records": [
+        "isolation",
+        "runtime",
+        "legacy-installation-stage"
+      ]
+    },
+    {
+      "order": 6,
+      "campaign": "phasec3a-js-adopt-wal-verify",
+      "records": [
+        "isolation",
+        "runtime",
+        "legacy-installation-adopted-in-new-process"
+      ]
+    },
+    {
+      "order": 7,
+      "campaign": "phasec3a-js-adopt-same-process",
+      "records": [
+        "isolation",
+        "runtime",
+        "same-process-generation-change-refused"
+      ]
+    },
+    {
+      "order": 8,
+      "campaign": "phasec3a-js-adopt-same-process-restart",
+      "records": [
+        "isolation",
+        "runtime",
+        "same-process-refusal-after-real-restart"
+      ]
+    },
+    {
+      "order": 9,
+      "campaign": "phasec3a-refused-journal",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-journal"
+      ]
+    },
+    {
+      "order": 10,
+      "campaign": "phasec3a-refused-corrupt",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-corrupt"
+      ]
+    },
+    {
+      "order": 11,
+      "campaign": "phasec3a-refused-unsupported",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-unsupported"
+      ]
+    },
+    {
+      "order": 12,
+      "campaign": "phasec3a-refused-incomplete",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-incomplete"
+      ]
+    },
+    {
+      "order": 13,
+      "campaign": "phasec3a-refused-unrecognized",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-unrecognized"
+      ]
+    },
+    {
+      "order": 14,
+      "campaign": "phasec3a-refused-lost",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-lost"
+      ]
+    },
+    {
+      "order": 15,
+      "campaign": "phasec3a-refused-identity",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-identity"
+      ]
+    },
+    {
+      "order": 16,
+      "campaign": "phasec3a-refused-pointer",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-pointer"
+      ]
+    },
+    {
+      "order": 17,
+      "campaign": "phasec3a-refused-legacy-empty",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-legacy-empty"
+      ]
+    },
+    {
+      "order": 18,
+      "campaign": "phasec3a-refused-legacy-invalid",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-legacy-invalid"
+      ]
+    },
+    {
+      "order": 19,
+      "campaign": "phasec3a-refused-legacy-foreign",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-legacy-foreign"
+      ]
+    },
+    {
+      "order": 20,
+      "campaign": "phasec3a-refused-registered-empty",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-registered-empty"
+      ]
+    },
+    {
+      "order": 21,
+      "campaign": "phasec3a-refused-registered-foreign",
+      "records": [
+        "isolation",
+        "runtime",
+        "refused-registered-foreign"
+      ]
+    },
+    {
+      "order": 22,
+      "campaign": "phasec3a-driver-open-existing",
+      "records": [
+        "isolation",
+        "runtime",
+        "driver-reports-only-generic-open-failure",
+        "registered-database-lost-between-resolution-and-open"
+      ]
+    },
+    {
+      "order": 23,
+      "campaign": "phasec3a-driver-open-corrupt",
+      "records": [
+        "isolation",
+        "runtime",
+        "registered-database-corrupted-between-resolution-and-open-is-not-lost"
+      ]
+    },
+    {
+      "order": 24,
+      "campaign": "phasec3a-stale",
+      "records": [
+        "isolation",
+        "runtime",
+        "obsolete-generation-cannot-read-write-or-reopen"
+      ]
+    },
+    {
+      "order": 25,
+      "campaign": "phasec3a-capture",
+      "records": [
+        "isolation",
+        "runtime",
+        "capture-copies-described-generation"
+      ]
+    },
+    {
+      "order": 26,
+      "campaign": "phasec3a-init-interrupted",
+      "records": [
+        "isolation",
+        "runtime",
+        "initialization-interrupted"
+      ]
+    },
+    {
+      "order": 27,
+      "campaign": "phasec3a-init-resume",
+      "records": [
+        "isolation",
+        "runtime",
+        "initialization-resumes-same-generation"
+      ]
+    },
+    {
+      "order": 28,
+      "campaign": "phasec3a-restart-stage",
+      "records": [
+        "isolation",
+        "runtime",
+        "restart-stage"
+      ]
+    },
+    {
+      "order": 29,
+      "campaign": "phasec3a-restart-verify",
+      "records": [
+        "isolation",
+        "runtime",
+        "process-restart-same-generation"
+      ]
+    }
+  ],
+  "regressions": [
+    {
+      "order": 30,
+      "campaign": "phase1a4b-register",
+      "cases": 9,
+      "failurePoints": 0
+    },
+    {
+      "order": 31,
+      "campaign": "phase1a4b-reversal",
+      "cases": 13,
+      "failurePoints": 0
+    },
+    {
+      "order": 32,
+      "campaign": "phase1a4b-guards",
+      "cases": 15,
+      "failurePoints": 0
+    },
+    {
+      "order": 33,
+      "campaign": "phase1a4b-idempotency",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 34,
+      "campaign": "phase1a4b-atomicity",
+      "cases": 165,
+      "failurePoints": 158
+    },
+    {
+      "order": 35,
+      "campaign": "phase1a4b-unknown",
+      "cases": 3,
+      "failurePoints": 0
+    },
+    {
+      "order": 36,
+      "campaign": "phase1a4b-unknown-restart",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 37,
+      "campaign": "phase1a4a-creation",
+      "cases": 14,
+      "failurePoints": 0
+    },
+    {
+      "order": 38,
+      "campaign": "phase1a4a-lifecycle",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 39,
+      "campaign": "phase1a4a-compatibility",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 40,
+      "campaign": "phase1a4a-invariants",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 41,
+      "campaign": "phase1a4a-atomicity",
+      "cases": 33,
+      "failurePoints": 28
+    },
+    {
+      "order": 42,
+      "campaign": "phase1a4a-unknown",
+      "cases": 3,
+      "failurePoints": 0
+    },
+    {
+      "order": 43,
+      "campaign": "phase1a4a-unknown-restart",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 44,
+      "campaign": "phase1a3b-upgrade",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 45,
+      "campaign": "phase1a3b-startup-seed",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 46,
+      "campaign": "phase1a3b-startup-upgrade",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 47,
+      "campaign": "phase1a3b-upgrade-restart",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 48,
+      "campaign": "phase1a3b-migration-atomicity",
+      "cases": 33,
+      "failurePoints": 30
+    },
+    {
+      "order": 49,
+      "campaign": "phase1a3b-integrity",
+      "cases": 13,
+      "failurePoints": 0
+    },
+    {
+      "order": 50,
+      "campaign": "phase1a3b-flows",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 51,
+      "campaign": "phase1a3a-identity",
+      "cases": 11,
+      "failurePoints": 0
+    },
+    {
+      "order": 52,
+      "campaign": "phase1a3a-atomicity",
+      "cases": 37,
+      "failurePoints": 32
+    },
+    {
+      "order": 53,
+      "campaign": "phase1a3a-unknown",
+      "cases": 3,
+      "failurePoints": 0
+    },
+    {
+      "order": 54,
+      "campaign": "phase1a3a-unknown-restart",
+      "cases": 4,
+      "failurePoints": 0
+    },
+    {
+      "order": 55,
+      "campaign": "phase6b3-atomicity",
+      "cases": 66,
+      "failurePoints": 60
+    },
+    {
+      "order": 56,
+      "campaign": "phase1a2-atomicity-historical",
+      "cases": 53,
+      "failurePoints": 48
+    },
+    {
+      "order": 57,
+      "campaign": "phase1a2-statements",
+      "cases": 13,
+      "failurePoints": 0
+    },
+    {
+      "order": 58,
+      "campaign": "phase6b3-probes",
+      "cases": 12,
+      "failurePoints": 0
+    },
+    {
+      "order": 59,
+      "campaign": "phase6b3-unknown",
+      "cases": 3,
+      "failurePoints": 0
+    },
+    {
+      "order": 60,
+      "campaign": "phase6b3-unknown-restart",
+      "cases": 3,
+      "failurePoints": 0
+    },
+    {
+      "order": 61,
+      "campaign": "phase6a-precision",
+      "cases": 18,
+      "failurePoints": 0
+    }
+  ]
+}

@@ -1,0 +1,563 @@
+C:\sf-c3a-r10-20261115\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 27.8 MB/s (33956804 bytes in 1.163s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 484
+WaitTime: 486
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.2 MB/s (55461 bytes in 0.007s)
+Passed 9 cases in phasec3a-native on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 417
+WaitTime: 419
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.4 MB/s (3350 bytes in 0.002s)
+Passed 3 cases in phasec3a-js-fresh on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 445
+WaitTime: 447
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.7 MB/s (53332 bytes in 0.007s)
+Passed 3 cases in phasec3a-js-adopt-stage on AXCC6R3919012932.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/api35/phasec3a-js-adopt-stage/result.json: 1 file pushed, 0 skipped. 109.4 MB/s (53332 bytes in 0.000s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 403
+WaitTime: 405
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 3.3 MB/s (14185 bytes in 0.004s)
+Passed 3 cases in phasec3a-js-adopt-verify on AXCC6R3919012932.
+{"pair":"adopt","approved":true,"failures":[],"stageASha256":"662f695b6837f07b2be157eddbce6e7bc6ad0efeb2edadb9ca93a7390ae186df","stageBSha256":"32a5a3123ff1b72aa11552022072aa806a1e7fb7b690c23642f8ef8615b0609f","manifestSha256":"f9e210706ba21316ef032dff07bb02be1c0cc68c9d7cbc65bb78c313389e939c","nonces":{"stageA":"e80c640b-6155-4103-8df6-c52fc5719b16","stageB":"efa1cef6-31f5-4c92-9de3-657f2c1d673f"},"outcome":null,"adoption":{"scenario":"native-early","generationId":"bddf9c72-c536-458a-9c69-4ea147b251bd","trace":{"component":"receiver","detail":"android.intent.action.BOOT_COMPLETED","outcome":"none","startedAt":1794768870015,"finishedAt":1794768870106,"recordedAt":1794768870068,"generationId":"bddf9c72-c536-458a-9c69-4ea147b251bd"},"tables":43,"financialFingerprintSha256":"a5044061be5c79930cf41375d84fd4c484c9797cda8d2ddfde9fdca5b9fdafb8","databaseSha256":{"stageA":"b963f80094fb54ec2b299cffef38fb0a3981d7be969598b42f2e78443818fafd","stageBAtJsCheck":"b963f80094fb54ec2b299cffef38fb0a3981d7be969598b42f2e78443818fafd","afterJsClose":"b963f80094fb54ec2b299cffef38fb0a3981d7be969598b42f2e78443818fafd"}},"androidMetadata":{"locale":"es_CO","rows":1,"processLocale":{"android":"es_CO","intl":"es-CO"}}}
+Two-stage pair adopt approved on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 412
+WaitTime: 413
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 6.1 MB/s (54317 bytes in 0.009s)
+Passed 3 cases in phasec3a-js-adopt-wal-stage on AXCC6R3919012932.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/api35/phasec3a-js-adopt-wal-stage/result.json: 1 file pushed, 0 skipped. 162.1 MB/s (54317 bytes in 0.000s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 405
+WaitTime: 407
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 4.7 MB/s (14752 bytes in 0.003s)
+Passed 3 cases in phasec3a-js-adopt-wal-verify on AXCC6R3919012932.
+{"pair":"adopt-wal","approved":true,"failures":[],"stageASha256":"1ec41d62d0495ef5146d6e7e7789181c7403953f58e16f37ba99b8a00e3e7768","stageBSha256":"a5f6f0e88129521ca1fef8bcd175d7c93086ed8d324b2ffd9306ac220dab4fe6","manifestSha256":"8f48f17d52e6f5251d3d4fd7ef11e79b6c072874c3042e5db5aaa759ea7ed3f3","nonces":{"stageA":"7adfef0a-2eed-4389-98f6-60e5f6ddcb6c","stageB":"971652be-1c8d-4d6f-ba0e-651eecce22fc"},"outcome":null,"adoption":{"scenario":"native-early","generationId":"ea717f45-5942-41ad-9b5c-e62b452186b5","trace":{"component":"receiver","detail":"android.intent.action.BOOT_COMPLETED","outcome":"none","startedAt":1794768885801,"finishedAt":1794768885854,"recordedAt":1794768885829,"generationId":"ea717f45-5942-41ad-9b5c-e62b452186b5"},"tables":43,"financialFingerprintSha256":"41fb0e5a5d7a7392640c2dac4269193427c3fbc53bd3634d2cb713da72d2a3d9","databaseSha256":{"stageA":"a2f58248acf913dffeb0a7729382eb8325cdba23cdb73cd648eeddc51de1b5b1","stageBAtJsCheck":"4884afbde5b1a9ae67d97a335b9c3f2e923fec66380dcee5eb6f08e219a3e46d","afterJsClose":"4884afbde5b1a9ae67d97a335b9c3f2e923fec66380dcee5eb6f08e219a3e46d"}},"androidMetadata":{"locale":"es_CO","rows":1,"processLocale":{"android":"es_CO","intl":"es-CO"}}}
+Two-stage pair adopt-wal approved on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 412
+WaitTime: 414
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 3.2 MB/s (9406 bytes in 0.003s)
+Passed 3 cases in phasec3a-js-adopt-same-process on AXCC6R3919012932.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/api35/phasec3a-js-adopt-same-process/result.json: 1 file pushed, 0 skipped. 35.6 MB/s (9406 bytes in 0.000s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 381
+WaitTime: 383
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.1 MB/s (2551 bytes in 0.002s)
+Passed 3 cases in phasec3a-js-adopt-same-process-restart on AXCC6R3919012932.
+{"pair":"same-process","approved":true,"failures":[],"stageASha256":"0800b40bd9162c29ccff2327549c3d27652c6e88c3cf3537a539ea540d1a4715","stageBSha256":"2f6a8b091914414a9a269f9ce92010f7a67de67e6eb0ff8beef7b4936370ba3b","manifestSha256":"390aef1bab33923af1c5ed1f26e9d0da6a2bc6a103cd27b7b6d6619bbbf0d828","nonces":{"stageA":"668b4d68-07f3-4a7e-a40a-260ef68c9f01","stageB":"4c47080d-ef82-4fb8-8665-8e43818e14dd"},"outcome":{"result":"accepted","generationId":"5cb6390c-12ed-4016-9528-cfedd554e28c"},"adoption":null,"androidMetadata":null}
+Two-stage pair same-process approved on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 429
+WaitTime: 431
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.7 MB/s (1473 bytes in 0.002s)
+Passed 3 cases in phasec3a-refused-journal on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 435
+WaitTime: 437
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (1475 bytes in 0.003s)
+Passed 3 cases in phasec3a-refused-corrupt on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 450
+WaitTime: 453
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.6 MB/s (1487 bytes in 0.002s)
+Passed 3 cases in phasec3a-refused-unsupported on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 394
+WaitTime: 399
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.5 MB/s (1481 bytes in 0.003s)
+Passed 3 cases in phasec3a-refused-incomplete on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 402
+WaitTime: 404
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (1492 bytes in 0.004s)
+Passed 3 cases in phasec3a-refused-unrecognized on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 410
+WaitTime: 413
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (1350 bytes in 0.003s)
+Passed 3 cases in phasec3a-refused-lost on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 458
+WaitTime: 460
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (1480 bytes in 0.003s)
+Passed 3 cases in phasec3a-refused-identity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 440
+WaitTime: 442
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1519 bytes in 0.008s)
+Passed 3 cases in phasec3a-refused-pointer on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 439
+WaitTime: 442
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (1451 bytes in 0.004s)
+Passed 3 cases in phasec3a-refused-legacy-empty on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 412
+WaitTime: 414
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.6 MB/s (1457 bytes in 0.002s)
+Passed 3 cases in phasec3a-refused-legacy-invalid on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 384
+WaitTime: 387
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.5 MB/s (1493 bytes in 0.003s)
+Passed 3 cases in phasec3a-refused-legacy-foreign on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 476
+WaitTime: 479
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1457 bytes in 0.009s)
+Passed 3 cases in phasec3a-refused-registered-empty on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 411
+WaitTime: 413
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.3 MB/s (1501 bytes in 0.005s)
+Passed 3 cases in phasec3a-refused-registered-foreign on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 435
+WaitTime: 440
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.5 MB/s (3225 bytes in 0.002s)
+Passed 4 cases in phasec3a-driver-open-existing on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 416
+WaitTime: 418
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.0 MB/s (2665 bytes in 0.003s)
+Passed 3 cases in phasec3a-driver-open-corrupt on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 426
+WaitTime: 428
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.5 MB/s (2861 bytes in 0.002s)
+Passed 3 cases in phasec3a-stale on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 408
+WaitTime: 411
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.8 MB/s (3439 bytes in 0.004s)
+Passed 3 cases in phasec3a-capture on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 420
+WaitTime: 423
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (2026 bytes in 0.005s)
+Passed 3 cases in phasec3a-init-interrupted on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 376
+WaitTime: 380
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.3 MB/s (2074 bytes in 0.006s)
+Passed 3 cases in phasec3a-init-resume on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 411
+WaitTime: 414
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.7 MB/s (2493 bytes in 0.004s)
+Passed 3 cases in phasec3a-restart-stage on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 414
+WaitTime: 416
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.5 MB/s (2362 bytes in 0.005s)
+Passed 3 cases in phasec3a-restart-verify on AXCC6R3919012932.
+{"api":35,"scope":"c3a","c3aCampaigns":"29/29","nativeKotlinCases":"113 expected","twoStageApproved":{"adopt-twostage":true,"adopt-wal-twostage":true,"same-process-twostage":true},"adoptionScenarios":{"adopt-twostage":"native-early","adopt-wal-twostage":"native-early"},"approved":true,"problems":[]}
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 452
+WaitTime: 454
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 10.9 MB/s (217688 bytes in 0.019s)
+Passed 9 cases in phase1a4b-register on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 415
+WaitTime: 417
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 11.6 MB/s (135887 bytes in 0.011s)
+Passed 13 cases in phase1a4b-reversal on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 425
+WaitTime: 427
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 12.3 MB/s (295302 bytes in 0.023s)
+Passed 15 cases in phase1a4b-guards on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 416
+WaitTime: 419
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 4.2 MB/s (13207 bytes in 0.003s)
+Passed 4 cases in phase1a4b-idempotency on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 370
+WaitTime: 372
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 14.8 MB/s (3750417 bytes in 0.242s)
+Passed 165 cases in phase1a4b-atomicity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 445
+WaitTime: 447
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 2.7 MB/s (8929 bytes in 0.003s)
+Passed 3 cases in phase1a4b-unknown on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 398
+WaitTime: 401
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 2.1 MB/s (6344 bytes in 0.003s)
+Passed 4 cases in phase1a4b-unknown-restart on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 531
+WaitTime: 533
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 9.7 MB/s (122111 bytes in 0.012s)
+Passed 14 cases in phase1a4a-creation on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 391
+WaitTime: 393
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.5 MB/s (37771 bytes in 0.005s)
+Passed 4 cases in phase1a4a-lifecycle on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 397
+WaitTime: 399
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 6.5 MB/s (20169 bytes in 0.003s)
+Passed 4 cases in phase1a4a-compatibility on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 379
+WaitTime: 380
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 5.3 MB/s (30226 bytes in 0.005s)
+Passed 4 cases in phase1a4a-invariants on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 363
+WaitTime: 365
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 14.0 MB/s (667614 bytes in 0.046s)
+Passed 33 cases in phase1a4a-atomicity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 382
+WaitTime: 384
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 3.1 MB/s (8636 bytes in 0.003s)
+Passed 3 cases in phase1a4a-unknown on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 378
+WaitTime: 382
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.1 MB/s (4122 bytes in 0.004s)
+Passed 4 cases in phase1a4a-unknown-restart on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 421
+WaitTime: 423
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 9.8 MB/s (47829 bytes in 0.005s)
+Passed 4 cases in phase1a3b-upgrade on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 397
+WaitTime: 400
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 5.0 MB/s (16765 bytes in 0.003s)
+Passed 4 cases in phase1a3b-startup-seed on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 435
+WaitTime: 438
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 2.0 MB/s (12253 bytes in 0.006s)
+Passed 4 cases in phase1a3b-startup-upgrade on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 370
+WaitTime: 374
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 3.1 MB/s (11966 bytes in 0.004s)
+Passed 4 cases in phase1a3b-upgrade-restart on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 419
+WaitTime: 421
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 14.4 MB/s (884683 bytes in 0.059s)
+Passed 33 cases in phase1a3b-migration-atomicity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 415
+WaitTime: 417
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 13.8 MB/s (1993210 bytes in 0.138s)
+Passed 13 cases in phase1a3b-integrity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 435
+WaitTime: 437
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 9.1 MB/s (53300 bytes in 0.006s)
+Passed 4 cases in phase1a3b-flows on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 386
+WaitTime: 388
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 13.0 MB/s (160806 bytes in 0.012s)
+Passed 11 cases in phase1a3a-identity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 399
+WaitTime: 402
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 13.6 MB/s (889770 bytes in 0.062s)
+Passed 37 cases in phase1a3a-atomicity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 395
+WaitTime: 397
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 3.0 MB/s (11375 bytes in 0.004s)
+Passed 3 cases in phase1a3a-unknown on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 347
+WaitTime: 349
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 2.4 MB/s (7088 bytes in 0.003s)
+Passed 4 cases in phase1a3a-unknown-restart on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 395
+WaitTime: 397
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 14.2 MB/s (1413174 bytes in 0.095s)
+Passed 66 cases in phase6b3-atomicity on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 414
+WaitTime: 416
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 14.2 MB/s (1129860 bytes in 0.076s)
+Passed 53 cases in phase1a2-atomicity-historical on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 403
+WaitTime: 405
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 13.6 MB/s (482071 bytes in 0.034s)
+Passed 13 cases in phase1a2-statements on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 407
+WaitTime: 409
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 12.9 MB/s (347208 bytes in 0.026s)
+Passed 12 cases in phase6b3-probes on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 355
+WaitTime: 358
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 2.2 MB/s (8051 bytes in 0.004s)
+Passed 3 cases in phase6b3-unknown on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 389
+WaitTime: 392
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.2 MB/s (2469 bytes in 0.002s)
+Passed 3 cases in phase6b3-unknown-restart on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 389
+WaitTime: 392
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 5.5 MB/s (44243 bytes in 0.008s)
+Passed 18 cases in phase6a-precision on AXCC6R3919012932.
+{"api":35,"scope":"all","c3aCampaigns":"29/29","nativeKotlinCases":"113 expected","twoStageApproved":{"adopt-twostage":true,"adopt-wal-twostage":true,"same-process-twostage":true},"adoptionScenarios":{"adopt-twostage":"native-early","adopt-wal-twostage":"native-early"},"regressionCampaigns":"32/32","cases":"568/568","points":"356/356","fieldsCompared":48699,"differences":0,"approved":true,"problems":[]}

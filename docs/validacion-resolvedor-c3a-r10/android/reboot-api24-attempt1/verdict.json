@@ -1,0 +1,38 @@
+{
+  "approved": true,
+  "failures": [],
+  "boot": {
+    "before": {
+      "bootId": "c0740d48-b98d-4f48-ae92-09b85202c33a",
+      "bootCount": "16",
+      "uptime": "3177.32 11509.26",
+      "pid": "15162"
+    },
+    "after": {
+      "bootId": "e77c4de1-1e53-4c7e-bbad-76588dbda7ca",
+      "bootCount": "17",
+      "uptime": "16.54 33.31",
+      "pidAtBoot": ""
+    }
+  },
+  "process": {
+    "stageA": {
+      "nonce": "8e4625b9-0126-4abe-846e-8718166cb745",
+      "applicationCreatedAtMs": 1794771007598,
+      "pid": 15162,
+      "processStartElapsedRealtime": 3172016,
+      "elapsedRealtime": 3173027,
+      "bootCount": 16
+    },
+    "stageB": {
+      "nonce": "e7d47f20-1f14-4f9e-ae41-1e7f7dcc3167",
+      "applicationCreatedAtMs": 1794771036652,
+      "pid": 2724,
+      "processStartElapsedRealtime": 21361,
+      "elapsedRealtime": 22461,
+      "bootCount": 17
+    }
+  },
+  "generation": "624db927-2675-4972-8bb3-afd3ecc35d37",
+  "identity": "64512:115436"
+}

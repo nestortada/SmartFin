@@ -1,0 +1,37 @@
+PASS __tests__/phaseC3AFixtureR10.test.ts (21.722 s)
+  C3A r10 — conservación de android_metadata en la etapa A
+    √ 1-2. android_metadata presente con locale: la limpieza sintética la conserva exactamente y queda registrada (1161 ms)
+    √ 3. ausencia legítima de android_metadata (Node, sin framework): el constructor no la crea y se comporta como en r8 (759 ms)
+    √ 4. configuración regional distinta de es_CO (en_US): se conserva la que dejó el framework (831 ms)
+    √ 4. configuración regional distinta de es_CO (de_DE): se conserva la que dejó el framework (837 ms)
+    √ 4. configuración regional distinta de es_CO (pt_BR): se conserva la que dejó el framework (735 ms)
+    √ 4. configuración regional distinta de es_CO (ar_EG): se conserva la que dejó el framework (757 ms)
+    √ 4. configuración regional distinta de es_CO (zh_CN): se conserva la que dejó el framework (741 ms)
+    √ 5. fixture que elimina la fila por error: la etapa A falla antes de cualquier campaña de adopción (749 ms)
+    √ 6-7. limpieza financiera, esquema y tablas internas idénticos con y sin android_metadata (1504 ms)
+    √ la fuente no inserta, no fija un locale, no crea la tabla y no cambia resetSyntheticData (2 ms)
+    √ assertAndroidMetadataPreserved: perdida, cambiada, eliminada o aparecida es un error; conservada o ausente no (54 ms)
+  C3A r10 — etapa B con bytes reales: la aserción estricta de r8 sigue intacta
+    √ 8. adopción por JS: la base cerrada no cambia un byte al reabrirla en el mismo locale (769 ms)
+    √ 9. adopción nativa anticipada (receptor BOOT_COMPLETED): aceptada solo porque los bytes son idénticos (880 ms)
+    √ 10. modificación física inesperada (el estado artificial de r9): se rechaza aunque las 43 tablas coincidan (964 ms)
+    √ locale realmente distinto entre etapas: también cambia bytes y se rechaza; es otra circunstancia, no el defecto corregido (738 ms)
+    √ 11. diferencia en datos financieros: rechazada (756 ms)
+    √ 12. identidad física distinta: rechazada (743 ms)
+    √ 13. WAL pendiente: android_metadata conservada y las filas del -wal exigidas (747 ms)
+    √ 14. base corrupta: no se puede reabrir ni aprobar (762 ms)
+    √ 15. reutilización del mismo proceso: rechazada (760 ms)
+    √ 16. ausencia de evidencias obligatorias: rechazada (762 ms)
+  C3A r10 — consumidores históricos de resetSyntheticData
+    √ 17. resetSyntheticData conserva su contrato global: sigue vaciando android_metadata fuera del constructor C3A (840 ms)
+    √ 17. la fuente de resetSyntheticData y de la siembra 1a.4B no cambia en r10 (2 ms)
+    √ 17. la comparación canónica LF solo tolera finales de línea: cualquier cambio de contenido falla (3 ms)
+  C3A r10 — veredicto del host (verify-twostage-r10.cjs): requisito de la etapa A sin relajar el veredicto r8
+    √ registro real de la etapa A construida con el framework simulado: aprobado (786 ms)
+    √ evidencia r8 (sin registro), tabla ausente, vacía, cambiada, no confirmada o sin locale: rechazada (2 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       26 passed, 26 total
+Snapshots:   0 total
+Time:        22.235 s
+Ran all test suites matching /__tests__\\phaseC3AFixtureR10.test.ts/i.

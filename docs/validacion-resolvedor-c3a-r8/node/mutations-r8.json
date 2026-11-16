@@ -1,0 +1,339 @@
+{
+ "file": "scripts/c3a/phaseC3AAdoptionR8.js",
+ "sha256": "0286432ca70787e740b340c1d3bdc84f8d3087deb374f212d366f34fec172cec",
+ "mutations": 66,
+ "killed": 66,
+ "survivors": [],
+ "results": [
+  {
+   "line": 38,
+   "killed": true,
+   "source": "check(typeof text === 'string', 'Observation log unavailable');"
+  },
+  {
+   "line": 41,
+   "killed": true,
+   "source": "check(match, 'Observation log line malformed: ' + line.slice(0, 80));"
+  },
+  {
+   "line": 48,
+   "killed": true,
+   "source": "check(Array.isArray(entries), 'Observation entries missing');"
+  },
+  {
+   "line": 52,
+   "killed": true,
+   "source": "check(isObject(entry) && Number.isFinite(entry.at) && typeof entry.message === 'string', 'Observation entry ma"
+  },
+  {
+   "line": 59,
+   "killed": true,
+   "source": "check((kind === 'receiver') === (phase === 'recover'), 'Observation line of another component: ' + entry.messa"
+  },
+  {
+   "line": 61,
+   "killed": true,
+   "source": "check(run, 'Recovery completion without its start: ' + entry.message);"
+  },
+  {
+   "line": 62,
+   "killed": true,
+   "source": "check(entry.at >= run.startedAt, 'Recovery completion before its start');"
+  },
+  {
+   "line": 70,
+   "killed": true,
+   "source": "check(isObject(current) && isObject(previous), 'Process identity missing');"
+  },
+  {
+   "line": 71,
+   "killed": true,
+   "source": "check(typeof current.nonce === 'string' && typeof previous.nonce === 'string' && current.nonce.length > 0 &&"
+  },
+  {
+   "line": 73,
+   "killed": true,
+   "source": "check(Number.isFinite(current.applicationCreatedAtMs) && Number.isFinite(previous.applicationCreatedAtMs) &&"
+  },
+  {
+   "line": 75,
+   "killed": true,
+   "source": "check(current.processStartElapsedRealtime !== previous.processStartElapsedRealtime || current.bootCount !== pr"
+  },
+  {
+   "line": 81,
+   "killed": true,
+   "source": "check(isObject(a) && isObject(a.process) && isObject(a.native) && isObject(a.dump) && isObject(a.summary), 'St"
+  },
+  {
+   "line": 82,
+   "killed": true,
+   "source": "check(a.walPending === wal, 'Stage A evidence belongs to the other pair');"
+  },
+  {
+   "line": 83,
+   "killed": true,
+   "source": "check(a.native.metadata === null, 'Resolver metadata appeared before stage A finished');"
+  },
+  {
+   "line": 84,
+   "killed": true,
+   "source": "check(a.native.jsBinding === null, 'A JS binding existed when stage A finished');"
+  },
+  {
+   "line": 85,
+   "killed": true,
+   "source": "check(a.native.journal === false, 'A restore journal existed when stage A finished');"
+  },
+  {
+   "line": 86,
+   "killed": true,
+   "source": "check(typeof a.native.identity === 'string' && IDENTITY.test(a.native.identity), 'Stage A physical identity mi"
+  },
+  {
+   "line": 87,
+   "killed": true,
+   "source": "check(typeof a.native.databaseSha256 === 'string' && SHA256.test(a.native.databaseSha256), 'Stage A database h"
+  },
+  {
+   "line": 88,
+   "killed": true,
+   "source": "check(Object.keys(a.dump).length === EXPECTED_TABLES && a.summary.tables === EXPECTED_TABLES,"
+  },
+  {
+   "line": 90,
+   "killed": true,
+   "source": "for (const table of NAMED_TABLES) check(Array.isArray(a.dump[table]) && a.dump[table].length > 0, 'Stage A dum"
+  },
+  {
+   "line": 95,
+   "killed": true,
+   "source": "check(isObject(metadata), label + ' metadata missing');"
+  },
+  {
+   "line": 96,
+   "killed": true,
+   "source": "check(metadata.parseFailed !== true && metadata.formatVersion === 1 && isObject(metadata.activeGeneration) &&"
+  },
+  {
+   "line": 100,
+   "killed": true,
+   "source": "check(UUID.test(String(active.generationId)) && Number.isFinite(Date.parse(active.recordedAt)), label + ' meta"
+  },
+  {
+   "line": 101,
+   "killed": true,
+   "source": "check(active.fileName === fileName, label + ' metadata points to another file: ' + active.fileName);"
+  },
+  {
+   "line": 102,
+   "killed": true,
+   "source": "check(active.fileIdentity === identity, `${label} physical identity mismatch: ${active.fileIdentity}, expected"
+  },
+  {
+   "line": 103,
+   "killed": true,
+   "source": "check(active.status === 'active' && active.origin === 'legacyAdoption', `${label} is not an active legacy adop"
+  },
+  {
+   "line": 113,
+   "killed": true,
+   "source": "check(isObject(input), 'Adoption evidence missing');"
+  },
+  {
+   "line": 115,
+   "killed": true,
+   "source": "check(typeof wal === 'boolean' && typeof fileName === 'string' && isObject(before) && Array.isArray(nativeEven"
+  },
+  {
+   "line": 118,
+   "killed": true,
+   "source": "check(markerNonce === a.process.nonce, 'App data cleared or replaced between stages');"
+  },
+  {
+   "line": 119,
+   "killed": true,
+   "source": "check(before.journal === false, 'A restore journal is pending: no opener may adopt or open');"
+  },
+  {
+   "line": 120,
+   "killed": true,
+   "source": "check(before.jsBinding === null, 'A JS connection binding survived the previous process');"
+  },
+  {
+   "line": 121,
+   "killed": true,
+   "source": "check(before.identity === a.native.identity, 'Database file replaced between stages: ' + a.native.identity + '"
+  },
+  {
+   "line": 122,
+   "killed": true,
+   "source": "check(Array.isArray(before.files) && before.files.includes(fileName) && isObject(before.fileSizes), 'Stage B f"
+  },
+  {
+   "line": 124,
+   "killed": true,
+   "source": "check(runs.every(run => run.finishedAt !== null), 'A native recovery is still running when the JS check starts"
+  },
+  {
+   "line": 128,
+   "killed": true,
+   "source": "if (wal) check((before.fileSizes[fileName + '-wal'] || 0) > 0, 'Pending WAL frames lost before adoption');"
+  },
+  {
+   "line": 129,
+   "killed": true,
+   "source": "else check(before.databaseSha256 === a.native.databaseSha256, 'Database bytes changed between stages');"
+  },
+  {
+   "line": 136,
+   "killed": true,
+   "source": "check(recordedAt >= proc.applicationCreatedAtMs, 'Resolver metadata predates the stage B process (it appeared "
+  },
+  {
+   "line": 138,
+   "killed": true,
+   "source": "check(trace, 'No trace of the native opener that adopted before JavaScript');"
+  },
+  {
+   "line": 139,
+   "killed": true,
+   "source": "if (trace.component === 'receiver') check(RECOVERY_ACTIONS.includes(trace.detail), 'Recovery receiver started "
+  },
+  {
+   "line": 140,
+   "killed": true,
+   "source": "else check(trace.outcome !== 'Failure', 'The Worker that brackets the adoption reported a failure');"
+  },
+  {
+   "line": 145,
+   "killed": true,
+   "source": "check(permit >= 0 && (owner < 0 || permit < owner), 'The early native opener shows no coordinator participant "
+  },
+  {
+   "line": 146,
+   "killed": true,
+   "source": "check(names.some(name => name.startsWith('connection:')), 'The early native opener shows no database connectio"
+  },
+  {
+   "line": 148,
+   "killed": true,
+   "source": "if (!wal) check(before.databaseSha256 === a.native.databaseSha256, 'The early native opener changed the databa"
+  },
+  {
+   "line": 163,
+   "killed": true,
+   "source": "check(isObject(b) && isObject(options) && typeof options.fileName === 'string', 'Stage B evidence incomplete')"
+  },
+  {
+   "line": 166,
+   "killed": true,
+   "source": "check(b[field] !== undefined && b[field] !== null, 'Stage B evidence incomplete: ' + field);"
+  },
+  {
+   "line": 167,
+   "killed": true,
+   "source": "check(typeof b.walPending === 'boolean' && typeof b.stageANonce === 'string' && SHA256.test(String(b.hostStage"
+  },
+  {
+   "line": 170,
+   "killed": true,
+   "source": "check(b.scenario === decision.scenario, `Stage B reported scenario ${b.scenario}, the evidence shows ${decisio"
+  },
+  {
+   "line": 174,
+   "killed": true,
+   "source": "check(b.jsAdoptionCalls === 1 && isObject(b.adoption), 'Scenario js without its adoption evidence');"
+  },
+  {
+   "line": 176,
+   "killed": true,
+   "source": "check(b.adoption.generationId === adopted.generationId, 'Adoption result and metadata disagree');"
+  },
+  {
+   "line": 178,
+   "killed": true,
+   "source": "check(b.adoption.before === b.before.databaseSha256 && b.adoption.after === b.before.databaseSha256, 'Adoption"
+  },
+  {
+   "line": 179,
+   "killed": true,
+   "source": "check(canonical(b.filesAfterAdoption) === canonical(b.before.files), 'Adoption created or removed database fil"
+  },
+  {
+   "line": 180,
+   "killed": true,
+   "source": "check(Number.isFinite(b.window.startedAt) && Number.isFinite(b.window.adoptedAt) && b.window.adoptedAt >= b.wi"
+  },
+  {
+   "line": 184,
+   "killed": true,
+   "source": "check(overlapping.length === 0, 'A native recovery overlapped the JS adoption window: the adoption cannot be a"
+  },
+  {
+   "line": 188,
+   "killed": true,
+   "source": "check(b.jsAdoptionCalls === 0 && b.adoption === null, 'JS executed a second adoption after the native one');"
+  },
+  {
+   "line": 189,
+   "killed": true,
+   "source": "check(isObject(b.trace) && canonical(b.trace) === canonical(decision.trace), 'Stage B trace differs from its o"
+  },
+  {
+   "line": 193,
+   "killed": true,
+   "source": "check(canonical(b.metadataAfterJsOpen) === canonical(expectedMetadata),"
+  },
+  {
+   "line": 195,
+   "killed": true,
+   "source": "check(isObject(b.binding) && b.binding.generationId === generationId, 'JS opened another generation');"
+  },
+  {
+   "line": 196,
+   "killed": true,
+   "source": "check(b.binding.fileName === fileName && b.binding.managed === true, 'JS binding is not the managed legacy fil"
+  },
+  {
+   "line": 199,
+   "killed": true,
+   "source": "check(isObject(b.dump) && Object.keys(b.dump).length === EXPECTED_TABLES &&"
+  },
+  {
+   "line": 202,
+   "killed": true,
+   "source": "check(different === undefined, 'Financial rows differ from the host stage A evidence: ' + different);"
+  },
+  {
+   "line": 203,
+   "killed": true,
+   "source": "check(isObject(b.summary) && canonical(b.summary.schemaMigrations) === canonical(a.summary.schemaMigrations), "
+  },
+  {
+   "line": 204,
+   "killed": true,
+   "source": "check(canonical(b.summary.financialDataRevision) === canonical(a.summary.financialDataRevision), 'financial_da"
+  },
+  {
+   "line": 205,
+   "killed": true,
+   "source": "check(canonical(b.summary.commandIds) === canonical(a.summary.commandIds), 'command_id values changed');"
+  },
+  {
+   "line": 206,
+   "killed": true,
+   "source": "check(canonical(b.summary.rowCounts) === canonical(a.summary.rowCounts), 'Row counts changed');"
+  },
+  {
+   "line": 207,
+   "killed": true,
+   "source": "if (b.walPending) for (const id of walRows) check(b.dump.accounts.some(row => row.id === id), 'WAL row lost: '"
+  },
+  {
+   "line": 208,
+   "killed": true,
+   "source": "check(b.closedAfterJs.identity === a.native.identity && b.closedAfterJs.jsBinding === null, 'Identity or JS bi"
+  }
+ ]
+}

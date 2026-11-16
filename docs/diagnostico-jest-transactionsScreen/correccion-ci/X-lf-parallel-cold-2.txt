@@ -1,0 +1,2598 @@
+PASS __tests__/phaseC3AAdoptionR8.test.ts
+  C3A r8 — los dos escenarios legítimos de la etapa B
+    √ 1. adopción únicamente desde JS (WAL=false): aprobada como escenario js (30 ms)
+    √ 1. adopción únicamente desde JS (WAL=true): aprobada como escenario js (4 ms)
+    √ 2. adopción nativa anticipada válida (WAL=false): aprobada como native-early, sin segunda adopción (5 ms)
+    √ 2. adopción nativa anticipada válida (WAL=true): aprobada como native-early, sin segunda adopción (3 ms)
+    √ la adopción anticipada por el Worker también es una ruta autorizada y trazada (2 ms)
+    √ las cuatro acciones registradas del receptor son las del manifiesto de producción (4 ms)
+  C3A r8 — variantes incorrectas: el veredicto sigue detectando fallos reales
+    √ 3. metadatos aparecidos antes de terminar la etapa A (7 ms)
+    √ 4. metadatos que apuntan a otro archivo (7 ms)
+    √ 5. identidad física incorrecta (8 ms)
+    √ 6. metadatos corruptos (6 ms)
+    √ 7. dos adopciones incompatibles (6 ms)
+    √ 8. migración o escritura inesperada (20 ms)
+    √ 9. restauración pendiente ignorada (9 ms)
+    √ 10. Worker u otro abridor sin permiso del coordinador (12 ms)
+    √ 11. mismo proceso utilizado entre etapas (7 ms)
+    √ 12. evidencia incompleta (28 ms)
+    √ 13. huella financiera diferente (11 ms)
+    √ 14. ausencia de trazabilidad de la adopción anticipada (10 ms)
+    √ una recuperación nativa terminada antes de la ventana no impide el escenario js (instalación sin base en ese momento) (3 ms)
+  C3A r8 — log de observación
+    √ líneas "<ms> <mensaje>"; una línea mal formada es un error, no se omite (37 ms)
+    √ empareja cada inicio con su final, por componente y en orden; un final sin inicio es un error (2 ms)
+  C3A r8 — veredicto conjunto del host (verify-twostage-r8.cjs)
+    √ ambos escenarios aprobados, con escenario, 43 tablas y huella financiera canónica en el veredicto (32 ms)
+    √ una etapa B aprobada por el dispositivo pero que incumple las reglas no la aprueba el host (20 ms)
+    √ sin etapa B o con evidencia r7 (sin los campos r8) no hay aprobación (7 ms)
+    √ el par same-process conserva el veredicto r4 sin reglas de adopción (1 ms)
+  C3A r8 — comprobaciones defensivas de forma y coherencia
+    √ evidencia de la etapa A: par, vínculo JS, identidad, hash y tablas con filas (8 ms)
+    √ identidad de proceso y estado de la etapa B (13 ms)
+    √ metadatos de adopción ausentes o sin generación válida (12 ms)
+    √ el resumen debe coincidir aunque el volcado coincida (migraciones, revisión, recuentos) (6 ms)
+    √ con WAL pendiente las filas confirmadas en el WAL deben estar: no basta con que ambas etapas coincidan (4 ms)
+    √ log de observación: entradas y pares mal formados son errores (6 ms)
+
+PASS __tests__/sharedExpenses.test.ts (11.815 s)
+  √ purchase and reimbursement preserve all financial indicators (after) (127 ms)
+  √ purchase and reimbursement preserve all financial indicators (before) (60 ms)
+  √ purchase and reimbursement preserve all financial indicators (otherAccount) (55 ms)
+  √ partial payments across months leave the expense in its original period (63 ms)
+  √ several participants have individual balances and the full purchase stays on the bank ledger (52 ms)
+  √ linking an imported income preserves the bank movement and excludes it from personal income (56 ms)
+  √ commands remain idempotent after reconstructing the API and reject changed payloads and duplicate links (86 ms)
+  √ excess is rejected atomically unless explicitly retained as an advance (74 ms)
+  √ credit purchase keeps full card debt and reimbursement never pays the card or adds income (79 ms)
+  √ cancel requires resolving payments; unlink preserves the bank balance and creates an advance (69 ms)
+  √ deleting a receipt reopens the receivable and deletion of an allocated purchase is blocked (119 ms)
+  √ normal edits cannot change a shared amount; the coordinated API updates its bank balance and distribution (80 ms)
+  √ invalid receipt amount 0 changes no financial state (46 ms)
+  √ invalid receipt amount -1 changes no financial state (38 ms)
+  √ invalid receipt amount NaN changes no financial state (34 ms)
+  √ invalid receipt amount Infinity changes no financial state (38 ms)
+  √ invalid receipt amount -Infinity changes no financial state (36 ms)
+  √ invalid receipt amount 0.001 changes no financial state (36 ms)
+  √ invalid receipt amount 100000000000000 changes no financial state (49 ms)
+  √ cent distribution is exact, supports zero personal share and rejects invalid shares (22 ms)
+  √ one advance can pay two expenses of the same person; allocations cannot cross contacts (63 ms)
+  √ own transfers cannot be linked as reimbursements (36 ms)
+  √ purchase failure at UPDATE accounts rolls back bank, debt, splits and command receipt (46 ms)
+  √ purchase failure at INSERT INTO transactions rolls back bank, debt, splits and command receipt (43 ms)
+  √ purchase failure at INSERT INTO shared_expenses rolls back bank, debt, splits and command receipt (57 ms)
+  √ purchase failure at INSERT INTO transaction_splits rolls back bank, debt, splits and command receipt (67 ms)
+  √ purchase failure at INSERT INTO shared_commands rolls back bank, debt, splits and command receipt (52 ms)
+  √ receipt failure at INSERT INTO shared_receipts rolls back the bank inflow and financial classification (59 ms)
+  √ receipt failure at INSERT INTO shared_allocations rolls back the bank inflow and financial classification (45 ms)
+  √ receipt failure at INSERT INTO shared_commands rolls back the bank inflow and financial classification (53 ms)
+  √ migration is repeatable, mutations update revision, and wipe removes shared financial data (42 ms)
+  √ command results explain bank and personal effects, and linking an import only reclassifies income (46 ms)
+  √ paid shares cannot be reduced; receipt edits and the AI cannot bypass linked obligations (85 ms)
+  √ zero personal share and decimal payments leave no artificial income or expense (47 ms)
+  √ editing shared credit metadata preserves paid installments and interest-free terms (55 ms)
+  √ deleting a return restores its advance and a repeated deletion reverses cash once (56 ms)
+  √ a failure after the command journal write fully rolls back edit (89 ms)
+  √ a failure after the command journal write fully rolls back delete (66 ms)
+  √ a failure after the command journal write fully rolls back return (56 ms)
+  √ a colliding imported movement identity cannot be overwritten by a new receipt (41 ms)
+  √ SQLite constraints require safe integer cents and preserve original financial rows (52 ms)
+
+PASS __tests__/sharedForgiveness.test.ts (12.709 s)
+  √ principal example: 30000 purchase, 5000 received, 10000 forgiven preserves cash, consumption and reimbursement (149 ms)
+  √ full/partial forgiveness 15000 and independent obligation states (62 ms)
+  √ full/partial forgiveness 4000 and independent obligation states (49 ms)
+  √ several partial losses, subsequent normal reimbursement and exact cents across months (59 ms)
+  √ multiple people remain independent and a recovered loss keeps the original forgiven classification (109 ms)
+  √ auditable reversal in November reopens receivable without changing October loss or bank flows (61 ms)
+  √ money received after full forgiveness requires explicit recovery, never earned income or ordinary allocation (117 ms)
+  √ multiple recoveries capped to original loss with exact cents and no duplicate money (70 ms)
+  √ invalid forgiveness 15000.01 rejects without any persisted change (54 ms)
+  √ invalid forgiveness 0 rejects without any persisted change (60 ms)
+  √ invalid forgiveness -1 rejects without any persisted change (54 ms)
+  √ invalid forgiveness NaN rejects without any persisted change (58 ms)
+  √ invalid forgiveness Infinity rejects without any persisted change (53 ms)
+  √ invalid forgiveness -Infinity rejects without any persisted change (43 ms)
+  √ invalid forgiveness 1.001 rejects without any persisted change (46 ms)
+  √ invalid forgiveness 9007199254740991 rejects without any persisted change (46 ms)
+  √ stable commands survive repository reconstruction, conflict and concurrent overcommit (58 ms)
+  √ rollback before journal and command writes; retry commits once (108 ms)
+  √ rollback after journal and command writes; retry commits once (100 ms)
+  √ recoveries and both reversals roll back after journal write and retry idempotently (87 ms)
+  √ cancellation, deletion, distribution and quick edits cannot erase or overspend forgiven cents (120 ms)
+  √ loss on credit purchase preserves debt and payment conserves net worth (73 ms)
+  √ migration 4 retries atomically over a synthetic version 3 database and preserves domain rows (51 ms)
+  √ dates enforce civil chronology and immutable journal rejects SQL update (51 ms)
+  √ close and reopen a temporary synthetic SQLite file preserves exact financial results and command receipts (1119 ms)
+  √ effect deltas use exact cents for successive losses and recoveries (55 ms)
+  √ invalid recovery 0 rolls back without affecting available receipt (42 ms)
+  √ invalid recovery -1 rolls back without affecting available receipt (43 ms)
+  √ invalid recovery NaN rolls back without affecting available receipt (43 ms)
+  √ invalid recovery Infinity rolls back without affecting available receipt (52 ms)
+  √ invalid recovery -Infinity rolls back without affecting available receipt (54 ms)
+  √ invalid recovery 0.001 rolls back without affecting available receipt (57 ms)
+  √ invalid recovery 9007199254740991 rolls back without affecting available receipt (53 ms)
+  √ general edits cannot backdate an applied receipt across a forgiveness reversal or reduce recovered cash (60 ms)
+  √ later recoveries cannot be backdated across a recovery reversal (54 ms)
+
+PASS __tests__/initialInstallmentRevisionPhase1a4A.test.ts (15.512 s)
+  revision 0 of a new purchase
+    √ a new multi-installment purchase gets exactly one original revision in its own save (90 ms)
+    √ single-installment and debit movements have no plan and no revision (49 ms)
+    √ cents are kept exactly with the D2 base; the legacy rounded monthly amount stays only in basis (38 ms)
+    √ an inexact or impossible amount is stored as NULL and pending, never rounded (63 ms)
+  meaning of installment_amount_cents
+    √ new revision 0 stores the D2 base; the last installment (with the residue) is derived, never stored (68 ms)
+    √ migration 5 revision 0 keeps the legacy monthly amount: readers must derive amounts from principal and count (46 ms)
+  calendar and verification (1a.1 rules)
+    √ without a closing day the revision is pending and has no cycle (39 ms)
+    √ with a closing day the calendar is projected from the purchase cycle, never confirmed (35 ms)
+    √ a purchase on the closing day follows the card policy and stays pending without one (109 ms)
+    √ only an explicit per-purchase confirmation yields a confirmed revision (2 ms)
+    √ the persisted confirmation of a purchase without history is honoured by the use case (40 ms)
+    √ outside the purchase transaction the use case refuses to write (64 ms)
+  edits, removal and recreation
+    √ ordinary edits append nothing and keep identity; changed terms append purchaseEdit (57 ms)
+    √ to one installment, back to installments, to debit and deletion keep the whole history (65 ms)
+    √ the quick installment action creates revision 0 when it creates the plan, and only then (44 ms)
+    √ repeating the initial revision writes nothing more (76 ms)
+  financial invariants
+    √ revision 0 adds history rows only: same accounting, movements, statements, plans and other writes (539 ms)
+  atomicity
+    √ a failure before or after every write, including the revision, rolls back everything (689 ms)
+    √ a failing revision leaves no purchase, and a failing purchase leaves no orphan revision (91 ms)
+    √ COMMIT before: unknown result, retired connection, no retry, no duplicate after reopening (1207 ms)
+    √ COMMIT after: unknown result, retired connection, no retry, no duplicate after reopening (1115 ms)
+    √ revision 0 survives closing and reopening SQLite, and the startup migration adds nothing (1251 ms)
+  migration 5 compatibility
+    √ migrated purchases keep their single revision 0; purchases created afterwards get their own (47 ms)
+
+PASS __tests__/subscriptions.test.ts (16.273 s)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-15 at [
+  2026,  9, 14,
+    23, 59, 59,
+   999
+] → pending (215 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-15 at [
+  2026, 9, 15,
+     0, 0,  0,
+     0
+] → pending (111 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-15 at [
+  2026,  9, 15,
+    23, 59, 59,
+   999
+] → pending (118 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-15 at [
+  2026, 9, 16,
+     0, 0,  0,
+     0
+] → overdue (115 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-31 at [
+  2026,  9, 30,
+    23, 59, 59,
+   999
+] → pending (95 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-31 at [
+  2026,  9, 31,
+    23, 59, 59,
+   999
+] → pending (110 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-10-31 at [
+  2026, 10, 1,
+     0,  0, 0,
+     0
+] → overdue (115 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2026-12-31 at [
+  2027, 0, 1, 0,
+     0, 0, 0
+] → overdue (104 ms)
+  √ transaction reconciliation uses the shared civil clock: due 2027-02-28 at [
+  2027, 2, 1, 0,
+     0, 0, 0
+] → overdue (102 ms)
+  √ UI queries return reference names, paginate overdue charges and preserve balances (77 ms)
+  √ payment candidates reuse scoring, search manual candidates and exclude linked/incompatible transactions (73 ms)
+  √ suggested payment dates include exactly seven days and exclude eight days (42 ms)
+  √ subscription suggestions use the civil payment date across UTC midnight (42 ms)
+  √ Netflix lifecycle is projected, paid manually, and retains history without balance changes (123 ms)
+  √ synchronization and concurrent creation are idempotent, including backup revision (49 ms)
+  √ validates domain input and rolls back failed multi-entity mutations (72 ms)
+  √ payment edits update actual values and deletion restores an unresolved obligation atomically (66 ms)
+  √ rejects missing, cancelled, skipped and duplicate reconciliation (72 ms)
+  √ platform failures preserve SQLite intentions, permission denial and recovery are safe (51 ms)
+  √ legacy migration preserves data, is repeatable and rolls back failures (64 ms)
+  √ closed accounts produce configuration alerts and financial wipe leaves settings and schema intact (54 ms)
+  √ schedule edits preserve paid and past obligations, and only replace future periods (91 ms)
+  √ long pauses never backfill suspended periods or revive manual skips (63 ms)
+  √ annual charges always materialize the next obligation beyond the 90-day horizon (38 ms)
+  √ account UPSERT and category fallback preserve occurrences and transaction links (44 ms)
+  √ incompatible edits reopen paid occurrences and roll back when dependent writes fail (54 ms)
+  √ invalid legacy rules are quarantined with stable alerts without deleting their data (32 ms)
+  √ ranges are inclusive, history paginates, and summary computes annualized totals (44 ms)
+  √ bounded backlog processing still guarantees a future occurrence and converges (631 ms)
+  √ post-commit acknowledgement failure returns the saved subscription with a recoverable error (35 ms)
+  √ device timezone changes reschedule local reminders while preserving civil due dates (3708 ms)
+  √ synchronization at a later clock time avoids needless writes (36 ms)
+  √ editing a transaction linked to an old paid period updates history outside the future scope (59 ms)
+  √ one-date amount edits preserve the contract, other months, actual payment and balances (91 ms)
+  √ subscription category creation reuses category rules and validates expense parents (45 ms)
+
+PASS __tests__/installmentHistoryPhase1a3B.test.ts (16.598 s)
+  migration 5 schema
+    √ a version 4 database is reproduced exactly by removing the migration 5 objects (93 ms)
+    √ a new installation gets the same migration 5 objects through the versioned migration (62 ms)
+    √ migration 5 uses no SQL newer than SQLite 3.9.2 and never INSERT OR REPLACE (3 ms)
+  migration 4 -> 5 with installed data
+    √ creates one exact or pending revision 0 per purchase and changes nothing financial (127 ms)
+    √ a repeated migration is a no-op (86 ms)
+    √ the revision 0 builder never rounds and never invents a confirmed cycle (28 ms)
+  migration 5 atomicity
+    √ failure at CREATE TABLE IF NOT EXISTS installment_allocations (before) rolls back to the exact version 4 state and the next start recovers (206 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS installment_allocations (after) rolls back to the exact version 4 state and the next start recovers (142 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS installment_plan_revisions (before) rolls back to the exact version 4 state and the next start recovers (173 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS installment_plan_revisions (after) rolls back to the exact version 4 state and the next start recovers (141 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS credit_card_billing_rules (before) rolls back to the exact version 4 state and the next start recovers (159 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS credit_card_billing_rules (after) rolls back to the exact version 4 state and the next start recovers (166 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS installment_first_cycles (before) rolls back to the exact version 4 state and the next start recovers (171 ms)
+    √ failure at CREATE TABLE IF NOT EXISTS installment_first_cycles (after) rolls back to the exact version 4 state and the next start recovers (168 ms)
+    √ failure at CREATE INDEX IF NOT EXISTS idx_installment_allocations_purchase (before) rolls back to the exact version 4 state and the next start recovers (169 ms)
+    √ failure at CREATE INDEX IF NOT EXISTS idx_installment_allocations_purchase (after) rolls back to the exact version 4 state and the next start recovers (140 ms)
+    √ failure at CREATE INDEX IF NOT EXISTS idx_installment_allocations_payment (before) rolls back to the exact version 4 state and the next start recovers (152 ms)
+    √ failure at CREATE INDEX IF NOT EXISTS idx_installment_allocations_payment (after) rolls back to the exact version 4 state and the next start recovers (136 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_allocations_validate_insert (before) rolls back to the exact version 4 state and the next start recovers (144 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_allocations_validate_insert (after) rolls back to the exact version 4 state and the next start recovers (134 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_plan_revisions_no_update (before) rolls back to the exact version 4 state and the next start recovers (135 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_plan_revisions_no_update (after) rolls back to the exact version 4 state and the next start recovers (167 ms)
+    √ failure at FROM installment_purchases p (before) rolls back to the exact version 4 state and the next start recovers (144 ms)
+    √ failure at FROM installment_purchases p (after) rolls back to the exact version 4 state and the next start recovers (162 ms)
+    √ failure at INSERT INTO installment_plan_revisions (before) rolls back to the exact version 4 state and the next start recovers (149 ms)
+    √ failure at INSERT INTO installment_plan_revisions (after) rolls back to the exact version 4 state and the next start recovers (161 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_allocations_guard_payment_delete (before) rolls back to the exact version 4 state and the next start recovers (166 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_allocations_guard_payment_delete (after) rolls back to the exact version 4 state and the next start recovers (175 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_plan_revisions_purchase_removal (before) rolls back to the exact version 4 state and the next start recovers (173 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS installment_plan_revisions_purchase_removal (after) rolls back to the exact version 4 state and the next start recovers (174 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS backup_revision_installment_allocations_insert (before) rolls back to the exact version 4 state and the next start recovers (167 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS backup_revision_installment_allocations_insert (after) rolls back to the exact version 4 state and the next start recovers (184 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS backup_revision_installment_first_cycles_delete (before) rolls back to the exact version 4 state and the next start recovers (207 ms)
+    √ failure at CREATE TRIGGER IF NOT EXISTS backup_revision_installment_first_cycles_delete (after) rolls back to the exact version 4 state and the next start recovers (229 ms)
+    √ failure at INSERT INTO schema_migrations VALUES (5 (before) rolls back to the exact version 4 state and the next start recovers (220 ms)
+    √ failure at INSERT INTO schema_migrations VALUES (5 (after) rolls back to the exact version 4 state and the next start recovers (342 ms)
+  integrity rules
+    √ revisions are append-only, sequential, deterministic and reference an existing purchase (202 ms)
+    √ allocations validate money, mode, status, purchase, payment card and command (79 ms)
+    √ a repeated command is idempotent and a different payload under the same command is rejected (71 ms)
+  existing edit and delete flows (D5, D6)
+    √ the same operations write the same SQL and produce the same finances on version 4 and version 5 (143 ms)
+    √ editing a purchase without new terms appends nothing; the first cycle survives edits and follows deletion (78 ms)
+    √ a recreated purchase starts a new incarnation and never inherits the removed plan (109 ms)
+    √ an active allocation blocks deleting or changing its payment and purchase until it is reversed explicitly (138 ms)
+    √ the financial wipe removes the new history in one commit (83 ms)
+  repositories
+    √ revisions are read in order and appended with the next number, without REPLACE (66 ms)
+    √ billing rules keep identity, accept an undefined policy and reject unknown policies (81 ms)
+    √ repositories join the owner transaction: one BEGIN, no nesting, full rollback (76 ms)
+  effective plan selection
+    √ the latest started revision of the current incarnation applies; later cycles are scheduled (4 ms)
+  volume
+    √ migrates 2,000 purchases spread over 50 years in one transaction (147 ms)
+
+PASS __tests__/databaseResolverC3A.test.ts (16.863 s)
+  C3A (A) — tabla de decisión de SmartFinDatabaseLocation (especificación ejecutable)
+    √ instalación nueva legítima: solo el dueño JS inicializa; queda "initializing" hasta confirmar (9 ms)
+    √ Worker o receptor antes que JS en una instalación nueva: no inicializa ni escribe metadatos (5 ms)
+    √ adopción heredada: registra smartfin.db existente sin tocarlo; repetirla no vuelve a escribir (3 ms)
+    √ el Worker puede adoptar una base existente (escritura atómica de metadatos, base intacta) (3 ms)
+    √ adopción interrumpida: los metadatos siguen ausentes (AtomicFile) y el siguiente arranque la reanuda (29 ms)
+    √ inicialización interrumpida antes de confirmar: el dueño JS la reanuda con la misma generación (4 ms)
+    √ puntero corrupto ⇒ rechazo controlado, sin crear ni elegir otra base (3 ms)
+    √ formato futuro ⇒ rechazo controlado, sin crear ni elegir otra base (4 ms)
+    √ metadatos incompletos ⇒ rechazo controlado, sin crear ni elegir otra base (4 ms)
+    √ generación no reconocida ⇒ rechazo controlado, sin crear ni elegir otra base (3 ms)
+    √ nombre con ruta ⇒ rechazo controlado, sin crear ni elegir otra base (3 ms)
+    √ base registrada ausente (R6) ⇒ rechazo controlado, sin crear ni elegir otra base (3 ms)
+    √ archivo sustituido (otra identidad) ⇒ rechazo controlado, sin crear ni elegir otra base (3 ms)
+    √ generación sin metadatos ⇒ rechazo controlado, sin crear ni elegir otra base (3 ms)
+    √ diario de restauración pendiente ⇒ rechazo controlado, sin crear ni elegir otra base (2 ms)
+    √ los 13 escenarios de C2 frente a C3A (divergencia explícita: en C3A ningún diario se recupera) (5 ms)
+  C3A (B) — integración JS con el resolvedor
+    √ instalación existente: abre exactamente smartfin.db, la adopta sin alterar un byte ni el historial financiero (1624 ms)
+    √ instalación nueva: el driver crea la base y la generación solo se confirma tras esquema y verificación (871 ms)
+    √ inicialización interrumpida: sin confirmación; el siguiente arranque la reanuda sobre la misma generación (849 ms)
+    √ diario de restauración pendiente: error tipado con recuperación requerida; el driver no se invoca y no se crea ninguna base (35 ms)
+    √ base registrada perdida: error tipado con recuperación requerida; el driver no se invoca y no se crea ninguna base (35 ms)
+    √ metadatos corruptos: error tipado con recuperación requerida; el driver no se invoca y no se crea ninguna base (44 ms)
+    √ nativo sin resolvedor (bundle JS más nuevo que el nativo): rechazo, nunca nombre fijo por defecto (44 ms)
+    √ respuesta nativa inválida (no JSON): RESOLUTION_INVALID sin abrir (47 ms)
+    √ respuesta nativa inválida (ruta en el nombre): RESOLUTION_INVALID sin abrir (35 ms)
+    √ respuesta nativa inválida (abierta sin identidad): RESOLUTION_INVALID sin abrir (37 ms)
+    √ respuesta nativa inválida (época inválida): RESOLUTION_INVALID sin abrir (39 ms)
+    √ respuesta nativa inválida (rechazo mal formado): RESOLUTION_INVALID sin abrir (34 ms)
+    √ dos aperturas simultáneas: una resolución, una conexión, el mismo handle (1319 ms)
+    √ conexión residual: tras invalidar su generación no puede leer ni escribir; reabrir nunca la reutiliza (1305 ms)
+    √ una generación nueva (simulada) recibe conexión propia y la anterior sigue bloqueada (1242 ms)
+    √ el contador de respaldo y la huella no cambian por resolver, adoptar, abrir y cerrar repetidamente (1548 ms)
+
+PASS __tests__/backupRestoreAuditPhaseC.test.ts (21.875 s)
+  Estados A–D: respaldo y restauración de un historial sintético de cuotas
+    √ estado C difiere del respaldo (la prueba distingue el estado respaldado del actual) (15 ms)
+    √ el archivo de respaldo tiene integridad, FK y conteos iguales al origen (2 ms)
+    √ restauración: estado completo idéntico al Estado A (tablas, métricas, integridad) (4 ms)
+    √ integridad SQLite y referencial tras restaurar (1 ms)
+    √ tablas críticas: imputaciones, revisiones, primeros ciclos y reglas se recuperan con sus filas (4 ms)
+    √ contador financiero restaurado al valor respaldado (1 ms)
+    √ ausencia de filas huérfanas por valor (sin FK en payment_transaction_id): solo imputaciones revertidas de pagos borrados (2 ms)
+    √ restricciones tras restaurar: compra con imputaciones y revisión posterior confirmada no admite nuevas imputaciones (93 ms)
+    √ ningún dinero adicional: métricas idénticas a A tras el intento bloqueado (5 ms)
+    √ idempotencia tras restaurar: repetir un comando ya procesado no escribe (56 ms)
+    √ la imputación revertida no se reactiva con el comando original tras restaurar (59 ms)
+    √ una transacción nueva válida se confirma una sola vez tras restaurar (17 ms)
+    √ la restauración no fusiona datos del estado C: ninguna fila creada después del respaldo sobrevive (5 ms)
+    √ límite documentado: el contador de revisión se restaura con el archivo, igual que el resto (1 ms)
+    √ volcado opcional de evidencia (SMARTFIN_AUDIT_C_EVIDENCE=<archivo.json>), sin datos personales
+  pruebas de fallo sobre el archivo de respaldo (sintético)
+    √ archivo truncado: se detecta por apertura, integridad o SHA-256 del manifiesto (1206 ms)
+    √ archivo corrupto (byte alterado en el interior): se detecta por SHA-256 aunque SQLite lo abra (1118 ms)
+    √ archivo que no es SQLite: apertura explícitamente fallida (7 ms)
+    √ ruta inexistente: SQLite crea una base vacía sin ninguna señal de que existía una instalación previa (795 ms)
+    √ restauración interrumpida sobre la base activa: sin copia previa la base queda ilegible (1171 ms)
+    √ copia sin escritor abierto: integridad correcta y solo filas comprometidas (41 ms)
+    √ evidencia: una copia de archivo tomada con transacción abierta contiene filas no confirmadas aunque integrity_check sea ok (144 ms)
+  compatibilidad de versiones y esquemas
+    √ PRAGMA user_version nunca lo escribe la aplicación: queda en 0 (1096 ms)
+    √ base de una versión anterior (esquema v4 reconstruido, migración 5 ausente) se migra al abrir (972 ms)
+    √ base con un esquema más nuevo (migración 6 desconocida): la aplicación la abre sin validar la versión máxima (1162 ms)
+    √ tabla de la migración 5 ausente en la copia: la apertura no la repara, no falla y el error aparece al consultarla (1117 ms)
+    √ el contador financiero puede coincidir entre historias distintas: la comparación de respaldo no basta (1245 ms)
+
+PASS __tests__/restoreValidationC2.test.ts (6.689 s)
+  C2 — validación satisfactoria y garantías de solo lectura
+    √ respaldo actual válido: aceptado, con resumen; el archivo elegido, la copia privada y la base activa no cambian (891 ms)
+    √ candidata con cabecera WAL: se normaliza solo en una copia de trabajo; el original queda intacto (171 ms)
+  C2 — compatibilidad de esquemas (rechazo, migración sobre copia, aceptación)
+    √ versión antigua conocida (v4 reconstruida): migración solo en copia de trabajo y revalidación completa (259 ms)
+    √ migración 5 incompleta (versión 5 registrada, tabla ausente) ⇒ rechazo (49 ms)
+    √ sin schema_migrations ⇒ rechazo (31 ms)
+    √ versión futura ⇒ rechazo (41 ms)
+    √ versiones no contiguas ⇒ rechazo (32 ms)
+    √ tabla obligatoria ausente ⇒ rechazo (49 ms)
+    √ tabla desconocida ⇒ rechazo (76 ms)
+    √ columna obligatoria ausente ⇒ rechazo (90 ms)
+    √ índice ausente ⇒ rechazo (68 ms)
+    √ trigger obligatorio ausente ⇒ rechazo (58 ms)
+    √ trigger alterado ⇒ rechazo (67 ms)
+    √ user_version desconocido ⇒ rechazo (28 ms)
+    √ referencia huérfana con FK ⇒ rechazo (29 ms)
+    √ versión futura: nunca se crea una copia migrada ni se ejecuta DDL sobre ella (30 ms)
+  C2 — relaciones financieras: integrity_check aprueba pero la candidata se rechaza
+    √ imputación hacia una compra inexistente (73 ms)
+    √ pago con importe menor que su imputación activa (67 ms)
+    √ pago imputado redirigido a otra tarjeta (72 ms)
+    √ reversión sin su revisión allocationReversal (54 ms)
+    √ revisión intermedia eliminada (historial con huecos) (50 ms)
+    √ motivo de verificación desconocido (59 ms)
+    √ regla de facturación en una cuenta que no es tarjeta (63 ms)
+    √ command_id ligado a dos pagos distintos (66 ms)
+    √ copia tomada durante un borrado financiero (54 ms)
+  C2 — archivos corruptos, truncados o ajenos
+    √ truncado a la mitad (alineado a página): TRUNCATED por la cabecera, antes de abrir SQLite (7 ms)
+    √ página dañada: rechazo por integridad o apertura (18 ms)
+    √ no SQLite (6 ms)
+    √ vacío (2 ms)
+    √ archivo inexistente (1 ms)
+  C2 — huella canónica del contenido (formato v1)
+    √ vectores de codificación exactos (referencia para la implementación Kotlin) (1 ms)
+    √ determinista e independiente de los bytes del archivo (VACUUM cambia el SHA-256, no la huella) (111 ms)
+    √ independiente del orden de inserción y del rowid (54 ms)
+    √ sensible a un centavo, a la representación REAL exacta, al tipo y a NULL frente a vacío (206 ms)
+    √ las claves reservadas de app_settings no alteran la huella; las demás sí (122 ms)
+    √ financial_data_revision no basta: mismo contador, contenido distinto, huellas distintas (146 ms)
+  C2 — idempotencia e historial íntegros sobre la candidata validada (copia aislada)
+    √ abrir con el orden de la app y repetir un comando no escribe ni cambia la huella; una operación nueva sí, una vez (219 ms)
+  C2 — contrato del resolvedor único (modelo puro de la tabla de decisión)
+    √ instalación nueva (sin base, sin marcador)
+    √ instalación nueva vista por un receptor nativo (1 ms)
+    √ instalación actual con smartfin.db (adopción sin copiar) (3 ms)
+    √ smartfin.db ya adoptada
+    √ base perdida tras haber existido (R6)
+    √ generación sin puntero (1 ms)
+    √ puntero válido
+    √ puntero a generación inexistente (1 ms)
+    √ puntero con ruta no permitida (3 ms)
+    √ puntero corrupto (1 ms)
+    √ diario pendiente, dueño exclusivo (1 ms)
+    √ diario pendiente, participante independiente
+    √ diario corrupto (1 ms)
+    √ una conexión residual de la generación anterior deja de ser válida tras cambiar el puntero (2 ms)
+
+  console.log
+    PHASE1A4A_INTEGRITY_DIFFERENCES ["$.constraints.observation.history.revisions.0.effective_cycle_end","$.constraints.observation.history.revisions.0.verification","$.constraints.observation.history.revisions.0.pending_reasons","$.constraints.observation.history.revisions.2.effective_cycle_end","$.constraints.observation.history.revisions.2.verification","$.constraints.observation.history.revisions.2.pending_reasons","$.revisionSequence.result.plan.0.effectiveCycleEnd","$.revisionSequence.result.plan.0.verification","$.revisionSequence.result.plan.0.pendingReasons.0","$.revisionSequence.result.effective.october.revision.effectiveCycleEnd","$.revisionSequence.result.effective.october.revision.verification","$.revisionSequence.result.effective.october.revision.pendingReasons.0","$.revisionSequence.observation.history.revisions.0.effective_cycle_end","$.revisionSequence.observation.history.revisions.0.verification","$.revisionSequence.observation.history.revisions.0.pending_reasons","$.revisionSequence.observation.history.revisions.4.effective_cycle_end","$.revisionSequence.observation.history.revisions.4.verification","$.revisionSequence.observation.history.revisions.4.pending_reasons","$.allocations.observation.history.revisions.0.effective_cycle_end","$.allocations.observation.history.revisions.0.verification","$.allocations.observation.history.revisions.0.pending_reasons","$.allocations.observation.history.revisions.2.effective_cycle_end","$.allocations.observation.history.revisions.2.verification","$.allocations.observation.history.revisions.2.pending_reasons","$.commandIdempotency.observation.history.revisions.0.effective_cycle_end","$.commandIdempotency.observation.history.revisions.0.verification","$.commandIdempotency.observation.history.revisions.0.pending_reasons","$.commandIdempotency.observation.history.revisions.1.effective_cycle_end","$.commandIdempotency.observation.history.revisions.1.verification","$.commandIdempotency.observation.history.revisions.1.pending_reasons","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.effectiveCycleEnd","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.verification","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.pendingReasons.0","$.activeAllocationGuards.observation.history.revisions.0.effective_cycle_end","$.activeAllocationGuards.observation.history.revisions.0.verification","$.activeAllocationGuards.observation.history.revisions.0.pending_reasons","$.activeAllocationGuards.observation.history.revisions.1.effective_cycle_end","$.activeAllocationGuards.observation.history.revisions.1.verification","$.activeAllocationGuards.observation.history.revisions.1.pending_reasons","$.purchaseEditAndRemoval.result.plan.0.effectiveCycleEnd","$.purchaseEditAndRemoval.result.plan.0.verification","$.purchaseEditAndRemoval.result.plan.0.pendingReasons.0","$.purchaseEditAndRemoval.observation.history.revisions.0.effective_cycle_end","$.purchaseEditAndRemoval.observation.history.revisions.0.verification","$.purchaseEditAndRemoval.observation.history.revisions.0.pending_reasons","$.purchaseEditAndRemoval.observation.history.revisions.1.effective_cycle_end","$.purchaseEditAndRemoval.observation.history.revisions.1.verification","$.purchaseEditAndRemoval.observation.history.revisions.1.pending_reasons","$.billingMetadata.result.metadata.revisions.0.effective_cycle_end","$.billingMetadata.result.metadata.revisions.0.verification","$.billingMetadata.result.metadata.revisions.0.pending_reasons","$.billingMetadata.result.metadata.revisions.1.effective_cycle_end","$.billingMetadata.result.metadata.revisions.1.verification","$.billingMetadata.result.metadata.revisions.1.pending_reasons","$.billingMetadata.observation.history.revisions.0.effective_cycle_end","$.billingMetadata.observation.history.revisions.0.verification","$.billingMetadata.observation.history.revisions.0.pending_reasons","$.billingMetadata.observation.history.revisions.1.effective_cycle_end","$.billingMetadata.observation.history.revisions.1.verification","$.billingMetadata.observation.history.revisions.1.pending_reasons","$.repositoryScope.observation.history.revisions.0.effective_cycle_end","$.repositoryScope.observation.history.revisions.0.verification","$.repositoryScope.observation.history.revisions.0.pending_reasons","$.repositoryScope.observation.history.revisions.1.effective_cycle_end","$.repositoryScope.observation.history.revisions.1.verification","$.repositoryScope.observation.history.revisions.1.pending_reasons"]
+
+      at Object.log (__tests__/phase1a4aAndroidEquivalence.test.ts:511:13)
+
+PASS __tests__/extraordinaryInstallmentPaymentPhase1a4B.test.ts (26.814 s)
+  current behaviour reproduced before the change (synthetic data)
+    √ an ordinary payment moves the money once; the guards block deleting or materially editing an allocated payment (105 ms)
+    √ partial payments below $1 are rejected; the extraordinary payment never rounds (143 ms)
+  scenario A: a simple «No sé» payment
+    √ one payment, one debit, one debt reduction, one active allocation and a pending revision; the calendar is untouched (68 ms)
+    √ the allocation is not a movement: the same payment without allocation leaves identical finances and tables (106 ms)
+  scenario B: two payments to the same purchase
+    √ allocations and estimate accumulate, without duplicates (61 ms)
+  scenario C: one active allocation per payment
+    √ a second allocation of the same payment is rejected and changes nothing (81 ms)
+    √ after a reversal the payment can be allocated again only with a new explicit command (60 ms)
+  scenario D: editing an allocated payment reverses all its allocations (D6)
+    √ amount: reversal, corrective revision restoring the plan, the edit, one transaction, no re-imputation (52 ms)
+    √ source account: reversal, corrective revision restoring the plan, the edit, one transaction, no re-imputation (54 ms)
+    √ target card: reversal, corrective revision restoring the plan, the edit, one transaction, no re-imputation (56 ms)
+    √ date: reversal, corrective revision restoring the plan, the edit, one transaction, no re-imputation (52 ms)
+    √ deleting the payment reverses first, keeps the allocation as history and restores the money once (64 ms)
+    √ a description-only edit is not a financial edit: the allocation stays active (46 ms)
+  scenarios E1/E2: reversal with later revisions
+    √ E1: a later pending revision (another allocation) is kept; the estimate adds back only the reversed amount (65 ms)
+    √ E2: a later confirmed revision is never rewritten nor undone; the corrective revision starts from it and stays pending (67 ms)
+    √ an unconfirmed statement revision never anchors the estimate, but never blocks a reversal either (73 ms)
+  scenario F: lazy revision 0 for plans of the intermediate 1a.3B code
+    √ closing day undefined: revision 0 is written once, marked lazy and pending, from the stored terms; nothing else is invented (74 ms)
+    √ closing day 20: revision 0 is written once, marked lazy and pending, from the stored terms; nothing else is invented (61 ms)
+    √ a regular revision 0 is reused; a lazy one is distinguishable from the purchase-time and migration ones (53 ms)
+    √ a failure after the lazy revision rolls it back with the payment (81 ms)
+  scenario H: cents
+    √ principal and limit come from exact cents, never from the legacy rounded monthly amount (61 ms)
+    √ an inexact principal has no reliable limit: rejected, nothing written (53 ms)
+  scenario I: payment above the estimated principal; zero estimate
+    √ only the pending principal is allocated, the surplus stays a general payment, the purchase is not marked paid (64 ms)
+    √ the payment is never reduced to the debt silently (63 ms)
+  eligibility
+    √ paid, cancelled, other card, missing, other currency or deleted purchases are rejected before any write (202 ms)
+  idempotency
+    √ a confirmed command writes once; identical replays write nothing; different content is rejected (70 ms)
+    √ a capped command replays as identical; a reversed one is reported, never reactivated (66 ms)
+  scenario J: the original purchase movement under an active allocation
+    √ delete through the use case: rejected with an understandable error, nothing changed, no cascade (62 ms)
+    √ convert to debit: rejected with an understandable error, nothing changed, no cascade (74 ms)
+    √ one installment (quick action): rejected with an understandable error, nothing changed, no cascade (58 ms)
+    √ one installment (form): rejected with an understandable error, nothing changed, no cascade (59 ms)
+    √ other installment count: rejected with an understandable error, nothing changed, no cascade (59 ms)
+    √ other amount: rejected with an understandable error, nothing changed, no cascade (63 ms)
+    √ other card: rejected with an understandable error, nothing changed, no cascade (59 ms)
+    √ other date: rejected with an understandable error, nothing changed, no cascade (65 ms)
+    √ debit through the form: rejected with an understandable error, nothing changed, no cascade (49 ms)
+    √ a raw cascade from the original movement is aborted by SQLite; history and allocation survive (51 ms)
+    √ a name-only edit is allowed; after reversing the payment the purchase can be deleted and history stays (66 ms)
+    √ reassigning a pending purchase between cards is rejected while it has an active allocation (57 ms)
+  scenario G: atomicity and recovery
+    √ register (with lazy revision 0): a failure before or after every write rolls back everything (2357 ms)
+    √ edit an allocated payment: a failure before or after every write rolls back everything (2602 ms)
+    √ delete an allocated payment: a failure before or after every write rolls back everything (4650 ms)
+    √ COMMIT before: unknown, no retry; reopening finds all or nothing and the command replays safely (1152 ms)
+    √ COMMIT after: unknown, no retry; reopening finds all or nothing and the command replays safely (1110 ms)
+  final review: approved decisions
+    √ A, descriptive edit (merchant / description): the allocation stays active and history is untouched (54 ms)
+    √ A, descriptive edit (notes): the allocation stays active and history is untouched (49 ms)
+    √ A, descriptive edit (category (label only)): the allocation stays active and history is untouched (49 ms)
+    √ A, descriptive edit (all descriptive fields together): the allocation stays active and history is untouched (50 ms)
+    √ A, financial edit (amount): D6 reverses before the edit, in the same transaction (50 ms)
+    √ A, financial edit (source account): D6 reverses before the edit, in the same transaction (51 ms)
+    √ A, financial edit (target card): D6 reverses before the edit, in the same transaction (49 ms)
+    √ A, financial edit (date): D6 reverses before the edit, in the same transaction (66 ms)
+    √ A, financial edit (movement type): D6 reverses before the edit, in the same transaction (56 ms)
+    √ A, financial edit (mixed: merchant + amount): D6 reverses before the edit, in the same transaction (58 ms)
+    √ A, financial edit (mixed: category + date): D6 reverses before the edit, in the same transaction (60 ms)
+    √ A, financial edit (mixed: notes + target card): D6 reverses before the edit, in the same transaction (53 ms)
+    √ A, category routes outside the form only relabel: no reversal, no financial field changes (57 ms)
+    √ B, the four new reasons are stored with the current contract, read back unchanged and never confirmed (83 ms)
+    √ C, after a reversal against a later confirmed revision, a new allocation is rejected before any write (77 ms)
+    √ ineligible purchases (zero or unknown principal) are also rejected before any write (59 ms)
+  final review: command_id after edit, deletion and restart
+    √ the command never recreates a deleted payment nor reactivates a reversed allocation; evidence survives the payment (1151 ms)
+  existing flows without active allocations
+    √ the same SQL writes and the same state with and without the 1a.4B steps (164 ms)
+  exposure
+    √ the use case is internal: not exported by the module index nor imported by screens, hooks or AI commands (140 ms)
+
+PASS __tests__/creditCardStatementsPhase1a2.test.ts
+  scenario A: 600.000 in 6 installments, closing day 20
+    √ six consecutive cycles bill 100.000 each and add up to the purchase (110 ms)
+  scenario B: overlapping plans
+    √ earlier installments keep appearing next to new purchases (900.000 in total) (98 ms)
+  scenario C: payment of the previous statement made in the next cycle
+    √ the existing in-cycle payment rule is preserved and documented, debt unchanged (76 ms)
+  scenario D: boundary dates
+    √ each cycle bills the engine installment; unschedulable plans keep the previous charge (601 ms)
+    √ on closing day without card policy: legacy charge kept and flagged, never presented as scheduled (39 ms)
+    √ card without closingDay: legacy charge kept and flagged, never presented as scheduled (37 ms)
+    √ zero-cent installments: legacy charge kept and flagged, never presented as scheduled (37 ms)
+  Phase 0 acceptance, now regressions
+    √ 100000 COP in 3 installments is billed exactly, cent by cent (48 ms)
+    √ 100000.50 COP in 3 installments is billed exactly, cent by cent (50 ms)
+    √ 1 COP in 3 installments is billed exactly, cent by cent (54 ms)
+    √ 0.40 COP in 2 installments is billed exactly, cent by cent (51 ms)
+  protection of historical statements
+    √ closed, paid and old open statements are never recalculated, overwritten or deleted (43 ms)
+    √ a stored closed statement of the current cycle is not overwritten (39 ms)
+    √ reconciling an earlier date after a later cycle exists writes nothing (clock moved back), debt unchanged (46 ms)
+    √ repeated reconciliation is idempotent and keeps the statement id and created_at (49 ms)
+  compatibility with current operations
+    √ ordinary flows without installment plans produce the same statements as the frozen previous rule (126 ms)
+    √ editing and deleting an installment purchase update the open statement only (68 ms)
+    √ partial and full-debt payments: debt exact, plan untouched, purchase not marked as settled (60 ms)
+  atomicity
+    √ a failing statement write rolls back the payment, the debit and the reconciliation (61 ms)
+    √ a failing statement insert leaves no partial statements and no debt change (44 ms)
+  pure cycle charges
+    √ future cycles project the remaining installments exactly (projection only, nothing persisted) (2 ms)
+    √ a non-active or single-installment record keeps the full purchase in its cycle (1 ms)
+    √ the function does not mutate its inputs
+    √ the cycle report separates new charges from in-cycle payments (42 ms)
+    √ reconcile returns a report for every active card (34 ms)
+
+PASS __tests__/transactionsScreen.test.tsx (17.85 s)
+  √ editing the date and optional hour through form inputs preserves the amount and bank balance (889 ms)
+  √ a nonexistent date cannot save or change the bank balance from the editor (406 ms)
+  √ editing a transfer date in the form preserves its existing tax and both account balances (272 ms)
+  √ quick expense change from Débito reverses bank impact and preserves wealth (182 ms)
+  √ quick expense change from Crédito reverses bank impact and preserves wealth (155 ms)
+  √ editing a card payment from its card action retains payment type, target, date and financial totals (373 ms)
+  √ saving unchanged quick installment details retains paid installments and first due date (175 ms)
+  √ an obsolete form explains the conflict without overwriting the changed movement (261 ms)
+  √ an alert error after financial COMMIT is shown as a saved movement and refreshes the history (297 ms)
+  √ date sections preserve order, labels, stable keys and existing spacing (136 ms)
+  √ search, account, category, month and sorting retain the real hook behavior (905 ms)
+  √ individual cards retain categorization, editing, installments and operation actions (459 ms)
+  √ an empty database renders the existing empty state without date sections (108 ms)
+  √ a thousand movements in one day are individual virtualized items (597 ms)
+
+PASS __tests__/restoreProtocolPocC1.test.ts (36.344 s)
+  C1 PoC — validación de candidatas (modelo de C2, solo lectura del archivo elegido)
+    √ acepta un respaldo actual y no modifica el archivo elegido (833 ms)
+    √ rechaza archivo truncado con diagnóstico (13 ms)
+    √ rechaza archivo cabecera alterada con diagnóstico (11 ms)
+    √ rechaza archivo no SQLite con diagnóstico (11 ms)
+    √ rechaza archivo vacío con diagnóstico (3 ms)
+    √ rechaza un esquema futuro sin migrarlo ni abrirlo como base activa (29 ms)
+    √ rechaza un esquema incompleto (tabla de la migración 5 ausente) con diagnóstico (43 ms)
+    √ rechaza una relación financiera manipulada aunque estructura y FK sean correctas (62 ms)
+    √ esquema antiguo (v4 reconstruido): migra solo la copia privada y la revalida; el original queda intacto (246 ms)
+  C1 PoC — protocolo de sustitución recuperable (sin garantías Android)
+    √ sin fallos: activa la candidata, verifica su contenido y conserva intacta la generación anterior (1376 ms)
+    √ cierre inesperado en CADA punto: tras recuperar, la base activa es exactamente la anterior o la candidata (17571 ms)
+    √ verificación posterior fallida: vuelve a la generación anterior y conserva la candidata para diagnóstico (1334 ms)
+    √ doble ejecución: la segunda restauración se rechaza mientras hay una en curso o pendiente (1612 ms)
+    √ después de restaurar: apertura con el orden de la app sin escrituras de esquema, idempotencia y operación nueva única (1613 ms)
+
+PASS __tests__/phaseC3AFixtureR10.test.ts (26.777 s)
+  C3A r10 — conservación de android_metadata en la etapa A
+    √ 1-2. android_metadata presente con locale: la limpieza sintética la conserva exactamente y queda registrada (1547 ms)
+    √ 3. ausencia legítima de android_metadata (Node, sin framework): el constructor no la crea y se comporta como en r8 (1340 ms)
+    √ 4. configuración regional distinta de es_CO (en_US): se conserva la que dejó el framework (1331 ms)
+    √ 4. configuración regional distinta de es_CO (de_DE): se conserva la que dejó el framework (1062 ms)
+    √ 4. configuración regional distinta de es_CO (pt_BR): se conserva la que dejó el framework (1106 ms)
+    √ 4. configuración regional distinta de es_CO (ar_EG): se conserva la que dejó el framework (1073 ms)
+    √ 4. configuración regional distinta de es_CO (zh_CN): se conserva la que dejó el framework (1050 ms)
+    √ 5. fixture que elimina la fila por error: la etapa A falla antes de cualquier campaña de adopción (1044 ms)
+    √ 6-7. limpieza financiera, esquema y tablas internas idénticos con y sin android_metadata (2105 ms)
+    √ la fuente no inserta, no fija un locale, no crea la tabla y no cambia resetSyntheticData (4 ms)
+    √ assertAndroidMetadataPreserved: perdida, cambiada, eliminada o aparecida es un error; conservada o ausente no (139 ms)
+  C3A r10 — etapa B con bytes reales: la aserción estricta de r8 sigue intacta
+    √ 8. adopción por JS: la base cerrada no cambia un byte al reabrirla en el mismo locale (1050 ms)
+    √ 9. adopción nativa anticipada (receptor BOOT_COMPLETED): aceptada solo porque los bytes son idénticos (1005 ms)
+    √ 10. modificación física inesperada (el estado artificial de r9): se rechaza aunque las 43 tablas coincidan (1054 ms)
+    √ locale realmente distinto entre etapas: también cambia bytes y se rechaza; es otra circunstancia, no el defecto corregido (1250 ms)
+    √ 11. diferencia en datos financieros: rechazada (1219 ms)
+    √ 12. identidad física distinta: rechazada (1032 ms)
+    √ 13. WAL pendiente: android_metadata conservada y las filas del -wal exigidas (1143 ms)
+    √ 14. base corrupta: no se puede reabrir ni aprobar (1248 ms)
+    √ 15. reutilización del mismo proceso: rechazada (1426 ms)
+    √ 16. ausencia de evidencias obligatorias: rechazada (1366 ms)
+  C3A r10 — consumidores históricos de resetSyntheticData
+    √ 17. resetSyntheticData conserva su contrato global: sigue vaciando android_metadata fuera del constructor C3A (1385 ms)
+    √ 17. la fuente de resetSyntheticData y de la siembra 1a.4B no cambia en r10 (4 ms)
+    √ 17. la comparación canónica LF solo tolera finales de línea: cualquier cambio de contenido falla (6 ms)
+  C3A r10 — veredicto del host (verify-twostage-r10.cjs): requisito de la etapa A sin relajar el veredicto r8
+    √ registro real de la etapa A construida con el framework simulado: aprobado (1325 ms)
+    √ evidencia r8 (sin registro), tabla ausente, vacía, cambiada, no confirmada o sin locale: rechazada (2 ms)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations (code 1): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations (Sqlite code 1 SQLITE_ERROR): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;, (OS error - 2:No such file or directory)"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+PASS __tests__/phase1a4bSqliteErrorClassificationR5.test.ts
+  phase 1a.4B r5 — reproduction of the r4 API 35 stop with the r4 classifier
+    √ the real API 35 message, character for character (17 ms)
+    √ the r4 classifier recognizes Node and API 24 but not API 35 (the r4 stop) (118 ms)
+  phase 1a.4B r5 — the three real spellings give the same stable class
+    √ Node (node:sqlite) (1 ms)
+    √ Android API 24 (real r4 message) (3 ms)
+    √ Android API 35 (real r4 message) (3 ms)
+  phase 1a.4B r5 — nothing else is recognized as that error
+    √ another missing table (API 35 spelling) is not recognized and keeps its full text
+    √ another missing table (API 24 spelling) is not recognized and keeps its full text (1 ms)
+    √ altered table name (singular) is not recognized and keeps its full text
+    √ altered table name (case) is not recognized and keeps its full text (1 ms)
+    √ altered table name (schema-qualified) is not recognized and keeps its full text
+    √ statement on another table is not recognized and keeps its full text (1 ms)
+    √ statement with unexpected content (LIMIT 2) is not recognized and keeps its full text
+    √ statement with a second statement is not recognized and keeps its full text
+    √ statement with other spacing is not recognized and keeps its full text (1 ms)
+    √ statement naming the table only as a prefix is not recognized and keeps its full text
+    √ result code 11 (API 35 spelling) is not recognized and keeps its full text (1 ms)
+    √ result code 11 (API 24 spelling) is not recognized and keeps its full text
+    √ SQLITE_CONSTRAINT category is not recognized and keeps its full text
+    √ code 1 with another category is not recognized and keeps its full text (1 ms)
+    √ r4 unobserved spelling (code 1 SQLITE_ERROR) is not recognized and keeps its full text
+    √ r4 unobserved spelling (code 1 SQLITE_ERROR[1]) is not recognized and keeps its full text
+    √ unknown OS suffix text is not recognized and keeps its full text (1 ms)
+    √ another OS error code is not recognized and keeps its full text
+    √ OS error 0 is not recognized and keeps its full text (1 ms)
+    √ API 35 spelling without its OS suffix is not recognized and keeps its full text
+    √ API 24 spelling with the OS suffix is not recognized and keeps its full text (1 ms)
+    √ OS suffix twice is not recognized and keeps its full text
+    √ truncated suffix is not recognized and keeps its full text
+    √ truncated statement is not recognized and keeps its full text (1 ms)
+    √ nothing after while compiling is not recognized and keeps its full text
+    √ code without statement is not recognized and keeps its full text
+    √ missing colon after code is not recognized and keeps its full text (1 ms)
+    √ lower-case sqlite is not recognized and keeps its full text (1 ms)
+    √ no table name is not recognized and keeps its full text (1 ms)
+    √ no space after colon is not recognized and keeps its full text
+    √ two errors in one message is not recognized and keeps its full text (1 ms)
+    √ two Node errors is not recognized and keeps its full text (1 ms)
+    √ trailing text is not recognized and keeps its full text
+    √ trailing newline is not recognized and keeps its full text (1 ms)
+    √ prefixed text is not recognized and keeps its full text
+    √ Node text with trailing text is not recognized and keeps its full text (1 ms)
+    √ another missing table (Node) keeps its own class
+    √ altered table name (Node) keeps its own class
+    √ FOREIGN KEY (Node) keeps its own class (1 ms)
+    √ FOREIGN KEY (API 35 spelling) keeps its own class (1 ms)
+    √ CHECK keeps its own class
+    √ UNIQUE (API 35 spelling) keeps its own class (1 ms)
+    √ syntax (API 35 spelling) keeps its own class
+    √ transaction (API 35 spelling) keeps its own class
+    √ permissions keeps its own class (10 ms)
+    √ locked keeps its own class
+    √ own RAISE keeps its own class
+    √ non-message rejections and success keep their previous classes; same as r4 outside the missing-table branch (31 ms)
+  phase 1a.4B r5 — v4-v5-flows with the node spelling
+    √ the whole flows result equals the current 1a.4B reference (version 4 and version 5) (49 ms)
+    √ version 4: the table is absent, the guard query fails with the stable class and the delivered spelling (2 ms)
+    √ version 4: writes made before the guard are rolled back; nothing is committed; the next transaction commits (4 ms)
+    √ version 5: the allocation tables exist, the whole flow runs, no missing-table error is raised (33 ms)
+  phase 1a.4B r5 — v4-v5-flows with the api24 spelling
+    √ the whole flows result equals the current 1a.4B reference (version 4 and version 5) (30 ms)
+    √ version 4: the table is absent, the guard query fails with the stable class and the delivered spelling (1 ms)
+    √ version 4: writes made before the guard are rolled back; nothing is committed; the next transaction commits (1 ms)
+    √ version 5: the allocation tables exist, the whole flow runs, no missing-table error is raised (27 ms)
+  phase 1a.4B r5 — v4-v5-flows with the api35 spelling
+    √ the whole flows result equals the current 1a.4B reference (version 4 and version 5) (28 ms)
+    √ version 4: the table is absent, the guard query fails with the stable class and the delivered spelling (2 ms)
+    √ version 4: writes made before the guard are rolled back; nothing is committed; the next transaction commits (1 ms)
+    √ version 5: the allocation tables exist, the whole flow runs, no missing-table error is raised (35 ms)
+
+PASS __tests__/databaseResolverC3AR2.test.ts (19.913 s)
+  C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta
+    √ 1. instalación nueva legítima: crea con CREATE, verifica la base abierta y confirma después del esquema (781 ms)
+    √ 2. instalación registrada válida: se abre sin CREATE y se verifica antes de cualquier sentencia de esquema (1317 ms)
+    √ 3. instalación registrada con base desaparecida: DATABASE_LOST sin invocar el driver ni crear archivo (36 ms)
+    √ 4. instalación registrada con archivo de cero bytes: DATABASE_EMPTY; el archivo se conserva intacto (31 ms)
+    √ 5. base heredada válida sin metadatos: adopción sin alterar bytes ni historial (1115 ms)
+    √ 6. base heredada vacía sin metadatos: no se asume instalación nueva; bloquea y conserva el archivo (34 ms)
+    √ 6b. base heredada que no es SQLite o con esquema ajeno: bloquea sin metadatos y sin modificarla (86 ms)
+    √ 7. archivo sustituido entre resolución y apertura: FILE_IDENTITY_MISMATCH sin ejecutar esquema ni migraciones (2452 ms)
+    √ 8. archivo eliminado entre resolución y apertura: el driver no lo crea; DATABASE_LOST tipado (1432 ms)
+    √ 8b. aunque un driver sin parche creara la base en la carrera (con identidad nueva), no se ejecuta ninguna migración sobre ella (1305 ms)
+    √ 8b. aunque un driver sin parche creara la base en la carrera (reutilizando el inodo registrado), no se ejecuta ninguna migración sobre ella (1355 ms)
+    √ 9. archivo registrado con esquema incorrecto: SCHEMA_UNRECOGNIZED sin abrir para escribir (47 ms)
+    √ 10. archivo nuevo que reutiliza el nombre (otra identidad): FILE_IDENTITY_MISMATCH antes del driver (3082 ms)
+    √ 11. reutilización de inodo: un archivo vacío con la identidad registrada se rechaza; otra base SmartFin válida con la misma identidad NO es distinguible (límite documentado) (3072 ms)
+    √ 12-13. escritura legítima, cierre y reapertura: misma generación e identidad, sin falsos bloqueos (1648 ms)
+  C3A r2 — D-2: estado coherente tras GENERATION_INVALIDATED
+    √ 14-16. lectura y escritura rechazadas; reapertura rechazada sin dejar vínculo nativo; reintentos coherentes (1524 ms)
+  C3A r2 — D-4 y componentes nativos (especificación ejecutable)
+    √ 17. formatVersion cadena "1" ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17. formatVersion 1.5 ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (3 ms)
+    √ 17. formatVersion booleano ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17. formatVersion null ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17. formatVersion fuera de rango ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion entero enorme ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (3 ms)
+    √ 17. formatVersion futura ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17. formatVersion negativa ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17. formatVersion objeto ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (2 ms)
+    √ 17b. Kotlin interpreta formatVersion sin conversión implícita (solo Int 1) (3 ms)
+    √ 18. WorkManager antes de JS: nunca inicializa; base vacía, inválida o ajena ⇒ fallo permanente sin abrir (3 ms)
+    √ 19. receptor con recuperación pendiente: RESTORE_PENDING reintentable, sin abrir ni encolar trabajo distinto (2 ms)
+    √ 20. el respaldo lee solo la generación activa descrita, y nunca una base vacía o ajena (9 ms)
+
+PASS __tests__/phaseC3APhysicalR9.test.ts (6.131 s)
+  C3A r9 — formato SQLite: páginas, cabecera y propietarios
+    √ describeBuffer reproduce lo que registra el dispositivo: SHA-256, tamaño de página, cabecera y una huella por página (3127 ms)
+    √ cada página alcanzable tiene propietario (árboles B, desbordamiento) y la página 1 es el esquema (17 ms)
+    √ diffBuffers da páginas, número de bytes, rangos de offsets y campos de cabecera (3 ms)
+  C3A r9 — análisis de una evidencia completa
+    √ sin ningún cambio: veredicto completo, ninguna transición cambia y la hipótesis no aplica (19 ms)
+    √ 1-2. diferencia física con contenido lógico idéntico, solo en la cabecera: header-only con el campo exacto (42 ms)
+    √ 3. cambio de android_metadata al abrir: internal-only y la hipótesis se confirma por correspondencia de páginas (49 ms)
+    √ 4. cambios solo en páginas internas (esquema y lista libre): internal-only; android_metadata no cambia ⇒ hipótesis refutada (82 ms)
+    √ 5. modificación real de una tabla financiera: financial-change y veredicto bloqueante (47 ms)
+    √ 8. cambio de tamaño: se informa y no se aprueba como cambio de cabecera (2021 ms)
+    √ 9. cambio solo en el journal (mismos bytes del archivo): sidecar-only (12 ms)
+    √ 15. página de una tabla de la aplicación reescrita sin cambio lógico: inconcluso, nunca aprobado (56 ms)
+  C3A r9 — variantes incorrectas de la evidencia
+    √ 6. datos de páginas incompletos o copia alterada (30 ms)
+    √ 7 y 10. archivo sustituido con el mismo nombre o identidad física distinta: replaced y bloqueante (20 ms)
+    √ 11. evidencias fuera de orden (23 ms)
+    √ 12. falta una captura obligatoria (JS, apertura directa, paso nativo o experimento) (55 ms)
+    √ 13. una captura que modifica la base (par de autocomprobación distinto o archivo cambiando mientras se lee) (37 ms)
+    √ 14. operación nativa sin trazabilidad (sin ejecución del receptor/Worker o sin llamador autorizado) (37 ms)
+    √ procesos de etapa ausentes o iguales: evidencia incompleta (13 ms)
+    √ la apertura de solo lectura que cambia el archivo se avisa expresamente (74 ms)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+PASS __tests__/phase1a4aAndroidEquivalence.test.ts (45.527 s)
+  √ the 1a.4A probes do not depend on the key order of the rows returned by the driver (4530 ms)
+  phase1a4a campaigns
+    √ creation and recreation write 7 times each: 28 failure points, revision 0 right after the plan row (16 ms)
+    √ lifecycle: only creating a plan adds a write; ordinary edits, term changes and removals keep their count (1 ms)
+    √ creation cases keep exact cents, D2 base, legacy basis and the 1a.1 verification meaning (11 ms)
+    √ compatibility: migrated and new purchases keep one revision 0; the intermediate plan is listed for lazy initialization
+    √ unknown is never retried; after reopening there is one purchase with exactly one revision 0 (1 ms)
+  write count before and after 1a.4A (same flow, revision 0 step neutralized in an isolated registry)
+    √ only creating or recreating a plan adds exactly one write, the revision 0 INSERT; nothing else changes (246 ms)
+  regressions on the current code
+    √ 1a.3A: same matrices, verbs, failure points and unknown behaviour as validated (2 ms)
+    √ 1a.3B: 30 migration points, revision 0 per migrated plan, the same v4/v5 flow deltas (4 ms)
+  approved differences against the historical references (read only)
+    √ the historical 1a.2, 1a.3A, 1a.3B and 6B.3 references keep the hashes pinned by the 1a.3B r5 inventory (12 ms)
+    √ 1a.3A: only the backup counter moves, upwards, by the revision rows of the purchases (8 ms)
+    √ 1a.3B: migration, start-up and flows differ only in the backup counter; the 30 migration points are identical (136 ms)
+    √ 1a.3B integrity: only the verification fields of the two revisions 0 differ (projected by the use case) (86 ms)
+  phase1a2-statements on the current code (r2)
+    √ the comparator admits only correct revision 0 rows: every other table and field equals the 1a.2 reference (13 ms)
+    √ the comparator fails on a deliberate difference in a synthetic copy (money, history, tables) (131 ms)
+    √ a raw connection (as the historical Node suite opened it) gives the same results as the managed APK path (830 ms)
+  6B.3 probes on the current code
+    √ previous and current implementations equal the 6B.3 reference read by the APK exactly (1233 ms)
+  evidence references
+    √ r2 keeps every r1 part identical; it only adds phase1a2 (190 ms)
+    √ the campaigns are deterministic and equal the recorded r2 Node reference (explicit, non-overwriting regeneration) (14398 ms)
+
+PASS __tests__/financialAtomicityPhase3B.test.ts (18.892 s)
+  √ create: successful historical equivalence and every write before/after rolls back exactly (566 ms)
+  √ edit: successful historical equivalence and every write before/after rolls back exactly (556 ms)
+  √ associate: successful historical equivalence and every write before/after rolls back exactly (1920 ms)
+  √ create-and-associate: successful historical equivalence and every write before/after rolls back exactly (3597 ms)
+  √ edit-and-associate: successful historical equivalence and every write before/after rolls back exactly (3526 ms)
+  √ close: successful historical equivalence and every write before/after rolls back exactly (364 ms)
+  √ reconcile-and-close: successful historical equivalence and every write before/after rolls back exactly (850 ms)
+  √ reconcile: successful historical equivalence and every write before/after rolls back exactly (455 ms)
+  √ association preserves old identities, status, dates, progress and other cards; no automatic debt before association (86 ms)
+  √ payment 0.01 rejects with complete state unchanged (83 ms)
+  √ payment 0.4 rejects with complete state unchanged (64 ms)
+  √ payment 0.49 rejects with complete state unchanged (59 ms)
+  √ payment -1 rejects with complete state unchanged (60 ms)
+  √ payment 0 rejects with complete state unchanged (45 ms)
+  √ payment NaN rejects with complete state unchanged (45 ms)
+  √ payment Infinity rejects with complete state unchanged (51 ms)
+  √ payment -Infinity rejects with complete state unchanged (56 ms)
+  √ payment 0.5 preserves valid round/cap: 1 (55 ms)
+  √ payment 1 preserves valid round/cap: 1 (50 ms)
+  √ payment 100000 preserves valid round/cap: 90000 (46 ms)
+  √ payment 1000.6 preserves valid round/cap: 1001 (51 ms)
+  √ capped invalid effective amount/debt 0.01 rolls back initial reconciliation (65 ms)
+  √ capped invalid effective amount/debt 0.4 rolls back initial reconciliation (64 ms)
+  √ capped invalid effective amount/debt 0.49 rolls back initial reconciliation (48 ms)
+  √ capped invalid effective amount/debt 0.5 rolls back initial reconciliation (64 ms)
+  √ capped invalid effective amount/debt 1.4 rolls back initial reconciliation (75 ms)
+  √ capped invalid effective amount/debt 90000.5 rolls back initial reconciliation (64 ms)
+  √ capped invalid effective amount/debt 9007199254740992 rolls back initial reconciliation (68 ms)
+  √ insufficient funds rejects after reconciliation without persisting any effect (65 ms)
+  √ queued edits reread persisted state, reject even same-millisecond conflicts and exclude readers (50 ms)
+  √ association to closed card rejects without effects (106 ms)
+  √ association to inactive card rejects without effects (80 ms)
+  √ association to missing card rejects without effects (71 ms)
+  √ close with debt fails and rolls back the reconciliation of every active card (62 ms)
+  √ outer participant keeps results provisional, shares one BEGIN and revokes after rollback (66 ms)
+  √ COMMIT before stays unknown and never repeats the same command (47 ms)
+  √ COMMIT after stays unknown and never repeats the same command (46 ms)
+  √ ROLLBACK before stays unknown, without automatic retry (44 ms)
+  √ ROLLBACK after stays unknown, without automatic retry (53 ms)
+  √ same create intention runs once, including association and alert; another create with that ID conflicts (50 ms)
+  √ explicit alert with zero matching purchases: success is part of the card command (60 ms)
+  √ explicit alert with zero matching purchases: before is part of the card command (69 ms)
+  √ explicit alert with zero matching purchases: after is part of the card command (57 ms)
+  √ a profile rate changed in the same millisecond rejects an obsolete form without changing the account (55 ms)
+  √ a purchase committed while closing is queued blocks closure after rereading current debt (63 ms)
+  √ mixed connections reject association and reconciliation before BEGIN (115 ms)
+  √ synthetic 1000 rows: new command duration and reader wait (164 ms)
+  √ synthetic 10000 rows: new command duration and reader wait (387 ms)
+  √ synthetic 100000 rows: new command duration and reader wait (3491 ms)
+
+PASS __tests__/phaseC3AHarnessR7.test.ts
+  C3A r7 — separación de driver-open-existing y driver-open-corrupt
+    √ la campaña nueva existe, va justo después de driver-open-existing y C3A suma 29 campañas ejecutables (2 ms)
+    √ driver-open-existing conserva solo los registros que pueden compartir proceso; el caso de corrupción ya no está ahí (1 ms)
+    √ las aserciones de r6 se conservan byte a byte (registros 1 y 2, y el bloque de corrupción) (1 ms)
+    √ driver-open-corrupt parte de un proceso limpio: sin apertura de producción, sin generación actual en JS ni vínculo nativo, antes de reset y siembra (1 ms)
+    √ la inicialización y el cierre del driver de r6 no cambian (módulo de runtime idéntico a r6) (1 ms)
+  C3A r7 — auditoría de secuencia: una generación positiva por proceso
+    √ ninguna campaña positiva siembra o abre una segunda generación en el mismo proceso (3 ms)
+    √ la prueba negativa same-process sigue provocando a propósito la segunda generación y exige su rechazo
+    √ variante incorrecta: el arnés de r6 (corrupción dentro de driver-open-existing) se detecta como segunda generación
+    √ el único enablePromise directo fuera del runtime es el del constructor heredado, y solo lo usa adopt-stage (sin apertura de producción previa) (1 ms)
+  C3A r7 — runners, manifiesto y verificador de cobertura
+    √ run-all r7 = orden de r6 con driver-open-corrupt tras driver-open-existing; las 32 regresiones sin cambios (2 ms)
+    √ detección de campañas incompletas: el runner autoriza todas, la puerta C3A va entre C3A y regresiones y la comprobación final al terminar (4 ms)
+    √ el manifiesto del verificador coincide con el arnés (campañas y nombres de registros) (2 ms)
+  C3A r7 — veredicto negativo si falta evidencia (verificador del host sobre evidencia sintética)
+    √ evidencia C3A completa ⇒ aprobada (29/29) (108 ms)
+    √ campaña sin ejecutar ⇒ no aprobada (112 ms)
+    √ registro ausente (campaña incompleta) ⇒ no aprobada (122 ms)
+    √ registro de más (el caso de r6 dentro de existing) ⇒ no aprobada (117 ms)
+    √ registro fallido ⇒ no aprobada (116 ms)
+    √ resultado de otra campaña ⇒ no aprobada (107 ms)
+    √ passed=false ⇒ no aprobada (126 ms)
+    √ otra API ⇒ no aprobada (104 ms)
+    √ matriz nativa incompleta ⇒ no aprobada (117 ms)
+    √ sin evidencia de com.smartfin ⇒ no aprobada (135 ms)
+    √ com.smartfin cambiado ⇒ no aprobada (234 ms)
+    √ veredicto del host ausente ⇒ no aprobada (234 ms)
+    √ veredicto del host no aprobado ⇒ no aprobada (204 ms)
+    √ alcance completo sin las regresiones ⇒ no aprobada (32 sin ejecutar) (496 ms)
+    √ veredicto de dos procesos sin la etapa B ⇒ no aprobado (verify-twostage-r4) (108 ms)
+
+PASS __tests__/phaseC3AHarnessR8.test.ts
+  C3A r8 — la aserción de r7 se sustituye por dos escenarios verificados, no se elimina
+    √ la etapa B decide el escenario ANTES de que JS resuelva nada y lo verifica entero antes de aceptar el registro (2 ms)
+    √ JS solo adopta en el escenario js: adoptOnly queda dentro de esa rama y no hay ninguna otra llamada en la etapa B (1 ms)
+    √ cada comprobación de la etapa B de r7 sigue exigida (en el arnés o en las reglas); ninguna desaparece (2 ms)
+    √ un estado rechazado sigue fallando el registro; el diagnóstico adjunto es de solo lectura y no cambia el veredicto (1 ms)
+    √ la etapa A espera a la recuperación nativa en curso y termina sin metadatos, sin vínculo JS y sin diario de restauración
+    √ la espera es acotada y solo lee el log de observación sintético (1 ms)
+  C3A r8 — reglas puras, compartidas por dispositivo, host y Jest
+    √ el módulo de reglas no importa nada ni hace E/S; el verificador del host lo carga tal cual (1 ms)
+    √ las reglas no dan por hecho qué difusión entrega Android: la acción se lee de la traza y solo se exige que esté registrada
+  C3A r8 — el resto de campañas no cambia
+    √ runFresh idéntico a r7
+    √ runAdoptSameProcess idéntico a r7 (1 ms)
+    √ runAdoptSameProcessRestart idéntico a r7
+    √ runRefused idéntico a r7
+    √ runDriverOpenExisting idéntico a r7
+    √ runDriverOpenCorrupt idéntico a r7
+    √ runStale idéntico a r7
+    √ runCapture idéntico a r7 (1 ms)
+    √ runInitInterrupted idéntico a r7
+    √ runInitResume idéntico a r7
+    √ runRestartStage idéntico a r7
+    √ runRestartVerify idéntico a r7
+    √ runPhaseC3A idéntico a r7
+    √ hostStageA idéntico a r7 (1 ms)
+    √ financialDump idéntico a r7
+    √ withOwned idéntico a r7
+    √ openBinding idéntico a r7
+    √ la cabecera (interceptor del driver, runtime, lista de campañas) es idéntica a r7
+    √ auditoría de orden de inicialización: las únicas exigencias de "sin metadatos" son la etapa A y el paquete recién reiniciado (2 ms)
+  C3A r8 — runners, preparación y verificador de cobertura
+    √ run-all r8 ejecuta exactamente las mismas 61 campañas que r7, en el mismo orden y con las mismas puertas (1 ms)
+    √ el runner de campaña r8 es el de r7 sobre el workspace r8 (mismas campañas, mismos comandos adb, misma política de detención) (1 ms)
+    √ el runner de dos etapas r8 solo cambia el veredicto conjunto: verify-twostage-r8.cjs
+    √ la preparación r8 parte de r7 auditado, admite solo el arnés y su módulo de reglas y no reutiliza la atestación r7 (1 ms)
+    √ el manifiesto de cobertura r8 es el de r7 (29 campañas C3A, 113 casos Kotlin, 32 regresiones, 568 casos, 356 puntos) (1 ms)
+    puerta de cobertura sobre evidencia sintética
+      √ evidencia completa con el escenario de adopción establecido ⇒ aprobada, y el escenario queda registrado (119 ms)
+      √ veredicto r4 sin reglas de adopción ⇒ no aprobada (116 ms)
+      √ escenario desconocido ⇒ no aprobada (115 ms)
+      √ volcado incompleto ⇒ no aprobada (130 ms)
+      √ adopción anticipada sin traza ⇒ no aprobada (136 ms)
+      √ veredicto no aprobado ⇒ no aprobada (130 ms)
+
+PASS __tests__/transactionDates.test.ts
+  √ civil dates and explicit Colombia hours have distinct storage; UTC rollover cannot change the civil day (5 ms)
+  √ invalid or ambiguous date 2026-02-30 is rejected (25 ms)
+  √ invalid or ambiguous date 2026-13-01 is rejected (2 ms)
+  √ invalid or ambiguous date 0000-01-01 is rejected (1 ms)
+  √ invalid or ambiguous date 05/10/2026 is rejected (1 ms)
+  √ invalid or ambiguous date 2026-10-05T24:00 is rejected (1 ms)
+  √ invalid or ambiguous date 2026-10-05T12:60 is rejected (1 ms)
+  √ invalid or ambiguous date 2026-10-05T12:01:60 is rejected (1 ms)
+  √ changing and removing the hour preserves balance, identity and createdAt, while original UTC dates remain untouched (53 ms)
+  √ month filters, counters, personal statistics, sections and card cycles use the civil month (48 ms)
+  √ transfer companions and 4x1000 inherit both the civil date and explicit hour (41 ms)
+  √ paginated mixed legacy/date-only/timed records have stable civil ordering and invalidate on date edit (231 ms)
+  √ today labels use Colombia even when UTC is already on the following day
+  √ repositories reject partial or conflicting date metadata before writing a movement (47 ms)
+  √ upgrading an old schema does not rewrite midnight ISO records, and is idempotent (50 ms)
+  √ AI clarification retains a bare date and asks for impossible dates instead of silently dropping them (4 ms)
+  √ migration failure rolls back new tables and date columns without rewriting historical records (77 ms)
+  √ explicit dates honor historical America/Bogota offsets as well as year boundaries (1 ms)
+  √ AI execution persists the supplied precision (2026-10-05) (38 ms)
+  √ AI execution persists the supplied precision (2026-10-05T23:00:00-05:00) (36 ms)
+  √ AI date-only edits preserve card installment progress and transfer tax (63 ms)
+
+PASS __tests__/financialAtomicityPhase4.test.ts (8.85 s)
+  √ A/C: whole plan equals frozen successful executor; receipt survives clear/new draft and prevents all repeated impacts (151 ms)
+  √ historical subscription backlog preserves the previous final bounded batch inside the single plan commit (1890 ms)
+  √ B: every discovered write before/after restores every table, audit, revision and metrics, including active draft (2897 ms)
+  √ catalog conflict after draft generation (account) rejects before writes (109 ms)
+  √ catalog conflict after draft generation (transaction) rejects before writes (102 ms)
+  √ catalog conflict after draft generation (subscription) rejects before writes (106 ms)
+  √ legacy draft without review evidence cannot be silently upgraded or executed (79 ms)
+  √ all modified numeric entry paths reject Infinity before writes (97 ms)
+  √ all modified numeric entry paths reject -Infinity before writes (115 ms)
+  √ all modified numeric entry paths reject NaN before writes (63 ms)
+  √ references reread dependent accounts and duplicate/forward references cannot survive rollback (79 ms)
+  √ D: COMMIT response lost before, no retry, reopened receipt is evidence only when present (1255 ms)
+  √ D: COMMIT response lost after, no retry, reopened receipt is evidence only when present (1204 ms)
+  √ E: AI update of linked expense reconciles historical obligation and its derived rows atomically (72 ms)
+  √ E: AI delete of linked expense reconciles historical obligation and its derived rows atomically (79 ms)
+  √ F/G: concurrent identical confirmation executes once; notification failure preserves committed result and persisted retry (57 ms)
+  √ rollback failure remains unknown with original error and never attempts another body (41 ms)
+
+PASS __tests__/installmentPlan.test.ts (20.533 s)
+  exact cents (D2)
+    √ 100.000 COP in 3: 33.333,33 + 33.333,33 + 33.333,34 (6 ms)
+    √ one installment keeps the whole principal (1 ms)
+    √ 100000.50 COP in 3 installments (1 ms)
+    √ 600000 COP in 6 installments
+    √ 100000.01 COP in 3 installments (1 ms)
+    √ 10 COP in 3 installments (1 ms)
+    √ 1 COP in 3 installments (1 ms)
+    √ small amount 0.40 COP in 2 installments (1 ms)
+    √ small amount 0.01 COP in 2 installments (1 ms)
+    √ small amount 0.02 COP in 3 installments
+    √ small amount 0.03 COP in 3 installments (1 ms)
+    √ every amount 1..3.000 cents and every count 2..24 matches the BigInt oracle (14315 ms)
+    √ large safe principals are split exactly (1 ms)
+    √ invalid principal {"cents": 0, "kind": "cents"} (1 ms)
+    √ invalid principal {"cents": -5, "kind": "cents"}
+    √ invalid principal {"cents": 10.5, "kind": "cents"} (1 ms)
+    √ invalid principal {"cents": NaN, "kind": "cents"}
+    √ invalid principal {"cents": Infinity, "kind": "cents"} (1 ms)
+    √ invalid principal {"cents": 9007199254740992, "kind": "cents"}
+    √ invalid principal {"amount": 0, "kind": "storedAmount"} (1 ms)
+    √ invalid principal {"amount": -1, "kind": "storedAmount"}
+    √ invalid principal {"amount": NaN, "kind": "storedAmount"}
+    √ invalid principal {"amount": -Infinity, "kind": "storedAmount"} (1 ms)
+    √ invalid installment count 0
+    √ invalid installment count -1 (1 ms)
+    √ invalid installment count 2.5
+    √ invalid installment count NaN
+    √ invalid installment count Infinity
+    √ invalid installment count 361 (1 ms)
+    √ inexact historical REAL 0.004 is reported, never rounded
+    √ inexact historical REAL 10.005 is reported, never rounded
+    √ inexact historical REAL 1e-7 is reported, never rounded (1 ms)
+    √ inexact historical REAL 100000.123 is reported, never rounded
+    √ a legacy Math.round monthly amount is irrelevant: the engine starts from the principal (1 ms)
+  billing cycles (D1)
+    √ purchase before the closing day bills in the cycle that closes this month
+    √ purchase after the closing day bills in next month's cycle
+    √ purchase on the closing day without a policy is pending, never guessed (1 ms)
+    √ purchase on the closing day with policy closingCycle
+    √ purchase on the closing day with policy nextCycle
+    √ the policy is not needed (and not applied) away from the closing day
+    √ closing day 28 across February of a normal year uses the last day of short months
+    √ closing day 29 across February of a normal year uses the last day of short months (1 ms)
+    √ closing day 30 across February of a normal year uses the last day of short months
+    √ closing day 31 across February of a normal year uses the last day of short months
+    √ leap February with closing day 29 closes on 2028-02-29
+    √ leap February with closing day 30 closes on 2028-02-29 (1 ms)
+    √ leap February with closing day 31 closes on 2028-02-29
+    √ leap February with closing day 28 closes on 2028-02-28
+    √ closing day 31 short month: a purchase on February 28 is the closing date and needs a policy
+    √ year change
+    √ 24 installments advance one closing date per month without drift
+    √ card without closingDay: pending, no invented cycle (1 ms)
+    √ card without closingDay keeps a confirmed first cycle but infers nothing after it
+    √ invalid closing day 0 is pending (1 ms)
+    √ invalid closing day 32 is pending
+    √ invalid closing day 2.5 is pending
+    √ invalid closing day NaN is pending (1 ms)
+    √ explicit first-cycle correction recomputes the calendar deterministically
+    √ invalid confirmed first cycle {"cycleEnd": "2026-11-19", "source": "user"} (1 ms)
+    √ invalid confirmed first cycle {"cycleEnd": "2026-09-20", "source": "user"}
+    √ invalid confirmed first cycle {"cycleEnd": "2026-02-30", "source": "user"} (1 ms)
+    √ invalid purchase date "2026-02-29"
+    √ invalid purchase date "2026-13-01"
+    √ invalid purchase date "26-10-11"
+    √ invalid purchase date "2026-10-11T10:00:00Z"
+    √ invalid purchase date "0000-01-01"
+    √ only America/Bogota is accepted as financial time zone (1 ms)
+    √ cycle helpers (1 ms)
+  progress: scheduled versus billed (D4, D7)
+    √ billed installments come from the calendar, cycle by cycle (1 ms)
+    √ a date maps to the cycle that contains it, closing date included
+    √ evaluation errors are explicit (1 ms)
+    √ the engine never infers payments nor reads paid_installments (1 ms)
+    √ installment billed in a given cycle (statement contract for 1a.2) (1 ms)
+  contracts for later phases
+    √ a revision takes effect after its cycle and keeps billed installments (2 ms)
+    √ invalid revisions are rejected with reasons (1 ms)
+  determinism and invariants
+    √ identical results under different host time zones and system clocks (599 ms)
+    √ every complete calendar satisfies the invariants (5365 ms)
+    √ inputs are never mutated (1 ms)
+    √ pending calendars are never presented as confirmed (1 ms)
+
+PASS __tests__/safePersistencePhase1a3A.test.ts
+  defect reproduced with the previous INSERT OR REPLACE repository
+    √ REPLACE renumbers the plan, cascades its children away, nulls weak references and resets defaults (41 ms)
+    √ the current repository writes the same plan values and keeps identity, children and defaults (77 ms)
+  identity-preserving save
+    √ editing an installment purchase keeps id, rowid, created_at, children and revision delta (47 ms)
+    √ changed terms keep identity and children; the plan is reset as before (pending for 1a.3B) (36 ms)
+    √ a resave updates the plan in place with one write and one revision, never a duplicate (31 ms)
+    √ unexpected integrity errors surface instead of being ignored (48 ms)
+    √ profiles keep their stored created_at and rowid (29 ms)
+    √ production repositories no longer REPLACE or IGNORE credit card rows (1 ms)
+  statements: identity, children and multi-cycle behavior
+    √ a payment rewrites the open statement in place; a repeated reconciliation rewrites it in place once (55 ms)
+    √ later cycles keep earlier statements, their rowids and children untouched (41 ms)
+  atomicity of the identity-preserving edit
+    √ every write before/after rolls back all tables, children, rowids and revision (741 ms)
+    √ COMMIT before: unknown result, the plan update is never retried (47 ms)
+    √ COMMIT after: unknown result, the plan update is never retried (45 ms)
+
+PASS __tests__/phaseC3ADriverRuntimeR6.test.ts
+  C3A r6 — reproducción del fallo r5 con el driver real
+    √ en el runtime de callbacks executeSql y close devuelven undefined; con la transacción en curso, close() llama a su callback de error ausente (TypeError, lib/sqlite.core.js:302) (29 ms)
+  C3A r6 — primer registro de la campaña ejecutado desde el arnés
+    √ enablePromise(true) antes de la primera apertura; rechazo genérico sin crear el archivo; cierre completo; runtime devuelto (9 ms)
+    √ después del registro, el enablePromise(true) único de producción envuelve el driver una sola vez (3 ms)
+    √ control: sin devolver el runtime, el enablePromise(true) de producción envolvería el driver dos veces (2 ms)
+    √ si producción ya activó el runtime, el arnés lo usa sin volver a llamar a enablePromise ni restaurarlo (5 ms)
+  C3A r6 — la inicialización no puede eliminarse ni desplazarse
+    √ una apertura directa fuera de la sección se rechaza antes de llegar al nativo (11 ms)
+    √ si enablePromise no instala el runtime de promesas, la sección falla antes de abrir (3 ms)
+    √ un error de cierre llega al registro sin ocultarse y el runtime se devuelve igualmente (27 ms)
+    √ estático: el arnés no abre el driver por su cuenta ni llama a enablePromise; orden de inicialización en la campaña (2 ms)
+    √ estático: el módulo usa el enablePromise real del driver instalado y no captura errores (1 ms)
+    √ estático: ni el arnés ni el módulo cargan un subarchivo del driver (el workspace solo mapea el nombre del paquete a vendor/sqlite) (1 ms)
+    √ el runtime se lee solo del objeto driver recibido: otra copia del driver no altera la detección ni las conexiones (3 ms)
+
+PASS __tests__/dashboardAggregatesPhase6B2.test.ts (37.748 s)
+  6B-D3 corrected: dashboard aggregates equal the decimal oracle
+    √ P4: four exact balances that add up to 97.599,50 are shown as $ 97.600 (86 ms)
+    √ total debt of three cards (production purchases) and the net worth it reduces (90 ms)
+    √ net worth of every asset type minus card and loan debt; closed accounts excluded (85 ms)
+    √ shared receivables and advances enter net worth exactly, once (104 ms)
+    √ 6B-D4 through aggregation: exact zero is +0 and shows $ 0 (previously −$ 0) (58 ms)
+    √ legitimate small and half amounts are neither hidden nor rounded by the aggregate (131 ms)
+    √ out-of-contract operands or totals keep the previous binary aggregate bit for bit (135 ms)
+    √ economic rules hold step by step and the dashboard equals the oracle after every operation (258 ms)
+  sweeps against the oracle and the frozen pre-6B.2 dashboard
+    √ 20.000 random account sets with cents: available, debt and net worth equal the oracle (15997 ms)
+    √ 20.000 random whole-peso sets: identical bit for bit to the previous dashboard (5603 ms)
+    √ 5.000 sets with one out-of-contract operand: identical bit for bit to the previous dashboard (1354 ms)
+    √ mock repository dashboard (synchronous fallback) is unchanged (2 ms)
+  previous-phase campaign whose "unchanged net worth" check 6B.2 intentionally changes
+    √ 6A Android shared scenario (scripts/phase6a/androidHarness.js): net worth is now the exact decimal (61 ms)
+  aggregate helpers
+    √ addSafeCents is exact inside the safe range and refuses totals beyond it (2 ms)
+    √ copAggregate converts exact cents once (never −0) and records each binary fallback (1 ms)
+  presentation (6B-D4) and consistency between screens
+    √ −0 shows $ 0; every value with |x| >= 1 is formatted as before (below $1: 6B.3 policy) (8869 ms)
+    √ Movements and Debit cards show the same exact available balance as the dashboard (2 ms)
+  representative volumes (AGENTS.md distributions)
+    √ 1000 movements: aggregates equal the oracle with cents balances; monthly figures unchanged; timing (174 ms)
+    √ 10000 movements: aggregates equal the oracle with cents balances; monthly figures unchanged; timing (436 ms)
+    √ 100000 movements: aggregates equal the oracle with cents balances; monthly figures unchanged; timing (3352 ms)
+
+PASS __tests__/phase6b3HarnessRollbackOracle.test.ts
+  √ purchases [0.4]: every Android fault point is a confirmed rollback for the shipped oracle, not for the old one (508 ms)
+  √ purchases [10000.4]: every Android fault point is a confirmed rollback for the shipped oracle, not for the old one (452 ms)
+  √ purchases [4229.9, 89392.54, 939.56]: every Android fault point is a confirmed rollback for the shipped oracle, not for the old one (624 ms)
+  a defective rollback still fails the shipped oracle
+    √ ROLLBACK fails: unknown, rejected, and the payment is not retried (59 ms)
+    √ a partial write that survives the failure is rejected (43 ms)
+    √ a transaction left open is rejected (40 ms)
+  the oracle never accepts an unexpected outcome
+    √ no failure (4 ms)
+    √ fault not reached (2 ms)
+    √ domain error (1 ms)
+    √ non-Error value (1 ms)
+    √ unknown (2 ms)
+    √ wrapped rolledBack (1 ms)
+    √ connection retired (1 ms)
+  1a.2: matrix clock (historical protection vs aligned cycle)
+    √ purchases [0.4]: misaligned clock = 8 writes, no statement write, history untouched; aligned = 10 (48 ms)
+    √ purchases [10000.4]: misaligned clock = 8 writes, no statement write, history untouched; aligned = 10 (47 ms)
+    √ purchases [4229.9, 89392.54, 939.56]: misaligned clock = 8 writes, no statement write, history untouched; aligned = 10 (60 ms)
+    √ aligned clock: every fault point (statement writes included) is a confirmed rollback with the exact state restored (1295 ms)
+    √ historical clock: every fault point (statement writes included) is a confirmed rollback with the exact state restored (1066 ms)
+
+PASS __tests__/dashboardPhase6APrecision.test.ts (14.936 s)
+  √ 6A scenario matrix: exact path equals the decimal reference; legacy path is bit-identical (397 ms)
+  √ 6A multi-year history: every month equals the decimal reference (202 ms)
+  √ 6A shared expense with centavos, forgiveness and income keep their semantics (59 ms)
+  √ 6A synchronous mock path keeps its figures (whole pesos are already exact) (3 ms)
+  √ 6A representative histories: whole/half pesos unchanged, centavos equal the exact decimal (1962 ms)
+  ○ skipped 6A dashboard timing on representative histories
+  exact COP cents conversion
+    √ every two-decimal amount up to ±20.000,00 converts back to its exact cents (9413 ms)
+    √ boundaries of every magnitude and of 2^46 convert exactly (626 ms)
+    √ deterministic sample of the whole admitted domain below 2^46 converts exactly (1681 ms)
+    √ the UI parser output is always recovered exactly below 2^46 (1 ms)
+    √ values that are not canonical two-decimal amounts are rejected, never rounded (2 ms)
+    √ sums reject any non-conforming element and any unsafe total
+
+PASS __tests__/sharedSQLiteCoordination.test.ts
+  √ managed connection preserves phase 0 partial characterization: taxed transfer (74 ms)
+  √ managed connection preserves phase 0 partial characterization: card payment (59 ms)
+  √ managed connection preserves phase 0 partial characterization: expense deletion (52 ms)
+  √ managed connection preserves phase 0 partial characterization: payment edit (114 ms)
+  √ BEGIN before failure never runs the body or rolls back an unverified transaction (34 ms)
+  √ BEGIN after failure never runs the body or rolls back an unverified transaction (29 ms)
+  √ public and callback handles reject raw control SQL even behind comments (40 ms)
+  √ shared domain error restores parent, child references and trigger revision (47 ms)
+  √ shared runner before a write really restores complete state and revision (41 ms)
+  √ shared runner after a write really restores complete state and revision (45 ms)
+  √ two owners and an external reader wait at a deterministic barrier and see only committed state (29 ms)
+  √ participant cannot escape, nest a transaction or close its owner; repositories share exactly one commit (40 ms)
+  √ borrowed permit reuses queue for local transactions and runner without deadlock, then expires (38 ms)
+  √ COMMIT before failure is unknown, runs body once and closes unusable handle (36 ms)
+  √ COMMIT after failure is unknown, runs body once and closes unusable handle (30 ms)
+  √ ROLLBACK before response failure stays unknown even if SQL executed (40 ms)
+  √ ROLLBACK after response failure stays unknown even if SQL executed (28 ms)
+  √ failed recovery close quarantines the connection and pending readers fail before SQL (34 ms)
+  √ close/backup lifecycle queues behind transaction; reopening creates a new generation and invalidates old handles (73 ms)
+  √ public subscription facade and maintenance borrow ownership and reopen without deadlock or financial effects (86 ms)
+  √ queued external read fails before native SQL when COMMIT response is lost (28 ms)
+  √ callback success never exposes a raw transaction and escaped callback handle is finalized (33 ms)
+
+PASS __tests__/saveManualTransaction.test.ts
+  saveManualTransaction
+    √ persists an explicit financial date and reverses the complete impact on safe deletion (4 ms)
+    √ persists a debit expense and applies the account balance impact outside the screen (1 ms)
+    √ persists credit-card installments from the use case instead of the screen (3 ms)
+    √ persists an internal transfer and updates source and target balances (1 ms)
+    √ persists 4x1000 as an additional debit expense when a transfer is taxed (2 ms)
+    √ reverses the previous transfer impact before applying an edited transfer (1 ms)
+
+PASS __tests__/financialAtomicityPhase3A.test.ts
+  √ 1 cards: before/after every write restores all rows, audit and revision (1102 ms)
+  √ 2 cards: before/after every write restores all rows, audit and revision (1854 ms)
+  √ mandatory financial scenario and full successful historical equivalence (106 ms)
+  √ reproduced old debit without payment now rolls back completely (138 ms)
+  √ invalid amount Infinity rejects before any SQL write (52 ms)
+  √ invalid amount -Infinity rejects before any SQL write (46 ms)
+  √ invalid amount NaN rejects before any SQL write (44 ms)
+  √ invalid amount 0 rejects before any SQL write (44 ms)
+  √ invalid amount -1 rejects before any SQL write (49 ms)
+  √ missing card rejects including initial reconciliation changes (54 ms)
+  √ closed card rejects including initial reconciliation changes (49 ms)
+  √ missing source rejects including initial reconciliation changes (56 ms)
+  √ closed source rejects including initial reconciliation changes (50 ms)
+  √ source type rejects including initial reconciliation changes (61 ms)
+  √ funds rejects including initial reconciliation changes (58 ms)
+  √ no debt rejects including initial reconciliation changes (55 ms)
+  √ amount 100000.6 preserves round/cap rule (100001) (33 ms)
+  √ amount 900000 preserves round/cap rule (250000) (38 ms)
+  √ same intention executes once; different simultaneous intentions use current debt and unique IDs (45 ms)
+  √ payment identity collision rejects before initial reconciliation or debit (54 ms)
+  √ concurrent payments reread debt; external reader waits for owner (49 ms)
+  √ concurrent payments reread funds; external reader waits for owner (38 ms)
+  √ a queued reader sees restored balances after a failed final statement write (50 ms)
+  √ pending purchases/payments count, cancelled do not; other cards and installment progress preserved (63 ms)
+  √ mixed connection repositories reject before BEGIN (100 ms)
+  √ participant shares one outer transaction, cannot reuse provisional result after rollback (58 ms)
+  √ COMMIT before: unknown result never retries same intention (42 ms)
+  √ COMMIT after: unknown result never retries same intention (38 ms)
+  √ ROLLBACK before: unknown preserves original and rollback errors, no retry (34 ms)
+  √ ROLLBACK after: unknown preserves original and rollback errors, no retry (33 ms)
+
+PASS __tests__/phaseC3ADiagnosticR9.test.ts
+  C3A r9 — la sonda Kotlin es la de r8 más inserciones puras
+    √ quitar los tres bloques r9 devuelve exactamente la sonda r8 (SHA-256 fijado) (3 ms)
+  C3A r9 — las capturas físicas no abren SQLite ni escriben el archivo medido
+    √ solo E/S de archivo: ninguna apertura, consulta, PRAGMA, checkpoint, VACUUM ni cambio de diario (1 ms)
+    √ las únicas escrituras van a la copia nueva, al registro y al marcador, en directorios del paquete sintético (2 ms)
+    √ desarmada por defecto, limitada al paquete y a nombres sintéticos, y nunca lanza hacia el llamador (1 ms)
+    √ dentro de una conexión abierta solo captura en reposo; con transacción activa o -wal la captura se omite y se registra
+    √ cada captura registra proceso, nonce, reloj monotónico, identidad, tamaño, hashes, cabecera, diarios, conexión, generación, componente y resultado (3 ms)
+  C3A r9 — experimentos y apertura directa
+    √ cada modo abre solo su copia sintética con los flags declarados (1 ms)
+    √ misma configuración y lectura que la ruta de producción, con una captura tras cada paso
+    √ la apertura directa llama al withDatabase de producción con la lectura de recuperación, sin receptor
+    √ las copias se preparan con la base cerrada y sin vínculo JS, y son idénticas byte a byte al origen (1 ms)
+  C3A r9 — adaptación de withDatabase: inserciones puras, mismo orden de producción
+    √ siete capturas; quitarlas devuelve el archivo byte a byte
+    √ las sentencias de withDatabase (resolución, apertura, configuración, bloque, cierre) siguen en el mismo orden y sin cambios (1 ms)
+    √ cada paso de la apertura nativa tiene su captura, en el orden de la operación (1 ms)
+    √ un ancla ausente o repetida detiene la adaptación (no se adapta un archivo distinto del auditado) (17 ms)
+    √ Harness.jsx: importación y despacho de las campañas de diagnóstico antes del despacho C3A, reversibles (1 ms)
+  C3A r9 — las campañas C3A r8 no cambian; el diagnóstico va aparte
+    √ phaseC3AHarness.js es exactamente el de r8 y no conoce las campañas de diagnóstico (1 ms)
+    √ las campañas de diagnóstico no usan el prefijo phasec3a- y no afirman que la base quede igual
+    √ orden de la verificación: espera a la recuperación nativa, captura antes de JS, apertura directa, apertura JS, cierre y experimentos
+    √ la etapa A demuestra que la captura es inerte antes de preparar las copias (1 ms)
+  C3A r9 — runners y preparación
+    √ el runner de campaña r9 es el de r8 más las dos campañas de diagnóstico (autorizadas, limpieza de la etapa A, datos preservados en B) (1 ms)
+    √ el runner de diagnóstico solo ejecuta el par de diagnóstico, verifica la terminación y no sobrescribe ni reinicia (2 ms)
+    √ la preparación parte de r8 auditado, solo admite la instrumentación y prueba la reversibilidad de cada cambio (1 ms)
+
+PASS __tests__/phaseC3ARebootR10Api35.test.ts
+  C3A r10 — veredicto v2 del reinicio del HONOR: observación del receptor (conclusión B)
+    √ 1. receptor observado tras BOOT_COMPLETED en el proceso de la etapa B y abierto con permiso del coordinador (17 ms)
+    √ 2. receptor no observado (solo receiver.start, sin receiver.recover): not_observed y B no demostrada (12 ms)
+    √ 3. logcat sin resultados con la fuente visible: not_observed, nunca una prueba de que el receptor no corrió (11 ms)
+    √ 4. fuente de logs no disponible (sonda previa al reinicio negativa): unavailable (12 ms)
+    √ 5. archivos de observación vacíos pero creados: nunca una observación positiva (10 ms)
+    √ 6. captura incompleta: archivos ausentes (intento 1) o captura fallida (35 ms)
+    √ 7. receptor en otro proceso: B no demostrada (su apertura no es observable) (12 ms)
+    √ 8. apertura nativa sin permiso del coordinador: B fallida y A fallida (apertura insegura) (13 ms)
+    √ 9. apertura nativa anterior a JS sin componente identificado: no se atribuye al receptor (12 ms)
+    √ 18. eventos de un arranque anterior: se ignoran y no confirman el nuevo arranque (27 ms)
+  C3A r10 — veredicto v2: recuperación tras el reinicio real (conclusión A)
+    √ 10. identificador de arranque sin cambio: rechazada (11 ms)
+    √ 11. reinicio no demostrado (boot_count y uptime): rechazada (12 ms)
+    √ 12. teléfono sin desbloquear: rechazada (12 ms)
+    √ 13. datos financieros distintos (el registro del dispositivo falla): rechazada (11 ms)
+    √ 14. generación distinta: rechazada (11 ms)
+    √ 15. evidencia faltante: rechazada (13 ms)
+    √ 16. A aprobada y B no demostrada (el caso del intento 1, con la observación ausente) (10 ms)
+    √ 17. A rechazada aunque B esté confirmada (13 ms)
+    √ otro dispositivo, otro proceso u evidencia de la etapa A alterada: rechazada (40 ms)
+  C3A r10 — protección de evidencias y autorización
+    √ 19. no se sobrescribe evidencia: veredicto v2 existente y reevaluación dentro del intento (309 ms)
+    √ 20. el runner del intento 2 exige el consentimiento presencial antes de cualquier operación y decide la observabilidad antes del reinicio (3 ms)
+
+PASS __tests__/aiCommandPlanner.test.ts
+  AI command planner
+    √ parses a typed multi-action plan and rejects batches over the safe limit (39 ms)
+    √ resolves catalog names locally and asks credit-card details without another model call (7 ms)
+    √ asks for category and subcategory when the model lacks enough context (2 ms)
+    √ uses an existing subcategory when its name is written manually (1 ms)
+    √ adds and links a new subcategory when a custom name does not exist (1 ms)
+    √ adds a compatible category when the user writes a new category name (1 ms)
+    √ creates and links a new credit card after a custom bank answer (4 ms)
+    √ distinguishes two new accounts by their linked amounts and suggests mentioned banks (2 ms)
+    √ converts named colors locally and keeps editable values type-safe (3 ms)
+    √ repairs Gemini account references that use action ids or __ref__ prefixes (3 ms)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+PASS __tests__/phase1a4bSqliteErrorClassification.test.ts
+  phase 1a.4B r4 — reproduction of the r3 stop (no such table)
+    √ Node and Android report the same missing table, but the r3 classification differs (5 ms)
+    √ the error comes from the expected guard query, on version 4, and has no second cause (4 ms)
+    √ writes before the guard happen inside the edit transaction and are rolled back; nothing is committed (1 ms)
+  phase 1a.4B r4 — missing-table classification
+    √ Node and Android (real r3 message) give exactly the same class (2 ms)
+    √ another missing table (Node) keeps its own class (1 ms)
+    √ another missing table (Android) keeps its own class
+    √ FOREIGN KEY (Node) keeps its own class (1 ms)
+    √ FOREIGN KEY (Android) keeps its own class
+    √ CHECK keeps its own class (1 ms)
+    √ UNIQUE keeps its own class
+    √ syntax keeps its own class (1 ms)
+    √ transaction keeps its own class
+    √ unknown keeps its own class
+    √ own RAISE keeps its own class (1 ms)
+    √ malformed or different message (no table name) is not recognized and keeps its full text
+    √ malformed or different message (no space) is not recognized and keeps its full text
+    √ malformed or different message (trailing text) is not recognized and keeps its full text
+    √ malformed or different message (prefixed) is not recognized and keeps its full text
+    √ malformed or different message (schema-qualified) is not recognized and keeps its full text
+    √ malformed or different message (other result code) is not recognized and keeps its full text (1 ms)
+    √ malformed or different message (statement names another table) is not recognized and keeps its full text
+    √ malformed or different message (statement only contains the name as a prefix) is not recognized and keeps its full text (1 ms)
+    √ malformed or different message (suffix without a statement) is not recognized and keeps its full text
+    √ non-message rejections and success keep their previous classes (1 ms)
+  phase 1a.4B r4 — v4-v5-flows on Node with the corrected class
+    √ the whole flows result equals the current 1a.4B reference (version 4 and version 5) (27 ms)
+    √ version 4: the stable error, rolled back, no transaction left open, state compared by the probe (1 ms)
+    √ version 5: the tables exist and no missing-table error is accepted there (2 ms)
+
+PASS __tests__/sharedFinancialTotals.test.ts
+  √ SQL totals and every dashboard indicator exactly match full-state domain (empty) (44 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (pending) (57 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (partial) (75 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (complete) (67 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (advance) (70 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (unapplied) (55 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (credit) (54 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (multiple) (76 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (return) (62 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (cancel) (69 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (legacy) (45 ms)
+  √ SQL totals and every dashboard indicator exactly match full-state domain (civil) (46 ms)
+  √ repeated receipts and returns do not multiply joined amounts; historical key survives nullable FK (65 ms)
+  √ integer centavos near MAX_SAFE_INTEGER stay exact through the SQLite/JS boundary (79 ms)
+  √ global safe range and overallocated participations reject rather than round or cancel out (45 ms)
+  √ inactive history is excluded before summing allocations, including stale active applications (88 ms)
+  √ totals participate in the existing transaction and never commit pending writes (45 ms)
+  √ aggregate projection returns one row and no command, description or entire relation payload (56 ms)
+
+PASS __tests__/backupCsvPhase5E6.test.ts (6.164 s)
+  5E5-002 exact REAL serialization
+    √ probe values read back with the same binary double, without exponent (9 ms)
+    √ round trip and shortest length on 200.000 deterministic doubles (4751 ms)
+    √ non-finite and zero keep the cursor text (1 ms)
+  5E5-001 annual order
+    √ both ORDER BY forms give the declared order and exact year membership on Node SQLite (36 ms)
+  5E.6 probe of the production exporter on the device
+    √ docs\correccion-fase5e6\evidencia\api24-probe: stored doubles, exported text and order (113 ms)
+    √ docs\correccion-fase5e6\evidencia\api35-probe: stored doubles, exported text and order (113 ms)
+  5E.6 re-export of earlier generations (published bytes untouched)
+    √ docs\correccion-fase5e6\evidencia\api24-reexport: previous exporter reproduces, current differs only by order and exact REAL (451 ms)
+    √ docs\correccion-fase5e6\evidencia\api35-reexport: previous exporter reproduces, current differs only by order and exact REAL (437 ms)
+
+PASS __tests__/backupRecoverabilityPhase5E5.test.ts (17.432 s)
+  √ printf %g emulation used to rebuild the Android CSV cells (1 ms)
+  5E.5 recoverability of real v2 generations
+    √ docs\correccion-fase5e6\evidencia\api24-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV (853 ms)
+    √ docs\correccion-fase5e6\evidencia\api35-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV (824 ms)
+    √ docs\recuperabilidad-fase5e5\evidencia\api24-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV (873 ms)
+    √ docs\recuperabilidad-fase5e5\evidencia\api35-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV (836 ms)
+    √ docs\correccion-fase5e6\evidencia\api24-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable (4303 ms)
+    √ docs\correccion-fase5e6\evidencia\api35-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable (3421 ms)
+    √ docs\recuperabilidad-fase5e5\evidencia\api24-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable (2962 ms)
+    √ docs\recuperabilidad-fase5e5\evidencia\api35-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable (2857 ms)
+
+PASS __tests__/phaseC3AAdoptionR4.test.ts (5.543 s)
+  C3A r4 — instalación heredada preparada sin el resolvedor
+    √ la etapa A crea la base con esquema vigente e historia 1a.4B sin llamar al resolvedor ni escribir metadatos (1217 ms)
+    √ la fuente del constructor no usa el resolvedor (2 ms)
+  C3A r4 — adopción en un proceso nuevo
+    √ etapa B: adopta sin cambiar un byte ni una fila; schema_migrations y financial_data_revision idénticos (1278 ms)
+    √ variante con WAL pendiente: la imagen tras un cierre abrupto conserva las filas del -wal al adoptar (1415 ms)
+  C3A r4 — escenario r3 en el mismo proceso (prueba negativa) y después de reiniciar
+    √ sin reiniciar módulos: rechazo por generación obsoleta, B persistida, sin escrituras en la base; tras reiniciar se acepta B (1320 ms)
+  C3A r4 — veredicto conjunto de dos etapas (host)
+    √ par completo y coherente: aprobado (8 ms)
+    √ evidencia A alterada tras el hash del runner: nunca aprobado (7 ms)
+    √ mismo nonce (no es un proceso nuevo): nunca aprobado (6 ms)
+    √ etapa B ausente: nunca aprobado (5 ms)
+    √ etapa B no aprobada: nunca aprobado (6 ms)
+    √ proceso A vivo tras force-stop: nunca aprobado (7 ms)
+  C3A r4 — arnés y runner (fuente)
+    √ la etapa B compara contra la copia del host y exige un proceso nuevo y datos no borrados (2 ms)
+    √ el runner termina solo el paquete sintético con force-stop verificado por pidof y nunca limpia datos entre etapas (2 ms)
+
+  console.log
+    PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+PASS __tests__/subscriptionInterface.test.tsx (5.994 s)
+  √ list, creation, filters and terminal cancellation use the real domain without new transactions (753 ms)
+  √ permission is requested only by explicit action and failed reminders retain saved subscription (234 ms)
+  √ invalid forms preserve drafts and never call a financial mutation (145 ms)
+  √ custom daily creation navigates through 50-item history pages without losing occurrences (1415 ms)
+  √ inline category creation keeps the draft and month editing changes only the selected occurrence (480 ms)
+  √ registering a missing expense opens Movimientos with the occurrence and never creates or links automatically (160 ms)
+
+PASS __tests__/aiSubscriptions.test.ts
+  √ a complete subscription resolves spoken names and exposes every editable parameter (9 ms)
+  √ missing and invalid parameters require clarification; subscription update/delete is rejected (41 ms)
+  √ category/subcategory answers create linked actions before the subscription (2 ms)
+  √ confirmed subscription persists occurrences and reminder intent, remains idempotent and never changes money (50 ms)
+  √ a mixed category/subcategory/subscription command uses references and rolls back if a later action fails (49 ms)
+  √ a notification failure after commit reports financial success and keeps retryable reminders (40 ms)
+  √ only an explicitly requested expense changes money; a persistence failure rolls back the entire mixed command (59 ms)
+  √ domain rejects invalid references and configuration without persisting: {"accountId":"missing"} (49 ms)
+  √ domain rejects invalid references and configuration without persisting: {"categoryId":"missing"} (35 ms)
+  √ domain rejects invalid references and configuration without persisting: {"subcategoryId":"missing"} (44 ms)
+  √ domain rejects invalid references and configuration without persisting: {"reminderOffsets":"366"} (27 ms)
+  √ domain rejects invalid references and configuration without persisting: {"reminderHour":24} (30 ms)
+  √ domain rejects invalid references and configuration without persisting: {"amount":9007199254740991} (38 ms)
+
+PASS __tests__/localSnapshotCoordination.test.ts (11.581 s)
+  √ snapshot owns JS/native until confirmed close, complete private copy and verified reopen (1093 ms)
+  √ a real second connection sees committed state only and incomplete WAL checkpoint rejects before close/copy (1145 ms)
+  √ captures complete tables after verified delete mode (1070 ms)
+  √ captures complete tables after verified persist mode (970 ms)
+  √ captures complete tables after verified truncate mode (1012 ms)
+  √ captures complete tables after verified wal mode (947 ms)
+  √ copy failure restores a verified managed handle and does not imply financial rollback (959 ms)
+  √ lost close response before native close keeps quarantine and prevents snapshot (1086 ms)
+  √ lost close response after native close keeps quarantine and prevents snapshot (1103 ms)
+  √ borrowed permission reuses its native owner and escaped tokens are rejected (28 ms)
+  √ a snapshot after actual COMMIT with lost response keeps the original unknown result (1139 ms)
+  √ revoked native owner cannot initiate recovery opening after capture failure (740 ms)
+  √ malformed native acquisition response quarantines before SQLite is opened (43 ms)
+  √ busy, incomplete, malformed and uncertain checkpoints never certify capture (36 ms)
+
+PASS __tests__/transactionHistoryRefinement.test.ts
+  √ the byte prefilter never excludes a JS ASCII match in UTF-8 storage (298 ms)
+  √ the byte prefilter never excludes a JS ASCII match in UTF-16le storage (258 ms)
+  √ the byte prefilter never excludes a JS ASCII match in UTF-16be storage (270 ms)
+  √ byte-length prefilter preserves Unicode, ASCII controls, NUL and literal untrimmed text in every field (279 ms)
+  √ reuse is limited to exhaustive misses with the same filters and revision, not shorter queries or last pages (38 ms)
+  √ canonical global proof avoids repeated checks, but invalid dates after writes require exact compatibility (67 ms)
+  √ cancellation after a native result prevents follow-up SQL, and cache hits still check concurrent writes (39 ms)
+  √ miss proofs are bounded and never share state across connections (33 ms)
+  √ cancelled date validation does not publish a reusable proof or enqueue its remaining queries (49 ms)
+
+PASS __tests__/financialAtomicityPhase2.test.ts (21.479 s)
+  √ taxed transfer: every SQL write before/after restores all tables and revision (1214 ms)
+  √ manual existing payment edit: every SQL write before/after restores all tables and revision (955 ms)
+  √ expense deletion: every SQL write before/after restores all tables and revision (2239 ms)
+  √ existing payment deletion: every SQL write before/after restores all tables and revision (2643 ms)
+  √ credit purchase with installments: every SQL write before/after restores all tables and revision (719 ms)
+  √ unclassified credit preparation: every SQL write before/after restores all tables and revision (812 ms)
+  √ quick debit to credit: every SQL write before/after restores all tables and revision (827 ms)
+  √ quick credit to debit: every SQL write before/after restores all tables and revision (865 ms)
+  √ quick installment update: every SQL write before/after restores all tables and revision (630 ms)
+  √ historical subscription expense edit: every SQL write before/after restores all tables and revision (811 ms)
+  √ historical subscription expense deletion: every SQL write before/after restores all tables and revision (3395 ms)
+  √ transfer converted to expense: every SQL write before/after restores all tables and revision (2035 ms)
+  √ transfer destination change and tax removal: every SQL write before/after restores all tables and revision (1410 ms)
+  √ income creation: every SQL write before/after restores all tables and revision (509 ms)
+  √ historical account and date change: every SQL write before/after restores all tables and revision (760 ms)
+  √ the frozen pre-phase-3A independent payment preserves its historic partial result (63 ms)
+  √ successful phase 2 scenario 0 matches every historical row and metric (101 ms)
+  √ successful phase 2 scenario 2 matches every historical row and metric (117 ms)
+  √ successful phase 2 scenario 3 matches every historical row and metric (117 ms)
+  √ concurrent edit and delete serialize, reject stale edit/delete and never reverse twice (45 ms)
+  √ new commands reread stale account balances; equal timestamps cannot overwrite another edit (48 ms)
+  √ quick installment amount Infinity rejects without writes (59 ms)
+  √ quick installment amount -Infinity rejects without writes (52 ms)
+  √ quick installment amount NaN rejects without writes (55 ms)
+  √ repeated quick changes and deletion preserve impacts and installment progress (50 ms)
+  √ SQLite category constraint rolls back earlier balance writes (73 ms)
+  √ SQLite dedupe constraint rolls back earlier balance writes (88 ms)
+  √ same request object executes once and reuses the confirmed result (43 ms)
+  √ a generated identity collision rejects before any financial write (67 ms)
+  √ repositories on different connections reject before acquiring a transaction (102 ms)
+  √ a participant result stays provisional and cannot be reused after outer rollback (80 ms)
+  √ lost COMMIT receipt is unknown, quarantines the handle and never repeats the command (37 ms)
+  √ a transfer companion is rejected without treating its inflow as another principal (63 ms)
+
+PASS __tests__/driverSimulatorFidelityC3AR5.test.ts
+  C3A r5 — tabla de fidelidad: hashes fijados del driver real
+    √ package.json conserva el SHA-256 auditado (2 ms)
+    √ sqlite.js conserva el SHA-256 auditado (1 ms)
+    √ lib/sqlite.core.js conserva el SHA-256 auditado (1 ms)
+    √ platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java conserva el SHA-256 auditado (2 ms)
+    √ platforms/android/src/main/java/org/pgsqlite/CallbackContext.java conserva el SHA-256 auditado (5 ms)
+    √ versión del driver y SQLitePlugin.java con el parche C3A (el que compila el APK sintético) (2 ms)
+  C3A r5 — tabla de fidelidad: anclas de cada ruta en el código real
+    √ O3: openerrorcb descarta el mensaje nativo, borra openDBs y aborta las transacciones pendientes (1 ms)
+    √ O1/O5: la promesa provisional de openDatabase se resuelve con el objeto (returnValueExpected) y solo rechaza si el constructor lanza (1 ms)
+    √ O2/O4: nombre ya abierto sin llamada nativa; un DBRunner existente responde «database started» sin abrir
+    √ S1/S2/S3: error SQL solo con message; lote sin DBRunner solo se registra; transacción sin callback de error queda atascada
+    √ C1-C4: cierre (1 ms)
+  C3A r5 — el simulador reproduce cada ruta
+    √ O1 + C1 + O2 (6 ms)
+    √ O3: la promesa provisional se resuelve; JS solo recibe Error("Could not open database") con code 0; el mensaje nativo queda en logcat (7 ms)
+    √ O3 + S3: un executeSql encolado durante la apertura fallida nunca se resuelve (2 ms)
+    √ O4 + S2: con el DBRunner moribundo aún registrado, la reapertura «arranca» sin abrir y su SQL nunca responde (3 ms)
+    √ O5: sin nombre, la promesa provisional rechaza con Error (2 ms)
+    √ S1: un error SQL rechaza con un objeto plano {message, code: 0}, no con Error (7 ms)
+    √ S3 + C2 + C4 + C3 (6 ms)
+    √ todas las rutas de la tabla tienen prueba en este archivo (4 ms)
+
+PASS __tests__/databaseOpenFailureC3AR5.test.ts (54.148 s)
+  C3A r5 — D-5: reproducción con el driver real simulado fielmente
+    √ 1-7. base registrada que desaparece entre resolución y apertura: DATABASE_LOST, estado liberado, sin creación ni migraciones; el segundo intento se rechaza sin bloqueo (1287 ms)
+    √ 2b. el texto genérico del driver nunca se convierte por sí solo en DATABASE_LOST (3 ms)
+  C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia)
+    √ 8. archivo corrupto (sobrescrito en el sitio, misma identidad): DATABASE_INVALID; el archivo se conserva (1238 ms)
+    √ 9-11. permisos (stat EACCES) ⇒ { statError: [Function: statError] } (1186 ms)
+    √ 9-11. permisos (sin lectura/escritura) ⇒ { accessible: [Function: accessible] } (1218 ms)
+    √ 9-11. E/S (stat EIO) ⇒ { statError: [Function: statError] } (1198 ms)
+    √ 9-11. E/S (lectura de cabecera) ⇒ { readFails: [Function: readFails] } (1182 ms)
+    √ 9-11. causa desconocida (archivo intacto) ⇒ {} (1247 ms)
+    √ 18. instalación nueva: un fallo del driver al crear es DATABASE_OPEN_FAILED; la siguiente apertura reanuda la misma generación (767 ms)
+  C3A r5 — D-5: correlación con la tentativa y limpieza
+    √ 12. dos tentativas concurrentes con resultados distintos: la primera falla (clasificada), la segunda abre; ninguna afecta a la otra (1285 ms)
+    √ 12c. carrera del driver (ruta O4): un reintento inmediato que encuentra el hilo nativo moribundo termina en un fallo controlado, sin SQL ni espera ilimitada (11620 ms)
+    √ 12d. apertura sin respuesta del driver (la cuarentena funciona): no se clasifica, el vínculo sigue registrado y la apertura queda bloqueada hasta reiniciar (11597 ms)
+    √ 12d. apertura sin respuesta del driver (la cuarentena también falla): no se clasifica, el vínculo sigue registrado y la apertura queda bloqueada hasta reiniciar (11276 ms)
+    √ 12e. un error síncrono del driver (no notificado por su callback de error) no se clasifica y queda bloqueado (1431 ms)
+    √ 12b. especificación Kotlin: la clasificación de una tentativa no toca el vínculo ni el registro de otra (2 ms)
+    √ 13. limpieza repetida: la clasificación se consume, el mapa no crece y una tentativa desalojada nunca es DATABASE_LOST (1555 ms)
+    √ 14. una conexión válida (otra base del driver) no se ve afectada por el fallo de apertura (1598 ms)
+  C3A r5 — D-5 no debilita D-2 ni la recuperación pendiente
+    √ 15. una generación invalidada sigue bloqueada después de liberar una apertura fallida (1705 ms)
+    √ 16-17. recuperación pendiente: la clasificación es RESTORE_PENDING (no pérdida), sin estado nuevo; Worker y receptor siguen sin abrir (1127 ms)
+    √ D-1. sin cambios: una base registrada vacía o ajena se sigue rechazando antes del driver (1108 ms)
+
+PASS __tests__/financialIntegrity.test.ts
+  √ manual debit -> credit -> debit reverses the bank balance, preserves wealth and counts the expense once (62 ms)
+  √ deleting a debit-method credit card payment restores bank, debt and statement without changing expenses (52 ms)
+  √ editing a debit-method card payment preserves its target and identity and recomputes debt (42 ms)
+  √ manual amount Infinity rejects before changing financial state (49 ms)
+  √ manual amount -Infinity rejects before changing financial state (34 ms)
+  √ manual amount NaN rejects before changing financial state (34 ms)
+  √ card payment amount Infinity rejects before changing financial state (67 ms)
+  √ card payment amount -Infinity rejects before changing financial state (43 ms)
+  √ card payment amount NaN rejects before changing financial state (42 ms)
+  √ taxed transfer edit and deletion reverse both legs and the tax without duplicate companions (67 ms)
+  √ manual transfer failure leaves committed balances but rolls back the movement batch (54 ms)
+  √ historical phase 0 card payment can commit bank debit before the payment movement (44 ms)
+  √ manual deletion failure can commit balance reversal while the original expense survives (41 ms)
+  √ repeated quick changes use persisted state, keep historical identity and never debit twice (59 ms)
+  √ unchanged credit edits preserve installment history and reference identity (47 ms)
+  √ statement write failure leaves confirmed payment and debt with a stale statement (52 ms)
+
+PASS __tests__/creditCardTransactionRelations.test.ts
+  √ credit transaction for an existing card updates debt and current statement (3 ms)
+  √ installment purchase uses full amount for credit usage and monthly amount for statement payment (1 ms)
+  √ credit card payment reduces card debt and does not create an expense transaction (1 ms)
+  √ billing cycle uses credit card closing and payment days when available (2 ms)
+  √ missing card target stores the movement as unclassified without affecting a real card (1 ms)
+  √ creating a matching card associates pending unclassified transactions (2 ms)
+  √ credit card hints match existing cards (1 ms)
+
+PASS __tests__/generationChangeBeforeOpenC3AR7.test.ts
+  C3A r7 §6 — archivo creado antes del rechazo por generación obsoleta
+    √ reproducción r6: metadatos borrados en el MISMO proceso ⇒ el driver crea el archivo nuevo, JS lo rechaza antes de esquema o migraciones y deja la apertura bloqueada (1409 ms)
+    √ control (diseño r7): el mismo arreglo en un proceso NUEVO crea e inicializa G2 sin rechazo (1404 ms)
+    √ ruta ordinaria: si solo desaparece el archivo (metadatos intactos) no hay instalación nueva ni creación: DATABASE_LOST (691 ms)
+    √ ruta ordinaria de cambio de generación (C3B): invalidar G1 libera la generación actual antes de abrir otra (27 ms)
+
+PASS __tests__/phase1a4bR2Diagnostic.test.ts
+  phase 1a.4B r2 — editAmount backup counter diagnostic (Node)
+    √ the original reference is the reviewed one (read only) (22 ms)
+    √ instrumentation is neutral: traced and untraced runs give the same results (4 ms)
+    √ the oracle layout reproduces the reference exactly (31) (1 ms)
+    √ records every difference of a fresh database against the reference (reported, never accepted)
+    √ deterministic: a second run is identical (1712 ms)
+    √ evidence (explicit, non-overwriting) (13 ms)
+
+PASS __tests__/financialDeletionPhase5C.test.ts (7.289 s)
+  √ one commit preserves the exact historical DELETE outcome, with only internal metadata added (109 ms)
+  √ before/after every financial and intent write: integral rollback and no OS cancellation (4344 ms)
+  √ lost COMMIT response before: unknown, no cancellation or financial retry (1009 ms)
+  √ lost COMMIT response after: unknown, no cancellation or financial retry (1067 ms)
+  √ confirmed commit followed by cleanup failure remains confirmed and does not run DELETE again (32 ms)
+  √ a lost admission-release response preserves a confirmed financial rollback (42 ms)
+  √ admission rejection, unknown prior result, and lost admission response never start SQL (86 ms)
+  √ same deletion ID cannot eliminate a second financial history even after completed cleanup (32 ms)
+
+PASS __tests__/subscriptionAtomicityPhase4.test.ts (18.022 s)
+  √ create: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1853 ms)
+  √ update: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (2251 ms)
+  √ pause: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (2116 ms)
+  √ resume: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (2367 ms)
+  √ cancel: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (2476 ms)
+  √ amount: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (750 ms)
+  √ confirm: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1110 ms)
+  √ skip: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1064 ms)
+  √ category: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (523 ms)
+  √ subcategory: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (551 ms)
+  √ maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs (2285 ms)
+  √ confirmed reminder cancellation is not repeated and scheduling still recovers after reboot (57 ms)
+  √ a writer between the last batch and platform sync invalidates coalescing and cannot omit new obligations (43 ms)
+  √ legacy deterministic subscription ID cannot silently accept different contract terms (56 ms)
+
+PASS __tests__/sqliteRecoveryLifecycle.test.ts
+  √ foreign keys disabled refuses application readiness even with successful SQL callbacks (88 ms)
+  √ dangling reference refuses application readiness even with successful SQL callbacks (82 ms)
+  √ damaged integrity refuses application readiness even with successful SQL callbacks (55 ms)
+  √ invalid revision refuses application readiness even with successful SQL callbacks (67 ms)
+  √ provisional driver Promise cannot deliver a usable connection before native receipt (26 ms)
+  √ native open error wins over the provisional object (27 ms)
+  √ missing open callback times out as failure and late success cannot resurrect it (29 ms)
+  √ failed close before native action keeps unknown, revoked scope and sticky quarantine (53 ms)
+  √ failed close after native action keeps unknown, revoked scope and sticky quarantine (50 ms)
+  √ missing close callback and eventual callback never release quarantine (39 ms)
+  √ missing state verification receipt blocks reopening and late receipt cannot start further SQL (52 ms)
+  √ failed opening validation permanently blocks automatic application reopen (49 ms)
+  √ failed foreign_keys validation permanently blocks automatic application reopen (68 ms)
+  √ failed foreign_key_check validation permanently blocks automatic application reopen (72 ms)
+  √ failed integrity_check validation permanently blocks automatic application reopen (73 ms)
+  √ failed revision validation permanently blocks automatic application reopen (74 ms)
+
+PASS __tests__/financialAtomicityInfrastructure.test.ts
+  √ local boundary before BEGIN; records actual persisted outcome (committed=false) (50 ms)
+  √ local boundary after BEGIN; records actual persisted outcome (committed=false) (62 ms)
+  √ local boundary before COMMIT; records actual persisted outcome (committed=false) (51 ms)
+  √ local boundary after COMMIT; records actual persisted outcome (committed=true) (87 ms)
+  √ real local transaction rolls back rows AND trigger revision with a before fault (77 ms)
+  √ real local transaction rolls back rows AND trigger revision with a after fault (91 ms)
+  √ after an autocommit write, lost response leaves the REAL row and revision committed; matching occurrence is one-shot (75 ms)
+  √ deterministic promise barrier before SQL allows controlled interleaving without timers (32 ms)
+  √ deterministic promise barrier after SQL allows controlled interleaving without timers (31 ms)
+  √ real SQLite rejects FK, primary key, dedupe, occurrence uniqueness and CHECK violations without changing the snapshot (122 ms)
+  √ complete snapshots retain children, audit fields and revision; domain failure really rolls back a prior write (59 ms)
+  √ deletion failure before the ORIGINAL expense DELETE restores its child locally but leaves the balance reversal committed (57 ms)
+  √ deletion failure after the ORIGINAL expense DELETE restores its child locally but leaves the balance reversal committed (55 ms)
+
+PASS __tests__/dashboardPhase5E3Precision.test.ts
+  √ 5E.3 dashboard precision matrix: order dependence is binary, displayed peso can flip at ,50 (1635 ms)
+
+PASS __tests__/dashboardSummary.test.ts (9.419 s)
+  √ empty database retains the original empty dashboard (24 ms)
+  √ balances, wealth, monthly cashflow and all recent posted movement types retain their rules (24 ms)
+  √ month/year/leap-day boundaries match the original at 2026-01-01T17:00:00.000Z (19 ms)
+  √ month/year/leap-day boundaries match the original at 2026-12-31T17:00:00.000Z (42 ms)
+  √ month/year/leap-day boundaries match the original at 2024-02-29T17:00:00.000Z (31 ms)
+  √ month/year/leap-day boundaries match the original at 2026-03-31T17:00:00.000Z (22 ms)
+  √ month/year/leap-day boundaries match the original at 2026-11-15T17:00:00.000Z (32 ms)
+  √ fractional and large amounts keep the original descending summation order, including ties (17 ms)
+  √ identical synthetic history of 1000 movements matches every dashboard field (167 ms)
+  √ identical synthetic history of 10000 movements matches every dashboard field (707 ms)
+  √ identical synthetic history of 100000 movements matches every dashboard field (7120 ms)
+  √ recent local-day window keeps exact 30 x 24h arithmetic across DST at 2026-03-31T17:00:00.000Z (31 ms)
+  √ recent local-day window keeps exact 30 x 24h arithmetic across DST at 2026-11-15T17:00:00.000Z (18 ms)
+  √ legacy overflowing day strings keep JavaScript date normalization in the recent count (22 ms)
+  √ dashboard reads narrow indexed projections and daily counts without changing stored data (794 ms)
+
+PASS __tests__/financialCorrectionPhase6B1.test.ts (83.112 s)
+  √ read-only detection of drifted balances: no false positives on canonical amounts (243 ms)
+  √ evidence covers every 6B.1 probe (1 ms)
+  exact COP arithmetic against the BigInt decimal oracle
+    √ whole pesos: identical to the previous binary arithmetic, bit for bit, up to and beyond 2^46 (8084 ms)
+    √ one and two decimals, negatives, repeated operations: canonical double of the exact decimal (8064 ms)
+    √ negative zero and zero results are positive zero on the exact path (2 ms)
+    √ out of contract keeps the previous binary result and records the fallback (4 ms)
+  6B probes P1, P2, P3, P5, P6 and 6B.1 scenarios: before (frozen) and after
+    √ P1 (D1): four two-decimal incomes accumulate to the exact decimal (148 ms)
+    √ P2 (D1): deleting a movement restores the previous balance bit for bit (106 ms)
+    √ Case A (D2): purchases totalling 229.831 and a full payment leave zero debt; the card closes (135 ms)
+    √ Case B (D2): purchases totalling 94.562 accept a 94.562 payment that clears the debt (134 ms)
+    √ 6B-C1 unchanged: a legitimate 0,40 debt is still rejected and blocks closure; now it is exactly 0,40 (112 ms)
+    √ P5: a zero reached through cents is +0 (no "−$ 0") (110 ms)
+    √ transfers with cents and 4x1000 keep the tax contract and are exact (152 ms)
+    √ edits and 200 random add/delete operations restore both balances bit for bit (4587 ms)
+    √ card cycle: installments, partial/full payments and reversals; statements exact (186 ms)
+    √ historical drift: balances are detected and never repaired; derived debt is recomputed on reconciliation (91 ms)
+    √ out-of-contract amounts and limits keep the previous result (134 ms)
+    √ P6 whole pesos: identical persisted values after every one of 150 steps (1927 ms)
+    √ P6 sequenceCents: every persisted value equals the oracle (2904 ms)
+    √ P6 sequenceCents1000: every persisted value equals the oracle (19279 ms)
+  integration paths
+    √ shared expense purchase, reimbursement and advance return with cents are exact (75 ms)
+    √ AI plan with two-decimal amounts is exact; sub-cent AI amounts keep the previous arithmetic (61 ms)
+    √ quick payment-method changes debit↔credit with cents restore balance and debt exactly (50 ms)
+    √ card overview: used credit is the exact debt; available credit is a display-only subtraction (50 ms)
+  atomicity with cents is preserved
+    √ payment of the whole exact debt: fault before/after every write rolls back everything (1217 ms)
+    √ two-decimal credit purchase: fault before/after every write rolls back everything (895 ms)
+    √ unknown COMMIT result is never retried for the same payment request (82 ms)
+  representative volumes (6 months / 5 years / 50 calendar years)
+    √ 1000 movements (cents): exact debt from the whole history and reconciliation time (169 ms)
+    √ 10000 movements (cents): exact debt from the whole history and reconciliation time (897 ms)
+    √ 100000 movements (cents): exact debt from the whole history and reconciliation time (10954 ms)
+    √ 1000 movements (pesos): exact debt from the whole history and reconciliation time (171 ms)
+    √ 10000 movements (pesos): exact debt from the whole history and reconciliation time (872 ms)
+    √ 100000 movements (pesos): exact debt from the whole history and reconciliation time (11255 ms)
+
+PASS __tests__/creditCardPaymentScreen.test.tsx
+  √ two save calls from the same rendered button debit once; confirmed stale handler cannot resubmit (1630 ms)
+  √ a toast failure after COMMIT reports saved payment and prevents repeated debit (158 ms)
+  √ unknown payment displays uncertainty and a second press sends no SQL (182 ms)
+  √ payment UI preserves decimal 0,01 and explains minimum without financial effects (219 ms)
+  √ payment UI preserves decimal 0,40 and explains minimum without financial effects (172 ms)
+  √ payment UI preserves decimal 0,49 and explains minimum without financial effects (208 ms)
+  √ card edit double press shares one commit and the confirmed old handler cannot repeat writes (202 ms)
+  √ card edit unknown blocks another save even through the old rendered handler (158 ms)
+  √ card creation and association remain confirmed if the success toast fails (278 ms)
+
+PASS __tests__/phaseC3AProbeDiagnosticR3.test.ts
+  C3A r3 (A) — fuente Kotlin de la sonda
+    √ metadataJson captura solo org.json.JSONException, sin catch general, y no escribe nada (1 ms)
+    √ la evidencia de case() y de state() (phasec3a-refused-corrupt) usa la captura diagnóstica (1 ms)
+    √ resolverMatrix conserva todos los casos de r2 y añade las formas no interpretables y la continuación (10 ms)
+  C3A r3 (B) — contrato de la captura diagnóstica (especificación ejecutable)
+    √ JSON válido: se conserva la representación exacta (1 ms)
+    √ malformado: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (3 ms)
+    √ truncado: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ vacío: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ array: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ null JSON: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ cadena JSON: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ número JSON: rechazo tipado METADATA_CORRUPT intacto, texto original registrado, archivos sin cambios (1 ms)
+    √ formato futuro (JSON válido): METADATA_UNSUPPORTED con los metadatos tal cual, sin marca de fallo de interpretación (2 ms)
+    √ recuperación requerida tras un diario pendiente: la captura no altera el código reintentable
+    √ la matriz continúa: tras todos los rechazos esperados, un caso posterior en estado limpio adopta normalmente (2 ms)
+    √ un error que no es de interpretación JSON no se silencia (14 ms)
+
+PASS __tests__/phaseC3AHarnessR5.test.ts
+  C3A r5 — arnés Android de D-5
+    √ la interceptación solo actúa en la apertura con smartfinOpenExisting, una vez, y luego llama al driver real sin cambios (2 ms)
+    √ el driver real solo entrega el error genérico (ruta O3) y no crea el archivo
+    √ pérdida entre resolución y apertura: DATABASE_LOST tipado, tres capas liberadas, segundo intento sin bloqueo ni driver, conexión concurrente intacta (1 ms)
+    √ caso negativo en dispositivo: base corrompida en la ruta registrada ⇒ DATABASE_INVALID, nunca DATABASE_LOST; bytes conservados
+    √ el arnés exige el método nativo nuevo y ejecuta la matriz de clasificación Kotlin (1 ms)
+  C3A r5 — matriz de clasificación Kotlin (sonda) frente a la especificación
+    √ registered-file-deleted-is-lost ⇒ DATABASE_LOST (código presente en Kotlin y en la especificación)
+    √ registered-file-replaced-is-identity-mismatch ⇒ FILE_IDENTITY_MISMATCH (código presente en Kotlin y en la especificación) (1 ms)
+    √ registered-file-overwritten-in-place-is-invalid ⇒ DATABASE_INVALID (código presente en Kotlin y en la especificación)
+    √ registered-file-truncated-in-place-is-empty ⇒ DATABASE_EMPTY (código presente en Kotlin y en la especificación)
+    √ registered-file-without-permission-is-access-denied ⇒ DATABASE_ACCESS_DENIED (código presente en Kotlin y en la especificación)
+    √ intact-file-is-open-failed-not-lost ⇒ DATABASE_OPEN_FAILED (código presente en Kotlin y en la especificación)
+    √ generation-changed-after-resolution ⇒ GENERATION_CHANGED (código presente en Kotlin y en la especificación) (1 ms)
+    √ restore-journal-after-resolution ⇒ RESTORE_PENDING (código presente en Kotlin y en la especificación)
+    √ fresh-installation-is-open-failed-never-lost ⇒ DATABASE_OPEN_FAILED (código presente en Kotlin y en la especificación)
+    √ consumo, tentativa desconocida, aislamiento, liberación y límite (1 ms)
+    √ cada caso exige metadatos intactos, ningún archivo nuevo y el vínculo y el registro de la tentativa liberados
+  C3A r5 — contrato Kotlin de D-5 (fuente de producción)
+    √ DATABASE_LOST solo por ENOENT tras comprobar generación, archivo e identidad registrados de la tentativa
+    √ la clasificación consume el registro y libera solo el vínculo de esa tentativa; no escribe metadatos ni archivos
+
+PASS __tests__/creditCardsOverview.test.ts
+  √ builds credit limit and utilization from credit card account balances (2 ms)
+  √ selects the next pending statement for the active card (1 ms)
+  √ uses configurable monthly interest rate for minimum payment simulation
+  √ marks minimum payment as not amortizable when it does not cover interest
+  √ filters and summarizes installment purchases by credit card (1 ms)
+  √ blocks deleting a credit card with active installment purchases (9 ms)
+  √ blocks deleting a credit card until credit utilization is zero (1 ms)
+  √ blocks deleting a credit card with unsettled current period movements
+  √ deletes a credit card only when installments and current debt are cleared (1 ms)
+
+PASS __tests__/phase1a4bAndroidEquivalence.test.ts (63.162 s)
+  phase1a4b campaigns (real 1a.4B logic)
+    √ write counts and failure points of the four operations (2 ms)
+    √ unknown is never retried and never counted as a rollback; after reopening the command replays without writes (1 ms)
+    √ idempotency: repetitions after edit and deletion write nothing and recreate nothing (2 ms)
+    √ every 1a.4B observation is complete: allocations, revisions with reasons, references and money rows (2 ms)
+  regressions on the real 1a.4B code against the 1a.4A r2 reference
+    √ 1a.4A, 1a.3A and 1a.2 parts are identical (77 ms)
+    √ 1a.3B: identical except the two approved changes (D6 guard outcome, version 4 flows) (172 ms)
+    √ the historical references keep the hashes pinned by the 1a.4A r2 inventory (14 ms)
+  evidence reference
+    √ the campaigns are deterministic and equal the recorded Node reference (explicit, non-overwriting regeneration) (20990 ms)
+    √ the 1a.4B probes do not depend on the key order of the rows returned by the driver (18759 ms)
+    √ no neutralization: this suite and the probes the APK runs never mock the 1a.4B steps (4 ms)
+
+PASS __tests__/phase1a4bCampaignIsolation.test.ts (7.518 s)
+  phase 1a.4B r3 — one new database per Node campaign
+    √ the isolated campaigns equal the promoted reference exactly (49 ms)
+    √ A. reversal after register equals reversal alone on a new database (436 ms)
+    √ B. the order of the campaigns does not change their results (1559 ms)
+    √ C. repeating a campaign on a new database gives the same complete result (1371 ms)
+    √ D. two new categories add exactly 2 to the counter; the D6 edit keeps its +8 (108 ms)
+    √ E. isolation changes only the two backup counters; money, rows, revisions and allocations are equal (1409 ms)
+    √ F. an ordinary run never rewrites the reference; an unauthorized regeneration fails without changes (749 ms)
+
+PASS __tests__/phase1a3aAndroidEquivalence.test.ts (5.332 s)
+  √ identity probes pass their checks on node:sqlite (1 ms)
+  √ matrices keep one write per changed row: the plan edit and the in-place statement payment (1 ms)
+  √ unknown is never retried and the restart finds the edit once with identity and dependents (1 ms)
+  √ the campaigns are deterministic and equal the recorded Node reference (2398 ms)
+  √ the probes reject the previous INSERT OR REPLACE repository (163 ms)
+
+PASS __tests__/backupPublication.test.ts
+  √ publication receives only the captured identity after recovered handle is delivered (37 ms)
+  √ capture/recovery failure prevents all SAF writes and retains the recovered handle when known: undefined (3 ms)
+  √ capture/recovery failure prevents all SAF writes and retains the recovered handle when known: {} (1 ms)
+  √ two concurrent requests cannot create two jobs or captures (18 ms)
+  √ explicit recovery never reconstructs a snapshot from current data (1 ms)
+  √ a write receipt without verified generation evidence is rejected (1 ms)
+  √ durable uncertain work is returned for explicit verification (1 ms)
+  √ a delayed progress read cannot reopen the busy indicator after completion (3 ms)
+  √ recovery reports actual original-job phases and ignores foreign, older and late events (3 ms)
+  √ progress presentation throwing after verification does not fail or retry publication (1 ms)
+
+PASS __tests__/geminiCommandService.test.ts
+  Gemini command service
+    √ builds a minimal prompt without balances or history (3 ms)
+    √ builds a revision prompt with only the active plan, answers and correction context (2 ms)
+    √ uses one structured request and validates the returned plan (8 ms)
+    √ interprets a subscription response with its custom recurrence and reminder configuration (3 ms)
+    √ fails locally when the build secret is missing (19 ms)
+    √ does not retry a free-tier 429 response (3 ms)
+    √ retries one 5xx response and succeeds on the next request (513 ms)
+    √ rejects invalid JSON without spending a second request (2 ms)
+    √ retries a timeout only once and returns a local error (510 ms)
+
+PASS __tests__/sharedCommandReads.test.ts
+  √ loss, recovery and allocation commands never transport ledger rows (71 ms)
+  √ narrow posted projection retains exact REAL reductions with ties, old statuses, closed accounts and credit (41 ms)
+  √ changed rows span Android-safe parameter batches and retain global ledger order (535 ms)
+  √ failure while reading changed rows rolls back bank, movement, sharing and idempotency receipt (53 ms)
+  √ deleting a transfer through the shared facade preserves companion ordering and exact tax reversal (54 ms)
+
+PASS __tests__/dashboardPhase5E5PrecisionDiagnostic.test.ts (5.891 s)
+  √ 5E.5 precision diagnostic: representative histories are exact; centavo amounts expose binary and display differences (5631 ms)
+
+PASS __tests__/transactionHistoryPhase5E3FiftyYears.test.ts
+  √ 50-year civil shape: density and keyset path (775 ms)
+  √ 50-year legacy shape: density and keyset path (532 ms)
+  √ 50-year migrated shape: density and keyset path (636 ms)
+  ○ skipped 100k over 50 years, civil: every page exact, timings and dashboard
+  ○ skipped 100k over 50 years, legacy: every page exact, timings and dashboard
+  ○ skipped 100k over 50 years, migrated: every page exact, timings and dashboard
+
+PASS __tests__/civilDateCheckPhase1a3B.test.ts
+  √ the CHECK accepts exactly the dates parseCivilDate accepts (Gregorian leap years, 30/31-day months) (1092 ms)
+  √ boundary cases named by the correction (3 ms)
+  √ NULL is allowed only where migration 5 allows it; direct inserts and updates are checked (41 ms)
+  √ migration 5 no longer uses date() and keeps the CASE guard against NULL results (1 ms)
+  √ r3 reproduction: the previous date() CHECK rejects these dates on Node SQLite (Android 3.9.2 accepted them) (1 ms)
+
+PASS __tests__/phase1a3bAndroidEquivalence.test.ts (24.653 s)
+  √ upgrade creates revision 0 per purchase and keeps every financial value (6 ms)
+  √ the start-up path migrates once across two restarts (1 ms)
+  √ all 30 migration fault points roll back to version 4 and recover (4 ms)
+  √ integrity probes and v4/v5 flows
+  √ numeric text in amount_cents: only a CHECK rejection or the exact INTEGER 100 is safe (66 ms)
+  √ the campaigns are deterministic and equal the recorded Node reference (5823 ms)
+  √ the probes do not depend on the key order of the rows returned by the driver (11794 ms)
+
+PASS __tests__/useTransactionsPagination.test.tsx
+  √ limited initial data, repeated end events, refresh depth and a transaction inserted while loading (74 ms)
+  √ changing search/account/sort during an outstanding page discards the old response (64 ms)
+  √ page errors keep the loaded rows and allow retry (24 ms)
+
+PASS __tests__/categoryManagement.test.ts
+  √ creates income and expense categories through the category use case (3 ms)
+  √ updates a category without changing its existing expense macro category (1 ms)
+  √ blocks deletion of the fallback Otros category (16 ms)
+  √ deletes a category by reassigning its references to Otros (1 ms)
+  √ sqlite category repository clears related subcategory references before deleting a category (1 ms)
+
+PASS __tests__/backupCsvYearQueryPhase5E4.test.ts
+  √ range plan uses the civil-day index instead of a full scan per year (17 ms)
+  √ representative 1000: identical rows and order per year (55 ms)
+  √ representative 10000: identical rows and order per year (524 ms)
+  √ legacyWithInvalid: identical rows and order per year, including full ties (148 ms)
+  √ legacyWithOffset: identical rows and order per year, including full ties (163 ms)
+  √ legacyWithCivil: identical rows and order per year, including full ties (136 ms)
+  √ mixed: identical rows and order per year, including full ties (107 ms)
+  √ legacyTied: identical rows and order per year, including full ties (116 ms)
+  √ civil: identical rows and order per year, including full ties (155 ms)
+  ○ skipped representative 100000 (50 calendar years): identical and timed
+
+PASS __tests__/aiTransfers.test.ts
+  √ AI transfer with tax=false saves both legs and keeps deduplication on the principal (65 ms)
+  √ AI transfer with tax=true saves both legs and keeps deduplication on the principal (74 ms)
+  √ AI transfer with tax=false rolls back the entire batch on companion failure and can be retried (65 ms)
+  √ AI transfer with tax=true rolls back the entire batch on companion failure and can be retried (51 ms)
+
+PASS __tests__/phase6b3Reproduction.test.ts
+  √ 6B.3 probes run through the production payment use case on real SQLite (629 ms)
+  √ 6B.3.1 reproduction: a purchase dated on the probe day reconciles with the wall clock (34 ms)
+  √ 6B.3.1 probes do not depend on the device clock (133 ms)
+
+PASS __tests__/financialDeletionRecoveryPhase5E4.test.ts
+  √ running is a valid status without identity; other statuses keep their validation (9 ms)
+  √ concurrent JS callers (App and AppNavigator) share one native recovery (1 ms)
+  √ waits while another owner recovers and returns its final state (1 ms)
+  √ pending and unknown results are returned unchanged, never retried as success (1 ms)
+  √ waiting is bounded and returns running after the timeout (1 ms)
+  √ a gone caller stops polling: no late callback replaces newer state
+  √ unexpected native failures still reject and are not hidden as running (12 ms)
+
+PASS __tests__/subscriptionMaintenanceComparison.test.ts
+  √ same concurrent requests before/after: exact persisted equivalence, fewer OS passes and bounded reader wait (104 ms)
+
+PASS __tests__/financialAuditPhase6B.test.ts (14.667 s)
+  invariants that hold
+    √ whole-peso operation sequence matches the decimal oracle bit for bit (1231 ms)
+    √ sequenceCents: 6A monthly figures stay exact; balances/debt exact since 6B.1 (1250 ms)
+    √ sequenceCents1000: 6A monthly figures stay exact; balances/debt exact since 6B.1 (10871 ms)
+    √ 6A combined savings outside the safe range falls back without changing the decimal result (50 ms)
+    √ 4x1000 on whole pesos equals the decimal half-up rounding at every half-peso tie (525 ms)
+    √ canonical account balances are each stored exactly (45 ms)
+  defects characterized by the audit (current results, not accepted behavior)
+    √ 6B-D1 corrected in 6B.1: persisted balance is the exact decimal and shows the same pesos as income (62 ms)
+    √ 6B-D1 corrected in 6B.1: deleting a movement restores the previous balance bit for bit (67 ms)
+    √ 6B-D2 corrected in 6B.1: paying the whole exact debt leaves exactly zero and the card can be closed (118 ms)
+    √ defect 6B-D2 (contract): a legitimate cents debt can never be settled or closed (61 ms)
+    √ 6B-D3 corrected in 6B.2: exact account balances are aggregated in exact cents by the dashboard (43 ms)
+    √ 6B-D4 no longer reproduced after 6B.1: a zero balance reached through cents is exactly zero (63 ms)
+    √ defect 6B-D5 (legacy amounts): savings falls back to binary although income is exact (37 ms)
+
+PASS __tests__/aiConfirmationPhase4.test.tsx
+  √ postcommit callback failure keeps financial success and consumed receipt, never offers another financial application (84 ms)
+  √ unknown blocks confirmation, correction and cancellation in the same controller instance (47 ms)
+  √ confirmed rollback keeps draft and permits only an explicit next confirmation (54 ms)
+
+PASS __tests__/creditCardSettlementPhase6B3.test.tsx (80.352 s)
+  6B-C1 probes: before (frozen pre-6B.3) and after
+    √ A: 10.000,40, partial 10.000 leaves 0,40; partial 0,40 still rejected; "Pagar deuda total" pays 0,40 and the card closes (182 ms)
+    √ B: a single 0,40 debt is settled exactly; the partial form keeps rejecting it (129 ms)
+    √ C: 10.000,40 in one operation: partial keeps paying 10.000 (3B); settlement pays 10.000,40 (206 ms)
+    √ D: 94.562 (6B.1) is identical through partial and settlement (215 ms)
+    √ edge cases: small partials, insufficient balance, stale debt, drifted source, installments (756 ms)
+    √ every probe was compared (1 ms)
+  partial payments keep the phase 3B contract against the frozen copy
+    √ random debts (pesos and cents) and requested amounts: identical outcome, message and persisted state (3524 ms)
+  settlement validation, atomicity and unknown results
+    √ settlement amount Infinity is rejected before any write (79 ms)
+    √ settlement amount -Infinity is rejected before any write (88 ms)
+    √ settlement amount NaN is rejected before any write (55 ms)
+    √ settlement amount 0 is rejected before any write (49 ms)
+    √ settlement amount -0.4 is rejected before any write (52 ms)
+    √ settlement amount 0.001 is rejected before any write (56 ms)
+    √ settlement amount 0.405 is rejected before any write (52 ms)
+    √ settlement amount 70368744177664 is rejected before any write (49 ms)
+    √ an unknown settlement kind is rejected before any write (39 ms)
+    √ settlement of [0.4]: fault before/after every write rolls back everything (1180 ms)
+    √ settlement of [10000.4]: fault before/after every write rolls back everything (1122 ms)
+    √ settlement of [4229.9, 89392.54, 939.56]: fault before/after every write rolls back everything (1367 ms)
+    √ a rejection after the initial reconciliation (stale debt) rolls back its writes (60 ms)
+    √ the same confirmed request is not paid twice; a new request finds no debt (43 ms)
+    √ unknown COMMIT of a settlement is never retried for the same request (42 ms)
+    √ closure after settlement leaves no debt, pending statement or installments (42 ms)
+  presentation of amounts below $1 (6B.3)
+    √ 0 < |amount| < 1 shows two decimals; zero stays $ 0 (3 ms)
+    √ legacy residues are never shown as zero (1 ms)
+    √ |amount| >= 1 and non-finite values are unchanged: cent by cent 1,00–1.000,00, a seeded sample and the limits (67181 ms)
+    √ payment surfaces show the exact debt and fill the exact input text (8 ms)
+  payment screen: partial form vs "Pagar deuda total"
+    √ a 0,40 debt is visible, the partial form rejects it, and "Pagar deuda total" pays it exactly (1732 ms)
+    √ editing the amount after choosing the total returns to a partial payment (209 ms)
+    √ whole-peso debts keep the previous prefill; settlement with insufficient balance is explained without effects (190 ms)
+    √ an unknown settlement blocks a second press without SQL (219 ms)
+
+PASS __tests__/creditCardRepository.test.ts
+  √ sqlite credit card repository reads cards, statements, installments and profiles (5 ms)
+  √ sqlite credit card repository skips list queries when no account ids are provided (7 ms)
+
+PASS __tests__/subscriptionPresentation.test.ts
+  √ COP input groups thousands, preserves decimal comma and keeps invalid negative drafts rejectable (20 ms)
+  √ quick ranges include today and exactly 7 or 30 civil dates (5 ms)
+  √ COP entry 38.900 is parsed safely (1 ms)
+  √ COP entry 38.900,50 is parsed safely
+  √ COP entry 38900.50 is parsed safely
+  √ COP entry 38900 is parsed safely
+  √ invalid money 0 is rejected (3 ms)
+  √ invalid money -1 is rejected (1 ms)
+  √ invalid money NaN is rejected (2 ms)
+  √ invalid money Infinity is rejected (1 ms)
+  √ invalid money 12.345.67 is rejected (1 ms)
+  √ invalid money 1,000,000 is rejected (1 ms)
+  √ invalid money 9007199254740992 is rejected (11 ms)
+  √ day 31 preview clamps February and returns to March 31; form stays unpersisted (1 ms)
+  √ custom intervals, reminder time and optional reference clearing are validated (2 ms)
+  √ account selector exposes active COP cash, bank, savings and credit cards only
+  √ charge grouping is chronological and keeps all occurrences (1 ms)
+
+PASS __tests__/databaseOpenersStaticC3A.test.ts
+  C3A — todas las aperturas SQLite pasan por el resolvedor o son copias privadas inventariadas
+    √ getDatabasePath y el nombre smartfin.db solo existen en SmartFinDatabaseLocation (Kotlin) (2 ms)
+    √ aperturas nativas inventariadas: activa solo tras resolver; el resto son copias privadas (2 ms)
+    √ JS: el driver solo se abre en sqliteLifecycle y con el nombre resuelto; ningún abridor usa el nombre fijo (5 ms)
+    √ el driver no usa rutas que reabran o creen bases por nombre (attach, delete, asset import, lock workaround) (7 ms)
+
+PASS __tests__/phase1a2StatementsProbes.test.ts
+  √ sixInstallments: production use cases satisfy the BigInt oracle (98 ms)
+  √ overlappingPlans: production use cases satisfy the BigInt oracle (97 ms)
+  √ paymentInLaterCycle: production use cases satisfy the BigInt oracle (70 ms)
+  √ centsAndResidue: production use cases satisfy the BigInt oracle (124 ms)
+  √ closingDays293031: production use cases satisfy the BigInt oracle (168 ms)
+  √ closingDayPurchase: production use cases satisfy the BigInt oracle (65 ms)
+  √ withoutClosingDay: production use cases satisfy the BigInt oracle (47 ms)
+  √ yearChange: production use cases satisfy the BigInt oracle (60 ms)
+  √ calendarStates: production use cases satisfy the BigInt oracle (63 ms)
+  √ historicalProtection: production use cases satisfy the BigInt oracle (69 ms)
+  √ the probes are deterministic: a second run is identical (999 ms)
+  √ the probes equal the recorded historical reference field by field (never rewritten) (35 ms)
+  √ the probes agree with the jest scenarios of creditCardStatementsPhase1a2 (10 ms)
+  √ the oracle rejects the statements of the reconciliation before 1a.2 (303 ms)
+
+PASS __tests__/aiDraftRepository.test.ts
+  √ AI draft repository restores migrated drafts with empty conversation history (2 ms)
+  √ AI draft repository persists messages and question answers in local JSON (53 ms)
+  √ replacing the active draft is atomic at every write and preserves the original createdAt (404 ms)
+
+PASS __tests__/debitCardsOverview.test.ts
+  buildDebitCardsOverview
+    √ builds debit card movements and monthly metrics from local accounts (6 ms)
+    √ builds a seven day weekly trend with signed daily net values (1 ms)
+
+PASS __tests__/manageSecurity.test.ts
+  √ setLocalAccessSecret enables local credential when the secret is valid (2 ms)
+  √ disableLocalAccessSecret clears secure storage and disables the setting (1 ms)
+  √ authenticateAppAccess accepts biometrics before checking the PIN (1 ms)
+  √ authenticateAppAccess falls back to PIN when biometrics fail (1 ms)
+  √ authenticateAppAccess validates PIN directly when a secret is provided (1 ms)
+  √ authenticateAppAccess treats biometric native errors as a failed unlock (1 ms)
+
+PASS __tests__/syncAgentSkills.test.ts
+  √ sync copies a missing target and leaves both copies identical (97 ms)
+  √ check reports added, changed and removed files without writing (88 ms)
+  √ sync applies every difference and removes empty folders of deleted skills (139 ms)
+  √ line endings count as a difference, as in the CI diff (36 ms)
+  √ a missing source folder is an error, never an empty sync that deletes the target (31 ms)
+
+PASS __tests__/sqliteOpenExistingPatch.test.ts
+  √ el parche cambia solo los tres puntos aprobados y es idempotente (LF y CRLF) (41 ms)
+  √ con smartfinOpenExisting: OPEN_READWRITE sin CREATE y rechazo explícito si el archivo falta (2 ms)
+  √ diseños no revisados, duplicados o parcialmente parcheados fallan en vez de aceptar el parche (12 ms)
+
+PASS __tests__/sharedCommandReaderWait.test.ts
+  √ a dashboard reader queued during a real shared command observes only committed financial state (73 ms)
+
+  console.log
+    {
+     "amounts.current": {
+      "plan": [
+       "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+       "CORRELATED SCALAR SUBQUERY 1",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 2",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 3",
+       "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+       "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+       "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "monthlyIncome": 258.2999999999997,
+      "monthlyExpenses": 671.6000000000026,
+      "monthlySavings": -413.3000000000029,
+      "first": [
+       "load-1",
+       "load-2",
+       "load-3"
+      ]
+     },
+     "full.current": {
+      "plan": [
+       "SCAN transactions USING INDEX idx_transactions_date",
+       "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ]
+     },
+     "amounts.rowidDesc": {
+      "plan": [
+       "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+       "CORRELATED SCALAR SUBQUERY 1",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 2",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 3",
+       "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+       "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+       "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "monthlyIncome": 258.29999999999967,
+      "monthlyExpenses": 671.6000000000026,
+      "monthlySavings": -413.30000000000297,
+      "first": [
+       "load-1000",
+       "load-998",
+       "load-997"
+      ]
+     },
+     "full.rowidDesc": {
+      "plan": [
+       "SCAN transactions USING INDEX idx_transactions_date",
+       "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+      ]
+     },
+     "amounts.rowidAsc": {
+      "plan": [
+       "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+       "CORRELATED SCALAR SUBQUERY 1",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 2",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 3",
+       "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+       "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+       "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "monthlyIncome": 258.2999999999997,
+      "monthlyExpenses": 671.6000000000026,
+      "monthlySavings": -413.3000000000029,
+      "first": [
+       "load-1",
+       "load-2",
+       "load-3"
+      ]
+     },
+     "full.rowidAsc": {
+      "plan": [
+       "SCAN transactions USING INDEX idx_transactions_date",
+       "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+      ]
+     },
+     "amounts.idDesc": {
+      "plan": [
+       "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+       "CORRELATED SCALAR SUBQUERY 1",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 2",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 3",
+       "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+       "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+       "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "monthlyIncome": 258.29999999999967,
+      "monthlyExpenses": 671.6000000000028,
+      "monthlySavings": -413.3000000000031,
+      "first": [
+       "load-998",
+       "load-997",
+       "load-996"
+      ]
+     },
+     "full.idDesc": {
+      "plan": [
+       "SCAN transactions USING INDEX idx_transactions_date",
+       "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+      ]
+     },
+     "amounts.idAsc": {
+      "plan": [
+       "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+       "CORRELATED SCALAR SUBQUERY 1",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 2",
+       "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+       "CORRELATED SCALAR SUBQUERY 3",
+       "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+       "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+       "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "monthlyIncome": 258.2999999999997,
+      "monthlyExpenses": 671.6000000000028,
+      "monthlySavings": -413.300000000003,
+      "first": [
+       "load-1",
+       "load-10",
+       "load-100"
+      ]
+     },
+     "full.idAsc": {
+      "plan": [
+       "SCAN transactions USING INDEX idx_transactions_date",
+       "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+      ]
+     },
+     "cardRecon": [
+      "SCAN transactions USING INDEX idx_transactions_date",
+      "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+     ]
+    }
+
+      at Object.log (__tests__/zzTieBreakProbe.test.ts:38:11)
+
+PASS __tests__/zzTieBreakProbe.test.ts
+  √ probe (126 ms)
+
+PASS __tests__/subscriptionRecurrence.test.ts
+  √ advances {"periodicity":"weekly"} from 2026-12-28 to 2027-01-04 (2 ms)
+  √ advances {"periodicity":"biweekly"} from 2026-12-28 to 2027-01-11
+  √ advances {"periodicity":"monthly"} from 2026-01-31 to 2026-02-28 (1 ms)
+  √ advances {"periodicity":"bimonthly"} from 2026-01-31 to 2026-03-31
+  √ advances {"periodicity":"quarterly"} from 2026-01-31 to 2026-04-30
+  √ advances {"periodicity":"semiannual"} from 2026-08-31 to 2027-02-28
+  √ advances {"periodicity":"yearly"} from 2024-02-29 to 2025-02-28 (1 ms)
+  √ advances {"periodicity":"custom","interval":3,"unit":"days"} from 2026-12-31 to 2027-01-03
+  √ advances {"periodicity":"custom","interval":3,"unit":"weeks"} from 2026-12-31 to 2027-01-21
+  √ advances {"periodicity":"custom","interval":5,"unit":"months"} from 2026-01-31 to 2026-06-30
+  √ preserves billing day 29 after February (1 ms)
+  √ preserves billing day 30 after February
+  √ preserves billing day 31 after February (1 ms)
+  √ civil dates do not drift across DST and annualization uses the Gregorian average
+  √ rejects invalid dates, recurrence and unsafe money (21 ms)
+
+PASS __tests__/backupControls.test.tsx
+  √ backup control exposes its label, button role and disabled state to Android accessibility (91 ms)
+  √ recovery messages distinguish actual phases and verified SAF from remote synchronization (1 ms)
+  √ revoked access takes priority over an outdated configured folder and pending work (6 ms)
+
+PASS __tests__/settingsTaskOwner.test.ts
+  √ simultaneous rejected action cannot execute or hide the active owner (2 ms)
+  √ out of order progress and completion from a previous owner cannot replace a newer operation
+  √ presentation failure after verified success preserves confirmation and never repeats the action (2 ms)
+
+PASS __tests__/debitCardManagement.test.ts
+  debit card management
+    √ saves a debit card account with recurring income metadata (15 ms)
+    √ closes a debit card without deleting historic account data (1 ms)
+
+PASS __tests__/settingsRepository.test.ts
+  √ settings repository returns defaults when nothing has been saved (1 ms)
+  √ settings repository persists theme changes
+
+PASS __tests__/transactionHistoryPhase5E2RangePlan.test.ts
+  √ history batches use the CAST order inside an index-bounded key range (115 ms)
+
+PASS __tests__/transactionAccountFilter.test.ts
+  transactionMatchesAccountFilter
+    √ matches only the visible leg account for internal transfer filters (1 ms)
+    √ matches the incoming transfer leg on the destination card (1 ms)
+    √ still matches target account for non-transfer transactions
+    √ matches all transactions when the filter is all
+
+PASS __tests__/sqliteAndroidRecoveryPatch.test.ts
+  √ installed recovery patch is idempotent and changes only the approved closing branch (22 ms)
+  √ unreviewed, duplicated and partially patched driver layouts fail instead of accepting recovery (17 ms)
+
+PASS __tests__/driveBackupService.test.ts
+  √ getDriveBackupStatus validates and maps the Android status (2 ms)
+  √ getDriveBackupStatus rejects malformed native data (10 ms)
+
+PASS __tests__/financialDataRepository.test.ts
+  √ financial wipe uses one shared commit and preserves public app settings (35 ms)
+
+PASS __tests__/financialAtomicityPhase5E1.test.ts
+  √ 5E-001: compatible probe and ordering preserve exact pages and cursors (legacy=false) (1339 ms)
+  √ 5E-001: compatible probe and ordering preserve exact pages and cursors (legacy=true) (1788 ms)
+
+PASS __tests__/creditCardFormatters.test.ts
+  √ credit card percentage input keeps comma decimals while typing (2 ms)
+  √ credit card percentage parser accepts comma and dot decimals (1 ms)
+  √ annual effective interest rate is displayed with comma decimal separator
+
+PASS __tests__/financialDeletionBaseline.test.ts
+  √ 5C baseline: original cancellation precedes confirmed SQLite rollback (synthetic OS double) (72 ms)
+
+PASS __tests__/copAmountInput.test.ts
+  √ draft 44900 keeps its amount when grouped (1 ms)
+  √ draft 38900,50 keeps its amount when grouped
+  √ draft 1000000,01 keeps its amount when grouped (1 ms)
+  √ incomplete decimals stay editable and unsafe values never become a financial amount
+
+PASS __tests__/financialAtomicityPhase0.test.ts (12.125 s)
+  Phase 0: current behavior characterization (NO integral rollback guarantee)
+    √ taxed transfer: reproduce audited partial state and reject future rollback oracle (75 ms)
+    √ card payment: reproduce audited partial state and reject future rollback oracle (60 ms)
+    √ expense deletion: reproduce audited partial state and reject future rollback oracle (53 ms)
+    √ payment edit: reproduce audited partial state and reject future rollback oracle (93 ms)
+    √ taxed transfer: every write, before and after, repeats exactly from a fresh database (2215 ms)
+    √ card payment: every write, before and after, repeats exactly from a fresh database (2164 ms)
+    √ expense deletion: every write, before and after, repeats exactly from a fresh database (5404 ms)
+    √ payment edit: every write, before and after, repeats exactly from a fresh database (1803 ms)
+
+PASS __tests__/representativeHistory.test.ts (5.293 s)
+  √ 1000 movements: calendar span, diversity and integrity (60 ms)
+  √ 10000 movements: calendar span, diversity and integrity (419 ms)
+  √ 100000 movements: calendar span, diversity and integrity (4567 ms)
+  √ the seed is reproducible (88 ms)
+
+PASS __tests__/creditCardReconciliationBaseline.test.ts (5.868 s)
+  √ phase 3A.1: frozen reference baseline (5662 ms)
+
+PASS __tests__/transactionHistoryPagination.test.ts (26.463 s)
+  √ complete traversal and combined queries equal the frozen hook with 1000 records (940 ms)
+  √ complete traversal and combined queries equal the frozen hook with 10000 records (8029 ms)
+  √ ties, offsets, Unicode, literal wildcards and invalid dates preserve results (legacy=false) (1054 ms)
+  √ ties, offsets, Unicode, literal wildcards and invalid dates preserve results (legacy=true) (834 ms)
+  √ empty history, cursor query isolation, cancellation and revision invalidation (94 ms)
+  √ a mutation during a page never publishes a mixed revision (19 ms)
+  √ 100,000 movements: complete traversal, old search and global categorization (15230 ms)
+  √ a search exhausting exact scan-size multiples has no extra cursor (15 ms)
+  √ Android string-bound numeric parameters still select the canonical fast path (15 ms)
+
+PASS __tests__/creditCardAssociationScaling.test.ts (25.223 s)
+  √ reproduces the previous binding failure after transaction updates and requires exact rollback (644 ms)
+  √ 0 matching purchases are associated without exceeding 999 bindings (35 ms)
+  √ 1 matching purchases are associated without exceeding 999 bindings (33 ms)
+  √ 997 matching purchases are associated without exceeding 999 bindings (509 ms)
+  √ 998 matching purchases are associated without exceeding 999 bindings (525 ms)
+  √ 1000 matching purchases are associated without exceeding 999 bindings (573 ms)
+  √ 10000 matching purchases are associated without exceeding 999 bindings (5489 ms)
+  √ ten thousand real matches preserve exact financial rows against the previous successful Node implementation (12667 ms)
+  √ failure before each fragment restores every row and revision (2065 ms)
+  √ failure after each fragment restores every row and revision (1573 ms)
+  √ duplicate IDs spanning fragments update each purchase once, preserving revision equivalence (164 ms)
+  √ standalone repository failure before each fragment is locally atomic (337 ms)
+  √ standalone repository failure after each fragment is locally atomic (316 ms)
+
+PASS __tests__/financialAtomicityPhase5E.test.ts (58.125 s)
+  √ one financial history: real commands preserve exact metrics, references, audit, obligations and receipts (341 ms)
+  √ acceptance reports must exclude managed database handles from capture evidence (53 ms)
+  √ payment and dashboard + manual write and subscription maintenance serialize without partial reads (331 ms)
+  √ reviewed AI plan queued behind manual write rejects stale revision without a second financial action (317 ms)
+  √ every deletion write rolls back the entire mixed financial history, including lifecycle and AI receipt (30244 ms)
+  √ BEGIN IMMEDIATE response loss before native action stays unknown and never retries the mixed command (1827 ms)
+  √ BEGIN IMMEDIATE response loss after native action stays unknown and never retries the mixed command (1874 ms)
+  √ COMMIT response loss before native action stays unknown and never retries the mixed command (1680 ms)
+  √ COMMIT response loss after native action stays unknown and never retries the mixed command (1735 ms)
+  √ ROLLBACK response loss before native action stays unknown and never retries the mixed command (1770 ms)
+  √ ROLLBACK response loss after native action stays unknown and never retries the mixed command (2063 ms)
+  √ mixed-history payment failure after a linked write reports rolledBack without replay (350 ms)
+  √ every linked write of transfer rolls back on the common financial history (6750 ms)
+  √ every linked write of cardPayment rolls back on the common financial history (3626 ms)
+  √ every linked write of ai rolls back on the common financial history (4807 ms)
+
+PASS __tests__/creditCardReconciliationEquivalence.test.ts (76.961 s)
+  √ 1000 rows: exact complete payment/reconciliation equivalence and ordered candidates (1231 ms)
+  √ 10000 rows: exact complete payment/reconciliation equivalence and ordered candidates (7906 ms)
+  √ 100000 rows: exact complete payment/reconciliation equivalence and ordered candidates (67434 ms)
+  √ more than 300 active cards respects API 24 parameter limits and every candidate (27 ms)
+  √ legacy empty civil dates, zero/negative amounts and floating-point cancellation preserve exact sums (42 ms)
+
+PASS __tests__/transactionHistoryPhase5E3.test.ts (64.62 s)
+  √ legacyTied: date and created_at ties across page and batch boundaries (276 ms)
+  √ legacyDay: date and created_at ties across page and batch boundaries (244 ms)
+  √ civil: date and created_at ties across page and batch boundaries (247 ms)
+  √ canonicalUtc: date and created_at ties across page and batch boundaries (223 ms)
+  ○ skipped large civil created_at grouped 0: every page equals the oracle
+  5E.3 oracle traversal with variable created_at: canonicalUtc
+    √ created_at grouped, 1000 rows, every filter and sort (1882 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (1321 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (1362 ms)
+    √ created_at constant, 1000 rows, every filter and sort (1256 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (1202 ms)
+  5E.3 oracle traversal with variable created_at: secondsUtc
+    √ created_at grouped, 1000 rows, every filter and sort (1371 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (1251 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (1234 ms)
+    √ created_at constant, 1000 rows, every filter and sort (1310 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (1388 ms)
+  5E.3 oracle traversal with variable created_at: civil
+    √ created_at grouped, 1000 rows, every filter and sort (1399 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (1528 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (1452 ms)
+    √ created_at constant, 1000 rows, every filter and sort (1444 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (1289 ms)
+  5E.3 oracle traversal with variable created_at: legacyDay
+    √ created_at grouped, 1000 rows, every filter and sort (1288 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (1321 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (1642 ms)
+    √ created_at constant, 1000 rows, every filter and sort (1506 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (1381 ms)
+  5E.3 oracle traversal with variable created_at: legacyTied
+    √ created_at grouped, 1000 rows, every filter and sort (1355 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (1343 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (952 ms)
+    √ created_at constant, 1000 rows, every filter and sort (1031 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (800 ms)
+  5E.3 oracle traversal with variable created_at: legacyCivilDate
+    √ created_at grouped, 1000 rows, every filter and sort (790 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (730 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (734 ms)
+    √ created_at constant, 1000 rows, every filter and sort (716 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (681 ms)
+  5E.3 oracle traversal with variable created_at: legacyWithInvalid
+    √ created_at grouped, 1000 rows, every filter and sort (630 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (820 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (656 ms)
+    √ created_at constant, 1000 rows, every filter and sort (646 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (668 ms)
+  5E.3 oracle traversal with variable created_at: legacyWithCivil
+    √ created_at grouped, 1000 rows, every filter and sort (723 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (592 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (552 ms)
+    √ created_at constant, 1000 rows, every filter and sort (579 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (566 ms)
+  5E.3 oracle traversal with variable created_at: legacyWithOffset
+    √ created_at grouped, 1000 rows, every filter and sort (573 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (581 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (569 ms)
+    √ created_at constant, 1000 rows, every filter and sort (559 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (564 ms)
+  5E.3 oracle traversal with variable created_at: legacyWithCivilTime
+    √ created_at grouped, 1000 rows, every filter and sort (582 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (586 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (638 ms)
+    √ created_at constant, 1000 rows, every filter and sort (564 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (558 ms)
+  5E.3 oracle traversal with variable created_at: legacyWithSeconds
+    √ created_at grouped, 1000 rows, every filter and sort (579 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (573 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (583 ms)
+    √ created_at constant, 1000 rows, every filter and sort (549 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (540 ms)
+  5E.3 oracle traversal with variable created_at: secondsAndMillis
+    √ created_at grouped, 1000 rows, every filter and sort (524 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (554 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (541 ms)
+    √ created_at constant, 1000 rows, every filter and sort (516 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (523 ms)
+  5E.3 oracle traversal with variable created_at: mixed
+    √ created_at grouped, 1000 rows, every filter and sort (533 ms)
+    √ created_at reverse, 1000 rows, every filter and sort (538 ms)
+    √ created_at scrambled, 1000 rows, every filter and sort (542 ms)
+    √ created_at constant, 1000 rows, every filter and sort (513 ms)
+    √ created_at mixedFormat, 1000 rows, every filter and sort (529 ms)
+  5E.3 cursor invalidation: civil
+    √ mutation 0 newest (97 ms)
+    √ mutation 0 oldest (102 ms)
+    √ mutation 1 newest (106 ms)
+    √ mutation 1 oldest (100 ms)
+    √ mutation 2 newest (104 ms)
+    √ mutation 2 oldest (106 ms)
+    √ mutation 3 newest (95 ms)
+    √ mutation 3 oldest (100 ms)
+    √ mutation 4 newest (101 ms)
+    √ mutation 4 oldest (106 ms)
+  5E.3 cursor invalidation: legacyDay
+    √ mutation 0 newest (98 ms)
+    √ mutation 0 oldest (92 ms)
+    √ mutation 1 newest (89 ms)
+    √ mutation 1 oldest (100 ms)
+    √ mutation 2 newest (93 ms)
+    √ mutation 2 oldest (99 ms)
+    √ mutation 3 newest (97 ms)
+    √ mutation 3 oldest (107 ms)
+    √ mutation 4 newest (98 ms)
+    √ mutation 4 oldest (99 ms)
+  5E.3 cursor invalidation: legacyTied
+    √ mutation 0 newest (100 ms)
+    √ mutation 0 oldest (101 ms)
+    √ mutation 1 newest (95 ms)
+    √ mutation 1 oldest (100 ms)
+    √ mutation 2 newest (97 ms)
+    √ mutation 2 oldest (91 ms)
+    √ mutation 3 newest (93 ms)
+    √ mutation 3 oldest (94 ms)
+    √ mutation 4 newest (91 ms)
+    √ mutation 4 oldest (96 ms)
+  5E.3 cursor invalidation: legacyWithCivil
+    √ mutation 0 newest (103 ms)
+    √ mutation 0 oldest (95 ms)
+    √ mutation 1 newest (94 ms)
+    √ mutation 1 oldest (97 ms)
+    √ mutation 2 newest (94 ms)
+    √ mutation 2 oldest (98 ms)
+    √ mutation 3 newest (109 ms)
+    √ mutation 3 oldest (101 ms)
+    √ mutation 4 newest (100 ms)
+    √ mutation 4 oldest (99 ms)
+  5E.3 cursor invalidation: mixed
+    √ mutation 0 newest (100 ms)
+    √ mutation 0 oldest (101 ms)
+    √ mutation 1 newest (92 ms)
+    √ mutation 1 oldest (95 ms)
+    √ mutation 2 newest (97 ms)
+    √ mutation 2 oldest (103 ms)
+    √ mutation 3 newest (94 ms)
+    √ mutation 3 oldest (106 ms)
+    √ mutation 4 newest (102 ms)
+    √ mutation 4 oldest (96 ms)
+  5E.3 cursor invalidation: canonicalUtc
+    √ mutation 0 newest (96 ms)
+    √ mutation 0 oldest (96 ms)
+    √ mutation 1 newest (109 ms)
+    √ mutation 1 oldest (91 ms)
+    √ mutation 2 newest (98 ms)
+    √ mutation 2 oldest (103 ms)
+    √ mutation 3 newest (103 ms)
+    √ mutation 3 oldest (97 ms)
+    √ mutation 4 newest (96 ms)
+    √ mutation 4 oldest (96 ms)
+
+PASS __tests__/transactionHistoryPhase5E2.test.ts (114.047 s)
+  √ canonicalUtc selects the proven path (29 ms)
+  √ secondsUtc selects the proven path (30 ms)
+  √ civil selects the proven path (27 ms)
+  √ legacyDay selects the proven path (25 ms)
+  √ legacyTied selects the proven path (26 ms)
+  √ legacyCivilDate selects the proven path (27 ms)
+  √ legacyWithCivilTime selects the proven path (26 ms)
+  √ legacyWithCivil selects the proven path (38 ms)
+  √ legacyWithSeconds selects the proven path (35 ms)
+  √ legacyWithInvalid selects the proven path (44 ms)
+  √ legacyWithOffset selects the proven path (43 ms)
+  √ secondsAndMillis selects the proven path (46 ms)
+  √ mixed selects the proven path (41 ms)
+  √ a newest proof with JS ties is never reused for oldest pages or subsets (839 ms)
+  √ subsets without cross-format ties use the keyset path for oldest; equivalent either way (21 ms)
+  √ large tie groups: every page equal, bounded statements, batches capped (2534 ms)
+  √ the 200-row cursor rule survives larger batches when a page fills at the boundary (247 ms)
+  √ legacy date-only keyset pages keep revision, cancellation and concurrent-write protection (68 ms)
+  √ legacyDay at 10k: complete traversals cross capped batches without omissions (2658 ms)
+  √ legacyTied at 10k: complete traversals cross capped batches without omissions (7819 ms)
+  √ legacyWithCivil at 10k: complete traversals cross capped batches without omissions (5238 ms)
+  √ mixed at 10k: complete traversals cross capped batches without omissions (7667 ms)
+  √ civil at 10k: complete traversals cross capped batches without omissions (3930 ms)
+  5E.2 exact equivalence with frozen 5E.1: canonicalUtc
+    √ size 0, every filter and sort, all pages (45 ms)
+    √ size 1, every filter and sort, all pages (41 ms)
+    √ size 49, every filter and sort, all pages (133 ms)
+    √ size 50, every filter and sort, all pages (133 ms)
+    √ size 51, every filter and sort, all pages (137 ms)
+    √ size 1000, every filter and sort, all pages (1885 ms)
+    √ size 3000, every filter and sort, all pages (5823 ms)
+  5E.2 exact equivalence with frozen 5E.1: secondsUtc
+    √ size 0, every filter and sort, all pages (42 ms)
+    √ size 1, every filter and sort, all pages (38 ms)
+    √ size 49, every filter and sort, all pages (120 ms)
+    √ size 50, every filter and sort, all pages (130 ms)
+    √ size 51, every filter and sort, all pages (123 ms)
+    √ size 1000, every filter and sort, all pages (1904 ms)
+    √ size 3000, every filter and sort, all pages (6623 ms)
+  5E.2 exact equivalence with frozen 5E.1: civil
+    √ size 0, every filter and sort, all pages (39 ms)
+    √ size 1, every filter and sort, all pages (61 ms)
+    √ size 49, every filter and sort, all pages (151 ms)
+    √ size 50, every filter and sort, all pages (135 ms)
+    √ size 51, every filter and sort, all pages (159 ms)
+    √ size 1000, every filter and sort, all pages (2650 ms)
+    √ size 3000, every filter and sort, all pages (6710 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyDay
+    √ size 0, every filter and sort, all pages (41 ms)
+    √ size 1, every filter and sort, all pages (45 ms)
+    √ size 49, every filter and sort, all pages (133 ms)
+    √ size 50, every filter and sort, all pages (131 ms)
+    √ size 51, every filter and sort, all pages (121 ms)
+    √ size 1000, every filter and sort, all pages (1569 ms)
+    √ size 3000, every filter and sort, all pages (4990 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyTied
+    √ size 0, every filter and sort, all pages (59 ms)
+    √ size 1, every filter and sort, all pages (45 ms)
+    √ size 49, every filter and sort, all pages (167 ms)
+    √ size 50, every filter and sort, all pages (172 ms)
+    √ size 51, every filter and sort, all pages (160 ms)
+    √ size 1000, every filter and sort, all pages (1888 ms)
+    √ size 3000, every filter and sort, all pages (7831 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyCivilDate
+    √ size 0, every filter and sort, all pages (39 ms)
+    √ size 1, every filter and sort, all pages (64 ms)
+    √ size 49, every filter and sort, all pages (139 ms)
+    √ size 50, every filter and sort, all pages (130 ms)
+    √ size 51, every filter and sort, all pages (176 ms)
+    √ size 1000, every filter and sort, all pages (2230 ms)
+    √ size 3000, every filter and sort, all pages (4717 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyWithInvalid
+    √ size 0, every filter and sort, all pages (28 ms)
+    √ size 1, every filter and sort, all pages (25 ms)
+    √ size 49, every filter and sort, all pages (102 ms)
+    √ size 50, every filter and sort, all pages (70 ms)
+    √ size 51, every filter and sort, all pages (80 ms)
+    √ size 1000, every filter and sort, all pages (1183 ms)
+    √ size 3000, every filter and sort, all pages (4351 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyWithCivil
+    √ size 0, every filter and sort, all pages (15 ms)
+    √ size 1, every filter and sort, all pages (19 ms)
+    √ size 49, every filter and sort, all pages (69 ms)
+    √ size 50, every filter and sort, all pages (73 ms)
+    √ size 51, every filter and sort, all pages (66 ms)
+    √ size 1000, every filter and sort, all pages (908 ms)
+    √ size 3000, every filter and sort, all pages (2849 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyWithOffset
+    √ size 0, every filter and sort, all pages (22 ms)
+    √ size 1, every filter and sort, all pages (17 ms)
+    √ size 49, every filter and sort, all pages (57 ms)
+    √ size 50, every filter and sort, all pages (64 ms)
+    √ size 51, every filter and sort, all pages (57 ms)
+    √ size 1000, every filter and sort, all pages (984 ms)
+    √ size 3000, every filter and sort, all pages (3794 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyWithCivilTime
+    √ size 0, every filter and sort, all pages (17 ms)
+    √ size 1, every filter and sort, all pages (15 ms)
+    √ size 49, every filter and sort, all pages (52 ms)
+    √ size 50, every filter and sort, all pages (51 ms)
+    √ size 51, every filter and sort, all pages (53 ms)
+    √ size 1000, every filter and sort, all pages (695 ms)
+    √ size 3000, every filter and sort, all pages (2137 ms)
+  5E.2 exact equivalence with frozen 5E.1: legacyWithSeconds
+    √ size 0, every filter and sort, all pages (15 ms)
+    √ size 1, every filter and sort, all pages (17 ms)
+    √ size 49, every filter and sort, all pages (55 ms)
+    √ size 50, every filter and sort, all pages (52 ms)
+    √ size 51, every filter and sort, all pages (50 ms)
+    √ size 1000, every filter and sort, all pages (702 ms)
+    √ size 3000, every filter and sort, all pages (2783 ms)
+  5E.2 exact equivalence with frozen 5E.1: secondsAndMillis
+    √ size 0, every filter and sort, all pages (17 ms)
+    √ size 1, every filter and sort, all pages (20 ms)
+    √ size 49, every filter and sort, all pages (52 ms)
+    √ size 50, every filter and sort, all pages (62 ms)
+    √ size 51, every filter and sort, all pages (58 ms)
+    √ size 1000, every filter and sort, all pages (945 ms)
+    √ size 3000, every filter and sort, all pages (3303 ms)
+  5E.2 exact equivalence with frozen 5E.1: mixed
+    √ size 0, every filter and sort, all pages (14 ms)
+    √ size 1, every filter and sort, all pages (21 ms)
+    √ size 49, every filter and sort, all pages (53 ms)
+    √ size 50, every filter and sort, all pages (49 ms)
+    √ size 51, every filter and sort, all pages (54 ms)
+    √ size 1000, every filter and sort, all pages (858 ms)
+    √ size 3000, every filter and sort, all pages (3245 ms)
+
+Test Suites: 7 skipped, 116 passed, 116 of 123 total
+Tests:       14 skipped, 1929 passed, 1943 total
+Snapshots:   8 passed, 8 total
+Time:        173.331 s
+Ran all test suites.
+Test results written to: ..\Users\nesto\AppData\Local\Temp\claude\79a6dc345b3b8617\6d934d60-e39b-49f5-aa99-bdd1f800e9c7\scratchpad\jest-fix2\X-lf-parallel-cold-2.json

@@ -1,0 +1,31 @@
+C:\sf-c3a-r3-20261107\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 45.5 MB/s (33897004 bytes in 0.711s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-native cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1222
+TotalTime: 1222
+WaitTime: 1247
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.7 MB/s (51363 bytes in 0.006s)
+Passed 8 cases in phasec3a-native on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-fresh cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 770
+TotalTime: 770
+WaitTime: 781
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.8 MB/s (2888 bytes in 0.003s)
+Passed 3 cases in phasec3a-js-fresh on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 735
+TotalTime: 735
+WaitTime: 742
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.8 MB/s (2932 bytes in 0.004s)
+RUN_ERROR: Synthetic campaign failed: Error: SQLite connection belongs to an obsolete database generation
+ELAPSED=00:00:42.0133980

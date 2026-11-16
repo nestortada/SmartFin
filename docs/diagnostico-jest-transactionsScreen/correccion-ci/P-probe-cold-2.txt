@@ -1,0 +1,15 @@
+LAZY [["AppState",12,"list, creation, filters and te"],["KeyboardAvoidingView",558,"list, creation, filters and te"],["StatusBar",93,"list, creation, filters and te"],["Pressable",240,"list, creation, filters and te"],["ScrollView",1432,"list, creation, filters and te"],["RefreshControl",17,"list, creation, filters and te"],["Text",154,"list, creation, filters and te"],["ActivityIndicator",65,"list, creation, filters and te"],["BackHandler",17,"list, creation, filters and te"],["Switch",96,"list, creation, filters and te"],["TextInput",79,"list, creation, filters and te"],["Modal",1130,"list, creation, filters and te"]]
+LAZYSUM {"list, creation, filters and terminal can":3893}
+PASS __tests__/tmpProbeSubscriptionLazy.test.tsx (9.145 s)
+  √ list, creation, filters and terminal cancellation use the real domain without new transactions (4232 ms)
+  √ permission is requested only by explicit action and failed reminders retain saved subscription (112 ms)
+  √ invalid forms preserve drafts and never call a financial mutation (61 ms)
+  √ custom daily creation navigates through 50-item history pages without losing occurrences (289 ms)
+  √ inline category creation keeps the draft and month editing changes only the selected occurrence (104 ms)
+  √ registering a missing expense opens Movimientos with the occurrence and never creates or links automatically (46 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        9.705 s
+Ran all test suites matching /__tests__\\tmpProbeSubscriptionLazy.test.tsx/i.

@@ -1,0 +1,108 @@
+C:\sf-c3a-r9-20261115\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 24.5 MB/s (33985884 bytes in 1.325s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 707
+WaitTime: 710
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.3 MB/s (56124 bytes in 0.007s)
+Passed 3 cases in phasec3adiag-stage on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 405
+WaitTime: 407
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 10.0 MB/s (103837 bytes in 0.010s)
+Passed 3 cases in phasec3adiag-verify on AXCC6R3919012932.
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/phasec3a-physical/: 35 files pulled, 0 skipped. 11.8 MB/s (22565059 bytes in 1.826s)
+{
+ "errors": [],
+ "warnings": [],
+ "conclusion": {
+  "verdict": "complete",
+  "firstNativeChange": {
+   "from": "withDatabase.afterResolve",
+   "to": "withDatabase.afterOpen",
+   "classification": "internal-only",
+   "pages": [
+    1,
+    3
+   ],
+   "headerChanges": [
+    {
+     "field": "fileChangeCounter",
+     "before": 141,
+     "after": 142
+    },
+    {
+     "field": "versionValidFor",
+     "before": 141,
+     "after": 142
+    }
+   ]
+  },
+  "androidMetadataHypothesis": {
+   "status": "confirmed",
+   "before": {
+    "sql": "CREATE TABLE android_metadata (locale TEXT)",
+    "rows": []
+   },
+   "after": {
+    "sql": "CREATE TABLE android_metadata (locale TEXT)",
+    "rows": [
+     {
+      "locale": "es_CO"
+     }
+    ]
+   }
+  },
+  "financialChange": false,
+  "experiments": {
+   "a": {
+    "changed": true,
+    "firstChangeAt": "exp-a.afterOpen",
+    "classification": "internal-only",
+    "androidMetadata": {
+     "status": "confirmed",
+     "before": {
+      "sql": "CREATE TABLE android_metadata (locale TEXT)",
+      "rows": []
+     },
+     "after": {
+      "sql": "CREATE TABLE android_metadata (locale TEXT)",
+      "rows": [
+       {
+        "locale": "es_CO"
+       }
+      ]
+     }
+    }
+   },
+   "b": {
+    "changed": false,
+    "firstChangeAt": null,
+    "classification": "unchanged",
+    "androidMetadata": {
+     "status": "not-applicable"
+    }
+   },
+   "c": {
+    "changed": false,
+    "firstChangeAt": null,
+    "classification": "unchanged",
+    "androidMetadata": {
+     "status": "not-applicable"
+    }
+   }
+  },
+  "locales": [
+   "es_CO"
+  ]
+ }
+}
+Diagnostic run complete on AXCC6R3919012932; analysis in C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r9/android/api35/analysis.json.

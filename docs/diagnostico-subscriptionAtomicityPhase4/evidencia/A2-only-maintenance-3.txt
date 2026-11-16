@@ -1,0 +1,18 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+RangeError: Maximum call stack size exceeded
+    at run (C:\sf-jestfix2-20261116\__tests__\helpers\realSQLite.ts:140:39)
+    at execute (C:\sf-jestfix2-20261116\__tests__\helpers\realSQLite.ts:124:16)
+    at run (C:\sf-jestfix2-20261116\__tests__\helpers\realSQLite.ts:134:12)
+    at Object.query [as executeSql] (C:\sf-jestfix2-20261116\__tests__\helpers\realSQLite.ts:178:26)
+    at Proxy.executeSql (C:\sf-jestfix2-20261116\src\database\managedSQLite.ts:110:33)
+    at executeSql (C:\sf-jestfix2-20261116\src\database\atomicSQLite.ts:138:23)
+    at advance (C:\sf-jestfix2-20261116\src\database\atomicSQLite.ts:142:15)
+    at callback (C:\sf-jestfix2-20261116\src\database\managedSQLite.ts:114:46)
+    at Object.executeSql (C:\sf-jestfix2-20261116\__tests__\helpers\realSQLite.ts:179:19)
+    ... collapsed 90 duplicate lines matching above 5 lines 18 times...
+    at Proxy.executeSql (C:\sf-jestfix2-20261116\src\database\managedSQLite.ts:110:33)
+
+Node.js v24.16.0

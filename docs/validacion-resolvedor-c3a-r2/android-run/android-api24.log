@@ -1,0 +1,13 @@
+C:\sf-c3a-r2-20261107\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 42.6 MB/s (33880504 bytes in 0.758s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-native cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 731
+TotalTime: 731
+WaitTime: 740
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1007 bytes in 0.005s)
+RUN_ERROR: Synthetic campaign failed: org.json.JSONException: org.json.JSONException: Expected ':' after not at character 6 of {not json
+ELAPSED=00:00:18.7981243

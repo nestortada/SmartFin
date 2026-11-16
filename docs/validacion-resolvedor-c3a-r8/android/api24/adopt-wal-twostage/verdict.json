@@ -1,0 +1,25 @@
+{
+  "pair": "adopt-wal",
+  "approved": true,
+  "failures": [],
+  "stageASha256": "86c929fced57fa43b64524af646e5caace5470afe7fa5dcf3fb49ba7b2e9f20f",
+  "stageBSha256": "dfa24d31e1bd25125ca038c4e78023ba994c0f152c60de13358ff5af560c51a0",
+  "manifestSha256": "322c858cf1e7c1472535a4c2ffba840d37326e3adcb1f0b3988602b6cf5d7222",
+  "nonces": {
+    "stageA": "ddc3b8e5-3aea-4976-b18f-044c4a559acf",
+    "stageB": "6a986822-81b3-49d8-bde3-06ca50a7b5f8"
+  },
+  "outcome": null,
+  "adoption": {
+    "scenario": "js",
+    "generationId": "48eda1a3-70b5-4e9f-ada8-966018441774",
+    "trace": null,
+    "tables": 43,
+    "financialFingerprintSha256": "b66f4af0a4cf5e15ed9a2a1615cd05d92a9eb4cad5fadaf498131639d223b663",
+    "databaseSha256": {
+      "stageA": "6290f5731d850fefbfbe49530663c7e282423eb130c028e79179608a7087671a",
+      "stageBAtJsCheck": "6290f5731d850fefbfbe49530663c7e282423eb130c028e79179608a7087671a",
+      "afterJsClose": "313b93e35e74532de409ed031baa431df9a1cfb6a317ee97b6c286d42c1e4cf3"
+    }
+  }
+}

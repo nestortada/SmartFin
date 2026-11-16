@@ -1,0 +1,41 @@
+started=2026-11-13T02:02:09.7091041Z
+C:\sf-c3a-r8-20261110\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 27.8 MB/s (33952868 bytes in 1.166s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 657
+WaitTime: 671
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 6.8 MB/s (55485 bytes in 0.008s)
+Passed 9 cases in phasec3a-native on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 362
+WaitTime: 364
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.4 MB/s (3376 bytes in 0.002s)
+Passed 3 cases in phasec3a-js-fresh on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 403
+WaitTime: 409
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 8.1 MB/s (52784 bytes in 0.006s)
+Passed 3 cases in phasec3a-js-adopt-stage on AXCC6R3919012932.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r8/android/api35/phasec3a-js-adopt-stage/result.json: 1 file pushed, 0 skipped. 168.3 MB/s (52784 bytes in 0.000s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 394
+WaitTime: 405
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.6 MB/s (7343 bytes in 0.004s)
+STOPPED=2026-11-13T02:02:45.5700892Z error=Synthetic campaign failed: Error: The early native opener changed the database bytes | diagnostic {"metadata":{"formatVersion":1,"installationId":"a05b06b5-96bc-481f-a4d8-9f8214782818","datasetId":"661dacd4-f5af-47fe-9568-ab464f1800f5","locationEpoch":1,"activeGeneration":{"generationId":"d3d421d7-aebc-4e64-aaf7-6dd59b3c0cb7","fileName":"phase5b2_synthetic.db","status":"active","origin":"legacyAdoption","fileIdentity":"65050:242444","recordedAt":"2026-11-13T02:02:40.964Z"}},"journal":false,"identity":"65050:242444","stageAIdentity":"65050:242444","databaseSha256":"4a8fa18ae174474e63da1913566a49a6b67b3687d5c5373a159a7be7c05edb98","stageADatabaseSha256":"155cc822b94f74cf60c1cafb83350a459420f7e041c9eca2a7925cd9d3c3c5cb","fileSizes":{"phase5b2_synthetic.db":651264,"phase5b2_synthetic.db-journal":0},"stageAFileSizes":{"phase5b2_synthetic.db":651264,"phase5b2_synthetic.db-journal":0},"observe":[{"at":1794535353119,"message":"receiver.start:android.intent.action.BOOT_COMPLETED"},{"at":1794535353123,"message":"receiver.recover:none"},{"at":1794535360920,"message":"receiver.start:android.intent.action.BOOT_COMPLETED"},{"at":1794535360984,"message":"receiver.recover:none"}],"nativeEvents":[{"event":"cleanup.acquired","ns":392447988277775,"thread":"pool-10-thread-1"},{"event":"participant.independent","ns":392447988951621,"thread":"pool-10-thread-1"},{"event":"connection:{\"thread\":\"pool-10-thread-1\",\"sqlite\":\"3.44.5\",\"journal\":\"truncate\",\"foreignKeys\":\"1\"}","ns":392448028174160,"thread":"pool-10-thread-1"}],"logicalDumpEqualsStageA":true,"differentTables":[]}

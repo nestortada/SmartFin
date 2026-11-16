@@ -1,0 +1,163 @@
+{
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "path": "C:/sf-c3a-r5-20261108/android/app/build/outputs/apk/release/app-release.apk",
+  "sha256": "248ab0bfd03b6c7890cbc69e964e1dcae4ed9a1742c780484f54ce9edd6d31f1",
+  "sizeBytes": 33931548,
+  "builtAt": "2026-11-08T20:31:39.903Z",
+  "variant": "release",
+  "debuggable": false,
+  "minSdk": "24",
+  "targetSdk": "36",
+  "attestationSha256": "f58996c98a0d49bc4153460e10c09fa803387fb7bd435cc9b22b63c407ad5d44",
+  "embeddedAttestationIdentical": true,
+  "hermesMagic": "c61fbc03",
+  "dexFiles": 2,
+  "c3aClassesPresent": [
+    "Lcom/smartfin/SmartFinDatabaseLocation;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Unavailable;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Policy;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Active;",
+    "Lcom/smartfin/PhaseC3AControl;",
+    "Lcom/smartfin/PhaseC3APackage;",
+    "Lcom/smartfin/SmartFinDatabaseLifecycleModule;",
+    "Lcom/smartfin/SmartFinSubscriptionWorker;"
+  ],
+  "c3aNativeStrings": [
+    "resolveDatabase",
+    "confirmFreshInstall",
+    "releaseDatabaseBinding",
+    "smartfin-database-location.json",
+    "smartfin-restore-journal.json",
+    "FILE_IDENTITY_MISMATCH",
+    "RESTORE_PENDING",
+    "POINTER_LOST",
+    "phase5b2_synthetic.db",
+    "verifyOpenedDatabase",
+    "DATABASE_EMPTY",
+    "DATABASE_INVALID",
+    "SCHEMA_UNRECOGNIZED",
+    "GENERATION_CHANGED",
+    "verifyOpenedMatrix",
+    "smartfinOpenExisting",
+    "SmartFin: registered database missing; not created",
+    "metadataParseFailed",
+    "unparsedText",
+    "after-corrupt-valid-adoption-",
+    "processIdentity",
+    "readHostEvidence",
+    "phasec3a-stage-marker.json",
+    "phasec3a-stageA.json",
+    "Lcom/smartfin/PhaseC3AProcess;",
+    "classifyOpenFailure",
+    "attemptId",
+    "OPEN_ATTEMPT_UNKNOWN",
+    "DATABASE_OPEN_FAILED",
+    "DATABASE_ACCESS_DENIED",
+    "DATABASE_IO_ERROR",
+    "classificationMatrix",
+    "race-delete",
+    "race-corrupt",
+    "Lcom/smartfin/SmartFinDatabaseLocation$OpenAttempt;"
+  ],
+  "c3aBundleStrings": [
+    "RESOLVER_UNAVAILABLE",
+    "GENERATION_INVALIDATED",
+    "SQLite connection belongs to an obsolete database generation",
+    "phase5b2_synthetic.db",
+    "phasec3a-native",
+    "PhaseC3AControl",
+    "resolveDatabase",
+    "releaseDatabaseBinding",
+    "verifyOpenedDatabase",
+    "smartfinOpenExisting",
+    "SCHEMA_UNRECOGNIZED",
+    "phasec3a-driver-open-existing",
+    "classifyOpenFailure",
+    "attemptId",
+    "DriverOpenRefused",
+    "structure verification",
+    "registered-database-lost-between-resolution-and-open",
+    "registered-database-corrupted-between-resolution-and-open-is-not-lost",
+    "driver-reports-only-generic-open-failure",
+    "classificationMatrix",
+    "phasec3a-js-adopt-wal-verify",
+    "phasec3a-js-adopt-same-process-restart",
+    "legacy-installation-adopted-in-new-process",
+    "c3a-wal-1"
+  ],
+  "purpose": "C3A r5 (D-5 correction: typed open failure and released open state): synthetic artifact for the later API 24/35 instrumental validation (not installed)",
+  "productionScripts": {
+    "scripts/sqliteAndroidOpenExistingPatch.js": "a680b4306644df53cea114626a3b64dd858deb006d22b3bd81c3090d2cf1a808",
+    "scripts/patchReactNativeSqliteStorage.js": "6ccf8c4c2e124a98e391b53a0457c876909237aebdb12a7f4f08decf29579a67",
+    "scripts/sqliteAndroidRecoveryPatch.js": "6fb6c319effb11c510ebc7197292d3652a51cd1ee210aa06b4f07b62d206ab8f"
+  },
+  "c3aR1Superseded": {
+    "attestationSha256": "a31df936069600761f641ffd92eb218044b698cbd8ec53de31868abcdb36cc9b",
+    "apkSha256": "f67241b3d08c176afe75988167c67bee53db2a9be73e6e5a896948cea0fe3f22",
+    "workspace": "C:/sf-c3a-20261107"
+  },
+  "c3aR2Superseded": {
+    "attestationSha256": "e57b06487b1adc0ff55a65e76900f130de8e3e575014f4276808b650d6a5501b",
+    "apkSha256": "e1f7345802264a6ccf9a1a165b6235dcfdcde2ea7f4b40a43c1b3cc87e88d357",
+    "workspace": "C:/sf-c3a-r2-20261107"
+  },
+  "c3aR3Superseded": {
+    "attestationSha256": "8b30565a3d73264db1e3474bade5b68618eea7abdf29c535a7df59aa405407e9",
+    "apkSha256": "8bf770c47c5c54de64332d8251a6585192f85f849e4237d1e5bee679699a9946",
+    "workspace": "C:/sf-c3a-r3-20261107"
+  },
+  "c3aR4Superseded": {
+    "attestationSha256": "e2be08ef2501f88eb5b45c2a966f4b408447c3d86eb773d32ae12069bc7a27c8",
+    "apkSha256": "694d77ad5acb72ab9edadfb376d025872491fad42bb733b3dc6020555b457e9d",
+    "workspace": "C:/sf-c3a-r4-20261108"
+  },
+  "r5DifferencesFromR4": [
+    "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLifecycleModule.kt",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLocation.kt",
+    "phaseC3AHarness.js",
+    "src/database/databaseLocation.ts",
+    "src/database/sqliteDatabase.ts",
+    "src/database/sqliteLifecycle.ts"
+  ],
+  "r5SourceDifferencesFromR4": [
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLifecycleModule.kt",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLocation.kt",
+    "src/database/databaseLocation.ts",
+    "src/database/sqliteDatabase.ts",
+    "src/database/sqliteLifecycle.ts"
+  ],
+  "productionTreeSha256": "f751e1d9581c8926d0167a3dc80e1dd313e76d9a351325fb0474c0a0b4755e78",
+  "c3aR4ProductionTreeSha256": "1e81c7d91620dd87ce5d4b33a8b218ff2a691b99d6cb7092c7206aaa737e59e1",
+  "sourceBase": {
+    "commit": "fc0c11462eeeea7f4825034e6c98263785f029e7",
+    "checkout": "C:/sf-c3a-r5-src",
+    "note": "worktree HEAD (owner merge of main at 2026-11-07 23:30); production identical to 0f566ee"
+  },
+  "driverFidelity": {
+    "table": "3e38e8e4407b8191b6447fb13dee349a7295ade42993836de2f15e5e4747b563",
+    "files": {
+      "package.json": "d5c1a64e49ff7dcf4bbfed23121aa685a265054c80497ad40c5b4603a04ea714",
+      "sqlite.js": "5ea55a8593c98b46e30a34e6f730c0c58371b3a5ff7e5229d23c81c384752267",
+      "lib/sqlite.core.js": "5220157c43c0568c82165805e9abd793aefffaa32bd94e5b48822c81185919e4",
+      "platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java": "dba0b39cd8cbfe78e400ab138c5e7f473368ffa3b56895da3b9fe5d5a69b59b6",
+      "platforms/android/src/main/java/org/pgsqlite/CallbackContext.java": "54e8c110cc4b9aa553c6453c74007bc687b4de17dfe06cec51c0433acc10f4ec"
+    },
+    "patchedSQLitePluginJava": "196e56b60e731347f39f2f53c978c3bf279842475a6c202e29fcb6d1365d4359"
+  },
+  "productionSources": 391,
+  "attestedFiles": 395,
+  "base": {
+    "attestationSha256": "13268571c86f24f13a132b5090cafb37022924863a9bec2037535987950f543e",
+    "apkSha256": "33810542689a422099539b58fd4796f624a41172e41e175100d3371172368975",
+    "workspace": "C:/sf-1a4b-r5-20261107"
+  },
+  "harnessSources": {
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/PhaseC3AProbe.kt": "550b86987fdab6239c3430c3a7a36709e17d462383817d3801ed547228e91896",
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/phaseC3AHarness.js": "d47dcc6ada54b025025c1fb880863fb1b49afa3a503e2f0606f19940c706bc75",
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/phaseC3ALegacyR4.ts": "50172f23795a567f7f5b136080e8fdf1352a7137b467f27258467db2775a6f61"
+  },
+  "buildCommand": "./gradlew.bat --offline --no-daemon --max-workers=2 assembleRelease '-PreactNativeArchitectures=arm64-v8a,x86_64'",
+  "buildCwd": "C:/sf-c3a-r5-20261108/android",
+  "installed": false
+}

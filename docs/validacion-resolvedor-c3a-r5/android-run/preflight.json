@@ -1,0 +1,49 @@
+{
+  "apk": {
+    "sha256": "248ab0bfd03b6c7890cbc69e964e1dcae4ed9a1742c780484f54ce9edd6d31f1",
+    "size": 33931548,
+    "ok": true
+  },
+  "attestation": {
+    "sha256": "f58996c98a0d49bc4153460e10c09fa803387fb7bd435cc9b22b63c407ad5d44",
+    "ok": true
+  },
+  "identityFile": {
+    "ok": true
+  },
+  "embeddedAttestationIdentical": true,
+  "workspace": {
+    "attested": 395,
+    "drift": []
+  },
+  "sourceCheckout": {
+    "attested": 391,
+    "drift": [],
+    "head": "fc0c11462eeeea7f4825034e6c98263785f029e7"
+  },
+  "harnessSources": {
+    "drift": []
+  },
+  "worktreeVsSource": [],
+  "driver": {
+    "patchedJava": true,
+    "coreJs": true,
+    "sqliteJs": true
+  },
+  "externalMainChange": {
+    "files": [
+      ".claude/rules/android-integration.md",
+      ".claude/rules/financial-flow.md",
+      ".claude/rules/react-native-ui.md",
+      ".claude/rules/security-privacy.md",
+      ".claude/rules/sqlite-persistence.md",
+      ".claude/rules/testing.md",
+      "CLAUDE.md"
+    ],
+    "inAttestation": [],
+    "inWorkspace": []
+  },
+  "worktreeGuardsUnmodified": true,
+  "backupPublicationDisabled": true,
+  "allOk": true
+}

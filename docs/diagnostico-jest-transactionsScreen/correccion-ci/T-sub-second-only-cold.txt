@@ -1,0 +1,13 @@
+PASS __tests__/subscriptionInterface.test.tsx (8.835 s)
+  √ permission is requested only by explicit action and failed reminders retain saved subscription (220 ms)
+  ○ skipped list, creation, filters and terminal cancellation use the real domain without new transactions
+  ○ skipped invalid forms preserve drafts and never call a financial mutation
+  ○ skipped custom daily creation navigates through 50-item history pages without losing occurrences
+  ○ skipped inline category creation keeps the draft and month editing changes only the selected occurrence
+  ○ skipped registering a missing expense opens Movimientos with the occurrence and never creates or links automatically
+
+Test Suites: 1 passed, 1 total
+Tests:       5 skipped, 1 passed, 6 total
+Snapshots:   0 total
+Time:        9.346 s
+Ran all test suites matching /__tests__\\subscriptionInterface.test.tsx/i with tests matching "permission is requested".

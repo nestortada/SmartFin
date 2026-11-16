@@ -1,0 +1,27 @@
+{
+ "workspace": "C:/sf-c3a-r9-20261115",
+ "packageId": "com.smartfin.snapshot5b2.tests",
+ "phase": "C3A r9",
+ "attestedFiles": 398,
+ "checkoutSources": 391,
+ "r9DifferencesFromR8": [
+  "Harness.jsx",
+  "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt",
+  "android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt",
+  "phaseC3ADiagnosticR9.js"
+ ],
+ "treeDifferences": [
+  "Harness.jsx",
+  "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt",
+  "android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt",
+  "phaseC3ADiagnosticR9.js"
+ ],
+ "insertions": {
+  "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt": 4,
+  "android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt": 7,
+  "Harness.jsx": 2
+ },
+ "productionTreeSha256": "f751e1d9581c8926d0167a3dc80e1dd313e76d9a351325fb0474c0a0b4755e78",
+ "attestationSha256": "fc4c04424058f1548b0bffbad7b9b471a86b0b82fdb0fb71b7414d462aae364a",
+ "apkBuilt": false
+}

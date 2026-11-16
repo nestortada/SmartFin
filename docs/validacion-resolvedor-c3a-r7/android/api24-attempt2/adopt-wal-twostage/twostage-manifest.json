@@ -1,0 +1,13 @@
+{
+  "pair": "adopt-wal",
+  "stageA": "phasec3a-js-adopt-wal-stage",
+  "stageB": "phasec3a-js-adopt-wal-verify",
+  "stageASha256": "80589cf936fdd3f78085f564d8c995e0f2e8bfafdb77e12c966e6c142ac07211",
+  "hostStageAMd5": "2387a20f98d5095eb8ed64d3bf340807",
+  "pushedMd5": "2387a20f98d5095eb8ed64d3bf340807",
+  "pidBeforeForceStop": "4600",
+  "pidAfterForceStop": "",
+  "forceStopAt": "2026-11-10T03:53:30.8861004Z",
+  "dataCleared": false,
+  "relaunch": "am start (run-android-c3a-r7-attempt2.ps1 -PreserveData)"
+}
