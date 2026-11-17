@@ -1,0 +1,21 @@
+PASS __tests__/tmpProbeAtomicity4.test.ts (8.407 s)
+  √ create: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1030 ms)
+  √ update: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1047 ms)
+  √ pause: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (899 ms)
+  √ resume: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (966 ms)
+  √ cancel: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (923 ms)
+  √ amount: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (291 ms)
+  √ confirm: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (452 ms)
+  √ skip: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (347 ms)
+  √ category: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (183 ms)
+  √ subcategory: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (191 ms)
+  √ maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs (749 ms)
+  √ confirmed reminder cancellation is not repeated and scheduling still recovers after reboot (26 ms)
+  √ a writer between the last batch and platform sync invalidates coalescing and cannot omit new obligations (16 ms)
+  √ legacy deterministic subscription ID cannot silently accept different contract terms (27 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        8.53 s, estimated 9 s
+Ran all test suites matching /__tests__\\tmpProbeAtomicity4.test.ts/i.

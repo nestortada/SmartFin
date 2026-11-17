@@ -1,0 +1,21 @@
+PASS __tests__/subscriptionAtomicityPhase4.test.ts (11.296 s)
+  √ create: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (883 ms)
+  √ update: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1238 ms)
+  √ pause: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1474 ms)
+  √ resume: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1565 ms)
+  √ cancel: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1549 ms)
+  √ amount: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (481 ms)
+  √ confirm: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (717 ms)
+  √ skip: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (509 ms)
+  √ category: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (299 ms)
+  √ subcategory: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (315 ms)
+  √ maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs (1330 ms)
+  √ confirmed reminder cancellation is not repeated and scheduling still recovers after reboot (37 ms)
+  √ a writer between the last batch and platform sync invalidates coalescing and cannot omit new obligations (20 ms)
+  √ legacy deterministic subscription ID cannot silently accept different contract terms (30 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        11.421 s, estimated 16 s
+Ran all test suites matching /__tests__\\subscriptionAtomicityPhase4.test.ts/i.
