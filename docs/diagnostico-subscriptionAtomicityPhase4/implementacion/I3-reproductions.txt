@@ -1,0 +1,12 @@
+PASS __tests__/reproductions/firstInstallCategories.repro.ts
+PASS __tests__/reproductions/aiAmountValidation.repro.ts
+PASS __tests__/reproductions/debitAccountEdit.repro.tsx (5.15 s)
+PASS __tests__/reproductions/creditCardInstallmentProgress.repro.ts
+PASS __tests__/reproductions/speechRecognitionOptions.repro.tsx
+PASS __tests__/reproductions/installmentRounding.repro.ts
+
+Test Suites: 6 passed, 6 total
+Tests:       29 passed, 29 total
+Snapshots:   0 total
+Time:        11.913 s
+Ran all test suites.

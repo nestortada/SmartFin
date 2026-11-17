@@ -39,6 +39,14 @@ class SmartFinDatabaseLifecycleModule(private val context: ReactApplicationConte
   @ReactMethod fun confirmFreshInstall(token: String, generationId: String, promise: Promise) = submit(promise) {
     SmartFinDatabaseCoordinator.withParticipant(token) { SmartFinDatabaseLocation.confirmFreshInstall(context, generationId) }; null
   }
+  // C3A r2: proves the file the driver just opened is the expected generation, before any schema statement.
+  @ReactMethod fun verifyOpenedDatabase(token: String, generationId: String, promise: Promise) = submit(promise) {
+    SmartFinDatabaseCoordinator.withParticipant(token) { SmartFinDatabaseLocation.verifyOpenedForJs(context, generationId) }
+  }
+  // C3A r5 (D-5): why the driver open of THIS attempt failed (the JS driver drops the native message).
+  @ReactMethod fun classifyOpenFailure(token: String, attemptId: String, promise: Promise) = submit(promise) {
+    SmartFinDatabaseCoordinator.withParticipant(token) { SmartFinDatabaseLocation.classifyOpenFailureForJs(context, attemptId) }
+  }
   @ReactMethod fun releaseDatabaseBinding(token: String, generationId: String, promise: Promise) = submit(promise) {
     SmartFinDatabaseCoordinator.withParticipant(token) { SmartFinDatabaseLocation.releaseJsBinding(generationId) }; null
   }

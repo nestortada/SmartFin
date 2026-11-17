@@ -7,6 +7,9 @@ import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
 import { realSQLite } from './helpers/realSQLite';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { contentFingerprint } from './helpers/c2/contentFingerprint';
+// C3A r5 (D-5): faithful driver simulator and the Kotlin specification of attempts/bindings for the native stand-in.
+import { createDriverSimulator } from './helpers/c3a/driverSimulator';
+import * as c3aModel from './helpers/c3a/locationModel';
 // Same module registry as financialIntegrityFixture (the integration tests reset modules to simulate restarts).
 import { registerExtraordinaryInstallmentPayment as fixturePay } from '../src/modules/creditCards/useCases/extraordinaryInstallmentPayment';
 import { deleteManualTransactionSafely as fixtureDelete } from '../src/modules/transactions/useCases/saveManualTransaction';
@@ -14,6 +17,7 @@ import { resolveActiveDatabase as c2Resolve, type ResolverInput } from './helper
 import {
   confirmFreshInstall as modelConfirm,
   resolve as modelResolve,
+  verifyOpened as modelVerifyOpened,
   Unavailable,
   withDatabaseFile,
   workerResult,
@@ -157,7 +161,6 @@ let driverOpens: string[];
 let connections: ReturnType<typeof realSQLite>[];
 let inode: number;
 let failIntegrity: boolean;
-let jsBinding: string | null;
 let native: Record<string, jest.Mock>;
 let lifecycle: typeof import('../src/database/sqliteDatabase');
 let location: typeof import('../src/database/databaseLocation');
@@ -177,35 +180,45 @@ function startProcess(options: { withoutResolver?: boolean; answer?: unknown } =
     // Node stand-in for SmartFinDatabaseLifecycle.resolveDatabase → SmartFinDatabaseLocation.resolveForJs.
     resolveDatabase: jest.fn(async () => {
       if (options.answer !== undefined) return options.answer;
-      try {
-        const active = modelResolve(state, 'RECOVERY_OWNER');
-        jsBinding = active.generationId;
-        return JSON.stringify({ status: active.freshInstall ? 'create' : 'open', ...active, freshInstall: undefined });
-      } catch (error) {
+      return c3aModel.resolveForJs(state);
+    }),
+    confirmFreshInstall: jest.fn(async (_token: string, generationId: string) => { modelConfirm(state, generationId); }),
+    releaseDatabaseBinding: jest.fn(async (_token: string, generationId: string) => { c3aModel.releaseJsBinding(state, generationId); }),
+    classifyOpenFailure: jest.fn(async (_token: string, attemptId: string) => {
+      const error = c3aModel.classifyOpenFailure(state, attemptId);
+      return JSON.stringify({ status: 'refused', code: error.code, retryable: error.retryable, recoveryRequired: error.recoveryRequired });
+    }),
+    // C3A r2: SmartFinDatabaseLocation.verifyOpenedForJs (the opened file is still the expected generation).
+    verifyOpenedDatabase: jest.fn(async (_token: string, generationId: string) => {
+      try { modelVerifyOpened(state, generationId); return JSON.stringify({ status: 'verified' }); }
+      catch (error) {
         if (!(error instanceof Unavailable)) throw error;
         return JSON.stringify({ status: 'refused', code: error.code, retryable: error.retryable, recoveryRequired: error.recoveryRequired });
       }
     }),
-    confirmFreshInstall: jest.fn(async (_token: string, generationId: string) => { modelConfirm(state, generationId); }),
-    releaseDatabaseBinding: jest.fn(async (_token: string, generationId: string) => { if (jsBinding === generationId) jsBinding = null; }),
   };
-  if (options.withoutResolver) { delete native.resolveDatabase; delete native.confirmFreshInstall; delete native.releaseDatabaseBinding; }
+  if (options.withoutResolver) { delete native.resolveDatabase; delete native.confirmFreshInstall; delete native.releaseDatabaseBinding; delete native.verifyOpenedDatabase; delete native.classifyOpenFailure; }
   NativeModules.SmartFinDatabaseLifecycle = native;
+  state.jsBindings = new Map(); state.attempts = new Map(); // process memory of SmartFinDatabaseLocation
+  const simulator = createDriverSimulator({
+    directory,
+    connect: (_name, file) => {
+      const f = realSQLite({ fixedSqlDate: FINANCIAL_TEST_DATE, syntheticPath: file }); connections.push(f);
+      const database = {
+        ...f.database,
+        executeSql: async (sql: string, values?: unknown[]) => {
+          if (failIntegrity && /PRAGMA integrity_check/.test(sql)) throw new Error('Injected integrity failure');
+          return f.database.executeSql(sql, values as never);
+        },
+      } as unknown as SmartFinSQLiteDatabase;
+      return { database, close: () => f.native.close() };
+    },
+    onCreate: name => { state.files.set(name, '1:' + ++inode); }, // CREATE_IF_NECESSARY of the real driver
+  });
   const driver = require('react-native-sqlite-storage') as { openDatabase: jest.Mock };
-  driver.openDatabase.mockImplementation((params: { name: string }, success: (db: SmartFinSQLiteDatabase) => void) => {
+  driver.openDatabase.mockImplementation((params: { name: string }, success: (db: SmartFinSQLiteDatabase) => void, failure: (e: unknown) => void) => {
     driverOpens.push(params.name);
-    const file = join(directory, params.name);
-    const existed = fs.existsSync(file);
-    const f = realSQLite({ fixedSqlDate: FINANCIAL_TEST_DATE, syntheticPath: file }); connections.push(f);
-    if (!existed) state.files.set(params.name, `1:${++inode}`); // CREATE_IF_NECESSARY of the real driver
-    const raw = {
-      ...f.database,
-      executeSql: async (sql: string, values?: unknown[]) => {
-        if (failIntegrity && /PRAGMA integrity_check/.test(sql)) throw new Error('Injected integrity failure');
-        return f.database.executeSql(sql, values as never);
-      },
-    } as unknown as SmartFinSQLiteDatabase;
-    success(raw); return Promise.resolve(raw);
+    return simulator.openDatabase(params, success, failure);
   });
   lifecycle = require('../src/database/sqliteDatabase');
   location = require('../src/database/databaseLocation');
@@ -214,7 +227,7 @@ function startProcess(options: { withoutResolver?: boolean; answer?: unknown } =
 
 beforeEach(() => {
   directory = fs.mkdtempSync(join(tmpdir(), 'smartfin-c3a-'));
-  state = device(); driverOpens = []; connections = []; inode = 100; failIntegrity = false; jsBinding = null;
+  state = device(); driverOpens = []; connections = []; inode = 100; failIntegrity = false;
 });
 afterEach(() => {
   for (const f of connections) { try { f.native.close(); } catch { /* closed by production code */ } }
@@ -293,7 +306,8 @@ describe('C3A (B) — integración JS con el resolvedor', () => {
   test('inicialización interrumpida: sin confirmación; el siguiente arranque la reanuda sobre la misma generación', async () => {
     startProcess();
     failIntegrity = true;
-    await expect(lifecycle.openSmartFinDatabase()).rejects.toThrow('Injected integrity failure');
+    // C3A r5 (route S1 of driverFidelity.json): the real driver rejects a SQL error with a plain {message, code: 0} object.
+    await expect(lifecycle.openSmartFinDatabase()).rejects.toMatchObject({ message: 'Injected integrity failure', code: 0 });
     expect(native.confirmFreshInstall).not.toHaveBeenCalled();
     const pending = JSON.parse(state.metadata!).activeGeneration;
     expect(pending.status).toBe('initializing');

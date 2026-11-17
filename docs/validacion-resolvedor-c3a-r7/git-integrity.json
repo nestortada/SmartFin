@@ -1,0 +1,59 @@
+{
+  "phase": "C3A r7",
+  "capturedAt": "2026-11-09T17:30:32.401Z",
+  "r7StartedAt": "2026-11-09T02:17:46.239Z",
+  "earlierEvidenceFiles": 619,
+  "writtenDuringR7": [],
+  "sixLineEndingLogs": [
+    {
+      "file": "docs/validacion-resolvedor-c3a-r2/android-run/android-api24.log",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r2/android/api24/phasec3a-native/logcat.txt",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android-run/android-api24.log",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android/api24/phasec3a-js-adopt/logcat.txt",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android/api24/phasec3a-js-fresh/logcat.txt",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android/api24/phasec3a-native/logcat.txt",
+      "unchanged": true
+    }
+  ],
+  "sixUnchanged": true,
+  "phaseDocuments": [
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r6.md",
+      "writtenDuringR7": false
+    },
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r5.md",
+      "writtenDuringR7": false
+    },
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r4.md",
+      "writtenDuringR7": false
+    }
+  ],
+  "git": {
+    "head": "fc0c11462eeeea7f4825034e6c98263785f029e7",
+    "main": "c179e6edf7c70721846afdedf72da1602f5dd2b3",
+    "stash": "f49570ef57657633098a41449c332b0fcfc1d455 On claude/musing-nobel-e1fca2: Cambios antes de fusionar main",
+    "worktrees": [
+      "C:/Users/nesto/Proyectos/SmartFin                                                    c179e6e [main]",
+      "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2              fc0c114 [claude/musing-nobel-e1fca2]",
+      "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/smartfin-contextual-rules-0e35e9 c179e6e [claude/smartfin-development-workflow-bf94fb]",
+      "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/wfval2-20261108                  c179e6e (detached HEAD)"
+    ]
+  }
+}

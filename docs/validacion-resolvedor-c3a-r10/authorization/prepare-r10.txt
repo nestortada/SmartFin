@@ -1,0 +1,23 @@
+{
+ "workspace": "C:/sf-c3a-r10-20261115",
+ "packageId": "com.smartfin.snapshot5b2.tests",
+ "phase": "C3A r10",
+ "attestedFiles": 397,
+ "checkoutSources": 391,
+ "r10DifferencesFromR8": [
+  "phaseC3ALegacyR4.ts"
+ ],
+ "treeDifferences": [
+  "phaseC3ALegacyR4.ts"
+ ],
+ "harnessSources": {
+  "C:/sf-c3a-r10-src/scripts/c3a/PhaseC3AProbe.kt": "550b86987fdab6239c3430c3a7a36709e17d462383817d3801ed547228e91896",
+  "C:/sf-c3a-r10-src/scripts/c3a/phaseC3AHarness.js": "43adb260dad17728b8e2aaa6e4acbff97a5cde0faf9b8e480f487610d54378d7",
+  "C:/sf-c3a-r10-src/scripts/c3a/phaseC3ALegacyR4.ts": "c0e5dc1640b1c43d48dbd0e15d4f11d6e50c626dfaaec083e05fee8c5cb6c026",
+  "C:/sf-c3a-r10-src/scripts/c3a/phaseC3ADriverRuntime.js": "b453ef4787f2fecd5ca9d5821e29e2a7816ceda3a02ede0be1c21cd32801362f",
+  "C:/sf-c3a-r10-src/scripts/c3a/phaseC3AAdoptionR8.js": "0286432ca70787e740b340c1d3bdc84f8d3087deb374f212d366f34fec172cec"
+ },
+ "productionTreeSha256": "f751e1d9581c8926d0167a3dc80e1dd313e76d9a351325fb0474c0a0b4755e78",
+ "attestationSha256": "1ac8aa5fee754f2b85f7cea990b9fad1cb3bf454a35ebf45a71a7fdec4c365fe",
+ "apkBuilt": false
+}

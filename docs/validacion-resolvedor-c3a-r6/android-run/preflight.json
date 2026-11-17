@@ -1,0 +1,144 @@
+{
+  "apk": {
+    "sha256": "eb2f02d1bbdc31bf5d46c6ae773c903950877aa8f2518571cec6277c8a043712",
+    "size": 33935048,
+    "ok": true
+  },
+  "attestation": {
+    "sha256": "96ffbe916294fc276c9182f479540ae7960d4e7e5d24cc75cf4efac3cb8ceda4",
+    "ok": true
+  },
+  "embeddedAttestationIdentical": true,
+  "assetAttestationIdentical": true,
+  "identityFile": {
+    "ok": true
+  },
+  "package": {
+    "name": "com.smartfin.snapshot5b2.tests",
+    "debuggable": false,
+    "minSdk": "24"
+  },
+  "workspace": {
+    "attested": 396,
+    "drift": [],
+    "phase": "C3A r6",
+    "workspace": "C:/sf-c3a-r6-20261108"
+  },
+  "sourceCheckout": {
+    "attested": 391,
+    "drift": [],
+    "head": "fc0c11462eeeea7f4825034e6c98263785f029e7"
+  },
+  "harnessSources": {
+    "files": 4,
+    "drift": []
+  },
+  "r6FilesConsistent": true,
+  "productionIdenticalToR5": true,
+  "attestedDifferencesFromR5": [
+    "phaseC3ADriverRuntime.js",
+    "phaseC3AHarness.js"
+  ],
+  "dexIdenticalToR5": true,
+  "driver": {
+    "patchedJava": true,
+    "coreJs": true,
+    "sqliteJs": true,
+    "fidelityRecordUnchanged": true
+  },
+  "hermes": {
+    "magic": "c61fbc03",
+    "r6Strings": [
+      [
+        "Direct driver open outside the promise runtime",
+        true
+      ],
+      [
+        "promise-runtime-present",
+        true
+      ],
+      [
+        "enablePromise(false)",
+        true
+      ],
+      [
+        "Driver runtime not handed back: ",
+        true
+      ],
+      [
+        "The probe left driver connections open: ",
+        true
+      ],
+      [
+        "enablePromise(true) did not install the promise runtime",
+        true
+      ]
+    ]
+  },
+  "sharedDriver": {
+    "metroMapsBareNameToVendor": true,
+    "harnessSubpathRequire": false,
+    "bundledSqliteCore": [
+      "C:\\sf-c3a-r6-20261108\\vendor\\sqlite\\lib\\sqlite.core.js"
+    ],
+    "bundledSqliteJs": [
+      "C:\\sf-c3a-r6-20261108\\vendor\\sqlite\\sqlite.js"
+    ]
+  },
+  "worktreeGuardsUnmodified": true,
+  "backupPublicationDisabled": true,
+  "runners": [
+    {
+      "file": "run-android-c3a-r6.ps1",
+      "sha256": "825b3db86b5e71649a5a84d8b9d749632b850e7d2a5814366103a5dfbcd04d63",
+      "pinned": true,
+      "r5PathsInCode": false,
+      "sameInLfTree": true
+    },
+    {
+      "file": "run-c3a-twostage-r6.ps1",
+      "sha256": "d069a44a5e8ccd591a64818cd0eed00851b45c0d3a6f9b6d8723f914ba21d4aa",
+      "pinned": true,
+      "r5PathsInCode": false,
+      "sameInLfTree": true
+    },
+    {
+      "file": "run-all-c3a-r6.ps1",
+      "sha256": "b0cc62894c91c106fd8298acc13312917fe4d4f3504b6d3bf473365ae1fa7e4c",
+      "pinned": true,
+      "r5PathsInCode": false,
+      "sameInLfTree": true
+    },
+    {
+      "file": "verify-twostage-r4.cjs",
+      "sha256": "b01a266de0b4795b3c09c9ea76cf087893f78303e3398980e601b9c5c767876d",
+      "pinned": "unchanged since r4 (verifier)",
+      "r5PathsInCode": false,
+      "sameInLfTree": true
+    }
+  ],
+  "overwrittenProvisionalDiffs": {
+    "files": [
+      {
+        "file": "docs/validacion-resolvedor-c3a-r6/diff/harness-r5-to-r6.diff",
+        "sha256": "eb7e66b03b1e350795a436b89e63f4966294edb1f26c27b14e7c0c32b23a36e6",
+        "mtime": "2026-11-09T01:38:37.784Z"
+      },
+      {
+        "file": "docs/validacion-resolvedor-c3a-r6/diff/runtime-new.diff",
+        "sha256": "cdba0231eb13d96534ff0dcbf15731ddf934bc497df72095149a919a50748068",
+        "mtime": "2026-11-09T01:38:37.874Z"
+      }
+    ],
+    "harnessDiffEqualsWorkspaces": true,
+    "runtimeDiffEqualsWorkspace": true,
+    "inAttestation": [],
+    "trackedByGit": ""
+  },
+  "git": {
+    "head": "fc0c11462eeeea7f4825034e6c98263785f029e7",
+    "main": "c179e6edf7c70721846afdedf72da1602f5dd2b3",
+    "stash": "f49570ef57657633098a41449c332b0fcfc1d455 On claude/musing-nobel-e1fca2: Cambios antes de fusionar main"
+  },
+  "allOk": true
+}

@@ -1,0 +1,109 @@
+{
+  "kind": "supplementary offline re-evaluation (does not replace the original verdict)",
+  "tool": {
+    "name": "reevaluate-reboot-r10-api35.cjs",
+    "sha256": "badcf21c030aecc8e71cc12c435b05118ad3eb054bcf1aea91056a3c464e71f6",
+    "rules": "verify-reboot-r10-api35-v2.cjs",
+    "rulesSha256": "480edd96a73f5f884efabd21edb7eef742fe54171e354711cd44a665b36233c5"
+  },
+  "evaluatedAt": "2026-11-15T20:11:39.806Z",
+  "sourceEvidence": {
+    "phasec3a-reboot-verify/apk-badging.txt": "866641b825bbdc5996308027a528a4bd2a7d0100612f10bdb14005ea7008eb71",
+    "phasec3a-reboot-verify/device-conditions.json": "9d484c98109b197ed77a57d059ee28f3ce7cb4090629e54cce5e9add772d30bf",
+    "phasec3a-reboot-verify/environment.json": "211e256692602d3f81975cfd63c99748db230d835e496aeb956882121efb3688",
+    "phasec3a-reboot-verify/logcat.txt": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "phasec3a-reboot-verify/production-package-unchanged.json": "85eb42b023bf5b0da7913768454aeb9692c35fe8298933dc158ad6afdfa248b7",
+    "phasec3a-reboot-verify/result.json": "71c1e557e8d5b203f5a4acda24679b350f2acb87c68e823e9ef84e8a7c987edc",
+    "phasec3a-reboot-verify/source-fingerprints.json": "1ac8aa5fee754f2b85f7cea990b9fad1cb3bf454a35ebf45a71a7fdec4c365fe",
+    "phasec3a-restart-stage/apk-badging.txt": "866641b825bbdc5996308027a528a4bd2a7d0100612f10bdb14005ea7008eb71",
+    "phasec3a-restart-stage/device-conditions.json": "b04a0b9a7917841c96f62ff3fc098705c8ca382d0d1e9830f3237c5959fbd37b",
+    "phasec3a-restart-stage/environment.json": "211e256692602d3f81975cfd63c99748db230d835e496aeb956882121efb3688",
+    "phasec3a-restart-stage/logcat.txt": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "phasec3a-restart-stage/production-package-unchanged.json": "85eb42b023bf5b0da7913768454aeb9692c35fe8298933dc158ad6afdfa248b7",
+    "phasec3a-restart-stage/result.json": "f62c4f3e749a025fc79d982935b96041fa13efc4de9b8c71572c4ffb5851733c",
+    "phasec3a-restart-stage/source-fingerprints.json": "1ac8aa5fee754f2b85f7cea990b9fad1cb3bf454a35ebf45a71a7fdec4c365fe",
+    "reboot/after.json": "c4ae7d43947e0f9f5ac23170d7742d1d2639bae889865a05812f0d37d56ee776",
+    "reboot/before.json": "e9b028622879051cad95e65e8d1837f98050d7871b54086cf594e584616b7c73",
+    "reboot/observation.json": "1dfec6bf9446c3d82cd0d10257a3059d121a5e7101e9c7a0ad186d7ba5be9f30",
+    "verdict.json": "7a9c717720d9ab69b08e4781fd9e13d70fb88ca69c71730f654871eb9c3068ee"
+  },
+  "originalVerdict": {
+    "approved": false,
+    "failures": [
+      "Boot observation missing"
+    ]
+  },
+  "conclusionA": {
+    "status": "approved",
+    "failures": [],
+    "generation": "1abc1a27-2b11-4842-adc7-8070c8168b9c",
+    "identity": "65050:171545",
+    "process": {
+      "stageA": {
+        "nonce": "94a38b0f-cc66-4ea5-87cd-78a1fa990164",
+        "applicationCreatedAtMs": 1794772112915,
+        "pid": 29102,
+        "processStartElapsedRealtime": 62797379,
+        "elapsedRealtime": 62797841,
+        "bootCount": 19
+      },
+      "stageB": {
+        "nonce": "89327ec8-3428-4057-8619-6f8b3ff87076",
+        "applicationCreatedAtMs": 1794772418285,
+        "pid": 13571,
+        "processStartElapsedRealtime": 275698,
+        "elapsedRealtime": 276818,
+        "bootCount": 20
+      }
+    },
+    "boot": {
+      "before": {
+        "bootId": "b9b3f7b9-b2a0-4b3b-9fc5-20486f9b8e13",
+        "bootCount": "19",
+        "uptime": "62802.52 153085.46"
+      },
+      "after": {
+        "bootId": "ed66ba74-beea-4664-8c97-89c00142f7fc",
+        "bootCount": "20",
+        "uptime": "149.58 509.24"
+      }
+    }
+  },
+  "conclusionB": {
+    "status": "not_demonstrated",
+    "reason": "observation incomplete: observation files missing (capture incomplete)"
+  },
+  "observation": {
+    "status": "incomplete",
+    "declared": null,
+    "reasons": [
+      "observation files missing (capture incomplete)"
+    ],
+    "freshLines": 0,
+    "staleLinesIgnored": 0,
+    "receiverPids": []
+  },
+  "coordinator": {
+    "events": 14,
+    "firstJsOwner": 3,
+    "beforeJs": [
+      "cleanup.acquired",
+      "participant.independent",
+      "connection:{\"thread\":\"pool-10-thread-1\",\"sqlite\":\"3.44.5\",\"journal\":\"truncate\",\"foreignKeys\":\"1\"}"
+    ],
+    "unsafe": [],
+    "nativeOpenBeforeJs": true,
+    "permitBeforeNativeOpen": true
+  },
+  "logSourceAssessment": {
+    "stageALogcatLines": 0,
+    "stageBLogcatLines": 0,
+    "note": "adb logcat returned no line of the synthetic app on this HONOR (1 header line per capture), so the SmartFin5E3 observation could not work; this is an absence of the source, not evidence about the receiver"
+  },
+  "limitations": [
+    "The 43-table and resolver-metadata comparison is the device-side record of phasec3a-reboot-verify against the stage A snapshot in private storage; the host verifies generation, identity, processes, boot and coordinator events.",
+    "WAL/journal are not observable from the host (release, non-debuggable package); stage A closes the database before the reboot.",
+    "A native open before the first JS owner is not attributable to the boot receiver: production JS can also call the native recover (recoverFinancialDeletion).",
+    "The in-app observation log (phase5e3-observe.log) is in private storage and is not read by the restart/reboot campaigns; exposing it requires a harness change."
+  ]
+}

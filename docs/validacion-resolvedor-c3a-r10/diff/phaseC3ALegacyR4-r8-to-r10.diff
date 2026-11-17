@@ -1,0 +1,94 @@
+diff --git a/C:/sf-c3a-r8-src/scripts/c3a/phaseC3ALegacyR4.ts b/C:/sf-c3a-r10-src/scripts/c3a/phaseC3ALegacyR4.ts
+index 1041e74..5c49640 100644
+--- a/C:/sf-c3a-r8-src/scripts/c3a/phaseC3ALegacyR4.ts
++++ b/C:/sf-c3a-r10-src/scripts/c3a/phaseC3ALegacyR4.ts
+@@ -6,6 +6,7 @@
+ // harness of 1a.4B (same DEFERRED set as production's applySchema). Only synthetic data, synthetic package only.
+ // Used by the Android harness (copied as ./phaseC3ALegacyR4.ts into the synthetic workspace) and by Node tests.
+ import { enablePromise } from 'react-native-sqlite-storage';
++import { I18nManager } from 'react-native';
+ import type { SmartFinSQLiteDatabase } from '../../src/database/sqliteDatabase';
+ import { openConfirmedSQLiteConnection } from '../../src/database/sqliteLifecycle';
+ import { manageSQLiteDatabase } from '../../src/database/managedSQLite';
+@@ -51,6 +52,46 @@ export function legacySummary(dump: FinancialDump) {
+ 
+ export const WAL_PENDING_ROWS = ['c3a-wal-1', 'c3a-wal-2'] as const;
+ 
++// C3A r10 (fixture only). On Android the framework creates android_metadata and writes the process locale when the driver
++// opens the file. The 1a.4B history used below seeds through resetSyntheticData (scripts/phase6b/probes.ts), which empties
++// every non-sqlite_ table of the connection, android_metadata included: r9 showed on API 35 that the next read-write open
++// then re-inserts the locale (16 bytes). That empty table is an artefact of the synthetic fixture, not of a real install.
++// resetSyntheticData keeps its global contract (its Android statement traces are compared by 1a.4B); instead, while this
++// builder runs the history, a connection-local TEMP trigger turns DELETEs on android_metadata into no-ops (RAISE(IGNORE)).
++// The trigger lives only in this connection's temp schema (never in the file); nothing is inserted, no locale is assumed,
++// and the table is never created here: without android_metadata (Node) the builder behaves exactly as before.
++const PRESERVE_TRIGGER = 'c3a_preserve_android_metadata';
++
++/** Rows of android_metadata in rowid order, or null when the table does not exist. Read only. */
++export async function androidMetadataRows(database: SmartFinSQLiteDatabase): Promise<Row[] | null> {
++  const [table] = await database.executeSql("SELECT name FROM sqlite_master WHERE type='table' AND name='android_metadata'");
++  if (!rows(table).length) return null;
++  const [result] = await database.executeSql('SELECT rowid AS rowid, * FROM android_metadata ORDER BY rowid');
++  return rows(result);
++}
++
++/** Stage A fails (before any adoption campaign) when the synthetic cleanup lost, changed or created android_metadata. */
++export function assertAndroidMetadataPreserved(before: Row[] | null, after: Row[] | null): void {
++  if (before === null) {
++    if (after !== null) throw Error('android_metadata appeared during the synthetic legacy build');
++    return;
++  }
++  if (after === null) throw Error('android_metadata was dropped during the synthetic legacy build');
++  if (canonical(before) !== canonical(after))
++    throw Error('android_metadata changed during the synthetic legacy build: ' + canonical(before) + ' -> ' + canonical(after));
++}
++
++/** Locale of the running process as React Native and Intl report it (recorded only; never written to the database). */
++function processLocale(): { android: string | null; intl: string | null } {
++  let android: string | null = null, intl: string | null = null;
++  try {
++    const constants = (I18nManager as { getConstants?: () => { localeIdentifier?: unknown } }).getConstants?.();
++    android = typeof constants?.localeIdentifier === 'string' ? constants.localeIdentifier : null;
++  } catch { android = null; }
++  try { intl = Intl.DateTimeFormat().resolvedOptions().locale; } catch { intl = null; }
++  return { android, intl };
++}
++
+ /**
+  * Stage A. Creates `name` (synthetic package only) without the resolver and fills it with the 1a.4B idempotency history
+  * (purchases, extraordinary payments with command_id, allocations, revisions, D6 reversal). With `walPending`, the file is
+@@ -61,12 +102,22 @@ export async function buildLegacyInstallation(options: { name: string; walPendin
+   enablePromise(true);
+   const raw = await openConfirmedSQLiteConnection({ name: options.name, location: 'default' });
+   const database = manageSQLiteDatabase(raw); // no DatabaseBinding: not a resolved generation
++  const locale = processLocale();
++  const metadataBefore = await androidMetadataRows(database); // as the framework left it when the driver opened the file
++  if (metadataBefore !== null)
++    await database.executeSql(`CREATE TEMP TRIGGER ${PRESERVE_TRIGGER} BEFORE DELETE ON android_metadata BEGIN SELECT RAISE(IGNORE); END`);
+   await database.executeSql('PRAGMA foreign_keys = ON;');
+   for (const statement of SQLITE_SCHEMA_STATEMENTS) if (!DEFERRED.includes(statement)) await database.executeSql(statement);
+   await applyVersionedMigrations(database);
+   // Writes counted by SQLite itself (total_changes of this connection), on Node and on Android alike.
+   const totalChanges = async () => Number(rows((await database.executeSql('SELECT total_changes() AS n'))[0])[0]?.n ?? 0);
+   const history = await runPhase1A4BIdempotency(database, async run => { const before = await totalChanges(); await run(); return (await totalChanges()) - before; });
++  if (metadataBefore !== null) await database.executeSql(`DROP TRIGGER temp.${PRESERVE_TRIGGER}`);
++  const metadataAfter = await androidMetadataRows(database);
++  assertAndroidMetadataPreserved(metadataBefore, metadataAfter);
++  const lastLocale = metadataAfter && metadataAfter.length ? metadataAfter[metadataAfter.length - 1]?.locale ?? null : null;
++  const androidMetadata = { exists: metadataBefore !== null, rowsBeforeCleanup: metadataBefore, rowsAfterCleanup: metadataAfter,
++    locale: lastLocale, preserved: true, processLocale: locale };
+   let journalMode: unknown = null;
+   if (options.walPending) {
+     const [mode] = await database.executeSql('PRAGMA journal_mode=WAL;');
+@@ -78,7 +129,10 @@ export async function buildLegacyInstallation(options: { name: string; walPendin
+   }
+   const dump = await financialDump(database);
+   if (!options.walPending) await database.close();
+-  return { history, dump, summary: legacySummary(dump), journalMode, database, closed: !options.walPending };
++  // androidMetadata travels inside the stage A summary, which the r8 harness already records as evidence; stage B compares
++  // only named summary fields (schemaMigrations, financialDataRevision, commandIds, rowCounts), never this one.
++  return { history, dump, summary: { ...legacySummary(dump), androidMetadata }, androidMetadata, journalMode, database,
++    closed: !options.walPending };
+ }
+ 
+ /** JSON with sorted keys: comparison independent of the driver's column order. */

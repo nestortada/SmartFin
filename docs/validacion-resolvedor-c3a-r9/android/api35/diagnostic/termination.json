@@ -1,0 +1,9 @@
+{
+  "stageA": "phasec3adiag-stage",
+  "stageB": "phasec3adiag-verify",
+  "pidBeforeForceStop": "17147",
+  "pidAfterForceStop": "",
+  "forceStopAt": "2026-11-15T17:35:18.8834730Z",
+  "dataCleared": false,
+  "relaunch": "am start (run-android-c3a-r9.ps1 -PreserveData)"
+}

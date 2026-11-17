@@ -1,0 +1,149 @@
+FAIL __tests__/subscriptionAtomicityPhase4.test.ts (14.298 s)
+  √ create: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (755 ms)
+  √ update: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1230 ms)
+  √ pause: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1309 ms)
+  √ resume: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1451 ms)
+  √ cancel: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (1265 ms)
+  √ amount: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (442 ms)
+  √ confirm: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (727 ms)
+  √ skip: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (513 ms)
+  √ category: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (307 ms)
+  √ subcategory: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (226 ms)
+  × maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs (5010 ms)
+  √ confirmed reminder cancellation is not repeated and scheduling still recovers after reboot (50 ms)
+  √ a writer between the last batch and platform sync invalidates coalescing and cannot omit new obligations (33 ms)
+  √ legacy deterministic subscription ID cannot silently accept different contract terms (52 ms)
+
+  ● maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs
+
+    RangeError: Maximum call stack size exceeded
+
+    [0m [90m 138 |[39m       [36mif[39m ([35m/^\s*(SELECT|PRAGMA|WITH|EXPLAIN)\b/i[39m[33m.[39mtest(sql))
+     [90m 139 |[39m         rows [33m=[39m statement[33m.[39mall([33m...[39mvalues)[33m;[39m
+    [31m[1m>[22m[39m[90m 140 |[39m       [36melse[39m changes [33m=[39m [33mNumber[39m(statement[33m.[39mrun([33m...[39mvalues)[33m.[39mchanges)[33m;[39m
+     [90m     |[39m                                       [31m[1m^[22m[39m
+     [90m 141 |[39m       [36mconst[39m order [33m=[39m options[33m.[39mrowKeyOrder[33m;[39m
+     [90m 142 |[39m       [36mif[39m (order)
+     [90m 143 |[39m         rows [33m=[39m rows[33m.[39mmap(row [33m=>[39m[0m
+
+      at run (__tests__/helpers/realSQLite.ts:140:39)
+      at execute (__tests__/helpers/realSQLite.ts:124:16)
+      at run (__tests__/helpers/realSQLite.ts:134:12)
+      at Object.query [as executeSql] (__tests__/helpers/realSQLite.ts:178:26)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+      at executeSql (src/database/atomicSQLite.ts:138:23)
+      at advance (src/database/atomicSQLite.ts:142:15)
+      at callback (src/database/managedSQLite.ts:114:46)
+      at Object.executeSql (__tests__/helpers/realSQLite.ts:179:19)
+      at Proxy.executeSql (src/database/managedSQLite.ts:110:33)
+
+  ● maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+    [0m [90m 91 |[39m })[33m;[39m
+     [90m 92 |[39m
+    [31m[1m>[22m[39m[90m 93 |[39m test([32m'maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m    |[39m [31m[1m^[22m[39m
+     [90m 94 |[39m   [36mconst[39m f [33m=[39m [36mawait[39m financialIntegrityFixture()[33m;[39m
+     [90m 95 |[39m   [36mconst[39m service [33m=[39m makeService()[33m;[39m
+     [90m 96 |[39m   [36mconst[39m direct [33m=[39m createSubscriptionApi({ repository[33m:[39m createSqliteSubscriptionRepository(f[33m.[39mdatabase)[33m,[39m reminderService[33m:[39m service })[33m;[39m[0m
+
+      at Object.test (__tests__/subscriptionAtomicityPhase4.test.ts:93:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 13 passed, 14 total
+Snapshots:   0 total
+Time:        14.461 s
+Ran all test suites matching /__tests__\\subscriptionAtomicityPhase4.test.ts/i.

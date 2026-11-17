@@ -1,0 +1,33 @@
+Baseline (final r6 files):
+Tests:       12 passed, 12 total
+M1: harness record 1 without driverRuntime.withPromiseRuntime (direct open in the callback runtime)
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › enablePromise(true) antes de la primera apertura; rechazo genérico sin crear el archivo; cierre completo; runtime devuelto
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › después del registro, el enablePromise(true) único de producción envuelve el driver una sola vez
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › si producción ya activó el runtime, el arnés lo usa sin volver a llamar a enablePromise ni restaurarlo
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › si enablePromise no instala el runtime de promesas, la sección falla antes de abrir
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › un error de cierre llega al registro sin ocultarse y el runtime se devuelve igualmente
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › estático: el arnés no abre el driver por su cuenta ni llama a enablePromise; orden de inicialización en la campaña
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › el runtime se lee solo del objeto driver recibido: otra copia del driver no altera la detección ni las conexiones
+Tests:       7 failed, 5 passed, 12 total
+M2: runtime module without driver.enablePromise(true)
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › enablePromise(true) antes de la primera apertura; rechazo genérico sin crear el archivo; cierre completo; runtime devuelto
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › después del registro, el enablePromise(true) único de producción envuelve el driver una sola vez
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › un error de cierre llega al registro sin ocultarse y el runtime se devuelve igualmente
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › estático: el módulo usa el enablePromise real del driver instalado y no captura errores
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › el runtime se lee solo del objeto driver recibido: otra copia del driver no altera la detección ni las conexiones
+Tests:       5 failed, 7 passed, 12 total
+M3: runtime module without restoring the callback runtime
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › enablePromise(true) antes de la primera apertura; rechazo genérico sin crear el archivo; cierre completo; runtime devuelto
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › después del registro, el enablePromise(true) único de producción envuelve el driver una sola vez
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › un error de cierre llega al registro sin ocultarse y el runtime se devuelve igualmente
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › estático: el módulo usa el enablePromise real del driver instalado y no captura errores
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › el runtime se lee solo del objeto driver recibido: otra copia del driver no altera la detección ni las conexiones
+Tests:       5 failed, 7 passed, 12 total
+M4: initialization moved after the first open (enablePromise inside the section body)
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › enablePromise(true) antes de la primera apertura; rechazo genérico sin crear el archivo; cierre completo; runtime devuelto
+  ● C3A r6 — primer registro de la campaña ejecutado desde el arnés › después del registro, el enablePromise(true) único de producción envuelve el driver una sola vez
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › si enablePromise no instala el runtime de promesas, la sección falla antes de abrir
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › un error de cierre llega al registro sin ocultarse y el runtime se devuelve igualmente
+  ● C3A r6 — la inicialización no puede eliminarse ni desplazarse › el runtime se lee solo del objeto driver recibido: otra copia del driver no altera la detección ni las conexiones
+Tests:       5 failed, 7 passed, 12 total
+restored: harness e43e7296375ad96c81cfc0732bef3f42ae45a3b64d88d95f5f633809dd528a5a runtime b453ef4787f2fecd5ca9d5821e29e2a7816ceda3a02ede0be1c21cd32801362f

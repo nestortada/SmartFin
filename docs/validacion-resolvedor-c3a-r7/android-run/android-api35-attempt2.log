@@ -1,0 +1,41 @@
+started=2026-11-10T04:13:23.1186510Z
+C:\sf-c3a-r7-20261108\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 26.7 MB/s (33936904 bytes in 1.214s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 724
+WaitTime: 728
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 9.0 MB/s (55567 bytes in 0.006s)
+Passed 9 cases in phasec3a-native on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 487
+WaitTime: 489
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.1 MB/s (3373 bytes in 0.003s)
+Passed 3 cases in phasec3a-js-fresh on AXCC6R3919012932.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 414
+WaitTime: 416
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.3 MB/s (52611 bytes in 0.007s)
+Passed 3 cases in phasec3a-js-adopt-stage on AXCC6R3919012932.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api35-attempt2/phasec3a-js-adopt-stage/result.json: 1 file pushed, 0 skipped. 56.1 MB/s (52611 bytes in 0.001s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 463
+WaitTime: 468
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.8 MB/s (1849 bytes in 0.002s)
+STOPPED=2026-11-10T04:14:10.9723780Z error=Synthetic campaign failed: Error: Resolver metadata appeared before adoption

@@ -1,0 +1,106 @@
+diff --git a/scripts/c3a/run-c3a-reboot-r10.ps1 b/scripts/c3a/run-c3a-reboot-r10-api35.ps1
+index 2f4a44d..6b25fc0 100644
+--- a/scripts/c3a/run-c3a-reboot-r10.ps1
++++ b/scripts/c3a/run-c3a-reboot-r10-api35.ps1
+@@ -1,4 +1,12 @@
+-# C3A r10 manual reboot test, API 24 emulator ONLY (derived procedure of the r10 two-stage runners; synthetic package only).
++# C3A r10 manual reboot test, HONOR API 35 ONLY (derived from run-c3a-reboot-r10.ps1 by exact substitution; PREPARED, NOT RUN).
++# Gate A (stage A) and gate B (the reboot) run only with BOTH -OwnerReady (the phone's owner confirmed that a full reboot
++# is acceptable now and no critical task is running) and -RebootAuthorized (the separate written authorization exists).
++# After the reboot the owner unlocks the phone by hand (the runner never enters a credential): the recovery receiver is not
++# directBootAware, so BOOT_COMPLETED and the app's credential-encrypted storage exist only after that first unlock. Boot
++# observation keeps ONLY lines of the synthetic uid (tag SmartFin5E3) and ActivityManager lines naming the synthetic package;
++# it never collects general logs of other apps. A bounded observation window waits for the receiver's own completion line;
++# its absence is recorded, never inferred or provoked.
++# Derived text of the API 24 runner follows. C3A r10 manual reboot test, API 24 emulator ONLY (derived procedure of the r10 two-stage runners; synthetic package only).
+ # Run from the LF source checkout C:/sf-c3a-r10-src. One attempt: phasec3a-restart-stage (clean synthetic package; the
+ # campaign runner clears ONLY com.smartfin.snapshot5b2.tests; kept alive with -KeepRunning so the package is never left
+ # "stopped") -> boot identity before (boot_id, uptime, boot_count, PID) -> ONE `adb -s emulator-5554 reboot` (real guest OS
+@@ -7,12 +15,13 @@
+ # (no pm clear) and -NoForceStop (a process the boot receiver may have started is not killed mid-recovery) -> host verdict
+ # (verify-reboot-r10.cjs). Stops at the first failure: no retry, no second reboot, no rebuild, no change. Never targets the
+ # HONOR, never touches com.smartfin.
+-param([Parameter(Mandatory=$true)][string]$Serial,[Parameter(Mandatory=$true)][int]$Api)
++param([Parameter(Mandatory=$true)][string]$Serial,[Parameter(Mandatory=$true)][int]$Api,[switch]$OwnerReady,[switch]$RebootAuthorized)
+ $ErrorActionPreference='Stop'
+ if((Get-Location).Path -ne 'C:\sf-c3a-r10-src'){throw 'Run from the LF source checkout C:/sf-c3a-r10-src'}
+-if($Serial -cne 'emulator-5554' -or $Api -ne 24){throw 'The reboot test is authorized only on emulator-5554 (API 24)'}
++if($Serial -cne 'AXCC6R3919012932' -or $Api -ne 35){throw 'The API 35 reboot test is pinned to AXCC6R3919012932 (API 35)'}
++if(-not ($OwnerReady -and $RebootAuthorized)){throw 'Gate: -OwnerReady and -RebootAuthorized are both required (separate written authorization for the physical reboot)'}
+ $tools='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a'
+-$evidence='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api24-attempt1'
++$evidence='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api35-attempt1'
+ $package='com.smartfin.snapshot5b2.tests'
+ if(Test-Path -LiteralPath $evidence){throw 'Reboot evidence exists; do not overwrite'}
+ New-Item -ItemType Directory -Path "$evidence/reboot" -Force | Out-Null
+@@ -20,14 +29,18 @@ function Write-Json([string]$Path,$Value){[System.IO.File]::WriteAllText($Path,(
+ function Adb-Text([string[]]$Arguments){$r=& adb -s $Serial @Arguments 2>&1; if($LASTEXITCODE -ne 0){throw "ADB failed: $($Arguments -join ' '): $r"}; return (($r -join "`n").Trim())}
+ function Boot-Identity([string]$Label){
+   [ordered]@{label=$Label;at=(Get-Date).ToUniversalTime().ToString('o');serial=$Serial;api=(Adb-Text @('shell','getprop','ro.build.version.sdk'));
+-    avd=((& adb -s $Serial emu avd name | ForEach-Object {$_.Trim()} | Where-Object {$_}) -join ':');
++    model=(Adb-Text @('shell','getprop','ro.product.model'));
++    userState=(((& adb -s $Serial shell dumpsys user) -split "`n" | Where-Object {$_ -match '^\s*State:'} | Select-Object -First 1 | ForEach-Object Trim) -join '');
+     bootId=(Adb-Text @('shell','cat','/proc/sys/kernel/random/boot_id'));bootCount=(Adb-Text @('shell','settings','get','global','boot_count'));
+     uptime=(Adb-Text @('shell','cat','/proc/uptime'));bootCompleted=(Adb-Text @('shell','getprop','sys.boot_completed'));
+     syntheticPid=((& adb -s $Serial shell pidof $package 2>$null) -join '').Trim()}
+ }
+ 
++$identity=Get-Content -LiteralPath 'C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/authorization/apk-identity.json' -Raw | ConvertFrom-Json
++if($identity.sha256 -ne '0fb1b925e9605b4a530769ffaf3e31b4a66046551975dca2e31f3b9f9f0ab32a' -or $identity.attestationSha256 -ne '1ac8aa5fee754f2b85f7cea990b9fad1cb3bf454a35ebf45a71a7fdec4c365fe'){throw 'Not the frozen r10 APK identity'}
++if((Adb-Text @('shell','getprop','ro.product.model')) -ne 'CRT-NX3'){throw 'HONOR identity mismatch'}
+ # Stage A: kept alive so that the reboot (not a force-stop) ends the process.
+-& "$tools/run-android-c3a-r10-reboot.ps1" -Serial $Serial -Campaign 'phasec3a-restart-stage' -Output "$evidence/phasec3a-restart-stage" -KeepRunning
++& "$tools/run-android-c3a-r10-reboot-api35.ps1" -Serial $Serial -Campaign 'phasec3a-restart-stage' -Output "$evidence/phasec3a-restart-stage" -KeepRunning
+ $stageA="$evidence/phasec3a-restart-stage/result.json"
+ if(-not (Test-Path -LiteralPath $stageA)){throw 'Stage A evidence missing'}
+ $before=Boot-Identity 'before-reboot'
+@@ -45,19 +58,43 @@ while((Get-Date) -lt $deadline){
+   if((((& adb -s $Serial shell getprop sys.boot_completed 2>$null) -join '').Trim()) -eq '1'){$booted=$true;break}
+   Start-Sleep -Seconds 3
+ }
+-if(-not $booted){throw 'The emulator did not complete its boot'}
++if(-not $booted){throw 'The device did not complete its boot'}
++# The owner unlocks the phone by hand; BOOT_COMPLETED (credential-encrypted storage) only follows that first unlock.
++Write-Output 'Waiting for the owner to unlock the phone manually (up to 15 minutes)...'
++$deadline=(Get-Date).AddMinutes(15); $unlocked=$false
++while((Get-Date) -lt $deadline){
++  if((((& adb -s $Serial shell dumpsys user 2>$null) -split "`n") | Where-Object {$_ -match '^\s*State:\s*RUNNING_UNLOCKED'})){$unlocked=$true;break}
++  Start-Sleep -Seconds 3
++}
++if(-not $unlocked){throw 'The phone was not unlocked after the reboot'}
+ $after=Boot-Identity 'after-reboot'
+ Write-Json "$evidence/reboot/after.json" $after
+ if($after.bootId -eq $before.bootId -or [int]$after.bootCount -le [int]$before.bootCount -or [double](($after.uptime -split '\s+')[0]) -ge [double](($before.uptime -split '\s+')[0])){
+   throw 'No real system reboot observed (boot_id, boot_count or uptime)'}
+-# Boot-time messages of the synthetic package only (receiver / recovery observation), before stage B starts.
+-((& adb -s $Serial logcat -d -v threadtime) | Select-String -SimpleMatch 'snapshot5b2','SmartFin','Phase5E3','BOOT_COMPLETED' | ForEach-Object Line) |
+-  Set-Content -LiteralPath "$evidence/reboot/boot-logcat-synthetic.txt" -Encoding utf8
++# Boot observation, synthetic package only. Its uid (from the package manager) filters the SmartFin5E3 lines; the
++# ActivityManager lines are kept only when they name the synthetic package. Bounded window: up to 120 s for the receiver's
++# own completion line (receiver.recover:), then the absence is recorded. Nothing is invoked, enabled or disabled.
++$appId=[regex]::Match((Adb-Text @('shell','dumpsys','package',$package)),'(?:userId|appId)=(\d+)').Groups[1].Value
++if(-not $appId){throw 'Synthetic uid unknown'}
++$uidName='u0_a' + ([int]$appId - 10000)
++function Synthetic-Observe { @((& adb -s $Serial logcat -d -v threadtime -v uid -s SmartFin5E3:I) | Where-Object {$_ -match ('\s(' + $appId + '|' + $uidName + ')\s')}) }
++$deadline=(Get-Date).AddSeconds(120); $observed=@()
++while((Get-Date) -lt $deadline){
++  $observed=Synthetic-Observe
++  if(($observed -join "`n") -match 'receiver\.recover:'){break}
++  Start-Sleep -Seconds 3
++}
++$observed | Set-Content -LiteralPath "$evidence/reboot/boot-receiver-observe.txt" -Encoding utf8
++@((& adb -s $Serial logcat -d -v threadtime -b main -b system -s ActivityManager:I) | Where-Object {$_ -match [regex]::Escape($package)}) |
++  Set-Content -LiteralPath "$evidence/reboot/boot-activitymanager-synthetic.txt" -Encoding utf8
++Write-Json "$evidence/reboot/observation.json" ([ordered]@{uid=$appId;uidName=$uidName;receiverStart=(($observed -join "`n") -match 'receiver\.start:android\.intent\.action\.BOOT_COMPLETED');
++  receiverRecover=(($observed -join "`n") -match 'receiver\.recover:');syntheticPidAfterObservation=((& adb -s $Serial shell pidof $package 2>$null) -join '').Trim();
++  observedAt=(Get-Date).ToUniversalTime().ToString('o')})
+ $pm=Adb-Text @('shell','pm','path',$package)
+ if($pm -notmatch 'base\.apk'){throw 'Synthetic package missing after the reboot'}
+ 
+ # Stage B: new boot, same data (no pm clear); the process the boot receiver may have started is kept.
+-& "$tools/run-android-c3a-r10-reboot.ps1" -Serial $Serial -Campaign 'phasec3a-reboot-verify' -Output "$evidence/phasec3a-reboot-verify" -PreserveData -NoForceStop
+-& node "$tools/verify-reboot-r10.cjs" "$evidence"
++& "$tools/run-android-c3a-r10-reboot-api35.ps1" -Serial $Serial -Campaign 'phasec3a-reboot-verify' -Output "$evidence/phasec3a-reboot-verify" -PreserveData -NoForceStop
++& node "$tools/verify-reboot-r10-api35.cjs" "$evidence"
+ if($LASTEXITCODE -ne 0){throw 'Reboot verdict not approved (see verdict.json)'}
+ Write-Output "Reboot test approved on $Serial."

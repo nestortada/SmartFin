@@ -1,0 +1,36 @@
+FAIL __tests__/tmpBaselineTransactionsScreen.test.tsx (12.086 s)
+  × editing the date and optional hour through form inputs preserves the amount and bank balance (5359 ms)
+  √ a nonexistent date cannot save or change the bank balance from the editor (545 ms)
+  √ editing a transfer date in the form preserves its existing tax and both account balances (171 ms)
+  √ quick expense change from Débito reverses bank impact and preserves wealth (72 ms)
+  √ quick expense change from Crédito reverses bank impact and preserves wealth (72 ms)
+  √ editing a card payment from its card action retains payment type, target, date and financial totals (72 ms)
+  √ saving unchanged quick installment details retains paid installments and first due date (71 ms)
+  √ an obsolete form explains the conflict without overwriting the changed movement (104 ms)
+  √ an alert error after financial COMMIT is shown as a saved movement and refreshes the history (118 ms)
+  √ date sections preserve order, labels, stable keys and existing spacing (49 ms)
+  √ search, account, category, month and sorting retain the real hook behavior (151 ms)
+  √ individual cards retain categorization, editing, installments and operation actions (88 ms)
+  √ an empty database renders the existing empty state without date sections (21 ms)
+  √ a thousand movements in one day are individual virtualized items (100 ms)
+
+  ● editing the date and optional hour through form inputs preserves the amount and bank balance
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+    [0m [90m 28 |[39m }))[33m;[39m
+     [90m 29 |[39m
+    [31m[1m>[22m[39m[90m 30 |[39m test([32m'editing the date and optional hour through form inputs preserves the amount and bank balance'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m    |[39m [31m[1m^[22m[39m
+     [90m 31 |[39m   [36mconst[39m f [33m=[39m [36mawait[39m setup([movement([32m'dated'[39m[33m,[39m [32m'2026-10-06T00:00:00.000Z'[39m[33m,[39m { amount[33m:[39m [35m15000.25[39m })])[33m;[39m
+     [90m 32 |[39m   [36mtry[39m {
+     [90m 33 |[39m     [36mconst[39m card [33m=[39m f[33m.[39mview[33m.[39mroot[33m.[39mfindAllByType([33mTransactionCard[39m)[[35m0[39m][33m![39m[33m;[39m[0m
+
+      at Object.test (__tests__/tmpBaselineTransactionsScreen.test.tsx:30:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 13 passed, 14 total
+Snapshots:   0 total
+Time:        12.628 s
+Ran all test suites matching /__tests__\\tmpBaselineTransactionsScreen.test.tsx/i.

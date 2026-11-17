@@ -1,0 +1,51 @@
+{
+ "r7Apk": "a388eba66cc7723d3593b71f59b054f69e5e73b6f05c0a1962be7369b4244123",
+ "r8Apk": "7b9ea582549a53ad3bd1d0ac51bee23dd834caa7da6bcaec746c231015d979d8",
+ "differingEntries": [
+  "assets/index.android.bundle",
+  "assets/phase5b2-source-fingerprints.json",
+  "lib/arm64-v8a/libappmodules.so",
+  "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+  "lib/x86_64/libappmodules.so",
+  "lib/x86_64/libreact_codegen_safeareacontext.so"
+ ],
+ "dexIdenticalToR7": true,
+ "nativeLibs": [
+  {
+   "name": "lib/arm64-v8a/libappmodules.so",
+   "sameSize": true,
+   "differingBytes": 20,
+   "span": 20,
+   "firstOffset": 736,
+   "gnuNoteAt": 732,
+   "withinBuildId": true
+  },
+  {
+   "name": "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+   "sameSize": true,
+   "differingBytes": 20,
+   "span": 20,
+   "firstOffset": 736,
+   "gnuNoteAt": 732,
+   "withinBuildId": true
+  },
+  {
+   "name": "lib/x86_64/libappmodules.so",
+   "sameSize": true,
+   "differingBytes": 20,
+   "span": 20,
+   "firstOffset": 736,
+   "gnuNoteAt": 732,
+   "withinBuildId": true
+  },
+  {
+   "name": "lib/x86_64/libreact_codegen_safeareacontext.so",
+   "sameSize": true,
+   "differingBytes": 20,
+   "span": 20,
+   "firstOffset": 736,
+   "gnuNoteAt": 732,
+   "withinBuildId": true
+  }
+ ]
+}

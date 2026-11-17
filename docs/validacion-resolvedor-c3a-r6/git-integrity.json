@@ -1,0 +1,90 @@
+{
+  "phase": "C3A r6",
+  "capturedAt": "2026-11-09T01:24:35.565Z",
+  "r6StartedAt": "2026-11-08T20:56:32.700Z",
+  "earlierEvidenceFiles": 440,
+  "writtenDuringR6": [],
+  "sixLineEndingLogs": [
+    {
+      "file": "docs/validacion-resolvedor-c3a-r2/android-run/android-api24.log",
+      "r5RecordedCurrentSha256": "ec586fc8f9588ce15607e4d6568d84272081bc4283a8851098771d615b7920c5",
+      "nowSha256": "ec586fc8f9588ce15607e4d6568d84272081bc4283a8851098771d615b7920c5",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r2/android/api24/phasec3a-native/logcat.txt",
+      "r5RecordedCurrentSha256": "f09d2f262f8b3d332755029599b0b32b9b85ed212774ec2df562cb13705b57fa",
+      "nowSha256": "f09d2f262f8b3d332755029599b0b32b9b85ed212774ec2df562cb13705b57fa",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android-run/android-api24.log",
+      "r5RecordedCurrentSha256": "630ecc136778d34afac150d0ada4ab06b843978ebf5402cfab99b4e9e0f3a084",
+      "nowSha256": "630ecc136778d34afac150d0ada4ab06b843978ebf5402cfab99b4e9e0f3a084",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android/api24/phasec3a-js-adopt/logcat.txt",
+      "r5RecordedCurrentSha256": "8a8f996b028157c2de4731fda9781e3424712abff67e6dac7a489d26593f922b",
+      "nowSha256": "8a8f996b028157c2de4731fda9781e3424712abff67e6dac7a489d26593f922b",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android/api24/phasec3a-js-fresh/logcat.txt",
+      "r5RecordedCurrentSha256": "3fff9568099992cb9c19cbd5ee32b3b43d69a579e99cb1f478ff84a65c9914a0",
+      "nowSha256": "3fff9568099992cb9c19cbd5ee32b3b43d69a579e99cb1f478ff84a65c9914a0",
+      "unchanged": true
+    },
+    {
+      "file": "docs/validacion-resolvedor-c3a-r3/android/api24/phasec3a-native/logcat.txt",
+      "r5RecordedCurrentSha256": "9d98180305d211c51b9f6ccd9679bfc25f2f8d193ee8437cdfcfdaa12be31fd4",
+      "nowSha256": "9d98180305d211c51b9f6ccd9679bfc25f2f8d193ee8437cdfcfdaa12be31fd4",
+      "unchanged": true
+    }
+  ],
+  "sixUnchanged": true,
+  "phaseDocuments": [
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r5.md",
+      "sha256": "61750e47a218629c5f136bf7dec04f47cad34242f29045caf3e29da6b720afb7",
+      "writtenDuringR6": false
+    },
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r4.md",
+      "sha256": "72ebe68452246d697b076dd8df608d46d85c442eb6e38be2d61feaa191390074",
+      "writtenDuringR6": false
+    },
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r3.md",
+      "sha256": "88f8c4c393b2fb9fa5474f0dc9121ec14dfb8102530b1f6de932405f73bb1821",
+      "writtenDuringR6": false
+    },
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-r2.md",
+      "sha256": "362cded030e8a54de7a43ea652a49b5d265c99fe0fd0bccd106d3f4c8568d316",
+      "writtenDuringR6": false
+    },
+    {
+      "file": "docs/validacion-resolvedor-smartfin-c3a-android.md",
+      "sha256": "259b8cff102be820d7c74840daed33be38fd0b1e2a0613f9f692f5d700ff98f6",
+      "writtenDuringR6": false
+    },
+    {
+      "file": "docs/implementacion-resolvedor-smartfin-c3a.md",
+      "sha256": "11ec5074d17186ef2d8911057eabd1cf73a1a0897818d534699b3a05070cce5d",
+      "writtenDuringR6": false
+    }
+  ],
+  "git": {
+    "head": "fc0c11462eeeea7f4825034e6c98263785f029e7",
+    "branch": "claude/musing-nobel-e1fca2",
+    "main": "c179e6edf7c70721846afdedf72da1602f5dd2b3",
+    "stash": "f49570ef57657633098a41449c332b0fcfc1d455 On claude/musing-nobel-e1fca2: Cambios antes de fusionar main",
+    "worktrees": [
+      "C:/Users/nesto/Proyectos/SmartFin                                                    c179e6e [main]",
+      "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2              fc0c114 [claude/musing-nobel-e1fca2]",
+      "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/smartfin-contextual-rules-0e35e9 c179e6e [claude/smartfin-development-workflow-bf94fb]",
+      "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/wfval-20261108                   c179e6e (detached HEAD)"
+    ]
+  }
+}

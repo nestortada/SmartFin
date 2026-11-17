@@ -1,0 +1,14 @@
+C3A r9 diagnostic preflight (API 35), 2026-11-15, before installation
+Git worktree: HEAD 2d3495c (external commits d490efa + merge 2d3495c, not made by this session); 13 status entries (r9 work, uncommitted).
+Main checkout: HEAD 5fef369 (external: 88ecd38 #4, 092358a "Eliminación del PDF instructivo", merge 5fef369; 2026-11-15 09:11-09:56 -0500), 0 status entries. Not touched.
+Stash f49570ef57657633098a41449c332b0fcfc1d455 present.
+APK sha256 5fc41fd2ab16d4a15813a2728f999a75646c8bc7df8716e5459a5e7afbe49054, 33985884 bytes.
+Attestation sha256 fc4c04424058f1548b0bffbad7b9b471a86b0b82fdb0fb71b7414d462aae364a; embedded copy identical.
+Attested sources: 795 checked (391 original, 398 prepared, 6 harness), 0 mismatches.
+tools.sha256.json: 9/9; inputs.sha256.json: 2095/2095 (2 inventory references are hashes, not files).
+Worktree protected trees (src, android, database, migrations, scripts/c3a, .claude/hooks) vs C:/sf-c3a-r9-src, CRLF-normalized: 417 identical, 0 different; 4 r7-attempt2 tools absent from src (not used).
+r9 Node suites: 2 suites, 41/41 passed.
+ADB: daemon was not running; started by `adb devices` (no kill-server/restart).
+Device AXCC6R3919012932: API 35, model CRT-NX3, persist.sys.locale es-CO, uptime 54748.50 s; no su.
+com.smartfin (dumpsys metadata only): appId=10284 versionCode=1 versionName=1.0 lastUpdateTime=2026-10-11 16:27:48 firstInstallTime=2026-09-27 21:10:23; not running.
+com.smartfin.snapshot5b2.tests: installed (r8 APK, lastUpdateTime 2026-11-12 21:02:14); not running.

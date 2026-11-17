@@ -1,0 +1,74 @@
+{
+  "serial": "emulator-5554",
+  "expectedApi": 24,
+  "at": "2026-11-10T03:40:14.3205033Z",
+  "devices": "List of devices attached\r\nAXCC6R3919012932       device product:CRT-NX3 model:CRT_NX3 device:HNCRT-M2 transport_id:1\r\nemulator-5554          device product:sdk_google_phone_x86_64 model:Android_SDK_built_for_x86_64 device:generic_x86_64 transport_id:3",
+  "devicesExit": 0,
+  "getState": {
+    "cmd": "get-state",
+    "text": "device",
+    "exit": 0
+  },
+  "sdkProbes": 40,
+  "sdkFailures": 0,
+  "echoProbes": 20,
+  "echoFailures": 0,
+  "exitPropagation": {
+    "cmd": "shell exit 7",
+    "text": "",
+    "exit": 7
+  },
+  "bootCompleted": {
+    "cmd": "shell getprop sys.boot_completed",
+    "text": "1",
+    "exit": 0
+  },
+  "model": {
+    "cmd": "shell getprop ro.product.model",
+    "text": "Android SDK built for x86_64",
+    "exit": 0
+  },
+  "avd": {
+    "cmd": "emu avd name",
+    "text": "SmartFin_Guard_Synthetic_API24\r\n\r\nOK",
+    "exit": 0
+  },
+  "uptime": {
+    "cmd": "shell uptime",
+    "text": "03:40:19 up 1 min,  0 users,  load average: 2.71, 0.89, 0.31",
+    "exit": 0
+  },
+  "productionPackagePath": {
+    "cmd": "shell pm path com.smartfin",
+    "text": "",
+    "exit": 1
+  },
+  "productionPackageMeta": "",
+  "syntheticPackagePath": {
+    "cmd": "shell pm path com.smartfin.snapshot5b2.tests",
+    "text": "package:/data/app/com.smartfin.snapshot5b2.tests-2/base.apk",
+    "exit": 0
+  },
+  "syntheticPid": {
+    "cmd": "shell pidof com.smartfin.snapshot5b2.tests",
+    "text": "",
+    "exit": 1
+  },
+  "adbServer": [
+    {
+      "pid": 31552,
+      "start": "2026-11-10T03:20:45.4830180Z"
+    }
+  ],
+  "adbVersion": "Android Debug Bridge version 1.0.41 | Version 37.0.1-15733141",
+  "otherValidation": [
+    "29832 cmd.exe",
+    "9788 java.exe",
+    "6476 java.exe",
+    "33240 cmd.exe",
+    "21696 java.exe",
+    "16916 java.exe"
+  ],
+  "campaignMutexFree": true,
+  "stable": false
+}

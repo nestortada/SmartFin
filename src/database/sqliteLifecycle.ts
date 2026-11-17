@@ -29,12 +29,23 @@ export async function sqliteLifecycleReceipt<T>(
   }
 }
 
+// C3A r5 (D-5): errors delivered by the driver's open error callback (its native open failed; lib/sqlite.core.js already
+// dropped its open state). Marked positively, never inferred from the text; the rejection value itself is unchanged.
+const driverReportedOpenFailures = new WeakSet<object>();
+export function isDriverReportedOpenFailure(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && driverReportedOpenFailures.has(error);
+}
+
 /** The driver's Promise returns a provisional object before native open succeeds. */
 export function openConfirmedSQLiteConnection(
   params: DatabaseParams,
 ): Promise<SmartFinSQLiteDatabase> {
   const receipt = new Promise<SmartFinSQLiteDatabase>((resolve, reject) => {
-    const provisional = openDatabase(params, resolve, reject);
+    const reported = (error: unknown) => {
+      if (typeof error === 'object' && error !== null) driverReportedOpenFailures.add(error);
+      reject(error);
+    };
+    const provisional = openDatabase(params, resolve, reported);
     // In Promise mode callbacks supplied by us still occupy the factory's first slots.
     // Consume rejection, but never accept this provisional resolution as readiness.
     void Promise.resolve(provisional).catch(reject);

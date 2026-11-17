@@ -1,5 +1,6 @@
 import {
   enablePromise,
+  type DatabaseParams,
   type SQLiteDatabase,
 } from 'react-native-sqlite-storage';
 
@@ -7,10 +8,14 @@ import { SQLITE_SCHEMA_STATEMENTS } from './sqliteSchema';
 import {
   activateDatabaseBinding,
   assertResolutionUsable,
+  classifyOpenFailure,
   confirmFreshDatabase,
   isDatabaseBindingCurrent,
+  DatabaseResolutionError,
   releaseDatabaseBinding,
+  REQUIRED_SMARTFIN_TABLES,
   resolveSmartFinDatabase,
+  verifyOpenedDatabase,
 } from './databaseLocation';
 
 import { applyVersionedMigrations } from './migrations';
@@ -29,6 +34,7 @@ import {
   sqliteConnectionState,
 } from './managedSQLite';
 import {
+  isDriverReportedOpenFailure,
   openConfirmedSQLiteConnection,
   sqliteLifecycleReceipt,
 } from './sqliteLifecycle';
@@ -39,7 +45,15 @@ let databasePromise: Promise<SmartFinSQLiteDatabase> | undefined;
 let failedInitialization: SmartFinSQLiteDatabase | undefined;
 let promiseRuntimeEnabled = false;
 // A failed receipt/check requires restart and explicit review, not automatic reopen.
+// C3A r5 (D-5): only an open failure the driver itself reported through its error callback (marked positively by
+// sqliteLifecycle) is classified, its binding released and left unlatched. Everything else latches: a connection that was
+// opened, a receipt timeout (even if its quarantine failed), a synchronous driver throw or any other rejection.
 let openingFailure: { error: unknown } | undefined;
+
+/** C3A r5 (D-5): marks a driver open failure already classified by Kotlin (binding released, nothing opened). */
+class DriverOpenRefused extends Error {
+  constructor(readonly typed: DatabaseResolutionError) { super(typed.message); this.name = 'DriverOpenRefused'; }
+}
 
 async function applySchema(database: SmartFinSQLiteDatabase): Promise<void> {
   for (const statement of SQLITE_SCHEMA_STATEMENTS) {
@@ -52,6 +66,16 @@ async function applySchema(database: SmartFinSQLiteDatabase): Promise<void> {
   }
 
   await applyVersionedMigrations(database);
+}
+
+/** Read-only: an existing generation must already show the SmartFin structure; nothing is created or migrated. */
+async function assertSmartFinStructure(database: SmartFinSQLiteDatabase): Promise<void> {
+  const [found] = await database.executeSql(
+    `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${REQUIRED_SMARTFIN_TABLES.map(() => '?').join(',')})`,
+    [...REQUIRED_SMARTFIN_TABLES],
+  );
+  if (found.rows.length !== REQUIRED_SMARTFIN_TABLES.length)
+    throw new DatabaseResolutionError('SCHEMA_UNRECOGNIZED', false, true);
 }
 
 export async function openSmartFinDatabase(
@@ -85,16 +109,37 @@ export async function openSmartFinDatabase(
       // Resolution happens before any driver call; a refusal (pending recovery, lost database, invalid
       // metadata) is thrown as DatabaseResolutionError and no file name is ever guessed or created.
       const resolution = await resolveSmartFinDatabase(owner);
-      assertResolutionUsable(resolution.binding);
+      // C3A r2 (D-2): no driver call happened, so the native binding registered by the resolution is released.
+      try { assertResolutionUsable(resolution.binding); }
+      catch (error) { await releaseDatabaseBinding(owner, resolution.binding); throw error; }
+      // C3A r2 (D-1): an already registered generation is opened WITHOUT create (patched driver); only a verified fresh
+      // installation may create the file.
+      const openExisting = resolution.binding.managed && !resolution.freshInstall;
       databasePromise = openConfirmedSQLiteConnection({
         location: 'default',
         name: resolution.binding.fileName,
-      })
+        ...(openExisting ? { smartfinOpenExisting: true } : {}),
+      } as DatabaseParams)
+        .catch(async (error: unknown) => {
+          // C3A r5 (D-5): the driver reported that its native open failed. No connection exists (the driver already
+          // dropped its open state), so Kotlin classifies THIS attempt and releases only its binding. The driver text is
+          // never interpreted (it is the same generic text for every cause). Anything not reported by the driver's
+          // error callback (timeout, synchronous throw, quarantine failure) keeps the restart-required latch below.
+          if (!resolution.binding.managed || !isDriverReportedOpenFailure(error)) throw error;
+          throw new DriverOpenRefused(await classifyOpenFailure(owner, resolution));
+        })
         .then(async database => {
           const managedDatabase = manageSQLiteDatabase(database, resolution.binding);
           try {
             // Initialization uses a borrowed handle, so migration transactions never requeue.
             const owned = borrowSQLiteDatabase(managedDatabase, owner);
+            // C3A r2 (D-1): prove the opened file before ANY schema statement or migration: same generation, same
+            // physical identity and SmartFin content (Kotlin), and the minimum SmartFin structure (here, read-only).
+            await verifyOpenedDatabase(owner, resolution.binding);
+            // C3A r5 (D-5): bounded like every driver round trip. A retry right after a reported open failure can meet the
+            // driver's dying native runner ("database started" without a database), whose SQL never answers; that must
+            // end in the restart-required timeout below, never in an unbounded wait holding the exclusive owner.
+            if (openExisting) await sqliteLifecycleReceipt(assertSmartFinStructure(owned), 'structure verification');
             await sqliteLifecycleReceipt(
               (async () => {
                 await applySchema(owned);
@@ -141,8 +186,10 @@ export async function openSmartFinDatabase(
           }
         })
         .catch(error => {
-          openingFailure = { error };
           databasePromise = undefined;
+          // Classified before any connection existed: nothing to latch; the typed error is the answer of this call.
+          if (error instanceof DriverOpenRefused) throw error.typed;
+          openingFailure = { error };
           throw error;
         });
     }

@@ -23,6 +23,7 @@ describe('C3A — todas las aperturas SQLite pasan por el resolvedor o son copia
   test('aperturas nativas inventariadas: activa solo tras resolver; el resto son copias privadas', () => {
     expect(occurrences(kotlin, /SQLiteDatabase\.openDatabase\(/)).toEqual([
       'SmartFinBackupCsv.kt', 'SmartFinBackupCsv.kt', // snapshot privada
+      'SmartFinDatabaseLocation.kt', // C3A r2: inspección de contenido, solo lectura, sin localizar ni borrar
       'SmartFinLocalSnapshot.kt', 'SmartFinLocalSnapshot.kt', 'SmartFinLocalSnapshot.kt', // origen resuelto + copia + descarte
       'SmartFinSubscriptionRemindersModule.kt', // withDatabase tras SmartFinDatabaseLocation.resolve
     ]);
@@ -31,6 +32,11 @@ describe('C3A — todas las aperturas SQLite pasan por el resolvedor o son copia
     expect(reminders.indexOf('SmartFinDatabaseLocation.resolve(')).toBeLessThan(reminders.indexOf('SQLiteDatabase.openDatabase('));
     const snapshot = kotlin.find(file => file.name === 'SmartFinLocalSnapshot.kt')!.text;
     expect(snapshot).toContain('val source = SmartFinDatabaseLocation.activeFile(context');
+    const location = kotlin.find(file => file.name === 'SmartFinDatabaseLocation.kt')!.text;
+    expect(location).toContain('SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS, KEEP_FILE)');
+    // The active database is never handed to Android's default (deleting) corruption handler.
+    expect(reminders).toContain('SQLiteDatabase.OPEN_READWRITE,SmartFinDatabaseLocation.KEEP_FILE)');
+    expect(snapshot).toContain('SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READONLY, SmartFinDatabaseLocation.KEEP_FILE)');
   });
 
   test('JS: el driver solo se abre en sqliteLifecycle y con el nombre resuelto; ningún abridor usa el nombre fijo', () => {
