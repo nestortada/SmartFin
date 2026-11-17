@@ -3,7 +3,10 @@ import { realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { getDashboardSummaryFromDb } from '../src/modules/dashboard/useCases/getDashboardSummary';
-import { Alert, SectionList, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  Alert, Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, SectionList, StyleSheet, Switch, Text, TextInput,
+  VirtualizedList,
+} from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
 import type { SQLitePrimitive } from '../src/database/sqliteRows';
@@ -26,6 +29,17 @@ jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 20, left: 0 }),
 }));
+
+// Test-environment warm-up only: react-native exposes these components through lazy getters, so whichever test
+// renders TransactionsScreen first used to pay for loading them (and, with a cold Jest cache, transforming them)
+// inside its own 5 s timeout. Reading the getters here moves that one-off cost into a hook with its own timeout.
+// No render, no database, no state: it only populates this file's module registry earlier than the first test.
+// The list is the react-native components rendered by TransactionsScreen, its modals and BottomNavigation (Animated),
+// plus VirtualizedList, which SectionList builds on. See docs/diagnostico-jest-transactionsScreen/diagnostico.md.
+beforeAll(() => {
+  const lazy = { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, SectionList, Switch, TextInput, VirtualizedList };
+  for (const [name, component] of Object.entries(lazy)) if (component == null) throw new Error(`react-native ${name} missing`);
+}, 30_000);
 
 test('editing the date and optional hour through form inputs preserves the amount and bank balance', async () => {
   const f = await setup([movement('dated', '2026-10-06T00:00:00.000Z', { amount: 15000.25 })]);
