@@ -77,6 +77,7 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 | [Fase 6B.2](correccion-fase6b2.md) | Agregados del dashboard exactos (D3) y cero sin signo (D4 parcial); validada en API 24 y API 35 |
 | [Fase 6B.3](correccion-fase6b3.md) | Liquidación exacta de deuda de tarjeta (C1); validada en Node y, según su actualización del 1 nov 2026, en Android (API 24 y API 35: 102/102) |
 | [C3A r9](validacion-resolvedor-smartfin-c3a-r9.md) | Diagnóstico físico (no validación): en API 35 la apertura nativa reinsertaba `android_metadata` vaciada por el fixture sintético; sin defecto de producción |
+| [C3A r10](validacion-resolvedor-smartfin-c3a-r10.md) | **Validación automática completada en API 24 y API 35** (61/61 cada una, 0 diferencias; cerrada); reinicio real validado en el emulador API 24; HONOR: intento único con veredicto v1 no aprobado; reevaluación v2 suplementaria: recuperación aprobada, receptor no demostrado; pendientes: Jest (`transactionsScreen`), riesgos C3B; restauración real deshabilitada |
 
 ### Gastos compartidos y condonaciones
 

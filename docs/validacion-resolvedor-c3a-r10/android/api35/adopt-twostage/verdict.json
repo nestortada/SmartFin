@@ -1,0 +1,41 @@
+{
+  "pair": "adopt",
+  "approved": true,
+  "failures": [],
+  "stageASha256": "662f695b6837f07b2be157eddbce6e7bc6ad0efeb2edadb9ca93a7390ae186df",
+  "stageBSha256": "32a5a3123ff1b72aa11552022072aa806a1e7fb7b690c23642f8ef8615b0609f",
+  "manifestSha256": "f9e210706ba21316ef032dff07bb02be1c0cc68c9d7cbc65bb78c313389e939c",
+  "nonces": {
+    "stageA": "e80c640b-6155-4103-8df6-c52fc5719b16",
+    "stageB": "efa1cef6-31f5-4c92-9de3-657f2c1d673f"
+  },
+  "outcome": null,
+  "adoption": {
+    "scenario": "native-early",
+    "generationId": "bddf9c72-c536-458a-9c69-4ea147b251bd",
+    "trace": {
+      "component": "receiver",
+      "detail": "android.intent.action.BOOT_COMPLETED",
+      "outcome": "none",
+      "startedAt": 1794768870015,
+      "finishedAt": 1794768870106,
+      "recordedAt": 1794768870068,
+      "generationId": "bddf9c72-c536-458a-9c69-4ea147b251bd"
+    },
+    "tables": 43,
+    "financialFingerprintSha256": "a5044061be5c79930cf41375d84fd4c484c9797cda8d2ddfde9fdca5b9fdafb8",
+    "databaseSha256": {
+      "stageA": "b963f80094fb54ec2b299cffef38fb0a3981d7be969598b42f2e78443818fafd",
+      "stageBAtJsCheck": "b963f80094fb54ec2b299cffef38fb0a3981d7be969598b42f2e78443818fafd",
+      "afterJsClose": "b963f80094fb54ec2b299cffef38fb0a3981d7be969598b42f2e78443818fafd"
+    }
+  },
+  "androidMetadata": {
+    "locale": "es_CO",
+    "rows": 1,
+    "processLocale": {
+      "android": "es_CO",
+      "intl": "es-CO"
+    }
+  }
+}
