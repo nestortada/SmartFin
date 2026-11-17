@@ -76,6 +76,7 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 | [Fase 6B.1](correccion-fase6b1.md) | Saldos y deudas persistidos con centavos exactos (D1, D2); 39/39 campañas por API |
 | [Fase 6B.2](correccion-fase6b2.md) | Agregados del dashboard exactos (D3) y cero sin signo (D4 parcial); validada en API 24 y API 35 |
 | [Fase 6B.3](correccion-fase6b3.md) | Liquidación exacta de deuda de tarjeta (C1); validada en Node y, según su actualización del 1 nov 2026, en Android (API 24 y API 35: 102/102) |
+| [C3A r9](validacion-resolvedor-smartfin-c3a-r9.md) | Diagnóstico físico (no validación): en API 35 la apertura nativa reinsertaba `android_metadata` vaciada por el fixture sintético; sin defecto de producción |
 
 ### Gastos compartidos y condonaciones
 

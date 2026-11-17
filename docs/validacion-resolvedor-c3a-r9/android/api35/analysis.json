@@ -1,0 +1,1122 @@
+{
+ "diagnosticOnly": true,
+ "errors": [],
+ "warnings": [],
+ "conclusion": {
+  "verdict": "complete",
+  "firstNativeChange": {
+   "from": "withDatabase.afterResolve",
+   "to": "withDatabase.afterOpen",
+   "classification": "internal-only",
+   "pages": [
+    1,
+    3
+   ],
+   "headerChanges": [
+    {
+     "field": "fileChangeCounter",
+     "before": 141,
+     "after": 142
+    },
+    {
+     "field": "versionValidFor",
+     "before": 141,
+     "after": 142
+    }
+   ]
+  },
+  "androidMetadataHypothesis": {
+   "status": "confirmed",
+   "before": {
+    "sql": "CREATE TABLE android_metadata (locale TEXT)",
+    "rows": []
+   },
+   "after": {
+    "sql": "CREATE TABLE android_metadata (locale TEXT)",
+    "rows": [
+     {
+      "locale": "es_CO"
+     }
+    ]
+   }
+  },
+  "financialChange": false,
+  "experiments": {
+   "a": {
+    "changed": true,
+    "firstChangeAt": "exp-a.afterOpen",
+    "classification": "internal-only",
+    "androidMetadata": {
+     "status": "confirmed",
+     "before": {
+      "sql": "CREATE TABLE android_metadata (locale TEXT)",
+      "rows": []
+     },
+     "after": {
+      "sql": "CREATE TABLE android_metadata (locale TEXT)",
+      "rows": [
+       {
+        "locale": "es_CO"
+       }
+      ]
+     }
+    }
+   },
+   "b": {
+    "changed": false,
+    "firstChangeAt": null,
+    "classification": "unchanged",
+    "androidMetadata": {
+     "status": "not-applicable"
+    }
+   },
+   "c": {
+    "changed": false,
+    "firstChangeAt": null,
+    "classification": "unchanged",
+    "androidMetadata": {
+     "status": "not-applicable"
+    }
+   }
+  },
+  "locales": [
+   "es_CO"
+  ]
+ },
+ "nativeRuns": [
+  {
+   "phase": "before-js",
+   "labels": [
+    "withDatabase.beforeResolve",
+    "withDatabase.afterResolve",
+    "withDatabase.afterOpen",
+    "withDatabase.afterConfigure",
+    "withDatabase.afterBlock",
+    "withDatabase.afterClose"
+   ],
+   "callers": [
+    "com.smartfin.SmartFinFinancialDeletion.",
+    "com.smartfin.SmartFinSubscriptionRecoveryReceiver"
+   ],
+   "trace": {
+    "component": "receiver",
+    "detail": "android.intent.action.BOOT_COMPLETED",
+    "startedAt": 1794764122564,
+    "finishedAt": 1794764122923
+   },
+   "stack": [
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.withDatabase",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.withDatabase$lambda$4",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.$r8$lambda$jgxvNW8m1ZOgjjwXMxGRfpkel-M",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion$$ExternalSyntheticLambda1.invoke",
+    "com.smartfin.SmartFinDatabaseCoordinator.withParticipant",
+    "com.smartfin.SmartFinDatabaseCoordinator.withParticipant$default",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.withDatabase",
+    "com.smartfin.SmartFinFinancialDeletion.read",
+    "com.smartfin.SmartFinFinancialDeletion.recover",
+    "com.smartfin.SmartFinSubscriptionRecoveryReceiver.onReceive$lambda$1$lambda$0",
+    "com.smartfin.SmartFinSubscriptionRecoveryReceiver.$r8$lambda$JObbw-Q3wcr1Vj0HB0q2MIYEU2M",
+    "com.smartfin.SmartFinSubscriptionRecoveryReceiver$$ExternalSyntheticLambda0.run"
+   ]
+  },
+  {
+   "phase": "direct",
+   "labels": [
+    "withDatabase.beforeResolve",
+    "withDatabase.afterResolve",
+    "withDatabase.afterOpen",
+    "withDatabase.afterConfigure",
+    "withDatabase.afterBlock",
+    "withDatabase.afterClose"
+   ],
+   "callers": [
+    "com.smartfin.PhaseC3AControl.physicalDirect"
+   ],
+   "trace": null,
+   "stack": [
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.withDatabase",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.withDatabase$lambda$4",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.$r8$lambda$jgxvNW8m1ZOgjjwXMxGRfpkel-M",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion$$ExternalSyntheticLambda1.invoke",
+    "com.smartfin.SmartFinDatabaseCoordinator.withParticipant",
+    "com.smartfin.SmartFinDatabaseCoordinator.withParticipant$default",
+    "com.smartfin.SmartFinSubscriptionRemindersModule$Companion.withDatabase",
+    "com.smartfin.PhaseC3AControl.physicalDirect$lambda$149",
+    "com.smartfin.PhaseC3AControl.$r8$lambda$NurQS2eZbUhSZI6P2Bm1UU6vvZY",
+    "com.smartfin.PhaseC3AControl$$ExternalSyntheticLambda87.invoke",
+    "com.smartfin.PhaseC3AControl.run$lambda$4",
+    "com.smartfin.PhaseC3AControl.$r8$lambda$iqSaKqC9tLOlEiOnUEiR4sLtiY8"
+   ]
+  }
+ ],
+ "transitions": {
+  "nativeBeforeJs": [
+   {
+    "from": "stageA.afterCopies",
+    "to": "withDatabase.beforeResolve",
+    "fromSeq": 3,
+    "toSeq": 1,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.beforeResolve",
+    "to": "withDatabase.afterResolve",
+    "fromSeq": 1,
+    "toSeq": 2,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterResolve",
+    "to": "withDatabase.afterOpen",
+    "fromSeq": 2,
+    "toSeq": 3,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "changed": true,
+    "diff": {
+     "pageSize": 4096,
+     "sizeBefore": 651264,
+     "sizeAfter": 651264,
+     "sizeChanged": false,
+     "bytesChanged": 16,
+     "changedPages": [
+      {
+       "page": 1,
+       "bytes": 2,
+       "ranges": [
+        [
+         27,
+         28
+        ],
+        [
+         95,
+         96
+        ]
+       ],
+       "headerOnly": true,
+       "ownerBefore": {
+        "kind": "schema",
+        "name": "sqlite_master"
+       },
+       "ownerAfter": {
+        "kind": "schema",
+        "name": "sqlite_master"
+       }
+      },
+      {
+       "page": 3,
+       "bytes": 14,
+       "ranges": [
+        [
+         8196,
+         8199
+        ],
+        [
+         8200,
+         8202
+        ],
+        [
+         12279,
+         12288
+        ]
+       ],
+       "headerOnly": false,
+       "ownerBefore": {
+        "kind": "table",
+        "name": "android_metadata",
+        "table": "android_metadata"
+       },
+       "ownerAfter": {
+        "kind": "table",
+        "name": "android_metadata",
+        "table": "android_metadata"
+       }
+      }
+     ],
+     "headerChanges": [
+      {
+       "field": "fileChangeCounter",
+       "before": 141,
+       "after": 142
+      },
+      {
+       "field": "versionValidFor",
+       "before": 141,
+       "after": 142
+      }
+     ]
+    },
+    "logical": {
+     "appTablesBefore": 43,
+     "appTablesAfter": 43,
+     "financialFingerprintBefore": "2f4793e51d5bb5d920f7307a5f25420df145e02f77cf7bcbf7e99dd42c6b77e6",
+     "financialFingerprintAfter": "2f4793e51d5bb5d920f7307a5f25420df145e02f77cf7bcbf7e99dd42c6b77e6",
+     "differentTables": [],
+     "internalChanges": {
+      "androidMetadata": {
+       "before": {
+        "sql": "CREATE TABLE android_metadata (locale TEXT)",
+        "rows": []
+       },
+       "after": {
+        "sql": "CREATE TABLE android_metadata (locale TEXT)",
+        "rows": [
+         {
+          "locale": "es_CO"
+         }
+        ]
+       }
+      },
+      "master": false,
+      "sqliteSequence": false,
+      "stats": false,
+      "pragmas": []
+     }
+    },
+    "classification": "internal-only"
+   },
+   {
+    "from": "withDatabase.afterOpen",
+    "to": "withDatabase.afterConfigure",
+    "fromSeq": 3,
+    "toSeq": 4,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterConfigure",
+    "to": "withDatabase.afterBlock",
+    "fromSeq": 4,
+    "toSeq": 5,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterBlock",
+    "to": "withDatabase.afterClose",
+    "fromSeq": 5,
+    "toSeq": 6,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterClose",
+    "to": "stageB.beforeJsCheck",
+    "fromSeq": 6,
+    "toSeq": 7,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   }
+  ],
+  "directOpener": [
+   {
+    "from": "stageB.beforeJsCheck",
+    "to": "withDatabase.beforeResolve",
+    "fromSeq": 7,
+    "toSeq": 8,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.beforeResolve",
+    "to": "withDatabase.afterResolve",
+    "fromSeq": 8,
+    "toSeq": 9,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterResolve",
+    "to": "withDatabase.afterOpen",
+    "fromSeq": 9,
+    "toSeq": 10,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterOpen",
+    "to": "withDatabase.afterConfigure",
+    "fromSeq": 10,
+    "toSeq": 11,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterConfigure",
+    "to": "withDatabase.afterBlock",
+    "fromSeq": 11,
+    "toSeq": 12,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterBlock",
+    "to": "withDatabase.afterClose",
+    "fromSeq": 12,
+    "toSeq": 13,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "withDatabase.afterClose",
+    "to": "stageB.afterDirect",
+    "fromSeq": 13,
+    "toSeq": 14,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   }
+  ],
+  "jsOpen": [
+   {
+    "from": "stageB.afterDirect",
+    "to": "stageB.afterJsVerify",
+    "fromSeq": 14,
+    "toSeq": 15,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "stageB.afterJsVerify",
+    "to": "stageB.afterJsClose",
+    "fromSeq": 15,
+    "toSeq": 16,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:215425",
+    "identityAfter": "65050:215425",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": 0,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   }
+  ],
+  "experiment-a": [
+   {
+    "from": "exp-a.before",
+    "to": "exp-a.afterOpen",
+    "fromSeq": 17,
+    "toSeq": 18,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:256389",
+    "identityAfter": "65050:256389",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "changed": true,
+    "diff": {
+     "pageSize": 4096,
+     "sizeBefore": 651264,
+     "sizeAfter": 651264,
+     "sizeChanged": false,
+     "bytesChanged": 16,
+     "changedPages": [
+      {
+       "page": 1,
+       "bytes": 2,
+       "ranges": [
+        [
+         27,
+         28
+        ],
+        [
+         95,
+         96
+        ]
+       ],
+       "headerOnly": true,
+       "ownerBefore": {
+        "kind": "schema",
+        "name": "sqlite_master"
+       },
+       "ownerAfter": {
+        "kind": "schema",
+        "name": "sqlite_master"
+       }
+      },
+      {
+       "page": 3,
+       "bytes": 14,
+       "ranges": [
+        [
+         8196,
+         8199
+        ],
+        [
+         8200,
+         8202
+        ],
+        [
+         12279,
+         12288
+        ]
+       ],
+       "headerOnly": false,
+       "ownerBefore": {
+        "kind": "table",
+        "name": "android_metadata",
+        "table": "android_metadata"
+       },
+       "ownerAfter": {
+        "kind": "table",
+        "name": "android_metadata",
+        "table": "android_metadata"
+       }
+      }
+     ],
+     "headerChanges": [
+      {
+       "field": "fileChangeCounter",
+       "before": 141,
+       "after": 142
+      },
+      {
+       "field": "versionValidFor",
+       "before": 141,
+       "after": 142
+      }
+     ]
+    },
+    "logical": {
+     "appTablesBefore": 43,
+     "appTablesAfter": 43,
+     "financialFingerprintBefore": "2f4793e51d5bb5d920f7307a5f25420df145e02f77cf7bcbf7e99dd42c6b77e6",
+     "financialFingerprintAfter": "2f4793e51d5bb5d920f7307a5f25420df145e02f77cf7bcbf7e99dd42c6b77e6",
+     "differentTables": [],
+     "internalChanges": {
+      "androidMetadata": {
+       "before": {
+        "sql": "CREATE TABLE android_metadata (locale TEXT)",
+        "rows": []
+       },
+       "after": {
+        "sql": "CREATE TABLE android_metadata (locale TEXT)",
+        "rows": [
+         {
+          "locale": "es_CO"
+         }
+        ]
+       }
+      },
+      "master": false,
+      "sqliteSequence": false,
+      "stats": false,
+      "pragmas": []
+     }
+    },
+    "classification": "internal-only"
+   },
+   {
+    "from": "exp-a.afterOpen",
+    "to": "exp-a.afterConfigure",
+    "fromSeq": 18,
+    "toSeq": 19,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:256389",
+    "identityAfter": "65050:256389",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-a.afterConfigure",
+    "to": "exp-a.afterRead",
+    "fromSeq": 19,
+    "toSeq": 20,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:256389",
+    "identityAfter": "65050:256389",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-a.afterRead",
+    "to": "exp-a.afterClose",
+    "fromSeq": 20,
+    "toSeq": 21,
+    "sha256Before": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "sha256After": "7ab90814696c63914029ab3d6d39b8e3f0bb53e984e8f2d44129c4fbfe539ad5",
+    "identityBefore": "65050:256389",
+    "identityAfter": "65050:256389",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   }
+  ],
+  "experiment-b": [
+   {
+    "from": "exp-b.before",
+    "to": "exp-b.afterOpen",
+    "fromSeq": 22,
+    "toSeq": 23,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:264058",
+    "identityAfter": "65050:264058",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-b.afterOpen",
+    "to": "exp-b.afterConfigure",
+    "fromSeq": 23,
+    "toSeq": 24,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:264058",
+    "identityAfter": "65050:264058",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-b.afterConfigure",
+    "to": "exp-b.afterRead",
+    "fromSeq": 24,
+    "toSeq": 25,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:264058",
+    "identityAfter": "65050:264058",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-b.afterRead",
+    "to": "exp-b.afterClose",
+    "fromSeq": 25,
+    "toSeq": 26,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:264058",
+    "identityAfter": "65050:264058",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   }
+  ],
+  "experiment-c": [
+   {
+    "from": "exp-c.before",
+    "to": "exp-c.afterOpen",
+    "fromSeq": 27,
+    "toSeq": 28,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:256268",
+    "identityAfter": "65050:256268",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-c.afterOpen",
+    "to": "exp-c.afterConfigure",
+    "fromSeq": 28,
+    "toSeq": 29,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:256268",
+    "identityAfter": "65050:256268",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-c.afterConfigure",
+    "to": "exp-c.afterRead",
+    "fromSeq": 29,
+    "toSeq": 30,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:256268",
+    "identityAfter": "65050:256268",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "open:idle",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   },
+   {
+    "from": "exp-c.afterRead",
+    "to": "exp-c.afterClose",
+    "fromSeq": 30,
+    "toSeq": 31,
+    "sha256Before": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "sha256After": "8ed7d071a97cadb116bc07e911e6b725fe73428a4bdc7b8a70545b8b21a9f041",
+    "identityBefore": "65050:256268",
+    "identityAfter": "65050:256268",
+    "sizeBefore": 651264,
+    "sizeAfter": 651264,
+    "sidecarsBefore": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsAfter": {
+     "journal": null,
+     "wal": null,
+     "shm": null
+    },
+    "sidecarsChanged": false,
+    "connection": "none",
+    "locale": "es_CO",
+    "classification": "unchanged",
+    "changed": false
+   }
+  ]
+ }
+}

@@ -1,0 +1,377 @@
+diff --git a/C:/sf-c3a-r8-20261110/Harness.jsx b/C:/sf-c3a-r9-20261115/Harness.jsx
+index dbc5fa9..791b328 100644
+--- a/C:/sf-c3a-r8-20261110/Harness.jsx
++++ b/C:/sf-c3a-r9-20261115/Harness.jsx
+@@ -1,4 +1,5 @@
+ import {runPhaseC3A} from './phaseC3AHarness';
++import {runPhaseC3ADiagnostic} from './phaseC3ADiagnosticR9';
+ import {runPhase1A4B} from './phase1a4bHarness';
+ import {runPhase1A4A} from './phase1a4aHarness';
+ import {runPhase1A3B} from './phase1a3bHarness';
+@@ -254,6 +255,7 @@ async function runPublication(campaign) {
+ }
+ 
+ async function run(campaign) {
++  if(campaign.startsWith('phasec3adiag-')) { await runPhaseC3ADiagnostic(campaign,{owned,seed,record,control,backup}); return; }
+   if(campaign.startsWith('phasec3a-')) { await runPhaseC3A(campaign,{owned,seed,record,control,backup}); return; }
+   if(campaign.startsWith('phase1a4b-')) { await runPhase1A4B(campaign,{owned,seed,record,control,backup}); return; }
+   if(campaign.startsWith('phase1a4a-')) { await runPhase1A4A(campaign,{owned,seed,record,control,backup}); return; }
+diff --git a/C:/sf-c3a-r8-20261110/android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt b/C:/sf-c3a-r9-20261115/android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt
+index 06f4001..485ac54 100644
+--- a/C:/sf-c3a-r8-20261110/android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt
++++ b/C:/sf-c3a-r9-20261115/android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt
+@@ -7,6 +7,7 @@ package com.smartfin
+ // names (phase5b2_synthetic.db*, smartfin-<uuid>.db*, c3a-*.db*). Resets refuse while the JS connection is bound.
+ 
+ import android.content.Intent
++import android.os.SystemClock
+ import android.database.sqlite.SQLiteDatabase
+ import android.system.Os
+ import android.util.AtomicFile
+@@ -42,6 +43,106 @@ object PhaseC3AProcess {
+   }
+ }
+ 
++/**
++ * C3A r9 (DIAGNOSIS ONLY). Physical captures of a synthetic SQLite file with plain file I/O: SQLite is never opened here
++ * and nothing is written to the measured file. Each capture reads the whole file once (identity, size and times before and
++ * after the read), hashes it (SHA-256 of the file and of every page; page size from header bytes 16-17) and stores an exact
++ * copy plus one JSON line in this package's external files dir (phasec3a-physical/), which the diagnostic runner pulls.
++ * Disarmed unless the diagnostic campaign created the marker file; it never throws into its caller.
++ * Limitation, recorded in every capture: closing the reading descriptor releases the POSIX locks this process holds on the
++ * file. Inside an open connection a capture is taken only while the connection is idle (no transaction; SQLite in
++ * rollback-journal mode then holds no lock) and is skipped when a -wal file exists.
++ */
++object PhaseC3APhysical {
++  private const val MARKER = "phasec3a-physical-armed"
++  private const val MAX_CAPTURES = 96
++  private val sequence = java.util.concurrent.atomic.AtomicInteger(0)
++  private val SYNTHETIC = Regex("(phase5b2_synthetic|c3a-exp-[abc])\\.db")
++  fun armed(context: android.content.Context) = File(context.filesDir, MARKER).isFile
++  fun arm(context: android.content.Context, enabled: Boolean) {
++    val marker = File(context.filesDir, MARKER)
++    if (enabled) marker.writeText("synthetic diagnosis") else marker.delete()
++  }
++  fun directory(context: android.content.Context): File =
++    File(context.getExternalFilesDir(null), "phasec3a-physical").also { check(it.isDirectory || it.mkdirs()) }
++  private fun hex(bytes: ByteArray, from: Int, to: Int): String {
++    val out = StringBuilder((to - from) * 2)
++    for (i in from until to) out.append("%02x".format(bytes[i].toInt() and 0xff))
++    return out.toString()
++  }
++  private fun sha(bytes: ByteArray, from: Int, length: Int): String =
++    MessageDigest.getInstance("SHA-256").apply { update(bytes, from, length) }.digest().joinToString("") { "%02x".format(it) }
++  private fun stat(file: File): JSONObject = try {
++    val s = Os.stat(file.path)
++    JSONObject().put("identity", "${s.st_dev}:${s.st_ino}").put("size", s.st_size).put("ctimeSec", s.st_ctime)
++      .put("mtimeSec", s.st_mtime).put("mtimeMs", file.lastModified())
++  } catch (error: Exception) { JSONObject().put("absent", true) }
++  private fun sidecars(file: File): JSONObject = JSONObject().apply {
++    for (suffix in listOf("-journal", "-wal", "-shm")) {
++      val side = File(file.path + suffix)
++      put(suffix.substring(1), if (side.exists()) side.length() else JSONObject.NULL)
++    }
++  }
++  private fun metadataSummary(context: android.content.Context): Any {
++    val file = File(context.noBackupFilesDir, "smartfin-database-location.json")
++    if (!file.isFile) return JSONObject.NULL
++    return try {
++      val active = JSONObject(file.readText()).getJSONObject("activeGeneration")
++      JSONObject().put("generationId", active.opt("generationId")).put("status", active.opt("status"))
++        .put("origin", active.opt("origin")).put("fileIdentity", active.opt("fileIdentity")).put("recordedAt", active.opt("recordedAt"))
++    } catch (error: Exception) { JSONObject().put("unparsed", true) }
++  }
++  /** Never throws: a failed capture is itself recorded (captureError) and the caller continues unchanged. */
++  fun capture(context: android.content.Context, label: String, file: File? = null, connection: SQLiteDatabase? = null,
++      component: String? = null, result: String? = null): JSONObject? {
++    if (!armed(context)) return null
++    return try {
++      record(context, label, file ?: context.getDatabasePath(SmartFinDatabaseLocation.LEGACY_FILE), connection, component, result)
++    } catch (error: Exception) {
++      try { append(context, JSONObject().put("label", label).put("nonce", PhaseC3AProcess.nonce ?: "none")
++        .put("elapsedRealtimeNanos", SystemClock.elapsedRealtimeNanos()).put("captureError", error.javaClass.simpleName)) } catch (_: Exception) {}
++      null
++    }
++  }
++  @Synchronized private fun record(context: android.content.Context, label: String, file: File, connection: SQLiteDatabase?,
++      component: String?, result: String?): JSONObject {
++    check(context.packageName == "com.smartfin.snapshot5b2.tests") { "Synthetic package required" }
++    check(SYNTHETIC.matches(file.name) && file.canonicalPath.startsWith(context.dataDir.canonicalPath + "/")) { "Not a synthetic database" }
++    val seq = sequence.incrementAndGet()
++    check(seq <= MAX_CAPTURES) { "Too many captures" }
++    val nonce = PhaseC3AProcess.nonce ?: "none"
++    val wal = File(file.path + "-wal")
++    val value = JSONObject().put("seq", seq).put("label", label).put("pid", android.os.Process.myPid()).put("nonce", nonce)
++      .put("elapsedRealtimeNanos", SystemClock.elapsedRealtimeNanos()).put("wallMs", System.currentTimeMillis())
++      .put("thread", Thread.currentThread().name).put("component", component ?: JSONObject.NULL)
++      .put("stack", JSONArray(Thread.currentThread().stackTrace.map { "${it.className}.${it.methodName}" }
++        .filter { it.startsWith("com.smartfin.") && !it.startsWith("com.smartfin.PhaseC3APhysical") }.take(12)))
++      .put("file", file.name).put("locale", java.util.Locale.getDefault().toString()).put("result", result ?: JSONObject.NULL)
++      .put("metadata", metadataSummary(context)).put("sidecars", sidecars(file))
++      .put("connection", when { connection == null -> "none"; !connection.isOpen -> "closed"; connection.inTransaction() -> "open:inTransaction"; else -> "open:idle" })
++    if (!file.isFile) return append(context, value.put("present", false))
++    if (connection != null && connection.isOpen && (connection.inTransaction() || wal.exists()))
++      return append(context, value.put("present", true).put("skipped", if (wal.exists()) "wal-present" else "transaction-active"))
++    val before = stat(file)
++    val bytes = file.readBytes()
++    val after = stat(file)
++    val pageSize = if (bytes.size >= 100) (((bytes[16].toInt() and 0xff) shl 8) or (bytes[17].toInt() and 0xff)).let { if (it == 1) 65536 else it } else 0
++    val pages = JSONArray()
++    if (pageSize > 0) { var offset = 0; while (offset < bytes.size) { val length = minOf(pageSize, bytes.size - offset); pages.put(sha(bytes, offset, length)); offset += length } }
++    val copy = File(directory(context), "%03d-%s-%s.db".format(seq, nonce.take(8), label.replace(Regex("[^A-Za-z0-9.-]"), "_")))
++    check(!copy.exists()) { "Capture copy exists" }
++    copy.writeBytes(bytes)
++    return append(context, value.put("present", true).put("statBefore", before).put("statAfter", after)
++      .put("stable", before.toString() == after.toString() && before.optLong("size", -1) == bytes.size.toLong())
++      .put("size", bytes.size).put("sha256", sha(bytes, 0, bytes.size)).put("pageSize", pageSize)
++      .put("header", hex(bytes, 0, minOf(100, bytes.size))).put("pages", pages).put("copy", copy.name))
++  }
++  private fun append(context: android.content.Context, value: JSONObject): JSONObject {
++    File(directory(context), "captures.jsonl").appendText(value.toString() + "\n")
++    return value
++  }
++}
++
+ class PhaseC3APackage : ReactPackage {
+   override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(PhaseC3AControl(context))
+   override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
+@@ -645,4 +746,73 @@ class PhaseC3AControl(private val context: ReactApplicationContext) : ReactConte
+   }
+   @ReactMethod fun saveRestart(json: String, promise: Promise) = run(promise) { File(context.filesDir, "phasec3a-restart.json").writeText(json); true }
+   @ReactMethod fun readRestart(promise: Promise) = run(promise) { File(context.filesDir, "phasec3a-restart.json").readText() }
++
++  // ─── C3A r9 (DIAGNOSIS ONLY): physical captures and open-mode experiments on synthetic copies ────────────
++  private fun physicalSummary(value: JSONObject): JSONObject = JSONObject(value.toString()).apply { remove("pages") }
++  @ReactMethod fun physicalArm(enabled: Boolean, promise: Promise) = run(promise) { PhaseC3APhysical.arm(context, enabled); PhaseC3APhysical.armed(context) }
++  @ReactMethod fun physicalCapture(label: String, promise: Promise) = run(promise) {
++    check(Regex("[A-Za-z0-9.-]{1,48}").matches(label)) { "Invalid capture label" }
++    physicalSummary(PhaseC3APhysical.capture(context, label, component = "js") ?: JSONObject().put("disarmed", true)).toString()
++  }
++  /** Three byte-identical copies of the closed legacy file (plain file I/O), one per open-mode experiment. */
++  @ReactMethod fun physicalPrepareCopies(promise: Promise) = run(promise) {
++    check(SmartFinDatabaseLocation.openJsBinding() == null) { "JS connection still bound" }
++    val source = legacy()
++    check(source.isFile && !File(source.path + "-wal").exists()) { "Closed legacy file required" }
++    val bytes = source.readBytes()
++    val result = JSONObject().put("source", JSONObject().put("identity", identity(source)).put("sha256", sha(source)))
++    for (mode in listOf("a", "b", "c")) {
++      val target = File(directory(), "c3a-exp-$mode.db")
++      check(!target.exists()) { "Experiment copy exists" }
++      target.writeBytes(bytes)
++      check(sha(target) == sha(source)) { "Experiment copy differs" }
++      result.put(mode, JSONObject().put("identity", identity(target)).put("sha256", sha(target)))
++    }
++    result.toString()
++  }
++  /**
++   * One open-mode experiment on its own copy, outside the receiver: a = withDatabase's mode (OPEN_READWRITE, KEEP_FILE),
++   * b = OPEN_READONLY, c = OPEN_READWRITE | NO_LOCALIZED_COLLATORS. Same configuration and read as the production path
++   * (foreign keys, then SmartFinFinancialDeletion.state), with a capture after each step.
++   */
++  @ReactMethod fun physicalExperiment(mode: String, promise: Promise) = run(promise) {
++    val flags = when (mode) {
++      "a" -> SQLiteDatabase.OPEN_READWRITE
++      "b" -> SQLiteDatabase.OPEN_READONLY
++      "c" -> SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
++      else -> throw IllegalArgumentException("Unknown experiment")
++    }
++    val file = File(directory(), "c3a-exp-$mode.db")
++    check(file.isFile) { "Experiment copy missing" }
++    val captures = JSONArray()
++    fun cap(label: String, db: SQLiteDatabase? = null, result: String? = null) {
++      captures.put(physicalSummary(PhaseC3APhysical.capture(context, "exp-$mode.$label", file, db, "experiment:$mode", result) ?: JSONObject().put("disarmed", true)))
++    }
++    cap("before")
++    var outcome = "ok"
++    var foreignKeys = -1
++    try {
++      val db = SQLiteDatabase.openDatabase(file.path, null, flags, SmartFinDatabaseLocation.KEEP_FILE)
++      try {
++        cap("afterOpen", db)
++        db.setForeignKeyConstraintsEnabled(true)
++        foreignKeys = db.rawQuery("PRAGMA foreign_keys", null).use { if (it.moveToFirst()) it.getInt(0) else -1 }
++        if (mode != "b") check(foreignKeys == 1) { "Foreign keys not enabled" }
++        cap("afterConfigure", db)
++        val receipt = SmartFinFinancialDeletion.state(db)
++        cap("afterRead", db, if (receipt == null) "none" else "receipt")
++      } finally { db.close() }
++      cap("afterClose")
++    } catch (error: Exception) { outcome = error.javaClass.simpleName; cap("afterError", null, outcome) }
++    JSONObject().put("mode", mode).put("flags", flags).put("foreignKeys", foreignKeys).put("outcome", outcome).put("captures", captures).toString()
++  }
++  /** The production native opener called directly (no receiver, no BOOT_COMPLETED): withDatabase + the recover read. */
++  @ReactMethod fun physicalDirect(promise: Promise) = run(promise) {
++    val result = SmartFinSubscriptionRemindersModule.withDatabase(context) { db -> SmartFinFinancialDeletion.state(db)?.optString("phase") ?: "none" }
++    JSONObject().put("result", result ?: JSONObject.NULL).toString()
++  }
++  @ReactMethod fun physicalRecords(promise: Promise) = run(promise) {
++    val file = File(PhaseC3APhysical.directory(context), "captures.jsonl")
++    JSONArray(if (!file.isFile) listOf<JSONObject>() else file.readLines().filter { it.isNotBlank() }.map { physicalSummary(JSONObject(it)) }).toString()
++  }
+ }
+diff --git a/C:/sf-c3a-r8-20261110/android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt b/C:/sf-c3a-r9-20261115/android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt
+index f7bcaeb..447e653 100644
+--- a/C:/sf-c3a-r8-20261110/android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt
++++ b/C:/sf-c3a-r9-20261115/android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt
+@@ -177,24 +177,29 @@ class SmartFinSubscriptionRemindersModule(private val context: ReactApplicationC
+     fun <T> withDatabase(context: Context, permit: SmartFinDatabaseCoordinator.Participant,
+         block: (SQLiteDatabase) -> T): T? {
+       SmartFinDatabaseCoordinator.assertParticipant(permit)
++      PhaseC3APhysical.capture(context, "withDatabase.beforeResolve")
+       // C3A: resolve the active generation; never initialize or guess. Not initialized keeps the
+       // previous "no database yet" result (null); every other refusal is a typed, controlled error.
+       val file = try {
+         SmartFinDatabaseLocation.resolve(context, SmartFinDatabaseLocation.Policy.NO_RECOVERY).file
+       } catch (error: SmartFinDatabaseLocation.Unavailable) {
++        PhaseC3APhysical.capture(context, "withDatabase.refused", result = error.code)
+         if (error.code == "NOT_INITIALIZED") return null
+         throw error
+       }
++      PhaseC3APhysical.capture(context, "withDatabase.afterResolve", file)
+       if (!file.exists()) return null
+       // C3A r2: never CREATE, and never let Android's default handler delete a file reported as corrupt.
+       val db = SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READWRITE,SmartFinDatabaseLocation.KEEP_FILE)
++      PhaseC3APhysical.capture(context, "withDatabase.afterOpen", file, db)
+       try {
+         db.setForeignKeyConstraintsEnabled(true)
+         db.rawQuery("PRAGMA foreign_keys", null).use { check(it.moveToFirst() && it.getInt(0) == 1) }
+-        Phase5B2Probe.connection(db); return block(db)
++        Phase5B2Probe.connection(db); PhaseC3APhysical.capture(context, "withDatabase.afterConfigure", file, db); return block(db).also { PhaseC3APhysical.capture(context, "withDatabase.afterBlock", file, db) }
+       } finally {
+         try { db.close() }
+         catch (error: Exception) { SmartFinDatabaseCoordinator.quarantine(); throw error }
++        PhaseC3APhysical.capture(context, "withDatabase.afterClose", file)
+       }
+     }
+   }
+diff --git a/C:/sf-c3a-r9-20261115/phaseC3ADiagnosticR9.js b/C:/sf-c3a-r9-20261115/phaseC3ADiagnosticR9.js
+new file mode 100644
+index 0000000..aa35560
+--- /dev/null
++++ b/C:/sf-c3a-r9-20261115/phaseC3ADiagnosticR9.js
+@@ -0,0 +1,125 @@
++// C3A r9 — DIAGNOSIS ONLY (synthetic APK com.smartfin.snapshot5b2.tests). NOT a C3A validation campaign: its records pass
++// when the evidence is complete, never because the database stayed unchanged; the verdict is computed on the host
++// (analyze-physical-r9.cjs) from exact copies of the file. The 29 C3A campaigns and their assertions (phaseC3AHarness.js)
++// are untouched; these campaigns are dispatched separately by the synthetic Harness.jsx.
++//
++// Controlled reproduction of the r8 API 35 stop (the early native adoption changed the bytes of a closed legacy file):
++// - phasec3adiag-stage (clean package): builds the same legacy installation as phasec3a-js-adopt-stage (closed, rollback
++//   journal), arms the physical captures, proves that two consecutive captures are identical (the capture is inert) and
++//   makes three byte-identical copies for the open-mode experiments.
++// - phasec3adiag-verify (new process, same data): whatever native opener runs before JS (on API 35 the recovery receiver
++//   after BOOT_COMPLETED) is captured inside withDatabase (before resolve, after resolve, after open, after configure,
++//   after the recovery read, after close). Then, in this order: a capture before any JS operation; the production opener
++//   called directly (no receiver); the production JS open (resolveForJs + driver + verifyOpened); the JS close; and the
++//   experiments a (withDatabase's mode), b (OPEN_READONLY) and c (OPEN_READWRITE | NO_LOCALIZED_COLLATORS) on the copies.
++import {NativeModules} from 'react-native';
++import {openSmartFinDatabase, closeSmartFinDatabase} from './src/database/sqliteDatabase';
++import {borrowSQLiteDatabase} from './src/database/managedSQLite';
++import {withDatabaseMaintenance} from './src/database/databaseCoordination';
++import {buildLegacyInstallation, financialDump as legacyDump, legacySummary} from './phaseC3ALegacyR4';
++import {parseObserveLog, recoveryRuns} from './phaseC3AAdoptionR8';
++
++const c3a = NativeModules.PhaseC3AControl;
++const SYNTHETIC = 'phase5b2_synthetic.db';
++const MODES = ['a', 'b', 'c'];
++const EXPERIMENT_STEPS = ['before', 'afterOpen', 'afterConfigure', 'afterRead', 'afterClose'];
++export const PHASE_C3A_DIAGNOSTIC_CAMPAIGNS = ['phasec3adiag-stage', 'phasec3adiag-verify'];
++
++const check = (condition, message) => { if (!condition) throw Error(message); };
++const state = async () => JSON.parse(await c3a.inspect());
++const processIdentity = async () => JSON.parse(await c3a.processIdentity());
++const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
++const SHA256 = /^[0-9a-f]{64}$/;
++/** One capture from JS; incomplete or unstable evidence fails the record (the diagnosis needs every point). */
++async function capture(label) {
++  const value = JSON.parse(await c3a.physicalCapture(label));
++  check(value.present === true && value.stable === true && SHA256.test(String(value.sha256)) && typeof value.copy === 'string',
++    'Physical capture incomplete: ' + label + ' ' + JSON.stringify(value));
++  return value;
++}
++/** Waits (bounded, 5 s) until every native recovery started in this process logged its completion (read only). */
++async function settle(d, proc) {
++  const deadline = Date.now() + 5000;
++  for (;;) {
++    const entries = parseObserveLog(await d.control.observeLog());
++    const pending = recoveryRuns(entries).filter(run => run.startedAt >= proc.applicationCreatedAtMs && run.finishedAt === null).length;
++    if (pending === 0 || Date.now() >= deadline) return {entries, pending};
++    await sleep(50);
++  }
++}
++
++export async function runPhaseC3ADiagnostic(campaign, d) {
++  check(PHASE_C3A_DIAGNOSTIC_CAMPAIGNS.includes(campaign), 'Unknown C3A diagnostic campaign');
++  check(c3a && typeof c3a.physicalCapture === 'function', 'PhaseC3AControl r9 diagnosis missing');
++  // Same synthetic barrier as every C3A campaign: the Worker and enqueueRecovery are deferred; the receiver's recover is NOT.
++  await d.control.recoveryEnabled(false);
++  await d.record('isolation', () => d.control.isolation());
++  await d.record('runtime', async () => {
++    check(!!global.HermesInternal, 'Hermes release required');
++    return {hermes: true, api: d.control.getConstants().api, process: await processIdentity()};
++  });
++  if (campaign === 'phasec3adiag-stage') return runStage(d);
++  return runVerify(d);
++}
++
++async function runStage(d) {
++  await d.record('diagnostic-legacy-stage', async () => {
++    const proc = await processIdentity();
++    const atStart = await settle(d, proc);
++    check(atStart.pending === 0, 'A native recovery is still running at the start of the legacy stage');
++    await c3a.arrange('reset');
++    check((await c3a.physicalArm(true)) === true, 'Physical capture not armed');
++    const built = await buildLegacyInstallation({name: SYNTHETIC, walPending: false});
++    const native = await state();
++    check(built.closed === true && native.metadata === null && native.jsBinding === null && native.journal === false,
++      'Legacy stage not closed, adopted or bound: ' + JSON.stringify(native));
++    const closed = await capture('stageA.closed');
++    const selfcheck = await capture('stageA.selfcheck');
++    check(selfcheck.sha256 === closed.sha256 && JSON.stringify(selfcheck.statAfter) === JSON.stringify(closed.statBefore),
++      'A physical capture changed the database (hash, size, identity or times)');
++    const copies = JSON.parse(await c3a.physicalPrepareCopies());
++    for (const mode of MODES) check(copies[mode].sha256 === closed.sha256, 'Experiment copy differs: ' + mode);
++    const afterCopies = await capture('stageA.afterCopies');
++    check(afterCopies.sha256 === closed.sha256, 'Preparing the copies changed the legacy file');
++    const settled = await settle(d, proc);
++    check(settled.pending === 0, 'A native recovery is still running at the end of the legacy stage');
++    const final = await state();
++    check(final.metadata === null && final.jsBinding === null && final.journal === false, 'Resolver metadata appeared during the legacy stage');
++    await c3a.stageMarker(true);
++    return {diagnosticOnly: true, process: proc, native, summary: built.summary, dump: built.dump, copies,
++      captures: [closed, selfcheck, afterCopies], observe: settled.entries};
++  });
++}
++
++async function runVerify(d) {
++  await d.record('diagnostic-native-adoption-and-open-modes', async () => {
++    const proc = await processIdentity();
++    const marker = JSON.parse(await c3a.stageMarker(false));
++    check(typeof marker.nonce === 'string' && marker.nonce !== proc.nonce, 'Not a new process over the stage data');
++    const settled = await settle(d, proc);
++    check(settled.pending === 0, 'A native recovery is still running at the JS check');
++    const beforeJs = await capture('stageB.beforeJsCheck');
++    const before = await state();
++    const nativeEvents = JSON.parse(await d.control.events());
++    const direct = JSON.parse(await c3a.physicalDirect());
++    const afterDirect = await capture('stageB.afterDirect');
++    await openSmartFinDatabase(); // production JS path: resolveForJs, driver open of the registered file, verifyOpened
++    const afterJsVerify = await capture('stageB.afterJsVerify');
++    const dump = await withDatabaseMaintenance(async permit => legacyDump(borrowSQLiteDatabase(await openSmartFinDatabase(permit), permit)));
++    await closeSmartFinDatabase();
++    const afterJsClose = await capture('stageB.afterJsClose');
++    const experiments = {};
++    for (const mode of MODES) {
++      experiments[mode] = JSON.parse(await c3a.physicalExperiment(mode));
++      const labels = experiments[mode].captures.filter(item => item.present === true && item.stable === true).map(item => item.label);
++      check(experiments[mode].outcome === 'ok' && JSON.stringify(labels) === JSON.stringify(EXPERIMENT_STEPS.map(step => `exp-${mode}.${step}`)),
++        'Experiment incomplete: ' + mode + ' ' + JSON.stringify(experiments[mode]));
++    }
++    const records = JSON.parse(await c3a.physicalRecords());
++    check(records.every(item => !item.captureError), 'A native capture failed: ' + JSON.stringify(records.filter(item => item.captureError)));
++    return {diagnosticOnly: true, process: proc, stageANonce: marker.nonce, observe: settled.entries, nativeEvents,
++      before: {metadata: before.metadata, journal: before.journal, jsBinding: before.jsBinding, identity: before.identity,
++        databaseSha256: before.databaseSha256, files: before.files, fileSizes: before.fileSizes},
++      direct, captures: {beforeJs, afterDirect, afterJsVerify, afterJsClose}, dump, summary: legacySummary(dump), experiments, records};
++  });
++}

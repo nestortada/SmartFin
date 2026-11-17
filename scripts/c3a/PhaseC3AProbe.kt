@@ -7,6 +7,7 @@ package com.smartfin
 // names (phase5b2_synthetic.db*, smartfin-<uuid>.db*, c3a-*.db*). Resets refuse while the JS connection is bound.
 
 import android.content.Intent
+import android.os.SystemClock
 import android.database.sqlite.SQLiteDatabase
 import android.system.Os
 import android.util.AtomicFile
@@ -39,6 +40,106 @@ object PhaseC3AProcess {
   @Volatile var applicationCreatedAtMs: Long = 0
   fun onApplicationCreate() = synchronized(this) {
     if (nonce == null) { nonce = UUID.randomUUID().toString(); applicationCreatedAtMs = System.currentTimeMillis() }
+  }
+}
+
+/**
+ * C3A r9 (DIAGNOSIS ONLY). Physical captures of a synthetic SQLite file with plain file I/O: SQLite is never opened here
+ * and nothing is written to the measured file. Each capture reads the whole file once (identity, size and times before and
+ * after the read), hashes it (SHA-256 of the file and of every page; page size from header bytes 16-17) and stores an exact
+ * copy plus one JSON line in this package's external files dir (phasec3a-physical/), which the diagnostic runner pulls.
+ * Disarmed unless the diagnostic campaign created the marker file; it never throws into its caller.
+ * Limitation, recorded in every capture: closing the reading descriptor releases the POSIX locks this process holds on the
+ * file. Inside an open connection a capture is taken only while the connection is idle (no transaction; SQLite in
+ * rollback-journal mode then holds no lock) and is skipped when a -wal file exists.
+ */
+object PhaseC3APhysical {
+  private const val MARKER = "phasec3a-physical-armed"
+  private const val MAX_CAPTURES = 96
+  private val sequence = java.util.concurrent.atomic.AtomicInteger(0)
+  private val SYNTHETIC = Regex("(phase5b2_synthetic|c3a-exp-[abc])\\.db")
+  fun armed(context: android.content.Context) = File(context.filesDir, MARKER).isFile
+  fun arm(context: android.content.Context, enabled: Boolean) {
+    val marker = File(context.filesDir, MARKER)
+    if (enabled) marker.writeText("synthetic diagnosis") else marker.delete()
+  }
+  fun directory(context: android.content.Context): File =
+    File(context.getExternalFilesDir(null), "phasec3a-physical").also { check(it.isDirectory || it.mkdirs()) }
+  private fun hex(bytes: ByteArray, from: Int, to: Int): String {
+    val out = StringBuilder((to - from) * 2)
+    for (i in from until to) out.append("%02x".format(bytes[i].toInt() and 0xff))
+    return out.toString()
+  }
+  private fun sha(bytes: ByteArray, from: Int, length: Int): String =
+    MessageDigest.getInstance("SHA-256").apply { update(bytes, from, length) }.digest().joinToString("") { "%02x".format(it) }
+  private fun stat(file: File): JSONObject = try {
+    val s = Os.stat(file.path)
+    JSONObject().put("identity", "${s.st_dev}:${s.st_ino}").put("size", s.st_size).put("ctimeSec", s.st_ctime)
+      .put("mtimeSec", s.st_mtime).put("mtimeMs", file.lastModified())
+  } catch (error: Exception) { JSONObject().put("absent", true) }
+  private fun sidecars(file: File): JSONObject = JSONObject().apply {
+    for (suffix in listOf("-journal", "-wal", "-shm")) {
+      val side = File(file.path + suffix)
+      put(suffix.substring(1), if (side.exists()) side.length() else JSONObject.NULL)
+    }
+  }
+  private fun metadataSummary(context: android.content.Context): Any {
+    val file = File(context.noBackupFilesDir, "smartfin-database-location.json")
+    if (!file.isFile) return JSONObject.NULL
+    return try {
+      val active = JSONObject(file.readText()).getJSONObject("activeGeneration")
+      JSONObject().put("generationId", active.opt("generationId")).put("status", active.opt("status"))
+        .put("origin", active.opt("origin")).put("fileIdentity", active.opt("fileIdentity")).put("recordedAt", active.opt("recordedAt"))
+    } catch (error: Exception) { JSONObject().put("unparsed", true) }
+  }
+  /** Never throws: a failed capture is itself recorded (captureError) and the caller continues unchanged. */
+  fun capture(context: android.content.Context, label: String, file: File? = null, connection: SQLiteDatabase? = null,
+      component: String? = null, result: String? = null): JSONObject? {
+    if (!armed(context)) return null
+    return try {
+      record(context, label, file ?: context.getDatabasePath(SmartFinDatabaseLocation.LEGACY_FILE), connection, component, result)
+    } catch (error: Exception) {
+      try { append(context, JSONObject().put("label", label).put("nonce", PhaseC3AProcess.nonce ?: "none")
+        .put("elapsedRealtimeNanos", SystemClock.elapsedRealtimeNanos()).put("captureError", error.javaClass.simpleName)) } catch (_: Exception) {}
+      null
+    }
+  }
+  @Synchronized private fun record(context: android.content.Context, label: String, file: File, connection: SQLiteDatabase?,
+      component: String?, result: String?): JSONObject {
+    check(context.packageName == "com.smartfin.snapshot5b2.tests") { "Synthetic package required" }
+    check(SYNTHETIC.matches(file.name) && file.canonicalPath.startsWith(context.dataDir.canonicalPath + "/")) { "Not a synthetic database" }
+    val seq = sequence.incrementAndGet()
+    check(seq <= MAX_CAPTURES) { "Too many captures" }
+    val nonce = PhaseC3AProcess.nonce ?: "none"
+    val wal = File(file.path + "-wal")
+    val value = JSONObject().put("seq", seq).put("label", label).put("pid", android.os.Process.myPid()).put("nonce", nonce)
+      .put("elapsedRealtimeNanos", SystemClock.elapsedRealtimeNanos()).put("wallMs", System.currentTimeMillis())
+      .put("thread", Thread.currentThread().name).put("component", component ?: JSONObject.NULL)
+      .put("stack", JSONArray(Thread.currentThread().stackTrace.map { "${it.className}.${it.methodName}" }
+        .filter { it.startsWith("com.smartfin.") && !it.startsWith("com.smartfin.PhaseC3APhysical") }.take(12)))
+      .put("file", file.name).put("locale", java.util.Locale.getDefault().toString()).put("result", result ?: JSONObject.NULL)
+      .put("metadata", metadataSummary(context)).put("sidecars", sidecars(file))
+      .put("connection", when { connection == null -> "none"; !connection.isOpen -> "closed"; connection.inTransaction() -> "open:inTransaction"; else -> "open:idle" })
+    if (!file.isFile) return append(context, value.put("present", false))
+    if (connection != null && connection.isOpen && (connection.inTransaction() || wal.exists()))
+      return append(context, value.put("present", true).put("skipped", if (wal.exists()) "wal-present" else "transaction-active"))
+    val before = stat(file)
+    val bytes = file.readBytes()
+    val after = stat(file)
+    val pageSize = if (bytes.size >= 100) (((bytes[16].toInt() and 0xff) shl 8) or (bytes[17].toInt() and 0xff)).let { if (it == 1) 65536 else it } else 0
+    val pages = JSONArray()
+    if (pageSize > 0) { var offset = 0; while (offset < bytes.size) { val length = minOf(pageSize, bytes.size - offset); pages.put(sha(bytes, offset, length)); offset += length } }
+    val copy = File(directory(context), "%03d-%s-%s.db".format(seq, nonce.take(8), label.replace(Regex("[^A-Za-z0-9.-]"), "_")))
+    check(!copy.exists()) { "Capture copy exists" }
+    copy.writeBytes(bytes)
+    return append(context, value.put("present", true).put("statBefore", before).put("statAfter", after)
+      .put("stable", before.toString() == after.toString() && before.optLong("size", -1) == bytes.size.toLong())
+      .put("size", bytes.size).put("sha256", sha(bytes, 0, bytes.size)).put("pageSize", pageSize)
+      .put("header", hex(bytes, 0, minOf(100, bytes.size))).put("pages", pages).put("copy", copy.name))
+  }
+  private fun append(context: android.content.Context, value: JSONObject): JSONObject {
+    File(directory(context), "captures.jsonl").appendText(value.toString() + "\n")
+    return value
   }
 }
 
@@ -645,4 +746,73 @@ class PhaseC3AControl(private val context: ReactApplicationContext) : ReactConte
   }
   @ReactMethod fun saveRestart(json: String, promise: Promise) = run(promise) { File(context.filesDir, "phasec3a-restart.json").writeText(json); true }
   @ReactMethod fun readRestart(promise: Promise) = run(promise) { File(context.filesDir, "phasec3a-restart.json").readText() }
+
+  // ─── C3A r9 (DIAGNOSIS ONLY): physical captures and open-mode experiments on synthetic copies ────────────
+  private fun physicalSummary(value: JSONObject): JSONObject = JSONObject(value.toString()).apply { remove("pages") }
+  @ReactMethod fun physicalArm(enabled: Boolean, promise: Promise) = run(promise) { PhaseC3APhysical.arm(context, enabled); PhaseC3APhysical.armed(context) }
+  @ReactMethod fun physicalCapture(label: String, promise: Promise) = run(promise) {
+    check(Regex("[A-Za-z0-9.-]{1,48}").matches(label)) { "Invalid capture label" }
+    physicalSummary(PhaseC3APhysical.capture(context, label, component = "js") ?: JSONObject().put("disarmed", true)).toString()
+  }
+  /** Three byte-identical copies of the closed legacy file (plain file I/O), one per open-mode experiment. */
+  @ReactMethod fun physicalPrepareCopies(promise: Promise) = run(promise) {
+    check(SmartFinDatabaseLocation.openJsBinding() == null) { "JS connection still bound" }
+    val source = legacy()
+    check(source.isFile && !File(source.path + "-wal").exists()) { "Closed legacy file required" }
+    val bytes = source.readBytes()
+    val result = JSONObject().put("source", JSONObject().put("identity", identity(source)).put("sha256", sha(source)))
+    for (mode in listOf("a", "b", "c")) {
+      val target = File(directory(), "c3a-exp-$mode.db")
+      check(!target.exists()) { "Experiment copy exists" }
+      target.writeBytes(bytes)
+      check(sha(target) == sha(source)) { "Experiment copy differs" }
+      result.put(mode, JSONObject().put("identity", identity(target)).put("sha256", sha(target)))
+    }
+    result.toString()
+  }
+  /**
+   * One open-mode experiment on its own copy, outside the receiver: a = withDatabase's mode (OPEN_READWRITE, KEEP_FILE),
+   * b = OPEN_READONLY, c = OPEN_READWRITE | NO_LOCALIZED_COLLATORS. Same configuration and read as the production path
+   * (foreign keys, then SmartFinFinancialDeletion.state), with a capture after each step.
+   */
+  @ReactMethod fun physicalExperiment(mode: String, promise: Promise) = run(promise) {
+    val flags = when (mode) {
+      "a" -> SQLiteDatabase.OPEN_READWRITE
+      "b" -> SQLiteDatabase.OPEN_READONLY
+      "c" -> SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+      else -> throw IllegalArgumentException("Unknown experiment")
+    }
+    val file = File(directory(), "c3a-exp-$mode.db")
+    check(file.isFile) { "Experiment copy missing" }
+    val captures = JSONArray()
+    fun cap(label: String, db: SQLiteDatabase? = null, result: String? = null) {
+      captures.put(physicalSummary(PhaseC3APhysical.capture(context, "exp-$mode.$label", file, db, "experiment:$mode", result) ?: JSONObject().put("disarmed", true)))
+    }
+    cap("before")
+    var outcome = "ok"
+    var foreignKeys = -1
+    try {
+      val db = SQLiteDatabase.openDatabase(file.path, null, flags, SmartFinDatabaseLocation.KEEP_FILE)
+      try {
+        cap("afterOpen", db)
+        db.setForeignKeyConstraintsEnabled(true)
+        foreignKeys = db.rawQuery("PRAGMA foreign_keys", null).use { if (it.moveToFirst()) it.getInt(0) else -1 }
+        if (mode != "b") check(foreignKeys == 1) { "Foreign keys not enabled" }
+        cap("afterConfigure", db)
+        val receipt = SmartFinFinancialDeletion.state(db)
+        cap("afterRead", db, if (receipt == null) "none" else "receipt")
+      } finally { db.close() }
+      cap("afterClose")
+    } catch (error: Exception) { outcome = error.javaClass.simpleName; cap("afterError", null, outcome) }
+    JSONObject().put("mode", mode).put("flags", flags).put("foreignKeys", foreignKeys).put("outcome", outcome).put("captures", captures).toString()
+  }
+  /** The production native opener called directly (no receiver, no BOOT_COMPLETED): withDatabase + the recover read. */
+  @ReactMethod fun physicalDirect(promise: Promise) = run(promise) {
+    val result = SmartFinSubscriptionRemindersModule.withDatabase(context) { db -> SmartFinFinancialDeletion.state(db)?.optString("phase") ?: "none" }
+    JSONObject().put("result", result ?: JSONObject.NULL).toString()
+  }
+  @ReactMethod fun physicalRecords(promise: Promise) = run(promise) {
+    val file = File(PhaseC3APhysical.directory(context), "captures.jsonl")
+    JSONArray(if (!file.isFile) listOf<JSONObject>() else file.readLines().filter { it.isNotBlank() }.map { physicalSummary(JSONObject(it)) }).toString()
+  }
 }
