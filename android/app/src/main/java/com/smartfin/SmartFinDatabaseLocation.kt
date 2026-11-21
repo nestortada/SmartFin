@@ -2,7 +2,16 @@ package com.smartfin
 
 import android.content.Context
 import android.database.DatabaseErrorHandler
+import android.database.sqlite.SQLiteAccessPermException
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDatabaseCorruptException
+import android.database.sqlite.SQLiteDatabaseLockedException
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
+import android.database.sqlite.SQLiteReadOnlyDatabaseException
+import android.os.Build
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -34,6 +43,18 @@ object SmartFinDatabaseLocation {
   private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
   /** Android's default handler DELETES a database reported as corrupt; a SmartFin file is never deleted or rebuilt. */
   val KEEP_FILE = DatabaseErrorHandler { _ -> }
+  /**
+   * C3A r11: internal result of [inspect], never handed to callers. The read-only check met a HOT rollback journal (a
+   * transaction interrupted before COMMIT): SQLite answers SQLITE_READONLY_ROLLBACK because only a read-write connection
+   * may roll it back. It says nothing about the content, so it is never a corruption.
+   */
+  private const val HOT_JOURNAL = "HOT_JOURNAL"
+  /** First 8 bytes of every rollback journal written by SQLite (pager.c aJournalMagic). */
+  private val JOURNAL_MAGIC = byteArrayOf(0xd9.toByte(), 0xd5.toByte(), 0x05, 0xf9.toByte(), 0x20, 0xa1.toByte(), 0x63, 0xd7.toByte())
+  /** Refusals that a later attempt may clear (the database itself is not judged): retryable, no recovery required. */
+  private val TRANSIENT = setOf("DATABASE_RECOVERY_PENDING", "DATABASE_BUSY")
+  private fun refusal(code: String) = if (code in TRANSIENT) Unavailable(code, true, false) else Unavailable(code, false, true)
+  private fun pendingIfHot(code: String) = if (code == HOT_JOURNAL) "DATABASE_RECOVERY_PENDING" else code
   // C3A r5 (D-5): generation bound by each JavaScript open attempt (attemptId -> generationId), process memory only.
   // An entry lives from the resolution until the connection is released (close, refusal) or the attempt is classified.
   private val jsBindings = LinkedHashMap<String, String>()
@@ -112,7 +133,10 @@ object SmartFinDatabaseLocation {
         while (total < header.size) { val n = input.read(header, total, header.size - total); if (n < 0) break; total += n }
         total
       }
-    } catch (_: Exception) { return "DATABASE_INVALID" }
+    } catch (_: FileNotFoundException) {
+      // C3A r11: the file exists but cannot be opened for reading (permissions): not a content judgement.
+      return if (file.isFile && !file.canRead()) "DATABASE_ACCESS_DENIED" else "DATABASE_IO_ERROR"
+    } catch (_: IOException) { return "DATABASE_IO_ERROR" }
     if (read < header.size || !header.contentEquals(SQLITE_HEADER)) return "DATABASE_INVALID"
     return try {
       SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS, KEEP_FILE).use { db ->
@@ -120,7 +144,89 @@ object SmartFinDatabaseLocation {
           .use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
         if (found == REQUIRED_TABLES.size) null else "SCHEMA_UNRECOGNIZED"
       }
-    } catch (_: Exception) { "DATABASE_INVALID" }
+    } catch (error: SQLiteException) { sqliteFailure(file, error) }
+    catch (_: Exception) { "DATABASE_OPEN_FAILED" }
+  }
+
+  /**
+   * C3A r11: only the evidence SQLite gives is used. Corruption (SQLITE_CORRUPT, SQLITE_NOTADB) is DATABASE_INVALID; a
+   * read-only refusal is a hot journal only when the rollback journal on disk is hot ([hasHotJournal]); lock, permission
+   * and storage failures keep their own codes; anything else is undetermined (DATABASE_OPEN_FAILED), never a corruption.
+   */
+  private fun sqliteFailure(file: File, error: SQLiteException): String = when (error) {
+    is SQLiteDatabaseCorruptException -> "DATABASE_INVALID"
+    is SQLiteReadOnlyDatabaseException -> if (hasHotJournal(file)) HOT_JOURNAL else "DATABASE_OPEN_FAILED"
+    is SQLiteDatabaseLockedException -> "DATABASE_BUSY"
+    is SQLiteAccessPermException -> "DATABASE_ACCESS_DENIED"
+    is SQLiteCantOpenDatabaseException -> if (file.isFile && !file.canRead()) "DATABASE_ACCESS_DENIED" else "DATABASE_IO_ERROR"
+    is SQLiteDiskIOException, is SQLiteFullException -> "DATABASE_IO_ERROR"
+    else -> "DATABASE_OPEN_FAILED"
+  }
+
+  /**
+   * C3A r11: a rollback journal is recoverable automatically only when SQLite itself wrote it for an interrupted transaction:
+   * it exists, is not empty, starts with SQLite's journal magic (a COMMIT zeroes it in PERSIST mode, empties it in TRUNCATE
+   * mode, removes it in DELETE mode) and the database is in rollback mode (header bytes 18-19 = 1; WAL does not use it).
+   * A non-zero header WITHOUT the magic is not a journal SQLite can replay: SQLite would discard it, which could leave
+   * uncommitted pages of a damaged journal in place, so it is never treated as recoverable (undetermined refusal).
+   * Read only: the journal is never written, truncated or deleted here.
+   */
+  private fun hasHotJournal(file: File): Boolean {
+    val journal = File(file.path + "-journal")
+    if (!journal.isFile || journal.length() == 0L) return false
+    return try {
+      val journalHeader = ByteArray(JOURNAL_MAGIC.size)
+      val journalRead = journal.inputStream().use { it.read(journalHeader) }
+      val versions = ByteArray(2)
+      val databaseRead = file.inputStream().use { input -> if (input.skip(18) == 18L) input.read(versions) else -1 }
+      journalRead == JOURNAL_MAGIC.size && journalHeader.contentEquals(JOURNAL_MAGIC) && databaseRead == 2 &&
+        versions[0].toInt() == 1 && versions[1].toInt() == 1
+    } catch (_: IOException) { false }
+  }
+
+  /**
+   * C3A r11: rolls a hot journal back with SQLite itself, only under the JavaScript exclusive owner (while it is held the
+   * coordinator grants no independent participant, and the driver has not opened yet: no other SmartFin connection
+   * exists). Read-write WITHOUT CREATE (a missing file is never created), no localized collators (android_metadata is not
+   * touched), KEEP_FILE (nothing is deleted on a corruption report) and, on API 28+ where Android may switch an
+   * unconfigured connection to its compatibility WAL, an explicit rollback journal mode so the recovery never changes the
+   * journal mode recorded in the file. The only statement reads sqlite_master; SQLite rolls the interrupted transaction
+   * back before it (committed pages restored). Afterwards the same physical identity and the full read-only check are
+   * required. Nothing here edits pages or journals.
+   */
+  private fun recoverHotJournal(file: File, policy: Policy, owner: SmartFinDatabaseCoordinator.Participant?) {
+    // Native openers never recover: the JavaScript owner will, on its next open.
+    if (policy != Policy.RECOVERY_OWNER || owner == null || owner.token == null) throw refusal("DATABASE_RECOVERY_PENDING")
+    SmartFinDatabaseCoordinator.assertParticipant(owner)
+    val before = identity(file)
+    try {
+      openForJournalRecovery(file).use { db ->
+        db.rawQuery("SELECT count(*) FROM sqlite_master", null).use { cursor -> check(cursor.moveToFirst()) }
+      }
+    } catch (error: SQLiteException) {
+      // A failed rollback (permissions, storage, lock) does not prove a corruption: its own code, or pending if still hot.
+      throw refusal(pendingIfHot(sqliteFailure(file, error)))
+    }
+    if (!file.isFile) throw refusal("DATABASE_LOST")
+    if (identity(file) != before) throw refusal("FILE_IDENTITY_MISMATCH")
+    inspect(file)?.let { code -> throw refusal(pendingIfHot(code)) }
+  }
+
+  private fun openForJournalRecovery(file: File): SQLiteDatabase {
+    val flags = SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+      SQLiteDatabase.openDatabase(file, SQLiteDatabase.OpenParams.Builder().setOpenFlags(flags).setErrorHandler(KEEP_FILE)
+        .setJournalMode("PERSIST").build())
+    else SQLiteDatabase.openDatabase(file.path, null, flags, KEEP_FILE)
+  }
+
+  /** Content of a recorded or adoptable file: valid, recovered from a hot journal (JavaScript owner only), or refused. */
+  private fun requireContent(file: File, policy: Policy, owner: SmartFinDatabaseCoordinator.Participant?) {
+    when (val code = inspect(file)) {
+      null -> return
+      HOT_JOURNAL -> recoverHotJournal(file, policy, owner)
+      else -> throw refusal(code)
+    }
   }
 
   private fun readMetadata(context: Context): JSONObject? {
@@ -183,7 +289,7 @@ object SmartFinDatabaseLocation {
       .put("recordedAt", timestamp()))
 
   /** Decision table (C2 §3, adapted to recorded metadata). The result never depends only on which files exist. */
-  fun resolve(context: Context, policy: Policy): Active = synchronized(lock) {
+  fun resolve(context: Context, policy: Policy, owner: SmartFinDatabaseCoordinator.Participant? = null): Active = synchronized(lock) {
     // C3A has no restore recovery: a pending journal blocks every open, including the JS owner.
     if (journalFile(context).exists()) throw Unavailable("RESTORE_PENDING", true, true)
     val directory = databaseDirectory(context)
@@ -197,7 +303,7 @@ object SmartFinDatabaseLocation {
       }
       if (!file.isFile) throw Unavailable("DATABASE_LOST", false, true)
       if (identity(file) != meta.fileIdentity) throw Unavailable("FILE_IDENTITY_MISMATCH", false, true)
-      inspect(file)?.let { throw Unavailable(it, false, true) }
+      requireContent(file, policy, owner)
       return@synchronized meta.toActive(file, false)
     }
     val names = directory.list()?.toList() ?: emptyList()
@@ -206,7 +312,7 @@ object SmartFinDatabaseLocation {
     if (legacy.isFile) {
       // C3A r2 (D-1): an empty, non-SQLite or unrecognized legacy file is never adopted nor treated as a fresh
       // installation; it is kept untouched and recovery is required.
-      inspect(legacy)?.let { throw Unavailable(it, false, true) }
+      requireContent(legacy, policy, owner)
       // One atomic metadata write; the database file itself is not touched, copied or renamed.
       val adopted = newMetadata("active", "legacyAdoption")
       adopted.getJSONObject("activeGeneration").put("fileIdentity", identity(legacy))
@@ -235,9 +341,9 @@ object SmartFinDatabaseLocation {
   }
 
   /** Resolution for the JS driver. Refusals are data (status=refused), never a guessed file name. */
-  fun resolveForJs(context: Context): String = try {
+  fun resolveForJs(context: Context, owner: SmartFinDatabaseCoordinator.Participant): String = try {
     synchronized(lock) {
-      val active = resolve(context, Policy.RECOVERY_OWNER)
+      val active = resolve(context, Policy.RECOVERY_OWNER, owner)
       // C3A r5 (D-5): every resolution handed to the driver is a distinct attempt with its own binding and record.
       val attemptId = UUID.randomUUID().toString()
       jsBindings[attemptId] = active.generationId
@@ -263,7 +369,8 @@ object SmartFinDatabaseLocation {
     if (!file.isFile) throw Unavailable("DATABASE_LOST", false, true)
     if (meta.status == "active") {
       if (identity(file) != meta.fileIdentity) throw Unavailable("FILE_IDENTITY_MISMATCH", false, true)
-      inspect(file)?.let { throw Unavailable(it, false, true) }
+      // Never recovers here: the driver connection is already open. A hot journal at this point stays pending.
+      inspect(file)?.let { code -> throw refusal(pendingIfHot(code)) }
     }
   }
 
@@ -327,7 +434,7 @@ object SmartFinDatabaseLocation {
       return Unavailable("DATABASE_IO_ERROR", false, true)
     }
     // Same registered file, readable: its content decides (D-1 rules); a SmartFin file that still failed is unexplained.
-    return inspect(file)?.let { Unavailable(it, false, true) } ?: Unavailable("DATABASE_OPEN_FAILED", false, true)
+    return inspect(file)?.let { code -> refusal(pendingIfHot(code)) } ?: Unavailable("DATABASE_OPEN_FAILED", false, true)
   }
 
   fun classifyOpenFailureForJs(context: Context, attemptId: String): String {

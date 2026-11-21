@@ -16,8 +16,14 @@ export type DeviceState = {
   /** AtomicFile semantics: a failed write leaves the previous content (here: throws before replacing). */
   failNextMetadataWrite?: boolean;
   metadataWrites: number;
-  /** C3A r2: content check of SmartFinDatabaseLocation.inspect (null = SmartFin SQLite database). Absent = valid content. */
+  /** C3A r2: content check of SmartFinDatabaseLocation.inspect (null = SmartFin SQLite database). Absent = valid content.
+   *  C3A r11: may answer the internal 'HOT_JOURNAL' (read-only refusal with a hot rollback journal on disk). */
   inspect?: (fileName: string) => string | null;
+  /** C3A r11: what SQLite's own rollback (recoverHotJournal) leaves: a failure code of the read-write open, the identity
+   *  of the path afterwards (absent = unchanged; null = missing) and the read-only check afterwards (absent = valid). */
+  rollback?: (fileName: string) => { failure?: string; identityAfter?: string | null; contentAfter?: string | null };
+  /** C3A r11: read-write opens performed by the resolver (only the hot-journal recovery may open for writing). */
+  recoveryOpens?: string[];
   /** C3A r5: errno of Os.stat on an existing path (absent from `files` = ENOENT). */
   statError?: (fileName: string) => 'EACCES' | 'EPERM' | 'EIO' | null;
   /** C3A r5: File.canRead() && File.canWrite() (absent = true). */
@@ -31,6 +37,36 @@ export type DeviceState = {
 export type OpenAttempt = { generationId: string; fileName: string; fileIdentity: string | null };
 export const MAX_OPEN_ATTEMPTS = 8;
 const inspectContent = (state: DeviceState, fileName: string) => state.inspect?.(fileName) ?? null;
+/** C3A r11: the coordinator permit handed to the resolver (exclusive owner token present, still valid). */
+export type OwnerPermit = { token: string | null; valid: boolean };
+export const JS_OWNER: OwnerPermit = { token: 'owner-token', valid: true };
+const HOT_JOURNAL = 'HOT_JOURNAL';
+const TRANSIENT = new Set(['DATABASE_RECOVERY_PENDING', 'DATABASE_BUSY']);
+const refusal = (code: string) => TRANSIENT.has(code) ? new Unavailable(code, true, false) : new Unavailable(code, false, true);
+const pendingIfHot = (code: string) => code === HOT_JOURNAL ? 'DATABASE_RECOVERY_PENDING' : code;
+
+/** Port of SmartFinDatabaseLocation.recoverHotJournal (C3A r11). */
+function recoverHotJournal(state: DeviceState, fileName: string, policy: Policy, owner: OwnerPermit | undefined) {
+  if (policy !== 'RECOVERY_OWNER' || !owner || owner.token === null) throw refusal('DATABASE_RECOVERY_PENDING');
+  if (!owner.valid) throw new Error('Native participant is revoked'); // SmartFinDatabaseCoordinator.assertParticipant
+  const before = state.files.get(fileName);
+  (state.recoveryOpens ??= []).push(fileName);
+  const outcome = state.rollback?.(fileName) ?? {};
+  if (outcome.failure) throw refusal(pendingIfHot(outcome.failure));
+  const after = outcome.identityAfter === undefined ? before : outcome.identityAfter;
+  if (after === null || after === undefined) throw refusal('DATABASE_LOST');
+  if (after !== before) throw refusal('FILE_IDENTITY_MISMATCH');
+  const content = outcome.contentAfter ?? null;
+  if (content) throw refusal(pendingIfHot(content));
+}
+
+/** Port of SmartFinDatabaseLocation.requireContent (C3A r11). */
+function requireContent(state: DeviceState, fileName: string, policy: Policy, owner: OwnerPermit | undefined) {
+  const content = inspectContent(state, fileName);
+  if (content === null) return;
+  if (content === HOT_JOURNAL) { recoverHotJournal(state, fileName, policy, owner); return; }
+  throw refusal(content);
+}
 
 export class Unavailable extends Error {
   constructor(readonly code: string, readonly retryable: boolean, readonly recoveryRequired: boolean) { super(code); }
@@ -82,7 +118,7 @@ const toActive = (meta: Meta, freshInstall: boolean): Active => ({ fileName: met
   datasetId: meta.datasetId, generationId: meta.generationId, locationEpoch: meta.locationEpoch, fileIdentity: meta.fileIdentity, freshInstall });
 
 /** Port of SmartFinDatabaseLocation.resolve (same order of checks). */
-export function resolve(state: DeviceState, policy: Policy): Active {
+export function resolve(state: DeviceState, policy: Policy, owner?: OwnerPermit): Active {
   if (state.journal) throw new Unavailable('RESTORE_PENDING', true, true);
   const recorded = readMetadata(state);
   if (recorded !== null) {
@@ -94,15 +130,13 @@ export function resolve(state: DeviceState, policy: Policy): Active {
     const identity = state.files.get(meta.fileName);
     if (identity === undefined) throw new Unavailable('DATABASE_LOST', false, true);
     if (identity !== meta.fileIdentity) throw new Unavailable('FILE_IDENTITY_MISMATCH', false, true);
-    const content = inspectContent(state, meta.fileName);
-    if (content) throw new Unavailable(content, false, true);
+    requireContent(state, meta.fileName, policy, owner);
     return toActive(meta, false);
   }
   if ([...state.files.keys()].some(name => GENERATION_FILE.test(name))) throw new Unavailable('POINTER_LOST', false, true);
   const legacy = state.files.get(LEGACY_FILE);
   if (legacy !== undefined) {
-    const content = inspectContent(state, LEGACY_FILE);
-    if (content) throw new Unavailable(content, false, true);
+    requireContent(state, LEGACY_FILE, policy, owner);
     const adopted = newMetadata('active', 'legacyAdoption');
     adopted.activeGeneration.fileIdentity = legacy as unknown as null;
     writeMetadata(state, adopted);
@@ -139,8 +173,9 @@ export function verifyOpened(state: DeviceState, generationId: string) {
   if (identity === undefined) throw new Unavailable('DATABASE_LOST', false, true);
   if (meta.status === 'active') {
     if (identity !== meta.fileIdentity) throw new Unavailable('FILE_IDENTITY_MISMATCH', false, true);
+    // C3A r11: never recovers here (the driver connection is open); a hot journal stays pending.
     const content = inspectContent(state, meta.fileName);
-    if (content) throw new Unavailable(content, false, true);
+    if (content) throw refusal(pendingIfHot(content));
   }
 }
 
@@ -168,9 +203,9 @@ const attemptsOf = (state: DeviceState) => (state.attempts ??= new Map());
 let attemptSequence = 0;
 
 /** Port of SmartFinDatabaseLocation.resolveForJs (C3A r5): each resolution is an attempt with its own binding/record. */
-export function resolveForJs(state: DeviceState): string {
+export function resolveForJs(state: DeviceState, owner: OwnerPermit = JS_OWNER): string {
   try {
-    const active = resolve(state, 'RECOVERY_OWNER');
+    const active = resolve(state, 'RECOVERY_OWNER', owner);
     const attemptId = `00000000-0000-4000-9000-${(++attemptSequence).toString(16).padStart(12, '0')}`;
     bindingsOf(state).set(attemptId, active.generationId);
     const attempts = attemptsOf(state);
@@ -222,5 +257,5 @@ function classifyAttempt(state: DeviceState, attempt: OpenAttempt): Unavailable 
   if (state.accessible && !state.accessible(attempt.fileName)) return new Unavailable('DATABASE_ACCESS_DENIED', false, true);
   if (state.readFails?.(attempt.fileName)) return new Unavailable('DATABASE_IO_ERROR', false, true);
   const content = inspectContent(state, attempt.fileName);
-  return new Unavailable(content ?? 'DATABASE_OPEN_FAILED', false, true);
+  return content ? refusal(pendingIfHot(content)) : new Unavailable('DATABASE_OPEN_FAILED', false, true);
 }

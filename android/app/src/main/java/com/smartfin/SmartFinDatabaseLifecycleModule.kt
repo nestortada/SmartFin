@@ -34,7 +34,8 @@ class SmartFinDatabaseLifecycleModule(private val context: ReactApplicationConte
   }
   // C3A: the JS driver opens only the file named by SmartFinDatabaseLocation, under its exclusive owner.
   @ReactMethod fun resolveDatabase(token: String, promise: Promise) = submit(promise) {
-    SmartFinDatabaseCoordinator.withParticipant(token) { SmartFinDatabaseLocation.resolveForJs(context) }
+    // C3A r11: the owner's permit reaches the resolver, the only place allowed to roll a hot journal back.
+    SmartFinDatabaseCoordinator.withParticipant(token) { owner -> SmartFinDatabaseLocation.resolveForJs(context, owner) }
   }
   @ReactMethod fun confirmFreshInstall(token: String, generationId: String, promise: Promise) = submit(promise) {
     SmartFinDatabaseCoordinator.withParticipant(token) { SmartFinDatabaseLocation.confirmFreshInstall(context, generationId) }; null
