@@ -5,6 +5,7 @@ import { realSQLite } from './helpers/realSQLite';
 import { FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { createDriverSimulator } from './helpers/c3a/driverSimulator';
 import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
+import { INSTALLED_DRIVER_JAVA, readInstalledDriverJava, verifyInstalledDriverJava } from './helpers/c3a/installedDriverJava';
 
 type Fs = { readFileSync: (f: string, e?: string) => string & Uint8Array; mkdtempSync: (p: string) => string;
   writeFileSync: (f: string, d: string) => void; existsSync: (f: string) => boolean;
@@ -19,21 +20,47 @@ const table = require('./helpers/c3a/driverFidelity.json') as {
 const root = join('node_modules', 'react-native-sqlite-storage');
 const read = (file: string) => fs.readFileSync(join(root, file), 'utf8');
 const { patchSQLiteOpenExisting } = require('../scripts/sqliteAndroidOpenExistingPatch') as { patchSQLiteOpenExisting: (s: string) => string };
+// `npm ci` runs the postinstall, so the installed SQLitePlugin.java is the PATCHED file. Its `files` pin is the audited
+// recovery-only state, which only exists before the open-existing patch: it is checked on the state reconstructed in
+// memory from the installed bytes (helpers/c3a/installedDriverJava.ts), never by re-patching or rewriting the file.
+const JAVA = 'platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java';
+const unpatchedPins = Object.entries(table.files).filter(([file]) => file !== JAVA);
 
 describe('C3A r5 — tabla de fidelidad: hashes fijados del driver real', () => {
-  test.each(Object.entries(table.files))('%s conserva el SHA-256 auditado', (file, hash) => {
+  test.each(unpatchedPins)('%s conserva el SHA-256 auditado', (file, hash) => {
     expect(sha(fs.readFileSync(join(root, file)))).toBe(hash);
+  });
+  test('SQLitePlugin.java: el estado solo con recuperación reconstruido conserva el SHA-256 auditado', () => {
+    expect(table.files[JAVA]).toBeDefined();
+    expect(join(root, JAVA).split('\\').join('/')).toBe(INSTALLED_DRIVER_JAVA);
+    const states = verifyInstalledDriverJava(readInstalledDriverJava(), table.version, table.files[JAVA]!, table.patchedSQLitePluginJava);
+    expect(sha(states.recoveryOnly)).toBe(table.files[JAVA]);
   });
   test('versión del driver y SQLitePlugin.java con el parche C3A (el que compila el APK sintético)', () => {
     expect(JSON.parse(read('package.json')).version).toBe(table.version);
-    expect(sha(patchSQLiteOpenExisting(read('platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java')))).toBe(table.patchedSQLitePluginJava);
+    expect(sha(fs.readFileSync(join(root, JAVA)))).toBe(table.patchedSQLitePluginJava);
+    expect(patchSQLiteOpenExisting(read(JAVA))).toBe(read(JAVA));
   });
 });
 
 describe('C3A r5 — tabla de fidelidad: anclas de cada ruta en el código real', () => {
   const core = read('lib/sqlite.core.js');
   const promise = read('sqlite.js');
-  const java = patchSQLiteOpenExisting(read('platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java'));
+  // The installed file itself (already proven to be the approved patched driver above).
+  const java = read(JAVA);
+  test('negativo: las anclas de la ruta de apertura rechazan un Java sin el parche o con la ruta alterada', () => {
+    const anchors = (source: string) => {
+      expect(source).toMatch(/openCbc\.error\("Can't open database\." \+ ex\);\s*\}\s*dbrmap\.remove\(dbname\);/);
+      expect(source).toContain('throw new Exception("SmartFin: registered database missing; not created");');
+    };
+    expect(() => anchors(java)).not.toThrow();
+    const recoveryOnly = verifyInstalledDriverJava(java, table.version, table.files[JAVA]!, table.patchedSQLitePluginJava).recoveryOnly;
+    expect(() => anchors(recoveryOnly)).toThrow();
+    // The route anchor exists in both open catch branches of the real driver; the route is gone only if both change.
+    const altered = java.replace(/(openCbc\.error\("Can't open database\." \+ ex\);\s*\}\s*)dbrmap\.remove\(dbname\);/g, '$1dbrmap.clear();');
+    expect(altered).not.toBe(java);
+    expect(() => anchors(altered)).toThrow();
+  });
   test('O3: openerrorcb descarta el mensaje nativo, borra openDBs y aborta las transacciones pendientes', () => {
     expect(core).toMatch(/openerrorcb = \(function\(_this\) \{\s*return function\(\) \{[\s\S]{0,200}error\(newSQLError\("Could not open database"\)\);\s*\}\s*delete _this\.openDBs\[_this\.dbname\];\s*_this\.abortAllPendingTransactions\(\);/);
     expect(java).toMatch(/openCbc\.error\("Can't open database\." \+ ex\);\s*\}\s*dbrmap\.remove\(dbname\);/);
@@ -175,6 +202,24 @@ describe('C3A r5 — el simulador reproduce cada ruta', () => {
     await ticks();
     sim.control.transactionInProgress.add('b.db');
     await expect(b.calls.success!.close()).rejects.toMatchObject({ message: 'database cannot be closed while a transaction is in progress', code: 0 }); // C3
+  });
+
+  test('negativo: las aserciones de la ruta de apertura fallida detectan un simulador que se aparta del driver real', async () => {
+    const o3 = (error: unknown, created: boolean) => {
+      expect(error).toBeInstanceOf(Error);
+      expect(error).toMatchObject({ message: 'Could not open database', code: 0 });
+      expect(Object.keys(error as object)).toEqual(['code']);
+      expect(created).toBe(false);
+    };
+    const real = open({ name: 'missing.db', smartfinOpenExisting: true });
+    await ticks();
+    expect(() => o3(real.calls.error, fs.existsSync(join(directory, 'missing.db')))).not.toThrow();
+    // Divergences: the native message reaches JS, an extra field is transmitted, or the missing file is created.
+    const leaked = Object.assign(new Error("Can't open database.java.lang.Exception: SmartFin: registered database missing; not created"), { code: 0 });
+    expect(() => o3(leaked, false)).toThrow();
+    expect(() => o3(Object.assign(new Error('Could not open database'), { code: 0, native: 'x' }), false)).toThrow();
+    expect(() => o3({ message: 'Could not open database', code: 0 }, false)).toThrow();
+    expect(() => o3(real.calls.error, true)).toThrow();
   });
 
   test('todas las rutas de la tabla tienen prueba en este archivo', () => {
