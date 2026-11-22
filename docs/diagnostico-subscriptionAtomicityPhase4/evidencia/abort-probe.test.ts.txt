@@ -1,0 +1,29 @@
+// TEMPORARY probe (copied into a temp tree, deleted after use): trace of runSQLiteTransaction failures, original helper
+// vs prototype. Counts the abort statement and records the final error class and the integral rollback.
+jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+import { financialIntegrityFixture } from './helpers/financialIntegrityFixture';
+import { financialState, requireIntegralRollback } from './helpers/financialState';
+import { runSQLiteTransaction } from '../src/database/atomicSQLite';
+
+const program = (fail: 'domain' | 'none') => function* () {
+  for (let i = 0; i < 5; i += 1) yield { sql: 'UPDATE accounts SET balance_amount = balance_amount + 1 WHERE id = ?;', values: ['bank'] };
+  if (fail === 'domain') throw new Error('domain failure after 5 writes');
+  return 'ok';
+};
+
+test.each([
+  ['domain error after 5 writes', (f: Awaited<ReturnType<typeof financialIntegrityFixture>>) => runSQLiteTransaction(f.database, program('domain'))],
+  ['injected fault after write 4', (f: Awaited<ReturnType<typeof financialIntegrityFixture>>) => { f.injectFault({ phase: 'after', write: 4 }); return runSQLiteTransaction(f.database, program('none')); }],
+  ['injected fault before write 4', (f: Awaited<ReturnType<typeof financialIntegrityFixture>>) => { f.injectFault({ phase: 'before', write: 4 }); return runSQLiteTransaction(f.database, program('none')); }],
+])('%s', async (_name, act) => {
+  const f = await financialIntegrityFixture();
+  try {
+    const before = await financialState(f);
+    f.resetTrace();
+    let error: unknown;
+    try { await act(f); } catch (e) { error = e; }
+    const aborts = f.trace.filter(e => e.sql.includes('smartfin_transaction_abort_missing_table')).length;
+    requireIntegralRollback(before, await financialState(f));
+    process.stdout.write('ABORTPROBE ' + JSON.stringify({ case: _name, error: (error as Error)?.constructor?.name + ': ' + String((error as Error)?.message).slice(0, 60), aborts, entries: f.trace.length, last: f.trace.at(-1)?.sql }) + '\n');
+  } finally { f.native.close(); }
+});

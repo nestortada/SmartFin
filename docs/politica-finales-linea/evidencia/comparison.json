@@ -1,0 +1,345 @@
+{
+  "clone-none-crlf": {
+    "summary": {
+      "root files": {
+        "files": 220,
+        "identical": 24,
+        "changed": 196
+      },
+      "android": {
+        "files": 46,
+        "identical": 16,
+        "changed": 30
+      },
+      "docs top-level": {
+        "files": 68,
+        "identical": 0,
+        "changed": 68
+      },
+      "docs other evidence": {
+        "files": 16851,
+        "identical": 2783,
+        "changed": 14068
+      },
+      "docs C3A r1-r8": {
+        "files": 1701,
+        "identical": 222,
+        "changed": 1479
+      },
+      "docs C3A r10": {
+        "files": 943,
+        "identical": 708,
+        "changed": 235
+      },
+      "docs C3A r9": {
+        "files": 66,
+        "identical": 47,
+        "changed": 19
+      },
+      "Gemfile": {
+        "files": 1,
+        "identical": 0,
+        "changed": 1
+      },
+      "ios": {
+        "files": 19,
+        "identical": 9,
+        "changed": 10
+      },
+      "scripts": {
+        "files": 435,
+        "identical": 0,
+        "changed": 435
+      },
+      "src": {
+        "files": 312,
+        "identical": 87,
+        "changed": 225
+      },
+      "__tests__": {
+        "files": 180,
+        "identical": 0,
+        "changed": 180
+      }
+    },
+    "examples": {
+      "root files": [
+        ".agents/skills/agent-device/SKILL.md",
+        ".agents/skills/react-native-best-practices/agents/openai.yaml",
+        ".agents/skills/react-native-best-practices/POWER.md"
+      ],
+      "android": [
+        "android/app/build.gradle",
+        "android/app/proguard-rules.pro",
+        "android/app/src/androidTest/java/com/smartfin/SubscriptionInterfaceTest.kt"
+      ],
+      "docs top-level": [
+        "docs/abonos-extraordinarios-fase1a4B.md",
+        "docs/aceptacion-integrada-fase5e3.md",
+        "docs/analisis-escenario-c-fase1a2.md"
+      ],
+      "docs other evidence": [
+        "docs/aceptacion-fase5b2/android/api24/cold-1000-1/apk-badging.txt",
+        "docs/aceptacion-fase5b2/android/api24/cold-1000-1/environment.json",
+        "docs/aceptacion-fase5b2/android/api24/cold-1000-1/logcat.txt"
+      ],
+      "docs C3A r1-r8": [
+        "docs/validacion-resolvedor-c3a/attempt-1/authorization/apk-identity.json",
+        "docs/validacion-resolvedor-c3a/authorization/apk-identity.json",
+        "docs/validacion-resolvedor-c3a/authorization/inputs.sha256.json"
+      ],
+      "docs C3A r10": [
+        "docs/validacion-resolvedor-c3a-r10/android/api24/adopt-twostage/verdict.json",
+        "docs/validacion-resolvedor-c3a-r10/android/api24/adopt-wal-twostage/verdict.json",
+        "docs/validacion-resolvedor-c3a-r10/android/api24/phase1a2-atomicity-historical/logcat.txt"
+      ],
+      "docs C3A r9": [
+        "docs/validacion-resolvedor-c3a-r9/android/api35/analysis.json",
+        "docs/validacion-resolvedor-c3a-r9/android/api35/phasec3adiag-stage/source-fingerprints.json",
+        "docs/validacion-resolvedor-c3a-r9/android/api35/phasec3adiag-verify/source-fingerprints.json"
+      ],
+      "Gemfile": [
+        "Gemfile"
+      ],
+      "ios": [
+        "ios/.xcode.env",
+        "ios/Podfile",
+        "ios/SmartFin/AppDelegate.swift"
+      ],
+      "scripts": [
+        "scripts/androidAtomicityPhase1/AtomicityPackage.kt",
+        "scripts/androidAtomicityPhase1/Harness.jsx",
+        "scripts/androidAtomicityPhase1/prepare.js"
+      ],
+      "src": [
+        "src/app/App.tsx",
+        "src/app/providers/index.ts",
+        "src/assets/fonts/OFL-Manrope.txt"
+      ],
+      "__tests__": [
+        "__tests__/aiCommandPlanner.test.ts",
+        "__tests__/aiConfirmationPhase4.test.tsx",
+        "__tests__/aiDraftRepository.test.ts"
+      ]
+    }
+  },
+  "clone-none-lf": {
+    "summary": {
+      "root files": {
+        "files": 220,
+        "identical": 220,
+        "changed": 0
+      },
+      "android": {
+        "files": 46,
+        "identical": 46,
+        "changed": 0
+      },
+      "docs top-level": {
+        "files": 68,
+        "identical": 68,
+        "changed": 0
+      },
+      "docs other evidence": {
+        "files": 16851,
+        "identical": 16847,
+        "changed": 4
+      },
+      "docs C3A r1-r8": {
+        "files": 1701,
+        "identical": 1701,
+        "changed": 0
+      },
+      "docs C3A r10": {
+        "files": 943,
+        "identical": 294,
+        "changed": 649
+      },
+      "docs C3A r9": {
+        "files": 66,
+        "identical": 54,
+        "changed": 12
+      },
+      "Gemfile": {
+        "files": 1,
+        "identical": 1,
+        "changed": 0
+      },
+      "ios": {
+        "files": 19,
+        "identical": 19,
+        "changed": 0
+      },
+      "scripts": {
+        "files": 435,
+        "identical": 435,
+        "changed": 0
+      },
+      "src": {
+        "files": 312,
+        "identical": 312,
+        "changed": 0
+      },
+      "__tests__": {
+        "files": 180,
+        "identical": 180,
+        "changed": 0
+      }
+    },
+    "examples": {
+      "docs other evidence": [
+        "docs/diagnostico-subscriptionAtomicityPhase4/evidencia/A1-txsizes.txt",
+        "docs/diagnostico-subscriptionAtomicityPhase4/evidencia/A2-only-maintenance-1.txt",
+        "docs/diagnostico-subscriptionAtomicityPhase4/evidencia/A2-only-maintenance-2.txt"
+      ],
+      "docs C3A r10": [
+        "docs/validacion-resolvedor-c3a-r10/android/api24/adopt-twostage/twostage-manifest.json",
+        "docs/validacion-resolvedor-c3a-r10/android/api24/adopt-wal-twostage/twostage-manifest.json",
+        "docs/validacion-resolvedor-c3a-r10/android/api24/phase1a2-atomicity-historical/apk-badging.txt"
+      ],
+      "docs C3A r9": [
+        "docs/validacion-resolvedor-c3a-r9/android/api35/diagnostic/termination.json",
+        "docs/validacion-resolvedor-c3a-r9/android/api35/phasec3adiag-stage/apk-badging.txt",
+        "docs/validacion-resolvedor-c3a-r9/android/api35/phasec3adiag-stage/device-conditions.json"
+      ]
+    }
+  },
+  "clone-proposed-crlf": {
+    "summary": {
+      "root files": {
+        "files": 220,
+        "identical": 220,
+        "changed": 0
+      },
+      "android": {
+        "files": 46,
+        "identical": 45,
+        "changed": 1
+      },
+      "docs top-level": {
+        "files": 68,
+        "identical": 68,
+        "changed": 0
+      },
+      "docs other evidence": {
+        "files": 16851,
+        "identical": 16851,
+        "changed": 0
+      },
+      "docs C3A r1-r8": {
+        "files": 1701,
+        "identical": 1701,
+        "changed": 0
+      },
+      "docs C3A r10": {
+        "files": 943,
+        "identical": 943,
+        "changed": 0
+      },
+      "docs C3A r9": {
+        "files": 66,
+        "identical": 66,
+        "changed": 0
+      },
+      "Gemfile": {
+        "files": 1,
+        "identical": 1,
+        "changed": 0
+      },
+      "ios": {
+        "files": 19,
+        "identical": 19,
+        "changed": 0
+      },
+      "scripts": {
+        "files": 435,
+        "identical": 435,
+        "changed": 0
+      },
+      "src": {
+        "files": 312,
+        "identical": 312,
+        "changed": 0
+      },
+      "__tests__": {
+        "files": 180,
+        "identical": 180,
+        "changed": 0
+      }
+    },
+    "examples": {
+      "android": [
+        "android/gradlew.bat"
+      ]
+    }
+  },
+  "clone-proposed-lf": {
+    "summary": {
+      "root files": {
+        "files": 220,
+        "identical": 220,
+        "changed": 0
+      },
+      "android": {
+        "files": 46,
+        "identical": 45,
+        "changed": 1
+      },
+      "docs top-level": {
+        "files": 68,
+        "identical": 68,
+        "changed": 0
+      },
+      "docs other evidence": {
+        "files": 16851,
+        "identical": 16851,
+        "changed": 0
+      },
+      "docs C3A r1-r8": {
+        "files": 1701,
+        "identical": 1701,
+        "changed": 0
+      },
+      "docs C3A r10": {
+        "files": 943,
+        "identical": 943,
+        "changed": 0
+      },
+      "docs C3A r9": {
+        "files": 66,
+        "identical": 66,
+        "changed": 0
+      },
+      "Gemfile": {
+        "files": 1,
+        "identical": 1,
+        "changed": 0
+      },
+      "ios": {
+        "files": 19,
+        "identical": 19,
+        "changed": 0
+      },
+      "scripts": {
+        "files": 435,
+        "identical": 435,
+        "changed": 0
+      },
+      "src": {
+        "files": 312,
+        "identical": 312,
+        "changed": 0
+      },
+      "__tests__": {
+        "files": 180,
+        "identical": 180,
+        "changed": 0
+      }
+    },
+    "examples": {
+      "android": [
+        "android/gradlew.bat"
+      ]
+    }
+  }
+}

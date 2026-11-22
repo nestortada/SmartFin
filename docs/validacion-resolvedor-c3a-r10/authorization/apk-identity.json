@@ -1,0 +1,247 @@
+{
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "path": "C:/sf-c3a-r10-20261115/android/app/build/outputs/apk/release/app-release.apk",
+  "sha256": "0fb1b925e9605b4a530769ffaf3e31b4a66046551975dca2e31f3b9f9f0ab32a",
+  "sizeBytes": 33956804,
+  "builtAt": "2026-11-15T18:26:51.112Z",
+  "variant": "release",
+  "debuggable": false,
+  "minSdk": "24",
+  "targetSdk": "36",
+  "attestationSha256": "1ac8aa5fee754f2b85f7cea990b9fad1cb3bf454a35ebf45a71a7fdec4c365fe",
+  "embeddedAttestationIdentical": true,
+  "hermesMagic": "c61fbc03",
+  "dexFiles": 2,
+  "c3aClassesPresent": [
+    "Lcom/smartfin/SmartFinDatabaseLocation;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Unavailable;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Policy;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Active;",
+    "Lcom/smartfin/PhaseC3AControl;",
+    "Lcom/smartfin/PhaseC3APackage;",
+    "Lcom/smartfin/SmartFinDatabaseLifecycleModule;",
+    "Lcom/smartfin/SmartFinSubscriptionWorker;"
+  ],
+  "c3aNativeStrings": [
+    "resolveDatabase",
+    "confirmFreshInstall",
+    "releaseDatabaseBinding",
+    "smartfin-database-location.json",
+    "smartfin-restore-journal.json",
+    "FILE_IDENTITY_MISMATCH",
+    "RESTORE_PENDING",
+    "POINTER_LOST",
+    "phase5b2_synthetic.db",
+    "verifyOpenedDatabase",
+    "DATABASE_EMPTY",
+    "DATABASE_INVALID",
+    "SCHEMA_UNRECOGNIZED",
+    "GENERATION_CHANGED",
+    "verifyOpenedMatrix",
+    "smartfinOpenExisting",
+    "SmartFin: registered database missing; not created",
+    "metadataParseFailed",
+    "unparsedText",
+    "after-corrupt-valid-adoption-",
+    "processIdentity",
+    "readHostEvidence",
+    "phasec3a-stage-marker.json",
+    "phasec3a-stageA.json",
+    "Lcom/smartfin/PhaseC3AProcess;",
+    "classifyOpenFailure",
+    "attemptId",
+    "OPEN_ATTEMPT_UNKNOWN",
+    "DATABASE_OPEN_FAILED",
+    "DATABASE_ACCESS_DENIED",
+    "DATABASE_IO_ERROR",
+    "classificationMatrix",
+    "race-delete",
+    "race-corrupt",
+    "Lcom/smartfin/SmartFinDatabaseLocation$OpenAttempt;"
+  ],
+  "c3aBundleStrings": [
+    "RESOLVER_UNAVAILABLE",
+    "GENERATION_INVALIDATED",
+    "SQLite connection belongs to an obsolete database generation",
+    "phase5b2_synthetic.db",
+    "phasec3a-native",
+    "PhaseC3AControl",
+    "resolveDatabase",
+    "releaseDatabaseBinding",
+    "verifyOpenedDatabase",
+    "smartfinOpenExisting",
+    "SCHEMA_UNRECOGNIZED",
+    "phasec3a-driver-open-existing",
+    "classifyOpenFailure",
+    "attemptId",
+    "DriverOpenRefused",
+    "structure verification",
+    "registered-database-lost-between-resolution-and-open",
+    "registered-database-corrupted-between-resolution-and-open-is-not-lost",
+    "driver-reports-only-generic-open-failure",
+    "classificationMatrix",
+    "phasec3a-js-adopt-wal-verify",
+    "phasec3a-js-adopt-same-process-restart",
+    "legacy-installation-adopted-in-new-process",
+    "c3a-wal-1",
+    "Direct driver open outside the promise runtime",
+    "promise-runtime-present",
+    "enablePromise(false)",
+    "Driver runtime not handed back: ",
+    "The probe left driver connections open: ",
+    "phasec3a-driver-open-corrupt",
+    "Campaign process is not fresh: ",
+    "Native open state inherited: ",
+    "Synthetic package not clean: ",
+    "native-early",
+    "No trace of the native opener that adopted before JavaScript",
+    "JS executed a second adoption after the native one",
+    "A native recovery overlapped the JS adoption window: the adoption cannot be attributed",
+    "The early native opener changed the database bytes",
+    "Resolver metadata predates the stage B process (it appeared before or between the stages)",
+    " | diagnostic ",
+    "c3a_preserve_android_metadata",
+    "android_metadata changed during the synthetic legacy build: ",
+    "android_metadata was dropped during the synthetic legacy build",
+    "SELECT rowid AS rowid, * FROM android_metadata ORDER BY rowid"
+  ],
+  "purpose": "C3A r10 (fixture-only: the synthetic legacy builder keeps android_metadata during the synthetic cleanup; production, driver and Kotlin identical to r8; strict r8 assertions unchanged): synthetic artifact for the later API 24/35 instrumental validation (not installed)",
+  "productionScripts": {
+    "scripts/sqliteAndroidOpenExistingPatch.js": "a680b4306644df53cea114626a3b64dd858deb006d22b3bd81c3090d2cf1a808",
+    "scripts/patchReactNativeSqliteStorage.js": "6ccf8c4c2e124a98e391b53a0457c876909237aebdb12a7f4f08decf29579a67",
+    "scripts/sqliteAndroidRecoveryPatch.js": "6fb6c319effb11c510ebc7197292d3652a51cd1ee210aa06b4f07b62d206ab8f"
+  },
+  "c3aR1Superseded": {
+    "attestationSha256": "a31df936069600761f641ffd92eb218044b698cbd8ec53de31868abcdb36cc9b",
+    "apkSha256": "f67241b3d08c176afe75988167c67bee53db2a9be73e6e5a896948cea0fe3f22",
+    "workspace": "C:/sf-c3a-20261107"
+  },
+  "c3aR2Superseded": {
+    "attestationSha256": "e57b06487b1adc0ff55a65e76900f130de8e3e575014f4276808b650d6a5501b",
+    "apkSha256": "e1f7345802264a6ccf9a1a165b6235dcfdcde2ea7f4b40a43c1b3cc87e88d357",
+    "workspace": "C:/sf-c3a-r2-20261107"
+  },
+  "c3aR3Superseded": {
+    "attestationSha256": "8b30565a3d73264db1e3474bade5b68618eea7abdf29c535a7df59aa405407e9",
+    "apkSha256": "8bf770c47c5c54de64332d8251a6585192f85f849e4237d1e5bee679699a9946",
+    "workspace": "C:/sf-c3a-r3-20261107"
+  },
+  "c3aR4Superseded": {
+    "attestationSha256": "e2be08ef2501f88eb5b45c2a966f4b408447c3d86eb773d32ae12069bc7a27c8",
+    "apkSha256": "694d77ad5acb72ab9edadfb376d025872491fad42bb733b3dc6020555b457e9d",
+    "workspace": "C:/sf-c3a-r4-20261108"
+  },
+  "r5DifferencesFromR4": [
+    "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLifecycleModule.kt",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLocation.kt",
+    "phaseC3AHarness.js",
+    "src/database/databaseLocation.ts",
+    "src/database/sqliteDatabase.ts",
+    "src/database/sqliteLifecycle.ts"
+  ],
+  "r5SourceDifferencesFromR4": [
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLifecycleModule.kt",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLocation.kt",
+    "src/database/databaseLocation.ts",
+    "src/database/sqliteDatabase.ts",
+    "src/database/sqliteLifecycle.ts"
+  ],
+  "productionTreeSha256": "f751e1d9581c8926d0167a3dc80e1dd313e76d9a351325fb0474c0a0b4755e78",
+  "c3aR4ProductionTreeSha256": "1e81c7d91620dd87ce5d4b33a8b218ff2a691b99d6cb7092c7206aaa737e59e1",
+  "sourceBase": {
+    "commit": "fc0c11462eeeea7f4825034e6c98263785f029e7",
+    "checkout": "C:/sf-c3a-r10-src",
+    "note": "C3A r8 LF tree + the r10 fixture correction (scripts/c3a/phaseC3ALegacyR4.ts), its test and the r10 tools; production identical to r8"
+  },
+  "driverFidelity": {
+    "table": "3e38e8e4407b8191b6447fb13dee349a7295ade42993836de2f15e5e4747b563",
+    "files": {
+      "package.json": "d5c1a64e49ff7dcf4bbfed23121aa685a265054c80497ad40c5b4603a04ea714",
+      "sqlite.js": "5ea55a8593c98b46e30a34e6f730c0c58371b3a5ff7e5229d23c81c384752267",
+      "lib/sqlite.core.js": "5220157c43c0568c82165805e9abd793aefffaa32bd94e5b48822c81185919e4",
+      "platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java": "dba0b39cd8cbfe78e400ab138c5e7f473368ffa3b56895da3b9fe5d5a69b59b6",
+      "platforms/android/src/main/java/org/pgsqlite/CallbackContext.java": "54e8c110cc4b9aa553c6453c74007bc687b4de17dfe06cec51c0433acc10f4ec"
+    },
+    "patchedSQLitePluginJava": "196e56b60e731347f39f2f53c978c3bf279842475a6c202e29fcb6d1365d4359"
+  },
+  "productionSources": 391,
+  "attestedFiles": 397,
+  "base": {
+    "attestationSha256": "13268571c86f24f13a132b5090cafb37022924863a9bec2037535987950f543e",
+    "apkSha256": "33810542689a422099539b58fd4796f624a41172e41e175100d3371172368975",
+    "workspace": "C:/sf-1a4b-r5-20261107"
+  },
+  "harnessSources": {
+    "C:/sf-c3a-r10-src/scripts/c3a/PhaseC3AProbe.kt": "550b86987fdab6239c3430c3a7a36709e17d462383817d3801ed547228e91896",
+    "C:/sf-c3a-r10-src/scripts/c3a/phaseC3AHarness.js": "43adb260dad17728b8e2aaa6e4acbff97a5cde0faf9b8e480f487610d54378d7",
+    "C:/sf-c3a-r10-src/scripts/c3a/phaseC3ALegacyR4.ts": "c0e5dc1640b1c43d48dbd0e15d4f11d6e50c626dfaaec083e05fee8c5cb6c026",
+    "C:/sf-c3a-r10-src/scripts/c3a/phaseC3ADriverRuntime.js": "b453ef4787f2fecd5ca9d5821e29e2a7816ceda3a02ede0be1c21cd32801362f",
+    "C:/sf-c3a-r10-src/scripts/c3a/phaseC3AAdoptionR8.js": "0286432ca70787e740b340c1d3bdc84f8d3087deb374f212d366f34fec172cec"
+  },
+  "c3aR5Superseded": {
+    "attestationSha256": "f58996c98a0d49bc4153460e10c09fa803387fb7bd435cc9b22b63c407ad5d44",
+    "apkSha256": "248ab0bfd03b6c7890cbc69e964e1dcae4ed9a1742c780484f54ce9edd6d31f1",
+    "workspace": "C:/sf-c3a-r5-20261108",
+    "stop": "API 24, phasec3a-driver-open-existing (campaign 22/28): TypeError at lib/sqlite.core.js:302 (harness opened the driver in its callback runtime)"
+  },
+  "r6DifferencesFromR5": [
+    "phaseC3ADriverRuntime.js",
+    "phaseC3AHarness.js"
+  ],
+  "r6TreeDifferencesFromR5": [
+    "phaseC3ADriverRuntime.js",
+    "phaseC3AHarness.js"
+  ],
+  "c3aR6Superseded": {
+    "attestationSha256": "96ffbe916294fc276c9182f479540ae7960d4e7e5d24cc75cf4efac3cb8ceda4",
+    "apkSha256": "eb2f02d1bbdc31bf5d46c6ae773c903950877aa8f2518571cec6277c8a043712",
+    "workspace": "C:/sf-c3a-r6-20261108",
+    "stop": "API 24, phasec3a-driver-open-existing record 3 (campaign 22/28): second positive generation seeded in the same process, refused by design (obsolete database generation)"
+  },
+  "r7DifferencesFromR6": [
+    "phaseC3AHarness.js"
+  ],
+  "r7TreeDifferencesFromR6": [
+    "phaseC3AHarness.js"
+  ],
+  "c3aR7Superseded": {
+    "attestationSha256": "4080b75c263498dc1187fe7820d4fdaf2ca45f61e314dd74556c73c193484cd0",
+    "apkSha256": "a388eba66cc7723d3593b71f59b054f69e5e73b6f05c0a1962be7369b4244123",
+    "workspace": "C:/sf-c3a-r7-20261108",
+    "result": "API 24 attempt 2: 61/61 (29 C3A, 32 regressions, 568 cases, 356 failure points, 0 differences)",
+    "stop": "API 35, phasec3a-js-adopt-verify (campaign 4/29): Resolver metadata appeared before adoption; a production native opener (financial-deletion recovery) adopted the legacy installation before the stage B JS check"
+  },
+  "r8DifferencesFromR7": [
+    "phaseC3AAdoptionR8.js",
+    "phaseC3AHarness.js"
+  ],
+  "r8TreeDifferencesFromR7": [
+    "phaseC3AAdoptionR8.js",
+    "phaseC3AHarness.js"
+  ],
+  "c3aR8Superseded": {
+    "attestationSha256": "50331cf785b5b24e41d7d0b2b089cdd9b77f28d3be67d85d2943499a21f28c2d",
+    "apkSha256": "7b9ea582549a53ad3bd1d0ac51bee23dd834caa7da6bcaec746c231015d979d8",
+    "workspace": "C:/sf-c3a-r8-20261110",
+    "result": "API 24: 61/61 (29 C3A, 32 regressions, 568 cases, 356 failure points, 0 differences)",
+    "stop": "API 35, phasec3a-js-adopt-verify (campaign 4/29): The early native opener changed the database bytes (logical content of the 43 tables identical)"
+  },
+  "c3aR9Superseded": {
+    "attestationSha256": "fc4c04424058f1548b0bffbad7b9b471a86b0b82fdb0fb71b7414d462aae364a",
+    "apkSha256": "5fc41fd2ab16d4a15813a2728f999a75646c8bc7df8716e5459a5e7afbe49054",
+    "workspace": "C:/sf-c3a-r9-20261115",
+    "purpose": "diagnosis only (not a validation)",
+    "result": "API 35: first physical change inside SQLiteDatabase.openDatabase of the receiver adoption: android_metadata 0 rows -> process locale (pages 1 and 3, 16 bytes); 43 tables and financial fingerprint identical; OPEN_READONLY and NO_LOCALIZED_COLLATORS copies unchanged",
+    "cause": "synthetic fixture: resetSyntheticData (scripts/phase6b/probes.ts), called by the 1a.4B seed of buildLegacyInstallation, emptied android_metadata"
+  },
+  "r10DifferencesFromR8": [
+    "phaseC3ALegacyR4.ts"
+  ],
+  "r10TreeDifferencesFromR8": [
+    "phaseC3ALegacyR4.ts"
+  ],
+  "buildCommand": "./gradlew.bat --offline --no-daemon --max-workers=2 assembleRelease '-PreactNativeArchitectures=arm64-v8a,x86_64'",
+  "buildCwd": "C:/sf-c3a-r10-20261115/android",
+  "installed": false
+}

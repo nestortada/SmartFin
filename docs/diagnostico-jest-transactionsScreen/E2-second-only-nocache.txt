@@ -1,0 +1,21 @@
+PASS __tests__/transactionsScreen.test.tsx (8.58 s)
+  √ a nonexistent date cannot save or change the bank balance from the editor (3996 ms)
+  ○ skipped editing the date and optional hour through form inputs preserves the amount and bank balance
+  ○ skipped editing a transfer date in the form preserves its existing tax and both account balances
+  ○ skipped quick expense change from Débito reverses bank impact and preserves wealth
+  ○ skipped quick expense change from Crédito reverses bank impact and preserves wealth
+  ○ skipped editing a card payment from its card action retains payment type, target, date and financial totals
+  ○ skipped saving unchanged quick installment details retains paid installments and first due date
+  ○ skipped an obsolete form explains the conflict without overwriting the changed movement
+  ○ skipped an alert error after financial COMMIT is shown as a saved movement and refreshes the history
+  ○ skipped date sections preserve order, labels, stable keys and existing spacing
+  ○ skipped search, account, category, month and sorting retain the real hook behavior
+  ○ skipped individual cards retain categorization, editing, installments and operation actions
+  ○ skipped an empty database renders the existing empty state without date sections
+  ○ skipped a thousand movements in one day are individual virtualized items
+
+Test Suites: 1 passed, 1 total
+Tests:       13 skipped, 1 passed, 14 total
+Snapshots:   0 total
+Time:        9.073 s
+Ran all test suites matching /__tests__\\transactionsScreen.test.tsx/i with tests matching "a nonexistent date".

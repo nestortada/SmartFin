@@ -1,0 +1,13 @@
+PASS __tests__/subscriptionInterface.test.tsx (8.721 s)
+  √ list, creation, filters and terminal cancellation use the real domain without new transactions (343 ms)
+  √ permission is requested only by explicit action and failed reminders retain saved subscription (112 ms)
+  √ invalid forms preserve drafts and never call a financial mutation (43 ms)
+  √ custom daily creation navigates through 50-item history pages without losing occurrences (261 ms)
+  √ inline category creation keeps the draft and month editing changes only the selected occurrence (104 ms)
+  √ registering a missing expense opens Movimientos with the occurrence and never creates or links automatically (55 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        9.208 s
+Ran all test suites matching /__tests__\\subscriptionInterface.test.tsx/i.

@@ -1,0 +1,158 @@
+started=2026-11-10T03:22:43.0811621Z
+C:\sf-c3a-r7-20261108\android\app\build\outputs\apk\release\app-release.apk: 1 file pushed, 0 skipped. 19.4 MB/s (33936904 bytes in 1.666s)
+Performing Push Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-native cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1065
+TotalTime: 1065
+WaitTime: 1080
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 7.6 MB/s (55218 bytes in 0.007s)
+Passed 9 cases in phasec3a-native on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-fresh cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1047
+TotalTime: 1047
+WaitTime: 1058
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.4 MB/s (3072 bytes in 0.007s)
+Passed 3 cases in phasec3a-js-fresh on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt-stage cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1125
+TotalTime: 1125
+WaitTime: 1188
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 6.8 MB/s (50733 bytes in 0.007s)
+Passed 3 cases in phasec3a-js-adopt-stage on emulator-5554.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api24/phasec3a-js-adopt-stage/result.json: 1 file pushed, 0 skipped. 38.8 MB/s (50733 bytes in 0.001s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt-verify cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 938
+TotalTime: 938
+WaitTime: 949
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.1 MB/s (4847 bytes in 0.004s)
+Passed 3 cases in phasec3a-js-adopt-verify on emulator-5554.
+{"pair":"adopt","approved":true,"failures":[],"stageASha256":"7d256f852129126deb64227fc4f4dbd8ec891c786f68be340442e1bf1d2b6147","stageBSha256":"431f7d36a88ecbe65aebd486570f1372d9c2fdd93fb91b9228b9e4a924f871ff","manifestSha256":"68f13e46ff66d8bcc5fbfe8a907279a29ab21a06ea60a1119a827656015dd79b","nonces":{"stageA":"6d341593-325d-4aee-b1d3-e45d1b638793","stageB":"5a52ffa0-b67c-4dca-88a5-3ee1307ef143"},"outcome":null}
+Two-stage pair adopt approved on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt-wal-stage cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1218
+TotalTime: 1218
+WaitTime: 1235
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 9.0 MB/s (51640 bytes in 0.005s)
+Passed 3 cases in phasec3a-js-adopt-wal-stage on emulator-5554.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api24/phasec3a-js-adopt-wal-stage/result.json: 1 file pushed, 0 skipped. 40.8 MB/s (51640 bytes in 0.001s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt-wal-verify cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1243
+TotalTime: 1243
+WaitTime: 1259
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 1.4 MB/s (4904 bytes in 0.003s)
+Passed 3 cases in phasec3a-js-adopt-wal-verify on emulator-5554.
+{"pair":"adopt-wal","approved":true,"failures":[],"stageASha256":"57301602bf86425a33e888aa9306d2875c5cbe2aa4ab335401b5d392e82789dd","stageBSha256":"c1bd3eab20af26f2d6bba01022f3e6ee368257fdcbae598d6d455e223141580c","manifestSha256":"7adb5c80ee693809fe585abd23a37663cdebd6b4a1e58ed0b7df58a0a2f842bf","nonces":{"stageA":"c21fdb5d-2133-4f2f-bad5-639c51db56f8","stageB":"13150c98-e683-4174-9c66-31e7ae73d874"},"outcome":null}
+Two-stage pair adopt-wal approved on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt-same-process cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 963
+TotalTime: 963
+WaitTime: 977
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.9 MB/s (9137 bytes in 0.010s)
+Passed 3 cases in phasec3a-js-adopt-same-process on emulator-5554.
+C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r7/android/api24/phasec3a-js-adopt-same-process/result.json: 1 file pushed, 0 skipped. 17.6 MB/s (9137 bytes in 0.000s)
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-js-adopt-same-process-restart cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1335
+TotalTime: 1335
+WaitTime: 1346
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.3 MB/s (2211 bytes in 0.008s)
+Passed 3 cases in phasec3a-js-adopt-same-process-restart on emulator-5554.
+{"pair":"same-process","approved":true,"failures":[],"stageASha256":"f15c7ebeeb01ee7ca32b87dfc5a9676b87a9f6436f4471a14bd5e7055268a3af","stageBSha256":"e2920fb7803063bebfb779e34e9b3211807f8f961234a6cb31dff1ee26ee09de","manifestSha256":"ef9de6e6a24bcb9b62772bb5c999eb603510b5ca8b70fef6000578430dad70ef","nonces":{"stageA":"cc6db21e-bce2-40cb-83ee-64fbd21ee50f","stageB":"4af833f0-66b5-4d51-9eb4-e1262466b173"},"outcome":{"result":"accepted","generationId":"37ecaaa3-06de-44c6-a2b2-820b56f2726c"}}
+Two-stage pair same-process approved on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-journal cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 967
+TotalTime: 967
+WaitTime: 983
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1237 bytes in 0.006s)
+Passed 3 cases in phasec3a-refused-journal on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-corrupt cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1031
+TotalTime: 1031
+WaitTime: 1046
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1239 bytes in 0.005s)
+Passed 3 cases in phasec3a-refused-corrupt on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-unsupported cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 944
+TotalTime: 944
+WaitTime: 959
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.3 MB/s (1251 bytes in 0.004s)
+Passed 3 cases in phasec3a-refused-unsupported on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-incomplete cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1203
+TotalTime: 1203
+WaitTime: 1219
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.3 MB/s (1245 bytes in 0.004s)
+Passed 3 cases in phasec3a-refused-incomplete on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-unrecognized cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1205
+TotalTime: 1205
+WaitTime: 1215
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.5 MB/s (1256 bytes in 0.002s)
+Passed 3 cases in phasec3a-refused-unrecognized on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-lost cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1008
+TotalTime: 1008
+WaitTime: 1022
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.1 MB/s (1117 bytes in 0.008s)
+Passed 3 cases in phasec3a-refused-lost on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-identity cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 891
+TotalTime: 891
+WaitTime: 905
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1247 bytes in 0.005s)
+Passed 3 cases in phasec3a-refused-identity on emulator-5554.
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/phasec3a-refused-pointer cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+ThisTime: 1034
+TotalTime: 1034
+WaitTime: 1047
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.2 MB/s (1286 bytes in 0.006s)
+Passed 3 cases in phasec3a-refused-pointer on emulator-5554.
+STOPPED=2026-11-10T03:26:18.6925358Z error=ADB failed: shell getprop ro.build.version.sdk: 24

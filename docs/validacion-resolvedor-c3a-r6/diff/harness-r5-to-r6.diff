@@ -1,0 +1,89 @@
+diff --git a/C:/sf-c3a-r5-20261108/phaseC3AHarness.js b/C:/sf-c3a-r6-20261108/phaseC3AHarness.js
+index 4caebf7..b0002f9 100644
+--- a/C:/sf-c3a-r5-20261108/phaseC3AHarness.js
++++ b/C:/sf-c3a-r6-20261108/phaseC3AHarness.js
+@@ -17,7 +17,7 @@
+ // - phasec3a-restart-stage / phasec3a-restart-verify (PreserveData) and phasec3a-reboot-verify (PreserveData, after a
+ //   manual device reboot): same generation, same physical identity, same financial rows.
+ import {NativeModules} from 'react-native';
+-import {openDatabase} from 'react-native-sqlite-storage';
++import {createDriverRuntime} from './phaseC3ADriverRuntime';
+ import {openSmartFinDatabase, closeSmartFinDatabase} from './src/database/sqliteDatabase';
+ import {borrowSQLiteDatabase, sqliteConnectionState} from './src/database/managedSQLite';
+ import {withDatabaseMaintenance} from './src/database/databaseCoordination';
+@@ -47,6 +47,10 @@ sqliteDriver.openDatabase = function phaseC3AOpenDatabase(...args) {
+ };
+ const armRace = kind => { race.armed = kind; race.hits = 0; race.driverCalled = false; race.driverErrors = 0; };
+ const disarmRace = () => { race.armed = null; };
++// C3A r6: the campaign's direct driver opens run in the driver's promise runtime, initialized as production initializes it
++// (phaseC3ADriverRuntime.js). Created at module load, before any production open, on the same driver object production
++// imports; the interceptor above stays in the path.
++const driverRuntime = createDriverRuntime(sqliteDriver);
+ const SYNTHETIC = 'phase5b2_synthetic.db';
+ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+ export const PHASE_C3A_REFUSALS = {
+@@ -282,27 +286,36 @@ async function runRefused(d, kind) {
+ 
+ /** Patched driver on the device: existing file opens without CREATE; a missing one is refused and never created. */
+ async function runDriverOpenExisting(d) {
+-  const open = (name, extra = {}) => new Promise((resolve, reject) => {
+-    const provisional = openDatabase({name, location: 'default', ...extra}, resolve, reject);
+-    Promise.resolve(provisional).catch(reject);
+-  });
+   await d.record('driver-reports-only-generic-open-failure', async () => {
+     await c3a.arrange('reset');
+-    const missing = await refusal(() => open('c3a-missing.db', {smartfinOpenExisting: true}));
+-    // Route O3 of driverFidelity.json: lib/sqlite.core.js drops the native message (it only reaches logcat).
+-    check(missing instanceof Error && missing.message === 'Could not open database' && missing.code === 0,
+-      'Unexpected driver refusal: ' + String(missing) + ' code=' + missing?.code);
+-    const afterMissing = await state();
+-    check(!afterMissing.files.some(name => name.startsWith('c3a-missing.db')), 'The driver created the missing file');
+-    const created = await open('c3a-existing.db');
+-    await created.executeSql('CREATE TABLE IF NOT EXISTS t(id INTEGER)');
+-    await created.close();
+-    const existing = await open('c3a-existing.db', {smartfinOpenExisting: true});
+-    const [rows] = await existing.executeSql("SELECT count(*) AS n FROM sqlite_master WHERE name='t'");
+-    check(rows.rows.item(0).n === 1, 'Existing file not opened');
+-    await existing.close();
++    // C3A r6: this record runs before any production open in the campaign process; its direct opens run in the driver's
++    // promise runtime (enablePromise(true) first, as production does), never in the callback runtime of r5.
++    const result = await driverRuntime.withPromiseRuntime(async open => {
++      const missing = await refusal(() => open('c3a-missing.db', {smartfinOpenExisting: true}));
++      // Route O3 of driverFidelity.json: lib/sqlite.core.js drops the native message (it only reaches logcat).
++      check(missing instanceof Error && missing.message === 'Could not open database' && missing.code === 0,
++        'Unexpected driver refusal: ' + String(missing) + ' code=' + missing?.code);
++      const afterMissing = await state();
++      check(!afterMissing.files.some(name => name.startsWith('c3a-missing.db')), 'The driver created the missing file');
++      const created = await open('c3a-existing.db');
++      await created.executeSql('CREATE TABLE IF NOT EXISTS t(id INTEGER)');
++      await created.close();
++      const existing = await open('c3a-existing.db', {smartfinOpenExisting: true});
++      const [rows] = await existing.executeSql("SELECT count(*) AS n FROM sqlite_master WHERE name='t'");
++      check(rows.rows.item(0).n === 1, 'Existing file not opened');
++      await existing.close();
++      return {missing: missing.message, code: missing.code, files: afterMissing.files};
++    });
++    // C3A r6: runtime initialized before the first open, every connection of the probe closed, callback runtime handed back
++    // when this record installed the promise runtime (so production's own enablePromise(true) wraps the driver once).
++    const events = driverRuntime.events.slice();
++    const owned = events[0] === 'enablePromise(true)';
++    check(owned || events[0] === 'promise-runtime-present', 'Driver runtime not initialized before the first open: ' + events);
++    check(events.indexOf('open:c3a-missing.db') === 1, 'Unexpected driver call order: ' + events);
++    check(events[events.length - 1] === (owned ? 'enablePromise(false)' : 'open:c3a-existing.db'), 'Driver runtime not handed back: ' + events);
++    check(!driverRuntime.openConnections().some(name => name.startsWith('c3a-')), 'The probe left driver connections open: ' + driverRuntime.openConnections());
+     await c3a.arrange('reset');
+-    return {missing: missing.message, code: missing.code, files: afterMissing.files};
++    return {...result, driverRuntime: events, runtimeAfter: driverRuntime.mode()};
+   });
+   await d.record('registered-database-lost-between-resolution-and-open', async () => {
+     await c3a.arrange('reset');
+@@ -311,7 +324,8 @@ async function runDriverOpenExisting(d) {
+     const adopted = await state();
+     check(adopted.metadata?.activeGeneration?.status === 'active' && adopted.jsBinding === null, 'Seeded generation not ready');
+     // A valid concurrent connection (synthetic file, same driver) that must keep working.
+-    const other = await open('c3a-other.db');
++    // C3A r6: production already switched the driver to its promise runtime (d.seed); open() refuses any other runtime.
++    const other = await driverRuntime.open('c3a-other.db');
+     await other.executeSql('CREATE TABLE IF NOT EXISTS t(id INTEGER)');
+     await other.executeSql('INSERT INTO t VALUES (1)');
+     armRace('race-delete');

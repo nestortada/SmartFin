@@ -1,0 +1,26 @@
+{
+  "r5Apk": "248ab0bfd03b6c7890cbc69e964e1dcae4ed9a1742c780484f54ce9edd6d31f1",
+  "r6Apk": "eb2f02d1bbdc31bf5d46c6ae773c903950877aa8f2518571cec6277c8a043712",
+  "entries": 505,
+  "identicalEntries": 499,
+  "differingEntries": [
+    "assets/index.android.bundle",
+    "assets/phase5b2-source-fingerprints.json",
+    "lib/arm64-v8a/libappmodules.so",
+    "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+    "lib/x86_64/libappmodules.so",
+    "lib/x86_64/libreact_codegen_safeareacontext.so"
+  ],
+  "dexIdentical": true,
+  "nativeLibsIdentical": false,
+  "dex": [
+    {
+      "name": "classes.dex",
+      "sha256": "0ff841a893ca5aa86b162a7795fed3b4fff2ce01f3fb54808b54c921c1f02097"
+    },
+    {
+      "name": "classes2.dex",
+      "sha256": "fe77bb60deb764f76a41468c0f4b7882a70727da0047a2823beeb838362e874e"
+    }
+  ]
+}

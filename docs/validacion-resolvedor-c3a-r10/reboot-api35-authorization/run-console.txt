@@ -1,0 +1,20 @@
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 514
+WaitTime: 519
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.5 MB/s (2490 bytes in 0.005s)
+Passed 3 cases in phasec3a-restart-stage on AXCC6R3919012932.
+Waiting for the owner to unlock the phone manually (up to 15 minutes)...
+Starting: Intent { act=android.intent.action.VIEW dat=snapshot5b2://campaign/... cmp=com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity
+TotalTime: 1006
+WaitTime: 1012
+Complete
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 0.5 MB/s (2327 bytes in 0.005s)
+Passed 3 cases in phasec3a-reboot-verify on AXCC6R3919012932.
+{"approved":false,"failures":["Boot observation missing"],"receiver":{"bootCompletedReceived":false,"receiverRecoverLines":[],"nativeOpenBeforeJs":true,"coordinatorPermitBeforeNativeOpen":true,"firstJsOwnerIndex":3,"stageBEventsBeforeJs":["cleanup.acquired","participant.independent","connection:{\"thread\":\"pool-10-thread-1\",\"sqlite\":\"3.44.5\",\"journal\":\"truncate\",\"foreignKeys\":\"1\"}"],"conclusion":"receiver run not observed: only the guarantees checked by the campaigns apply"},"boot":{"before":{"bootId":"b9b3f7b9-b2a0-4b3b-9fc5-20486f9b8e13","bootCount":"19","uptime":"62802.52 153085.46","pid":"29102"},"after":{"bootId":"ed66ba74-beea-4664-8c97-89c00142f7fc","bootCount":"20","uptime":"149.58 509.24","pidAtBoot":""}},"process":{"stageA":{"nonce":"94a38b0f-cc66-4ea5-87cd-78a1fa990164","applicationCreatedAtMs":1794772112915,"pid":29102,"processStartElapsedRealtime":62797379,"elapsedRealtime":62797841,"bootCount":19},"stageB":{"nonce":"89327ec8-3428-4057-8619-6f8b3ff87076","applicationCreatedAtMs":1794772418285,"pid":13571,"processStartElapsedRealtime":275698,"elapsedRealtime":276818,"bootCount":20}},"generation":"1abc1a27-2b11-4842-adc7-8070c8168b9c","identity":"65050:171545"}

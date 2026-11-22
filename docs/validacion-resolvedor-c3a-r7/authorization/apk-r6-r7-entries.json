@@ -1,0 +1,62 @@
+{
+  "r6Apk": "eb2f02d1bbdc31bf5d46c6ae773c903950877aa8f2518571cec6277c8a043712",
+  "r7Apk": "a388eba66cc7723d3593b71f59b054f69e5e73b6f05c0a1962be7369b4244123",
+  "entries": 505,
+  "differingEntries": [
+    "assets/index.android.bundle",
+    "assets/phase5b2-source-fingerprints.json",
+    "lib/arm64-v8a/libappmodules.so",
+    "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+    "lib/x86_64/libappmodules.so",
+    "lib/x86_64/libreact_codegen_safeareacontext.so"
+  ],
+  "dexIdenticalToR6": true,
+  "nativeLibs": [
+    {
+      "name": "lib/arm64-v8a/libappmodules.so",
+      "sameSize": true,
+      "identicalExceptBuildId": true
+    },
+    {
+      "name": "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+      "sameSize": true,
+      "identicalExceptBuildId": true
+    },
+    {
+      "name": "lib/x86_64/libappmodules.so",
+      "sameSize": true,
+      "identicalExceptBuildId": true
+    },
+    {
+      "name": "lib/x86_64/libreact_codegen_safeareacontext.so",
+      "sameSize": true,
+      "identicalExceptBuildId": true
+    }
+  ],
+  "bundleR7Strings": [
+    [
+      "phasec3a-driver-open-corrupt",
+      true
+    ],
+    [
+      "Campaign process is not fresh: ",
+      true
+    ],
+    [
+      "Native open state inherited: ",
+      true
+    ],
+    [
+      "Synthetic package not clean: ",
+      true
+    ],
+    [
+      "Direct driver open outside the promise runtime",
+      true
+    ],
+    [
+      "enablePromise(false)",
+      true
+    ]
+  ]
+}

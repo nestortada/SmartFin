@@ -1,0 +1,18 @@
+{
+ "workspace": "C:/sf-c3a-r8-20261110",
+ "packageId": "com.smartfin.snapshot5b2.tests",
+ "phase": "C3A r8",
+ "attestedFiles": 397,
+ "checkoutSources": 391,
+ "r8DifferencesFromR7": [
+  "phaseC3AAdoptionR8.js",
+  "phaseC3AHarness.js"
+ ],
+ "treeDifferences": [
+  "phaseC3AAdoptionR8.js",
+  "phaseC3AHarness.js"
+ ],
+ "productionTreeSha256": "f751e1d9581c8926d0167a3dc80e1dd313e76d9a351325fb0474c0a0b4755e78",
+ "attestationSha256": "50331cf785b5b24e41d7d0b2b089cdd9b77f28d3be67d85d2943499a21f28c2d",
+ "apkBuilt": false
+}
