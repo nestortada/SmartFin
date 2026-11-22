@@ -1,0 +1,110 @@
+[
+  {
+    "label": "before-launch",
+    "at": "2026-11-21T16:57:59.1221820Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=76",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=true",
+      "mBatteryLevel=76"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: true",
+      "status: 2",
+      "level: 76",
+      "temperature: 360"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=56.522, mType=0, mName=CPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=1, mName=GPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=9, mName=NPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=13, mName=SOC, mStatus=0}",
+      "Temperature{mValue=56.522, mType=10, mName=TPU, mStatus=0}",
+      "Temperature{mValue=25.0, mType=3, mName=SKIN, mStatus=0}",
+      "Temperature{mValue=34.0, mType=2, mName=BATTERY, mStatus=0}",
+      "Temperature{mValue=40.081, mType=5, mName=POWER_AMPLIFIER, mStatus=0}",
+      "Temperature{mValue=46.448, mType=0, mName=CPU, mStatus=0}",
+      "Temperature{mValue=46.448, mType=1, mName=GPU, mStatus=0}",
+      "Temperature{mValue=36.0, mType=2, mName=BATTERY, mStatus=0}"
+    ],
+    "pid": ""
+  },
+  {
+    "label": "during",
+    "at": "2026-11-21T16:58:22.1561566Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=76",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=true",
+      "mBatteryLevel=76"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: true",
+      "status: 2",
+      "level: 76",
+      "temperature: 360"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=56.522, mType=0, mName=CPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=1, mName=GPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=9, mName=NPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=13, mName=SOC, mStatus=0}",
+      "Temperature{mValue=56.522, mType=10, mName=TPU, mStatus=0}",
+      "Temperature{mValue=25.0, mType=3, mName=SKIN, mStatus=0}",
+      "Temperature{mValue=34.0, mType=2, mName=BATTERY, mStatus=0}",
+      "Temperature{mValue=40.081, mType=5, mName=POWER_AMPLIFIER, mStatus=0}",
+      "Temperature{mValue=44.415, mType=0, mName=CPU, mStatus=0}",
+      "Temperature{mValue=44.415, mType=1, mName=GPU, mStatus=0}",
+      "Temperature{mValue=36.0, mType=2, mName=BATTERY, mStatus=0}"
+    ],
+    "pid": "28665"
+  },
+  {
+    "label": "after-completion",
+    "at": "2026-11-21T16:58:32.4329854Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=77",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=true",
+      "mBatteryLevel=77"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: true",
+      "status: 2",
+      "level: 77",
+      "temperature: 360"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=56.522, mType=0, mName=CPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=1, mName=GPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=9, mName=NPU, mStatus=0}",
+      "Temperature{mValue=56.522, mType=13, mName=SOC, mStatus=0}",
+      "Temperature{mValue=56.522, mType=10, mName=TPU, mStatus=0}",
+      "Temperature{mValue=25.0, mType=3, mName=SKIN, mStatus=0}",
+      "Temperature{mValue=34.0, mType=2, mName=BATTERY, mStatus=0}",
+      "Temperature{mValue=40.081, mType=5, mName=POWER_AMPLIFIER, mStatus=0}",
+      "Temperature{mValue=43.972, mType=0, mName=CPU, mStatus=0}",
+      "Temperature{mValue=43.972, mType=1, mName=GPU, mStatus=0}",
+      "Temperature{mValue=36.0, mType=2, mName=BATTERY, mStatus=0}"
+    ],
+    "pid": "28665"
+  }
+]
