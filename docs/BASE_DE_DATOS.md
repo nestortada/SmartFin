@@ -447,3 +447,40 @@ El filtro CSV de tarjetas usa ahora el valor persistido `creditCard`.
 La activación de UI está pendiente del acuerdo de lectores/latencia; la
 sincronización remota del proveedor no está certificada.
 [Contrato y recuperación](atomicidad-financiera-fase5b2.md).
+
+## Base activa y códigos de rechazo (C3A)
+
+La base activa la elige `SmartFinDatabaseLocation.kt` a partir de metadatos propios en `noBackupFilesDir`, nunca
+por el nombre fijo. Un rechazo llega a JavaScript como `{status:'refused', code, retryable, recoveryRequired}`. El
+código JS solo valida su formato, y el Worker reintenta cuando el rechazo es reintentable.
+
+| Código | Significado | Reintentable | Recuperación obligatoria |
+|---|---|---|---|
+| `DATABASE_INVALID` | Corrupción real (`SQLITE_CORRUPT`, `SQLITE_NOTADB`) o cabecera que no es SQLite | no | sí |
+| `DATABASE_RECOVERY_PENDING` (C3A r11) | Journal caliente que solo el dueño JS puede revertir; o recuperación que no pudo completarse con el journal aún caliente | sí | no |
+| `DATABASE_BUSY` (C3A r11) | Base bloqueada en ese momento | sí | no |
+| `DATABASE_ACCESS_DENIED` | Sin permiso de lectura o escritura | no | sí |
+| `DATABASE_IO_ERROR` | Fallo de E/S o almacenamiento | no | sí |
+| `DATABASE_OPEN_FAILED` | Resultado indeterminado (incluye un journal sin firma de SQLite) | no | sí |
+| `DATABASE_LOST`, `DATABASE_EMPTY`, `SCHEMA_UNRECOGNIZED`, `FILE_IDENTITY_MISMATCH`, `GENERATION_CHANGED` | Sin cambios respecto a C3A r2–r10 | no | sí |
+
+La recuperación de un journal caliente la hace SQLite. Solo la ejecuta el dueño exclusivo JS, sin CREATE, sin
+locale y con `KEEP_FILE`, y exige la misma identidad física y la inspección completa (ver
+[ARQUITECTURA.md](ARQUITECTURA.md)). En Android API 24 y 35 la base recuperada fue idéntica byte a byte al estado
+confirmado anterior a la transacción interrumpida.
+
+**Riesgos y limitaciones abiertos:**
+- **Medio.** `PRAGMA integrity_check` se ejecuta después de `applySchema` y de las migraciones, así que una base
+  con páginas de datos dañadas puede recibir escrituras de migración antes de ser rechazada.
+  - Solo ocurre si la corrupción no afecta a la cabecera ni a `sqlite_master` y hay migraciones pendientes. Sobre
+    una base al día, las sentencias de esquema no escriben.
+  - Recomendación: evaluar `quick_check` o `integrity_check` antes de ejecutar migraciones pendientes, con pruebas
+    de corrupción y migración antes de tocar esa ruta.
+  - Sigue abierto. No está corregido.
+- **Bajos (deuda técnica)**, detallados en `validacion-resolvedor-c3a-r11/observaciones-aplazadas.md`:
+  - permisos que acaban en `DATABASE_IO_ERROR`;
+  - excepciones sin tipificar;
+  - rollback de un legado sin metadatos antes de comprobar su esquema;
+  - `quick_check` tras el rollback;
+  - recuperación pendiente si solo corren procesos en segundo plano.
+- **Cobertura Android:** API 27 y API 28 no probadas (aceptado por el propietario).
