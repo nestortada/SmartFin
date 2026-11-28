@@ -469,14 +469,49 @@ locale y con `KEEP_FILE`, y exige la misma identidad física y la inspección co
 [ARQUITECTURA.md](ARQUITECTURA.md)). En Android API 24 y 35 la base recuperada fue idéntica byte a byte al estado
 confirmado anterior a la transacción interrumpida.
 
+**Corregido: escrituras de esquema y migración antes de verificar la integridad (riesgo medio).**
+
+Antes, `PRAGMA integrity_check` se ejecutaba después de `applySchema` y de las migraciones. Una base con páginas de
+datos dañadas recibía escrituras de migración antes de ser rechazada. Se reprodujo en Node: la migración 4 quedó
+confirmada sobre la base dañada.
+
+**Qué hace ahora `openSmartFinDatabase`:**
+
+- Ejecuta un `PRAGMA integrity_check` completo, de solo lectura, antes de cualquier sentencia de esquema o
+  migración.
+- La recuperación del journal caliente ocurre antes de esa comprobación. La comprobación va después de verificar la
+  generación, la identidad, el contenido y la estructura.
+- Se mantienen las dos comprobaciones completas, la previa y la posterior a las migraciones, cada una con su propio
+  plazo de 10 s.
+- Si la comprobación previa vence su plazo, la base queda en cuarentena hasta reiniciar el proceso. La recuperación en
+  un proceso nuevo está demostrada.
+
+**Validación aprobada:**
+
+- **Node:** `__tests__/integrityBeforeMigrations.test.ts`.
+- **Android API 24** (emulador) y **API 35** (emulador AOSP dedicado), con APK sintéticos:
+  - campañas dirigidas de base sana y dañada, journal caliente, WAL, concurrencia, bloqueo, cuarentena con
+    recuperación y migración interrumpida;
+  - rendimiento con 1.000, 10.000 y 100.000 movimientos;
+  - las 29 campañas C3A y las 32 regresiones 1a.4B.
+- Evidencia y matriz de APK por grupo: `validacion-integridad-migraciones/` (`intento6.md` e `intento7.md`).
+
+**Limitaciones de esta corrección:**
+
+- La garantía cubre el SQL de SmartFin. Durante la apertura, Android puede escribir metadatos propios
+  (`android_metadata`).
+- Un bloqueo prolongado de la base durante la comprobación lleva a la cuarentena y puede exigir reiniciar el proceso.
+- `SQLITE_BUSY` solo se validó offline. En Android, la comprobación espera bajo el bloqueo hasta vencer su plazo.
+- Las campañas WAL convierten la base a WAL para la prueba. No equivalen necesariamente a un funcionamiento
+  persistente en WAL.
+- API 27 y API 28 no se probaron. No se afirma cobertura de todas las versiones ni fabricantes de Android.
+- Las campañas 1a.4B no observan la identidad física ni la generación de la base.
+- El rendimiento se midió en emuladores. Con 100.000 movimientos repartidos en 50 años, cada comprobación tarda unos
+  1,0–1,4 s (mediana en caliente).
+- El oráculo 1a.4B reconoce solo los tres formatos de mensaje SQLite observados. Un formato desconocido se sigue
+  rechazando: la campaña falla, en lugar de aceptarlo.
+
 **Riesgos y limitaciones abiertos:**
-- **Medio.** `PRAGMA integrity_check` se ejecuta después de `applySchema` y de las migraciones, así que una base
-  con páginas de datos dañadas puede recibir escrituras de migración antes de ser rechazada.
-  - Solo ocurre si la corrupción no afecta a la cabecera ni a `sqlite_master` y hay migraciones pendientes. Sobre
-    una base al día, las sentencias de esquema no escriben.
-  - Recomendación: evaluar `quick_check` o `integrity_check` antes de ejecutar migraciones pendientes, con pruebas
-    de corrupción y migración antes de tocar esa ruta.
-  - Sigue abierto. No está corregido.
 - **Bajos (deuda técnica)**, detallados en `validacion-resolvedor-c3a-r11/observaciones-aplazadas.md`:
   - permisos que acaban en `DATABASE_IO_ERROR`;
   - excepciones sin tipificar;
