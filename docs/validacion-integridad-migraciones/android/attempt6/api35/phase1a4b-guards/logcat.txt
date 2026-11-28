@@ -1,0 +1,779 @@
+--------- beginning of main
+11-28 05:51:34.788 14638 14638 I apshot5b2.tests: Using CollectorTypeCMC GC.
+11-28 05:51:34.789 14638 14638 W apshot5b2.tests: Unexpected CPU variant for x86: x86_64.
+11-28 05:51:34.789 14638 14638 W apshot5b2.tests: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+11-28 05:51:34.796 14638 14638 E apshot5b2.tests: Not starting debugger since process cannot load the jdwp agent.
+11-28 05:51:34.800 14638 14638 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-28 05:51:34.825 14638 14638 D nativeloader: Configuring clns-7 for other apk /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/lib/x86_64:/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.smartfin.snapshot5b2.tests
+11-28 05:51:34.839 14638 14638 V GraphicsEnvironment: Currently set values for:
+11-28 05:51:34.839 14638 14638 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-28 05:51:34.839 14638 14638 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-28 05:51:34.839 14638 14638 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+11-28 05:51:34.840 14638 14638 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-28 05:51:34.867 14638 14638 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+11-28 05:51:34.956 14638 14638 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+11-28 05:51:34.956 14638 14638 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+11-28 05:51:34.965 14638 14652 D WM-ForceStopRunnable: The default process name was not specified.
+11-28 05:51:34.966 14638 14652 D WM-ForceStopRunnable: Performing cleanup operations.
+11-28 05:51:34.980 14638 14638 W SoLoader: Initializing SoLoader: 0
+11-28 05:51:34.980 14638 14638 W SoLoader: Recording new base apk path: /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk
+11-28 05:51:34.980 14638 14638 W SoLoader: Previously recorded 0 base apk paths.
+11-28 05:51:34.982 14638 14638 I SoLoader: Preparing SO source: DirectorySoSource[root = /vendor/lib64 flags = 2]
+11-28 05:51:34.982 14638 14638 I SoLoader: Preparing SO source: DirectorySoSource[root = /system/lib64 flags = 2]
+11-28 05:51:34.983 14638 14638 I SoLoader: Preparing SO source: DirectApkSoSource[root = [/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64]]
+11-28 05:51:34.985 14638 14638 I SoLoader: Preparing SO source: ApplicationSoSource[DirectorySoSource[root = /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/lib/x86_64 flags = 0]]
+11-28 05:51:34.985 14638 14638 I SoLoader: init finish: 4 SO sources prepared
+11-28 05:51:34.986 14638 14638 W SoLoader: SoLoader initialized: 8
+11-28 05:51:35.003 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libc++_shared.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.006 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libjsi.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.009 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libfbjni.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.018 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libreactnative.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.018 14638 14638 D jni_lib_merge: Entering merged library JNI_OnLoad.
+11-28 05:51:35.018 14638 14638 D jni_lib_merge: Preparing 12 pre-merged libs (including stub)
+11-28 05:51:35.018 14638 14638 D jni_lib_merge: Preparing to register libfabricjni_so.  onload_func: 0x7313d2f1aa20
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libreact_devsupportjni_so.  onload_func: 0x7313d2fff550
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libreact_featureflagsjni_so.  onload_func: 0x7313d3011a90
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libreact_newarchdefaults_so.  onload_func: 0x7313d304c5a0
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libreactnativeblob_so.  onload_func: 0x7313d3142870
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libreactnativejni_so.  onload_func: 0x7313d314edb0
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libreactnativejni_common_so.  onload_func: 0x7313d3151c20
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register librninstance_so.  onload_func: 0x7313d3179af0
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libturbomodulejsijni_so.  onload_func: 0x7313d3220d70
+11-28 05:51:35.019 14638 14638 D jni_lib_merge: Preparing to register libuimanagerjni_so.  onload_func: 0x7313d3227cd0
+11-28 05:51:35.020 14638 14638 D jni_lib_merge: Preparing to register libyoga_so.  onload_func: 0x7313d322f350
+11-28 05:51:35.020 14638 14638 D jni_lib_merge: About to register 11 actual methods.
+11-28 05:51:35.026 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libreact_codegen_safeareacontext.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.027 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libappmodules.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.041 14638 14638 I SmartFin5E3: receiver.start:android.intent.action.BOOT_COMPLETED
+11-28 05:51:35.056 14638 14653 I SmartFin5E3: receiver.recover:none
+11-28 05:51:35.107 14638 14638 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+11-28 05:51:35.150 14638 14652 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+11-28 05:51:35.153 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libhermesvm.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.157 14638 14638 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libhermestooling.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:51:35.158 14638 14638 D jni_lib_merge: Entering merged library JNI_OnLoad.
+11-28 05:51:35.159 14638 14638 D jni_lib_merge: Preparing 4 pre-merged libs (including stub)
+11-28 05:51:35.160 14638 14638 D jni_lib_merge: Preparing to register libhermes_executor_so.  onload_func: 0x731460ca0990
+11-28 05:51:35.161 14638 14638 D jni_lib_merge: Preparing to register libhermesinstancejni_so.  onload_func: 0x731460ca80f0
+11-28 05:51:35.161 14638 14638 D jni_lib_merge: Preparing to register libjsijniprofiler_so.  onload_func: 0x731460ca8880
+11-28 05:51:35.161 14638 14638 D jni_lib_merge: About to register 3 actual methods.
+11-28 05:51:35.184 14638 14659 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+11-28 05:51:35.294 14638 14638 W unknown:BridgelessReact: ReactHost{0}.startSurface(surfaceId = 0): Schedule
+11-28 05:51:35.295 14638 14638 W unknown:BridgelessReact: ReactHost{0}.attachSurface(surfaceId = 0)
+11-28 05:51:35.297 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask()
+11-28 05:51:35.298 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Start
+11-28 05:51:35.298 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getJSBundleLoader()
+11-28 05:51:35.302 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating BridgelessReactContext
+11-28 05:51:35.306 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+11-28 05:51:35.318 14638 14638 W unknown:BridgelessReact: ReactHost{0}.onHostResume(activity)
+11-28 05:51:35.319 14638 14638 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+11-28 05:51:35.326 14638 14638 W HWUI    : Unknown dataspace 0
+11-28 05:51:35.361 14638 14654 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+11-28 05:51:35.365 14638 14654 I EGL_emulation: Opening libGLESv2_emulation.so
+11-28 05:51:35.425 14638 14654 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-28 05:51:35.426 14638 14654 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-28 05:51:35.431 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+11-28 05:51:35.432 14638 14661 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): DevSupportManager.onNewReactContextCreated()
+11-28 05:51:35.433 14638 14661 W unknown:BridgelessReact: ReactHost{0}.startSurface(surfaceId = 0): Execute
+11-28 05:51:35.457 14638 14662 I ReactNativeJS: Running "SmartFin"
+11-28 05:51:35.465 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+11-28 05:51:35.473 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.uimanager.LayoutShadowNode
+11-28 05:51:35.476 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+11-28 05:51:35.478 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewShadowNode
+11-28 05:51:35.482 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+11-28 05:51:35.484 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+11-28 05:51:35.489 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+11-28 05:51:35.490 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+11-28 05:51:35.497 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+11-28 05:51:35.500 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+11-28 05:51:35.505 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+11-28 05:51:35.508 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+11-28 05:51:35.513 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+11-28 05:51:35.517 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+11-28 05:51:35.519 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+11-28 05:51:35.519 14638 14654 I Gralloc4: mapper 4.x is not supported
+11-28 05:51:35.525 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+11-28 05:51:35.528 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+11-28 05:51:35.530 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+11-28 05:51:35.533 14638 14662 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.SelectableTextViewManager
+11-28 05:51:35.555 14638 14662 I ReactNativeJS: ACCEPTANCE_START:isolation
+11-28 05:51:35.559 14638 14662 I ReactNativeJS: ACCEPTANCE_END:isolation
+11-28 05:51:35.610 14638 14638 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+11-28 05:51:35.612 14638 14638 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+11-28 05:51:38.106 14638 14662 I ReactNativeJS: ACCEPTANCE_START:runtime
+11-28 05:51:38.110 14638 14662 I ReactNativeJS: ACCEPTANCE_END:runtime
+11-28 05:51:38.110 14638 14662 I ReactNativeJS: ACCEPTANCE_START:deletePurchase
+11-28 05:51:39.131 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.deletePurchase","fields":166}
+11-28 05:51:39.133 14638 14662 I ReactNativeJS: ACCEPTANCE_END:deletePurchase
+11-28 05:51:39.133 14638 14662 I ReactNativeJS: ACCEPTANCE_START:toDebitQuick
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:39.153 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:39.274 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:39.296 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:39.396 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:39.404 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:40.339 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.toDebitQuick","fields":166}
+11-28 05:51:40.342 14638 14662 I ReactNativeJS: ACCEPTANCE_END:toDebitQuick
+11-28 05:51:40.342 14638 14662 I ReactNativeJS: ACCEPTANCE_START:toSingleQuick
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:40.361 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:40.480 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:40.509 14638 14678 D ProfileInstaller: Installing profile for com.smartfin.snapshot5b2.tests
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:40.510 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:40.598 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:40.612 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:41.533 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.toSingleQuick","fields":166}
+11-28 05:51:41.535 14638 14662 I ReactNativeJS: ACCEPTANCE_END:toSingleQuick
+11-28 05:51:41.535 14638 14662 I ReactNativeJS: ACCEPTANCE_START:toSingleForm
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:41.561 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:41.691 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:41.718 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:41.816 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:41.828 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:42.839 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.toSingleForm","fields":166}
+11-28 05:51:42.840 14638 14662 I ReactNativeJS: ACCEPTANCE_END:toSingleForm
+11-28 05:51:42.840 14638 14662 I ReactNativeJS: ACCEPTANCE_START:otherCount
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:42.863 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:42.977 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:42.995 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:43.069 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:43.080 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:44.040 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.otherCount","fields":166}
+11-28 05:51:44.042 14638 14662 I ReactNativeJS: ACCEPTANCE_END:otherCount
+11-28 05:51:44.042 14638 14662 I ReactNativeJS: ACCEPTANCE_START:otherAmount
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:44.062 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:44.148 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:44.167 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:44.251 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:44.260 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:45.268 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.otherAmount","fields":166}
+11-28 05:51:45.270 14638 14662 I ReactNativeJS: ACCEPTANCE_END:otherAmount
+11-28 05:51:45.270 14638 14662 I ReactNativeJS: ACCEPTANCE_START:otherCard
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:45.294 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:45.411 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:45.436 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:45.504 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:45.513 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:46.417 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.otherCard","fields":166}
+11-28 05:51:46.419 14638 14662 I ReactNativeJS: ACCEPTANCE_END:otherCard
+11-28 05:51:46.419 14638 14662 I ReactNativeJS: ACCEPTANCE_START:otherDate
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:46.444 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:46.573 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:46.596 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:46.671 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:46.684 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:47.601 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.otherDate","fields":166}
+11-28 05:51:47.603 14638 14662 I ReactNativeJS: ACCEPTANCE_END:otherDate
+11-28 05:51:47.603 14638 14662 I ReactNativeJS: ACCEPTANCE_START:debitForm
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:47.625 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:47.726 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:47.752 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:47.841 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:47.853 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:48.753 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.debitForm","fields":166}
+11-28 05:51:48.754 14638 14662 I ReactNativeJS: ACCEPTANCE_END:debitForm
+11-28 05:51:48.754 14638 14662 I ReactNativeJS: ACCEPTANCE_START:rawCascade
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:48.773 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:48.899 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:48.927 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:49.014 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:49.028 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:49.653 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:49.662 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:49.940 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.rawCascade","fields":167}
+11-28 05:51:49.943 14638 14662 I ReactNativeJS: ACCEPTANCE_END:rawCascade
+11-28 05:51:49.944 14638 14662 I ReactNativeJS: ACCEPTANCE_START:reassignment
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:49.966 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:50.102 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:50.133 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: La compra tiene imputaciones activas: reviértelas antes de eliminarla (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:50.222 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:50.233 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:51.011 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.reassignment","fields":166}
+11-28 05:51:51.012 14638 14662 I ReactNativeJS: ACCEPTANCE_END:reassignment
+11-28 05:51:51.013 14638 14662 I ReactNativeJS: ACCEPTANCE_START:afterReversal
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: SQLiteStatement.executeUpdateDelete() failed
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: android.database.sqlite.SQLiteConstraintException: FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:926)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:780)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.executeSqlBatch(SQLitePlugin.java:630)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin.-$$Nest$mexecuteSqlBatch(Unknown Source:0)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at org.pgsqlite.SQLitePlugin$DBRunner.run(SQLitePlugin.java:942)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-28 05:51:51.032 14638 14671 E unknown:SQLitePlugin: 	at java.lang.Thread.run(Thread.java:1012)
+11-28 05:51:52.059 14638 14662 I ReactNativeJS: PHASE1A4B_CASE:{"campaign":"phase1a4b-guards","label":"guards.afterReversal","fields":132}
+11-28 05:51:52.061 14638 14662 I ReactNativeJS: ACCEPTANCE_END:afterReversal
+11-28 05:51:52.061 14638 14662 I ReactNativeJS: ACCEPTANCE_START:equivalence-summary
+11-28 05:51:52.062 14638 14662 I ReactNativeJS: ACCEPTANCE_END:equivalence-summary
+11-28 05:51:52.135 14638 14654 D EGL_emulation: app_time_stats: avg=8263.92ms min=129.82ms max=16398.02ms count=2

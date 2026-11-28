@@ -1,0 +1,13 @@
+{
+  "pair": "quarantine-recovery",
+  "stageA": "phaseint-quarantine-stage",
+  "stageB": "phaseint-quarantine-recovery",
+  "stageASha256": "55d7018197374226623589b564c4bd8d57457e01f62115d70d3645806f18592c",
+  "hostStageAMd5": "c00b509e424d66ff297d582ea7a80c0c",
+  "pushedMd5": "c00b509e424d66ff297d582ea7a80c0c",
+  "pidBeforeForceStop": "7112",
+  "pidAfterForceStop": "",
+  "forceStopAt": "2026-11-28T05:43:25.5912168Z",
+  "dataCleared": false,
+  "relaunch": "am start (run-android-integrity-r1-attempt6.ps1 -PreserveData)"
+}

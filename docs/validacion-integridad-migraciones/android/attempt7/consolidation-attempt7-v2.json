@@ -1,0 +1,1519 @@
+{
+  "apks": {
+    "attempt3": {
+      "sha256": "c7913e8f97fd9ebbd8470b0fbefdcb3a7ef9e16df7f82934f8b1612e2eb10a9e",
+      "attestation": "f31d2527a9c0f17f3746df1ea926b631619f86bb33647e8b9fe6d1e04f929e53",
+      "credits": [
+        "API 24: 14 targeted campaigns (phaseint-healthy, phaseint-damaged-index-pending, phaseint-damaged-index-current, phaseint-damaged-table-pending, phaseint-damaged-table-current, phaseint-hotjournal-stage, phaseint-hotjournal-verify, phaseint-wal-healthy, phaseint-wal-damaged, phaseint-concurrent, phaseint-concurrent-damaged, phaseint-generation, phaseint-lost, phaseint-readonly)"
+      ]
+    },
+    "attempt6": {
+      "sha256": "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f",
+      "attestation": "7409e3548660f0c6e843c2eec6323606c07d975ebabf31b031927a0c2778c87f",
+      "credits": [
+        "API 24: lock, quarantine pair, iofault, interrupted/resumed migration, performance, C3A pair, 29 C3A, 32 1a.4B",
+        "API 35: targeted (incl. lock verdict and recovery pair), performance, C3A hot-journal pair, 29 C3A"
+      ]
+    },
+    "attempt7": {
+      "sha256": "7f705dfbc29b4711d9385e1c541c45d0263531366d4bb3995d10cceb235152bb",
+      "attestation": "1e4630584a7c68c6e1300ec0c90fa29c1974cfa4db89f8aff57038d8fa9592e9",
+      "credits": [
+        "API 35: the 32 1a.4B regressions (phase1a3b-flows targeted run first)"
+      ]
+    }
+  },
+  "api24": {
+    "api": 24,
+    "groups": {
+      "targeted": {
+        "apk": "attempt3+attempt6",
+        "apkSha256": [
+          "c7913e8f97fd9ebbd8470b0fbefdcb3a7ef9e16df7f82934f8b1612e2eb10a9e",
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt3/api24+attempt6/api24",
+        "campaigns": 20,
+        "passed": 20,
+        "cases": 66
+      },
+      "performance": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api24",
+        "campaigns": 12,
+        "passed": 12,
+        "cases": 72
+      },
+      "c3aHotJournalPair": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api24",
+        "campaigns": 2,
+        "passed": 2,
+        "cases": 8
+      },
+      "c3a": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api24",
+        "campaigns": 29,
+        "passed": 29,
+        "cases": 94
+      },
+      "regressions1a4b": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api24",
+        "campaigns": 32,
+        "passed": 32,
+        "cases": 568
+      }
+    },
+    "uniqueCampaigns": 95,
+    "totalCases": 808,
+    "lockVerdict": {
+      "apk": "attempt6",
+      "approved": true,
+      "conditions": {
+        "same APK and attestation for phaseint-lock, stage A and stage B": true,
+        "stage B bound to stage A base, generation, scenario and outcome": true,
+        "c1-c13 harness oracle (phaseint-lock)": true,
+        "c2/c3 native: integrity_check in SQLite while the exclusive lock was held (phaseint-lock)": true,
+        "c14 recovery: stage A (same oracle, same outcome as phaseint-lock, native proof)": true,
+        "c14 recovery: new process, integrity ok, migration 4 once, no carried quarantine": true
+      }
+    },
+    "matrix": [
+      {
+        "campaign": "phaseint-healthy",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-index-pending",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-index-current",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-table-pending",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-table-current",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-hotjournal-stage",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-hotjournal-verify",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-wal-healthy",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-wal-damaged",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-concurrent",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-concurrent-damaged",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-generation",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-lost",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-readonly",
+        "folder": "attempt3/api24",
+        "apk": "attempt3",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-lock",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-quarantine-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-quarantine-recovery",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-iofault",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-migration-interrupted",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-migration-resume",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-cold-1",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-cold-2",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-cold-3",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-cold-1",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-cold-2",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-cold-3",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-cold-1",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-cold-2",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-cold-3",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-hotjournal-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-hotjournal-verify",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-native",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-fresh",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-verify",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-wal-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-wal-verify",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-same-process",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-same-process-restart",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-journal",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-corrupt",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-unsupported",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-incomplete",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-unrecognized",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-lost",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-identity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-pointer",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-legacy-empty",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-legacy-invalid",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-legacy-foreign",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-registered-empty",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-registered-foreign",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-driver-open-existing",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-driver-open-corrupt",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-stale",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-capture",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-init-interrupted",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-init-resume",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-restart-stage",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-restart-verify",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-register",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-reversal",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 13,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-guards",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 15,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-idempotency",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-atomicity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 165,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-unknown",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-unknown-restart",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-creation",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 14,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-lifecycle",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-compatibility",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-invariants",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-atomicity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 33,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-unknown",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-unknown-restart",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-upgrade",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-startup-seed",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-startup-upgrade",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-upgrade-restart",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-migration-atomicity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 33,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-integrity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 13,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-flows",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-identity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 11,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-atomicity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 37,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-unknown",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-unknown-restart",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-atomicity",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 66,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a2-atomicity-historical",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 53,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a2-statements",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 13,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-probes",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 12,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-unknown",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-unknown-restart",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase6a-precision",
+        "folder": "attempt6/api24",
+        "apk": "attempt6",
+        "cases": 18,
+        "ok": true
+      }
+    ]
+  },
+  "api35": {
+    "api": 35,
+    "groups": {
+      "targeted": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api35",
+        "campaigns": 20,
+        "passed": 20,
+        "cases": 66
+      },
+      "performance": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api35",
+        "campaigns": 12,
+        "passed": 12,
+        "cases": 72
+      },
+      "c3aHotJournalPair": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api35",
+        "campaigns": 2,
+        "passed": 2,
+        "cases": 8
+      },
+      "c3a": {
+        "apk": "attempt6",
+        "apkSha256": [
+          "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f"
+        ],
+        "folder": "attempt6/api35",
+        "campaigns": 29,
+        "passed": 29,
+        "cases": 94
+      },
+      "regressions1a4b": {
+        "apk": "attempt7",
+        "apkSha256": [
+          "7f705dfbc29b4711d9385e1c541c45d0263531366d4bb3995d10cceb235152bb"
+        ],
+        "folder": "attempt7/api35",
+        "campaigns": 32,
+        "passed": 32,
+        "cases": 568
+      }
+    },
+    "uniqueCampaigns": 95,
+    "totalCases": 808,
+    "lockVerdict": {
+      "apk": "attempt6",
+      "approved": true,
+      "conditions": {
+        "same APK and attestation for phaseint-lock, stage A and stage B": true,
+        "stage B bound to stage A base, generation, scenario and outcome": true,
+        "c1-c13 harness oracle (phaseint-lock)": true,
+        "c2/c3 native: integrity_check in SQLite while the exclusive lock was held (phaseint-lock)": true,
+        "c14 recovery: stage A (same oracle, same outcome as phaseint-lock, native proof)": true,
+        "c14 recovery: new process, integrity ok, migration 4 once, no carried quarantine": true
+      }
+    },
+    "matrix": [
+      {
+        "campaign": "phaseint-healthy",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-index-pending",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-index-current",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-table-pending",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-damaged-table-current",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-hotjournal-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-hotjournal-verify",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-wal-healthy",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-wal-damaged",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-concurrent",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-concurrent-damaged",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-generation",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-lost",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-readonly",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-lock",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-quarantine-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-quarantine-recovery",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-iofault",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-migration-interrupted",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-migration-resume",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-cold-1",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-cold-2",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-1000-cold-3",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-cold-1",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-cold-2",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-10000-cold-3",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-cold-1",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-cold-2",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phaseint-perf-100000-cold-3",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-hotjournal-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-hotjournal-verify",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 5,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-native",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-fresh",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-verify",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-wal-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-wal-verify",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-same-process",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-js-adopt-same-process-restart",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-journal",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-corrupt",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-unsupported",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-incomplete",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-unrecognized",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-lost",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-identity",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-pointer",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-legacy-empty",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-legacy-invalid",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-legacy-foreign",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-registered-empty",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-refused-registered-foreign",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-driver-open-existing",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-driver-open-corrupt",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-stale",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-capture",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-init-interrupted",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-init-resume",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-restart-stage",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phasec3a-restart-verify",
+        "folder": "attempt6/api35",
+        "apk": "attempt6",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-register",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 9,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-reversal",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 13,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-guards",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 15,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-idempotency",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-atomicity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 165,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-unknown",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4b-unknown-restart",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-creation",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 14,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-lifecycle",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-compatibility",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-invariants",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-atomicity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 33,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-unknown",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a4a-unknown-restart",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-upgrade",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-startup-seed",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-startup-upgrade",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-upgrade-restart",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-migration-atomicity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 33,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-integrity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 13,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3b-flows",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-identity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 11,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-atomicity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 37,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-unknown",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a3a-unknown-restart",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 4,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-atomicity",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 66,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a2-atomicity-historical",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 53,
+        "ok": true
+      },
+      {
+        "campaign": "phase1a2-statements",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 13,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-probes",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 12,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-unknown",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase6b3-unknown-restart",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 3,
+        "ok": true
+      },
+      {
+        "campaign": "phase6a-precision",
+        "folder": "attempt7/api35",
+        "apk": "attempt7",
+        "cases": 18,
+        "ok": true
+      }
+    ]
+  },
+  "phase1a3bFlowsVerdict": {
+    "approved": true,
+    "conditions": {
+      "sameApkAndAttestation": true,
+      "api35DedicatedAvd": true,
+      "syntheticIsolation": true,
+      "1 reachedGuardedStep": true,
+      "2 failedBecauseTableMissing": true,
+      "3 classifierRecognizesNewSpelling": true,
+      "nodeReferenceAttested": true,
+      "4 noChangesCheckExecuted": true,
+      "5 noUndueChanges": true,
+      "7 allOriginalChecksPassed": true
+    }
+  },
+  "attempt6Api35RegressionsCounted": false,
+  "api35RegressionCasesAttempt7": 568,
+  "problems": [],
+  "approved": true,
+  "at": "2026-11-28T15:00:29.946Z"
+}

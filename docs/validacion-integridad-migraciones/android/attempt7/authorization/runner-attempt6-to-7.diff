@@ -1,0 +1,31 @@
+0a1,4
+> # Attempt 7 (from ../attempt6/run-android-integrity-r1-attempt6.ps1, by exact substitutions in
+> # C:/sf-cifix-validation-20261121/integrity-android/attempt7/derive-attempt7.cjs): attempt 7 workspace (r1h), identity and evidence
+> # paths; only emulator-5556 (dedicated AVD SmartFin_Integrity_Synthetic_API35, API 35); only the 32 1a.4B regressions.
+> # Every other check (isolation, attestation, APK, logcat, ADB failures, production package) is unchanged.
+17c21
+<   [string]$Harness='C:/sf-integrity-r1g-20261122',
+---
+>   [string]$Harness='C:/sf-integrity-r1h-20261128',
+29,31c33,35
+< if($Harness -ne 'C:/sf-integrity-r1g-20261122'){throw 'Only the integrity r1 attempt 6 synthetic workspace is authorized'}
+< if(-not (($Serial -eq 'emulator-5554') -or ($Serial -eq 'emulator-5556'))){throw 'Unrecognized serial'}
+< $allowed=@('phaseint-healthy','phaseint-damaged-index-pending','phaseint-damaged-index-current','phaseint-damaged-table-pending','phaseint-damaged-table-current','phaseint-hotjournal-stage','phaseint-hotjournal-verify','phaseint-wal-healthy','phaseint-wal-damaged','phaseint-concurrent','phaseint-concurrent-damaged','phaseint-generation','phaseint-lost','phaseint-readonly','phaseint-lock','phaseint-iofault','phaseint-migration-interrupted','phaseint-migration-resume','phaseint-quarantine-stage','phaseint-quarantine-recovery','phaseint-perf-1000-stage','phaseint-perf-1000-cold-1','phaseint-perf-1000-cold-2','phaseint-perf-1000-cold-3','phaseint-perf-10000-stage','phaseint-perf-10000-cold-1','phaseint-perf-10000-cold-2','phaseint-perf-10000-cold-3','phaseint-perf-100000-stage','phaseint-perf-100000-cold-1','phaseint-perf-100000-cold-2','phaseint-perf-100000-cold-3','phasec3a-native','phasec3a-js-fresh','phasec3a-js-adopt-stage','phasec3a-js-adopt-verify','phasec3a-js-adopt-wal-stage','phasec3a-js-adopt-wal-verify','phasec3a-js-adopt-same-process','phasec3a-js-adopt-same-process-restart','phasec3a-refused-journal','phasec3a-refused-corrupt','phasec3a-refused-unsupported','phasec3a-refused-incomplete','phasec3a-refused-unrecognized','phasec3a-refused-lost','phasec3a-refused-identity','phasec3a-refused-pointer','phasec3a-refused-legacy-empty','phasec3a-refused-legacy-invalid','phasec3a-refused-legacy-foreign','phasec3a-refused-registered-empty','phasec3a-refused-registered-foreign','phasec3a-driver-open-existing','phasec3a-driver-open-corrupt','phasec3a-stale','phasec3a-capture','phasec3a-init-interrupted','phasec3a-init-resume','phasec3a-restart-stage','phasec3a-restart-verify','phasec3a-reboot-verify','phasec3a-hotjournal-stage','phasec3a-hotjournal-verify','phase1a4b-register','phase1a4b-reversal','phase1a4b-guards','phase1a4b-idempotency','phase1a4b-atomicity','phase1a4b-unknown','phase1a4b-unknown-restart','phase1a4a-creation','phase1a4a-lifecycle','phase1a4a-compatibility','phase1a4a-invariants','phase1a4a-atomicity','phase1a4a-unknown','phase1a4a-unknown-restart','phase1a3b-upgrade','phase1a3b-startup-seed','phase1a3b-startup-upgrade','phase1a3b-upgrade-restart','phase1a3b-migration-atomicity','phase1a3b-integrity','phase1a3b-flows','phase1a3a-identity','phase1a3a-atomicity','phase1a3a-unknown','phase1a3a-unknown-restart','phase1a2-statements','phase1a2-atomicity-historical','phase6b3-probes','phase6b3-atomicity','phase6b3-unknown','phase6b3-unknown-restart','phase6a-precision')
+---
+> if($Harness -ne 'C:/sf-integrity-r1h-20261128'){throw 'Only the integrity r1 attempt 7 synthetic workspace is authorized'}
+> if($Serial -ne 'emulator-5556'){throw 'Attempt 7: only the dedicated API 35 AVD (emulator-5556) is authorized'}
+> $allowed=@('phase1a4b-register','phase1a4b-reversal','phase1a4b-guards','phase1a4b-idempotency','phase1a4b-atomicity','phase1a4b-unknown','phase1a4b-unknown-restart','phase1a4a-creation','phase1a4a-lifecycle','phase1a4a-compatibility','phase1a4a-invariants','phase1a4a-atomicity','phase1a4a-unknown','phase1a4a-unknown-restart','phase1a3b-upgrade','phase1a3b-startup-seed','phase1a3b-startup-upgrade','phase1a3b-upgrade-restart','phase1a3b-migration-atomicity','phase1a3b-integrity','phase1a3b-flows','phase1a3a-identity','phase1a3a-atomicity','phase1a3a-unknown','phase1a3a-unknown-restart','phase6b3-atomicity','phase1a2-atomicity-historical','phase1a2-statements','phase6b3-probes','phase6b3-unknown','phase6b3-unknown-restart','phase6a-precision')
+35c39
+< if($Output -cne "C:/sf-integrity-20261122/docs/validacion-integridad-migraciones/android/attempt6/api$expectedApi/$Campaign"){throw 'Output path must be exact'}
+---
+> if($Output -cne "C:/sf-integrity-20261122/docs/validacion-integridad-migraciones/android/attempt7/api$expectedApi/$Campaign"){throw 'Output path must be exact'}
+43c47
+< $identity=Get-Content -LiteralPath 'C:/sf-integrity-20261122/docs/validacion-integridad-migraciones/android/attempt6/authorization/apk-identity.json' -Raw | ConvertFrom-Json
+---
+> $identity=Get-Content -LiteralPath 'C:/sf-integrity-20261122/docs/validacion-integridad-migraciones/android/attempt7/authorization/apk-identity.json' -Raw | ConvertFrom-Json
+45,46c49,50
+< if((Get-FileHash -LiteralPath 'C:/sf-integrity-r1g-20261122/android/app/build/outputs/apk/release/app-release.apk' -Algorithm SHA256).Hash.ToLowerInvariant() -ne $identity.sha256){throw 'APK hash mismatch'}
+< if((Get-FileHash -LiteralPath 'C:/sf-integrity-r1g-20261122/source-fingerprints.json' -Algorithm SHA256).Hash.ToLowerInvariant() -ne $identity.attestationSha256){throw 'Attestation hash mismatch'}
+---
+> if((Get-FileHash -LiteralPath 'C:/sf-integrity-r1h-20261128/android/app/build/outputs/apk/release/app-release.apk' -Algorithm SHA256).Hash.ToLowerInvariant() -ne $identity.sha256){throw 'APK hash mismatch'}
+> if((Get-FileHash -LiteralPath 'C:/sf-integrity-r1h-20261128/source-fingerprints.json' -Algorithm SHA256).Hash.ToLowerInvariant() -ne $identity.attestationSha256){throw 'Attestation hash mismatch'}

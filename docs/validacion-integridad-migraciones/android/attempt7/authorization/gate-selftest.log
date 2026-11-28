@@ -1,0 +1,63 @@
+[
+ {
+  "label": "real record",
+  "ok": true,
+  "exit": 0,
+  "message": "GATE CHECK PASSED: 28 gated files unchanged"
+ },
+ {
+  "label": "changed after the gate: scripts/phase1a4b/phase1a3bProbes.ts",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (drift.length) throw Error('Gated files changed after the static gate: ' + drift.join(', '));"
+ },
+ {
+  "label": "changed after the gate: __tests__/phase1a4bSqliteErrorClassificationR5.test.ts",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (drift.length) throw Error('Gated files changed after the static gate: ' + drift.join(', '));"
+ },
+ {
+  "label": "changed after the gate: scripts/integrity/r1/attempt6/phaseIntegrityHarness.js",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (drift.length) throw Error('Gated files changed after the static gate: ' + drift.join(', '));"
+ },
+ {
+  "label": "changed after the gate: src/database/sqliteDatabase.ts",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (drift.length) throw Error('Gated files changed after the static gate: ' + drift.join(', '));"
+ },
+ {
+  "label": "changed after the gate: scripts/integrity/r1/attempt7/run-android-integrity-r1-attempt7.ps1",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (drift.length) throw Error('Gated files changed after the static gate: ' + drift.join(', '));"
+ },
+ {
+  "label": "required gated file missing",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (missing.length) throw Error('Static gate record lacks gated files: ' + missing.join(', '));"
+ },
+ {
+  "label": "record not passed",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (record.passed !== true || record.attempt !== 7) throw Error('Static gate record is not an attempt 7 pass');"
+ },
+ {
+  "label": "record of another attempt",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (record.passed !== true || record.attempt !== 7) throw Error('Static gate record is not an attempt 7 pass');"
+ },
+ {
+  "label": "substitute record outside the temporary directory",
+  "ok": true,
+  "exit": 1,
+  "message": "  if (args[1] && !file.toLowerCase().startsWith(path.resolve(os.tmpdir()).toLowerCase() + path.sep)) throw Error('A substitute gate record must be under the OS temporary directory');"
+ }
+]
+GATE SELF-TEST PASSED: 10 expectations

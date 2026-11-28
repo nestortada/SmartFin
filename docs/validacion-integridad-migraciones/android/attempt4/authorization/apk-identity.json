@@ -1,0 +1,21 @@
+{
+  "phase": "Integrity before migrations r1 attempt 4",
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "workspace": "C:/sf-integrity-r1d-20261122",
+  "sha256": "4fc2b69e90115d25ea6a717b6b91c75cece40dd20d2c822c7e0c3f6b2f8cc341",
+  "size": 34082912,
+  "attestationSha256": "c37d8939eed7fa887806fba1f3b4b864e0d908b3d1187989e784756d18bd9da3",
+  "sourceBase": {
+    "commit": "86120d31fc4e43038fdaa60cbc723eda46d69988",
+    "checkout": "C:/sf-integrity-20261122",
+    "note": "main 86120d3 (C3A r1-r11 + guard) + the pre-migration integrity check (sqliteDatabase.ts) and its campaign"
+  },
+  "differencesFromR11": [
+    "Harness.jsx",
+    "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt",
+    "metro.config.js",
+    "phaseIntegrityHarness.js",
+    "src/database/sqliteDatabase.ts"
+  ],
+  "recordedAt": "2026-11-23T00:22:59.796Z"
+}

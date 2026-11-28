@@ -1,0 +1,267 @@
+{
+  "passed": true,
+  "sha256": {
+    "phaseIntegrityHarness.js": "11d7d46c369001c2be3cb0060fc4334272c019e9a8675081cd937b6f6284c6a5",
+    "verify-lock-attempt6.cjs": "979226ece126dd2fdd9f6ddd65856917315f31bbcab861ec0fefa19b159b301b"
+  },
+  "gatedFiles": {
+    "scripts/integrity/r1/attempt6/phaseIntegrityHarness.js": "11d7d46c369001c2be3cb0060fc4334272c019e9a8675081cd937b6f6284c6a5",
+    "scripts/integrity/r1/attempt6/verify-lock-attempt6.cjs": "979226ece126dd2fdd9f6ddd65856917315f31bbcab861ec0fefa19b159b301b",
+    "scripts/integrity/r1/attempt6/prepare-android-integrity-r1-attempt6.cjs": "7862ac37b157004c45705071e159543d2bc44fe95401cd752f1c55af7d6c28d6",
+    "scripts/integrity/r1/attempt6/apk-identity-integrity-r1-attempt6.cjs": "2ee15180f35f6a49c1e29068c764bfbb0fac36d1950f7cec08b2ff85bcfa7134",
+    "scripts/integrity/r1/attempt6/static-gate-attempt6.cjs": "d55707cac47582f565e7dbf1bccbcec4c5d8c4fd4ed8531e2247662f529e97f7",
+    "scripts/integrity/r1/attempt6/gate/fakeNative.js": "f0e451d4798c2f4ec00164029b29d6f35a52a086b191ecc98146d98d0da1836d",
+    "scripts/integrity/r1/attempt6/gate/fakeSqliteDatabase.js": "523429b2b888e266f54a80c9e7f5a28a417e0e8ac2fe623790f3cf07d752b420",
+    "scripts/integrity/r1/attempt6/gate/fakeModules.js": "08fb2ab5a629e0272eb502fe3e684b64e6c66da5864cb259d81754bf96c421eb",
+    "scripts/integrity/r1/attempt6/gate/jest.gate.config.js": "27798ed64b1c73c4a44726e5de42eeda6c8715f405c380806281210e203b7740",
+    "scripts/integrity/r1/attempt6/gate/stageManifest.gate.test.js": "ba0e137b1c7962be487973a2dca98fb8b60c81ddaa2c02cb8b82574e7123a9bf"
+  },
+  "steps": [
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\phaseIntegrityHarness.js",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\verify-lock-attempt6.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\prepare-android-integrity-r1-attempt6.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\apk-identity-integrity-r1-attempt6.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\static-gate-attempt6.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\gate\\fakeNative.js",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\gate\\fakeSqliteDatabase.js",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\gate\\fakeModules.js",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\gate\\jest.gate.config.js",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts\\integrity\\r1\\attempt6\\gate\\stageManifest.gate.test.js",
+      "ok": true
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\phaseIntegrityHarness.js",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\verify-lock-attempt6.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\prepare-android-integrity-r1-attempt6.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\apk-identity-integrity-r1-attempt6.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\static-gate-attempt6.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\gate\\fakeNative.js",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\gate\\fakeSqliteDatabase.js",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\gate\\fakeModules.js",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\gate\\jest.gate.config.js",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts\\integrity\\r1\\attempt6\\gate\\stageManifest.gate.test.js",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "stage A manifest built exactly once (buildStageAManifest call found)",
+      "ok": true,
+      "detail": {
+        "calls": 1
+      }
+    },
+    {
+      "name": "canary: attempt 5 scope defect detected",
+      "ok": true,
+      "detail": [
+        {
+          "line": 852,
+          "column": 13,
+          "rule": "stage-a-manifest-scope",
+          "message": "saveIntegrityRestart uses identifiers with no enclosing declaration: stateAfter, journalAfter"
+        },
+        {
+          "line": 854,
+          "column": 25,
+          "rule": "no-undef",
+          "message": "'stateAfter' is not defined."
+        },
+        {
+          "line": 854,
+          "column": 73,
+          "rule": "no-undef",
+          "message": "'stateAfter' is not defined."
+        },
+        {
+          "line": 854,
+          "column": 126,
+          "rule": "no-undef",
+          "message": "'journalAfter' is not defined."
+        }
+      ]
+    },
+    {
+      "name": "offline execution: stage A save/read, stage B consumer, fields/types, negatives, canary (Jest)",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "tests": [
+          {
+            "title": "phaseint-lock: oracle approved, no manifest written (not a stage)",
+            "status": "passed"
+          },
+          {
+            "title": "stage A: real snapshots, manifest validated, persisted, read back identical, summary reported",
+            "status": "passed"
+          },
+          {
+            "title": "stage B (new process): consumes the manifest, integrity ok, migration 4 once, reopen without migrating",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: manifest absent",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: field missing (generationId)",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: value undefined (databaseSha256AtEnd)",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: wrong type (process.pid as text)",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: incomplete evidence (a table missing from the snapshot)",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: incomplete evidence (financial rows missing)",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: inconsistent generation at end",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: binding absent after a receipt timeout",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses: valid manifest but not the one stage A reported (other base)",
+            "status": "passed"
+          },
+          {
+            "title": "stage B refuses when the host copy of stage A is missing",
+            "status": "passed"
+          },
+          {
+            "title": "stage A refuses a manifest the validator rejects (invalid process identity) before persisting anything",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier: synthetic evidence of the three campaigns is approved",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: another APK in stage B",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: another API in phaseint-lock",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: another attestation in stage A",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: stage B read another base (identity)",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: stage B read another generation",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: stage A result is not the one pushed to stage B",
+            "status": "passed"
+          },
+          {
+            "title": "joint verifier refuses: stage A process nonce differs from the manifest summary",
+            "status": "passed"
+          },
+          {
+            "title": "stage A refuses incomplete snapshots before persisting anything",
+            "status": "passed"
+          },
+          {
+            "title": "BUSY branch: stage A approved as busy-or-locked, manifest with the binding released",
+            "status": "passed"
+          },
+          {
+            "title": "BUSY branch: stage B consumes the manifest and migrates once",
+            "status": "passed"
+          },
+          {
+            "title": "BUSY branch: stage B refuses a manifest that claims a receipt timeout without a retained binding",
+            "status": "passed"
+          },
+          {
+            "title": "canary: the attempt 5 harness fails here with its scope defect",
+            "status": "passed"
+          }
+        ]
+      }
+    }
+  ],
+  "node": "v24.16.0",
+  "at": "2026-11-28T04:45:01.445Z"
+}
