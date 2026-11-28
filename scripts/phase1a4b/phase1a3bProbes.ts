@@ -84,14 +84,15 @@ const RAISES = ['debe estar activa', 'imputada no existe', 'no corresponde a la 
 const MISSING_TABLE_STATEMENTS: ReadonlyMap<string, readonly string[]> = new Map([
   ['installment_allocations', ["SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;"]],
 ]);
-/** 1a.4B r5: the two observed Android spellings: text between the table name and the statement, and after the statement. */
+/** 1a.4B r5: the observed Android spellings: text between the table name and the statement, and after the statement. */
 const ANDROID_MISSING_TABLE_SPELLINGS: readonly { code: string; suffix: string }[] = [
   { code: ' (code 1): , while compiling: ', suffix: '' }, // API 24 (r3/r4 emulator)
   { code: ' (Sqlite code 1 SQLITE_ERROR): , while compiling: ', suffix: ', (OS error - 2:No such file or directory)' }, // API 35 (r4 HONOR)
+  { code: ' (code 1 SQLITE_ERROR): , while compiling: ', suffix: '' }, // API 35 (AOSP emulator, integrity attempt 6)
 ];
 /**
  * 1a.4B r5: name of the missing table in a "no such table" error, written by node:sqlite ("no such table: <t>") or by the
- * Android driver in one of its two observed spellings, with the compiled statement equal to a listed statement for <t>.
+ * Android driver in one of its three observed spellings, with the compiled statement equal to a listed statement for <t>.
  * Anything else (another code or category, another OS suffix, another statement, a second error, extra or truncated
  * text) is not recognized (undefined) and keeps its full text.
  */

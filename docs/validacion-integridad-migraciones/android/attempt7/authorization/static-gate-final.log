@@ -1,0 +1,22 @@
+PASS attempt 6 static gate (dry run: syntax, no-undef/scope, manifest rule and canary, 27 offline tests) {"exit":0,"passes":23,"fails":[]}
+PASS syntax scripts/integrity/r1/attempt7/prepare-android-integrity-r1-attempt7.cjs
+PASS syntax scripts/integrity/r1/attempt7/static-gate-attempt7.cjs
+PASS syntax scripts/integrity/r1/attempt7/apk-identity-integrity-r1-attempt7.cjs
+PASS syntax scripts/integrity/r1/attempt7/verify-flows-attempt7.cjs
+PASS syntax scripts/integrity/r1/attempt7/consolidate-attempt7.cjs
+PASS syntax scripts/integrity/r1/attempt7/gate-selftest-attempt7.cjs
+PASS syntax (TypeScript) scripts/phase1a4b/phase1a3bProbes.ts
+PASS syntax (TypeScript) __tests__/phase1a4bSqliteErrorClassificationR5.test.ts
+PASS syntax (TypeScript) __tests__/phase1a4bSqliteErrorClassification.test.ts
+PASS syntax (PowerShell) scripts/integrity/r1/attempt7/run-android-integrity-r1-attempt7.ps1, scripts/integrity/r1/attempt7/run-api35-attempt7.ps1 {"exit":0,"output":""}
+PASS eslint no-undef/scope scripts/integrity/r1/attempt7/prepare-android-integrity-r1-attempt7.cjs []
+PASS eslint no-undef/scope scripts/integrity/r1/attempt7/static-gate-attempt7.cjs []
+PASS eslint no-undef/scope scripts/integrity/r1/attempt7/apk-identity-integrity-r1-attempt7.cjs []
+PASS eslint no-undef/scope scripts/integrity/r1/attempt7/verify-flows-attempt7.cjs []
+PASS eslint no-undef/scope scripts/integrity/r1/attempt7/consolidate-attempt7.cjs []
+PASS eslint no-undef/scope scripts/integrity/r1/attempt7/gate-selftest-attempt7.cjs []
+PASS classifier tests (R5 123 + r4 27, all passed, none skipped) {"exit":0,"perFile":{"phase1a4bSqliteErrorClassificationR5.test.ts":{"passed":123,"other":[]},"phase1a4bSqliteErrorClassification.test.ts":{"passed":27,"other":[]}}}
+PASS TypeScript (tsc --noEmit -p .) {"exit":0,"output":""}
+PASS ESLint (project configuration) on the classifier and its R5 test {"exit":0,"output":""}
+PASS git diff --check {"exit":0,"output":""}
+STATIC GATE PASSED: docs/validacion-integridad-migraciones/android/attempt7/authorization/static-gate.json (28 gated files)

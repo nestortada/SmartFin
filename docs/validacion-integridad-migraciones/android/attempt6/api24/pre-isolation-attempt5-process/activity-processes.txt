@@ -1,0 +1,44 @@
+ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)
+  All known processes:
+  *APP* UID 10078 ProcessRecord{3385a2b 4262:com.smartfin.snapshot5b2.tests/u0a78}
+    user #0 uid=10078 gids={50078, 9997, 3003}
+    requiredAbi=x86_64 instructionSet=x86_64
+    class=com.smartfin.MainApplication
+    dir=/data/app/com.smartfin.snapshot5b2.tests-1/base.apk publicDir=/data/app/com.smartfin.snapshot5b2.tests-1/base.apk data=/data/user/0/com.smartfin.snapshot5b2.tests
+    packageList={com.smartfin.snapshot5b2.tests}
+    compat={420dpi}
+    thread=android.app.ApplicationThreadProxy@2b9ae88
+    pid=4262 starting=false
+    lastActivityTime=-22m22s628ms lastPssTime=-35s98ms nextPssTime=+1m24s883ms
+    adjSeq=6692 lruSeq=0 lastPss=54MB lastSwapPss=0.00 lastCachedPss=0.00 lastCachedSwapPss=0.00
+    cached=false empty=false
+    oom: max=1001 curRaw=0 setRaw=0 cur=0 set=0
+    curSchedGroup=2 setSchedGroup=2 systemNoUi=false trimMemoryLevel=0
+    curProcState=2 repProcState=2 pssProcState=2 setProcState=2 lastStateTime=-22m22s628ms
+    hasShownUi=true pendingUiClean=true hasAboveClient=false treatLikeActivity=false
+    reportedInteraction=true time=-22m22s644ms
+    hasClientActivities=false foregroundActivities=true (rep=true)
+    lastRequestedGc=-22m22s634ms lastLowMemory=-22m22s634ms reportLowMemory=false
+    Activities:
+      - ActivityRecord{43a5026 u0 com.smartfin.snapshot5b2.tests/com.smartfin.MainActivity t92}
+    Published Providers:
+      - androidx.startup.InitializationProvider
+        -> ContentProviderRecord{16cf021 u0 com.smartfin.snapshot5b2.tests/androidx.startup.InitializationProvider}
+      - com.smartfin.SyntheticBackupProvider
+        -> ContentProviderRecord{7127c46 u0 com.smartfin.snapshot5b2.tests/com.smartfin.SyntheticBackupProvider}
+    Connected Providers:
+      - 8e06e07/com.android.providers.settings/.SettingsProvider->4262:com.smartfin.snapshot5b2.tests/u0a78 s1/1 u0/0 +22m22s397ms
+
+  UID states:
+    UID u0a78: UidRecord{97f2b34 u0a78 T  procs:1}
+
+  UID validation:
+    UID u0a78: UidRecord{8876d5d u0a78 T  procs:0}
+
+  Process LRU list (sorted by oom_adj, 25 total, non-act at 2, non-svc at 2):
+    Proc # 0: fore  T/A/T  trm: 0 4262:com.smartfin.snapshot5b2.tests/u0a78 (top-activity)
+
+  PID mappings:
+    PID #4262: ProcessRecord{3385a2b 4262:com.smartfin.snapshot5b2.tests/u0a78}
+  mPreviousProcessVisibleTime: 0
+  mConfigWillChange: false

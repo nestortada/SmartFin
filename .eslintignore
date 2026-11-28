@@ -1,2 +1,6 @@
 android/**/build/**
 ios/build/**
+# Integrity before migrations, attempt 5 (historical evidence, frozen byte for byte): its three undefined references
+# (stateAfter/journalAfter, line 854) are the defect that stopped attempt 5 and the canary of the attempt 6/7 static gates,
+# which lint this exact file explicitly with their own configuration. Only this file is excluded from the routine lint.
+/scripts/integrity/r1/attempt5/phaseIntegrityHarness.js

@@ -1,0 +1,39 @@
+{
+  "initial": {
+    "sha256": "3719916cc9b5c19099692aa6b9012b0764829cdb19582cfbd59bcc70ecf34366",
+    "size": 667648,
+    "migrations": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "integrity": [
+      "row 1 missing from index idx_transactions_account_id"
+    ],
+    "sharedLossTable": false
+  },
+  "sql": [
+    "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?)",
+    "PRAGMA integrity_check;"
+  ],
+  "writes": [],
+  "outcome": {
+    "ok": false,
+    "error": "SQLite recovery state/integrity check failed"
+  },
+  "final": {
+    "sha256": "3719916cc9b5c19099692aa6b9012b0764829cdb19582cfbd59bcc70ecf34366",
+    "size": 667648,
+    "migrations": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "integrity": [
+      "row 1 missing from index idx_transactions_account_id"
+    ],
+    "sharedLossTable": false
+  }
+}

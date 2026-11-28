@@ -1,0 +1,206 @@
+{
+  "approved": true,
+  "summary": {
+    "24": {
+      "campaigns": 95,
+      "unique": 95,
+      "cases": 808,
+      "regressions": 32,
+      "regressionCases": 568,
+      "byApk": {
+        "attempt6": 81,
+        "attempt3": 14
+      }
+    },
+    "35": {
+      "campaigns": 95,
+      "unique": 95,
+      "cases": 808,
+      "regressions": 32,
+      "regressionCases": 568,
+      "byApk": {
+        "attempt6": 63,
+        "attempt7": 32
+      }
+    }
+  },
+  "checks": {
+    "API 24: 95 campaigns and 808 cases, no duplicates": {
+      "ok": true,
+      "detail": {
+        "campaigns": 95,
+        "unique": 95,
+        "cases": 808,
+        "regressions": 32,
+        "regressionCases": 568,
+        "byApk": {
+          "attempt6": 81,
+          "attempt3": 14
+        }
+      }
+    },
+    "API 24: 32 1a.4B regressions, 568 cases": {
+      "ok": true,
+      "detail": {
+        "regressions": 32,
+        "cases": 568
+      }
+    },
+    "API 24: every campaign passed, on its API, with the APK and attestation of its attempt": {
+      "ok": true,
+      "detail": []
+    },
+    "API 24: identical to consolidation v2 campaign by campaign (name, APK, cases)": {
+      "ok": true,
+      "detail": {
+        "independent": 95,
+        "v2": 95
+      }
+    },
+    "API 35: 95 campaigns and 808 cases, no duplicates": {
+      "ok": true,
+      "detail": {
+        "campaigns": 95,
+        "unique": 95,
+        "cases": 808,
+        "regressions": 32,
+        "regressionCases": 568,
+        "byApk": {
+          "attempt6": 63,
+          "attempt7": 32
+        }
+      }
+    },
+    "API 35: 32 1a.4B regressions, 568 cases": {
+      "ok": true,
+      "detail": {
+        "regressions": 32,
+        "cases": 568
+      }
+    },
+    "API 35: every campaign passed, on its API, with the APK and attestation of its attempt": {
+      "ok": true,
+      "detail": []
+    },
+    "API 35: identical to consolidation v2 campaign by campaign (name, APK, cases)": {
+      "ok": true,
+      "detail": {
+        "independent": 95,
+        "v2": 95
+      }
+    },
+    "total: 190 campaigns and 1,616 cases": {
+      "ok": true,
+      "detail": {
+        "campaigns": 190,
+        "cases": 1616
+      }
+    },
+    "API 24: phaseint-lock joint verdict approved (attempt 6 APK)": {
+      "ok": true,
+      "detail": {
+        "conditions": [
+          "same APK and attestation for phaseint-lock, stage A and stage B",
+          "stage B bound to stage A base, generation, scenario and outcome",
+          "c1-c13 harness oracle (phaseint-lock)",
+          "c2/c3 native: integrity_check in SQLite while the exclusive lock was held (phaseint-lock)",
+          "c14 recovery: stage A (same oracle, same outcome as phaseint-lock, native proof)",
+          "c14 recovery: new process, integrity ok, migration 4 once, no carried quarantine"
+        ]
+      }
+    },
+    "API 35: phaseint-lock joint verdict approved (attempt 6 APK)": {
+      "ok": true,
+      "detail": {
+        "conditions": [
+          "same APK and attestation for phaseint-lock, stage A and stage B",
+          "stage B bound to stage A base, generation, scenario and outcome",
+          "c1-c13 harness oracle (phaseint-lock)",
+          "c2/c3 native: integrity_check in SQLite while the exclusive lock was held (phaseint-lock)",
+          "c14 recovery: stage A (same oracle, same outcome as phaseint-lock, native proof)",
+          "c14 recovery: new process, integrity ok, migration 4 once, no carried quarantine"
+        ]
+      }
+    },
+    "phase1a3b-flows verdict approved on the attempt 7 APK and attestation, every condition true": {
+      "ok": true,
+      "detail": {
+        "conditions": [
+          "sameApkAndAttestation",
+          "api35DedicatedAvd",
+          "syntheticIsolation",
+          "1 reachedGuardedStep",
+          "2 failedBecauseTableMissing",
+          "3 classifierRecognizesNewSpelling",
+          "nodeReferenceAttested",
+          "4 noChangesCheckExecuted",
+          "5 noUndueChanges",
+          "7 allOriginalChecksPassed"
+        ]
+      }
+    },
+    "consolidation v1 kept with approved: false; v2 approved": {
+      "ok": true,
+      "detail": {
+        "v1": false,
+        "v2": true
+      }
+    },
+    "attestation copy of attempt3 is its identity record's": {
+      "ok": true,
+      "detail": {
+        "dir": "attempt3/api24/phaseint-healthy"
+      }
+    },
+    "attestation copy of attempt6 is its identity record's": {
+      "ok": true,
+      "detail": {
+        "dir": "attempt6/api24/phaseint-lock"
+      }
+    },
+    "attestation copy of attempt7 is its identity record's": {
+      "ok": true,
+      "detail": {
+        "dir": "attempt7/api35/phase1a3b-flows"
+      }
+    },
+    "production identical across the attempt 3, 6 and 7 APKs (hashes: workspace or checkout sources)": {
+      "ok": true,
+      "detail": {
+        "files": 337,
+        "differing": []
+      }
+    },
+    "production identical across the attempt 3, 6 and 7 APKs (originalHashes: workspace or checkout sources)": {
+      "ok": true,
+      "detail": {
+        "files": 323,
+        "differing": []
+      }
+    },
+    "sqliteDatabase.ts is 312d60a4… in the three APKs and in the checkout": {
+      "ok": true,
+      "detail": {}
+    },
+    "attempt6 gate record (historical, read only): files changed since it was written": {
+      "ok": true,
+      "detail": {
+        "recordSha256": "ba3294d27e6296ad9b0d082b0e9aa0578f7527952a80d3409a76a0f79932f0b3",
+        "gatedFiles": 10,
+        "changedSince": []
+      }
+    },
+    "attempt7 gate record (historical, read only): files changed since it was written": {
+      "ok": true,
+      "detail": {
+        "recordSha256": "0740b0257f5fa4a3f84d98c0668c7a277e1b236ce7641f2ddff28152ca70a35b",
+        "gatedFiles": 28,
+        "changedSince": [
+          "scripts/integrity/r1/attempt7/consolidate-attempt7.cjs",
+          "__tests__/phase1a4bSqliteErrorClassification.test.ts"
+        ]
+      }
+    }
+  },
+  "at": "2026-11-28T17:23:32.790Z"
+}

@@ -1,0 +1,42 @@
+{
+ "src": {
+  "files": 312,
+  "differences": []
+ },
+ "android_kotlin_and_gradle": {
+  "files": 56,
+  "differences": [
+   "android/app/src/main/assets/phase5b2-source-fingerprints.json"
+  ]
+ },
+ "driver_vendor": {
+  "files": 54,
+  "differences": []
+ },
+ "src/database/sqliteDatabase.ts": {
+  "r1g": "312d60a4b0e4edaf5e931a61d9592f457765d91fffa75830e6a294a4e28b0411",
+  "r1h": "312d60a4b0e4edaf5e931a61d9592f457765d91fffa75830e6a294a4e28b0411"
+ },
+ "src/database/migrations.ts": {
+  "r1g": "e72961d12f7bb5f9257f46309528f9e2e84a853ca0aef6304a6eb10fb679bbec",
+  "r1h": "e72961d12f7bb5f9257f46309528f9e2e84a853ca0aef6304a6eb10fb679bbec"
+ },
+ "src/database/sqliteSchema.ts": {
+  "r1g": "b50116dc83b6a5646c4a61e5d4b83a7455bcab2328b62e35f813ed3367cf4fb6",
+  "r1h": "b50116dc83b6a5646c4a61e5d4b83a7455bcab2328b62e35f813ed3367cf4fb6"
+ },
+ "android/app/build.gradle": {
+  "r1g": "eda672bd8a9e725113ecc53a4daa6a9220761b504ba1e64cf0363c1e84f7686e",
+  "r1h": "eda672bd8a9e725113ecc53a4daa6a9220761b504ba1e64cf0363c1e84f7686e"
+ },
+ "android/build.gradle": {
+  "r1g": "b38f1f1c4d96939fb6320ac08a1405e7c2d632b4e2e7bfd5ac4b6c895f9613f5",
+  "r1h": "b38f1f1c4d96939fb6320ac08a1405e7c2d632b4e2e7bfd5ac4b6c895f9613f5"
+ },
+ "android/settings.gradle": {
+  "r1g": "15aa041c7f280adc3dad8e60472c36f49c277b62fa44bd0d1ff9368d3440e879",
+  "r1h": "15aa041c7f280adc3dad8e60472c36f49c277b62fa44bd0d1ff9368d3440e879"
+ },
+ "kotlin": 25,
+ "driverPatches": []
+}

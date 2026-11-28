@@ -1,0 +1,95 @@
+Applications Database Info:
+
+** Database info for pid 4262 [com.smartfin.snapshot5b2.tests] **
+
+Connection pool for /data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb:
+  Open: true
+  Max connections: 4
+  Available primary connection:
+    Connection #0:
+      isPrimaryConnection: true
+      onlyAllowReadOnlyOperations: false
+      Most recently executed operations:
+        0: [2026-11-28 03:25:12.767] execute took 0ms - succeeded, sql="COMMIT;"
+        1: [2026-11-28 03:25:12.766] execute took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_DELETE` AFTER DELETE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END"
+        2: [2026-11-28 03:25:12.766] prepare took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_DELETE` AFTER DELETE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END"
+        3: [2026-11-28 03:25:12.766] execute took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_UPDATE` AFTER UPDATE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END"
+        4: [2026-11-28 03:25:12.766] prepare took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_UPDATE` AFTER UPDATE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END"
+        5: [2026-11-28 03:25:12.765] execute took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_INSERT` AFTER INSERT ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END"
+        6: [2026-11-28 03:25:12.765] prepare took 1ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_INSERT` AFTER INSERT ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END"
+        7: [2026-11-28 03:25:12.764] execute took 0ms - succeeded, sql="INSERT OR IGNORE INTO room_table_modification_log VALUES(1, 0)"
+        8: [2026-11-28 03:25:12.764] prepare took 1ms - succeeded, sql="INSERT OR IGNORE INTO room_table_modification_log VALUES(1, 0)"
+        9: [2026-11-28 03:25:12.762] execute took 1ms - succeeded, sql="BEGIN IMMEDIATE;"
+        10: [2026-11-28 03:25:12.759] execute took 0ms - succeeded, sql="COMMIT;"
+        11: [2026-11-28 03:25:12.758] executeForCursorWindow took 0ms - succeeded, sql="SELECT * FROM room_table_modification_log WHERE invalidated = 1"
+        12: [2026-11-28 03:25:12.757] prepare took 0ms - succeeded, sql="SELECT * FROM room_table_modification_log WHERE invalidated = 1"
+        13: [2026-11-28 03:25:12.756] execute took 0ms - succeeded, sql="BEGIN IMMEDIATE;"
+        14: [2026-11-28 03:25:12.734] execute took 4ms - succeeded, sql="COMMIT;"
+        15: [2026-11-28 03:25:12.734] execute took 0ms - succeeded, sql="INSERT OR REPLACE INTO `Preference` (`key`,`long_value`) VALUES (?,?)"
+        16: [2026-11-28 03:25:12.734] prepare took 0ms - succeeded, sql="INSERT OR REPLACE INTO `Preference` (`key`,`long_value`) VALUES (?,?)"
+        17: [2026-11-28 03:25:12.733] execute took 0ms - succeeded, sql="BEGIN IMMEDIATE;"
+        18: [2026-11-28 03:25:12.731] execute took 0ms - succeeded, sql="COMMIT;"
+        19: [2026-11-28 03:25:12.730] executeForCursorWindow took 0ms - succeeded, sql="SELECT * FROM workspec WHERE state=0 ORDER BY last_enqueue_time LIMIT ?"
+  Available non-primary connections:
+    Connection #1:
+      isPrimaryConnection: false
+      onlyAllowReadOnlyOperations: true
+      Most recently executed operations:
+        0: [2026-11-28 03:25:12.771] executeForCursorWindow took 0ms - succeeded, sql="SELECT COUNT(*) > 0 FROM workspec WHERE state NOT IN (2, 3, 5) LIMIT 1"
+        1: [2026-11-28 03:25:12.771] prepare took 1ms - succeeded, sql="SELECT COUNT(*) > 0 FROM workspec WHERE state NOT IN (2, 3, 5) LIMIT 1"
+        2: [2026-11-28 03:25:12.717] executeForCursorWindow took 1ms - succeeded, sql="SELECT long_value FROM Preference where `key`=?"
+        3: [2026-11-28 03:25:12.717] prepare took 0ms - succeeded, sql="SELECT long_value FROM Preference where `key`=?"
+        4: [2026-11-28 03:25:12.707] executeForCursorWindow took 0ms - succeeded, sql="SELECT DISTINCT work_spec_id FROM SystemIdInfo"
+        5: [2026-11-28 03:25:12.705] prepare took 0ms - succeeded, sql="SELECT DISTINCT work_spec_id FROM SystemIdInfo"
+        6: [2026-11-28 03:25:12.700] execute took 0ms - succeeded, sql="DROP TABLE IF EXISTS room_table_modification_log"
+        7: [2026-11-28 03:25:12.699] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA recursive_triggers = 1"
+        8: [2026-11-28 03:25:12.698] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA temp_store = MEMORY"
+        9: [2026-11-28 03:25:12.697] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA query_only"
+        10: [2026-11-28 03:25:12.696] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA foreign_keys = ON"
+        11: [2026-11-28 03:25:12.692] executeForCursorWindow took 1ms - succeeded, sql="SELECT identity_hash FROM room_master_table WHERE id = 42 LIMIT 1"
+        12: [2026-11-28 03:25:12.691] prepare took 0ms - succeeded, sql="SELECT identity_hash FROM room_master_table WHERE id = 42 LIMIT 1"
+        13: [2026-11-28 03:25:12.688] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'"
+        14: [2026-11-28 03:25:12.686] prepare took 0ms - succeeded, sql="SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'"
+        15: [2026-11-28 03:25:12.640] executeForLong took 0ms - succeeded, sql="PRAGMA user_version;"
+        16: [2026-11-28 03:25:12.634] executeForLong took 1ms - succeeded, sql="PRAGMA user_version;"
+        17: [2026-11-28 03:25:12.632] executeForString took 1ms - succeeded, sql="SELECT locale FROM android_metadata UNION SELECT NULL ORDER BY locale DESC LIMIT 1"
+        18: [2026-11-28 03:25:12.632] execute took 0ms - succeeded, sql="CREATE TABLE IF NOT EXISTS android_metadata (locale TEXT)"
+        19: [2026-11-28 03:25:12.631] executeForLong took 0ms - succeeded, sql="PRAGMA wal_autocheckpoint=100"
+  Acquired connections:
+    <none>
+  Connection waiters:
+    <none>
+
+Connection pool for /data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db:
+  Open: true
+  Max connections: 1
+  Available primary connection:
+    Connection #0:
+      isPrimaryConnection: true
+      onlyAllowReadOnlyOperations: true
+      Most recently executed operations:
+        0: [2026-11-28 03:25:15.191] executeForCursorWindow took 10120ms - succeeded, sql="PRAGMA integrity_check;"
+        1: [2026-11-28 03:25:15.190] prepare took 0ms - succeeded, sql="PRAGMA integrity_check;"
+        2: [2026-11-28 03:25:15.190] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1"
+        3: [2026-11-28 03:25:15.190] prepare took 0ms - succeeded, sql="SELECT 1"
+        4: [2026-11-28 03:25:15.182] executeForCursorWindow took 0ms - succeeded, sql="SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?)"
+        5: [2026-11-28 03:25:15.181] prepare took 0ms - succeeded, sql="SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?)"
+        6: [2026-11-28 03:25:15.181] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1"
+        7: [2026-11-28 03:25:15.181] prepare took 0ms - succeeded, sql="SELECT 1"
+        8: [2026-11-28 03:25:15.174] executeForString took 0ms - succeeded, sql="SELECT locale FROM android_metadata UNION SELECT NULL ORDER BY locale DESC LIMIT 1"
+        9: [2026-11-28 03:25:15.174] execute took 0ms - succeeded, sql="CREATE TABLE IF NOT EXISTS android_metadata (locale TEXT)"
+        10: [2026-11-28 03:25:15.174] executeForLong took 0ms - succeeded, sql="PRAGMA wal_autocheckpoint=100"
+        11: [2026-11-28 03:25:15.174] executeForLong took 0ms - succeeded, sql="PRAGMA wal_autocheckpoint"
+        12: [2026-11-28 03:25:15.174] executeForLong took 0ms - succeeded, sql="PRAGMA journal_size_limit=524288"
+        13: [2026-11-28 03:25:15.174] executeForLong took 0ms - succeeded, sql="PRAGMA journal_size_limit"
+        14: [2026-11-28 03:25:15.174] executeForString took 0ms - succeeded, sql="PRAGMA synchronous"
+        15: [2026-11-28 03:25:15.174] executeForString took 0ms - succeeded, sql="PRAGMA journal_mode=PERSIST"
+        16: [2026-11-28 03:25:15.171] executeForString took 3ms - succeeded, sql="PRAGMA journal_mode"
+        17: [2026-11-28 03:25:15.171] executeForLong took 0ms - succeeded, sql="PRAGMA foreign_keys"
+        18: [2026-11-28 03:25:15.170] executeForLong took 0ms - succeeded, sql="PRAGMA page_size"
+  Available non-primary connections:
+    <none>
+  Acquired connections:
+    <none>
+  Connection waiters:
+    <none>
