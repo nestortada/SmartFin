@@ -16,6 +16,13 @@
 //   verified: on PostToolUse (Bash/PowerShell), when the command runs one of CHECKS, records the content of the
 //             changed files at that moment. It records that the check ran, not whether it passed, and a command
 //             sent to the background counts when it starts: Claude still reports the real result.
+//   reviewed: on PostToolUse (Agent), when Claude invokes one of the path reviewers (REVIEWERS or test-reviewer),
+//             records the content of the changed files at that moment, so Stop does not ask again for that reviewer
+//             on file versions it was already invoked on. Scope: the changed files the prompt names (by full path, or
+//             by a file name no other changed file shares); a prompt that names none of them (for example, "review the
+//             git diff") covers every changed file, which is what the reviewers read by themselves. It records the invocation, not its verdict: a reviewer
+//             sent to the background counts when it starts, one that fails or is cancelled still counts, and a file
+//             edited afterwards is reminded again.
 // Never blocks twice in a row (stop_hook_active), never runs Git commands that write, and fails open: any error
 // ends silently, so the hook can never trap a session.
 const fs = require('node:fs');
@@ -91,6 +98,10 @@ const touchesSkills = file => SKILL_COPIES.some(dir => file.startsWith(dir + '/'
 
 const stateDir = () => process.env.SMARTFIN_REVIEWER_STATE_DIR || path.join(os.tmpdir(), 'smartfin-reviewer-reminder');
 const stateFile = session => path.join(stateDir(), String(session).replace(/[^\w.-]/g, '_') + '.json');
+// Invocations of path reviewers: one file per session and reviewer, so reviewers launched in parallel (each with its
+// own PostToolUse) never overwrite each other's record. The names come from RECORDED, never from the event.
+const RECORDED = new Set([...REVIEWERS.map(reviewer => reviewer.name), TEST_REVIEWER.name]);
+const reviewedFile = (session, agent) => stateFile(session).replace(/\.json$/, `.reviewed-${agent}.json`);
 const git = (cwd, args) => execFileSync('git', ['-C', cwd, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000});
 
 // Map of changed file -> {digest, status}, including untracked files.
@@ -139,21 +150,22 @@ function skillCopiesDiffer(root) {
   return false;
 }
 
-function readState(session) {
+function readJson(file) {
   try {
-    return JSON.parse(fs.readFileSync(stateFile(session), 'utf8'));
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {
     return null;
   }
 }
-function writeState(session, state) {
+function writeJson(target, value) {
   fs.mkdirSync(stateDir(), {recursive: true});
   // Write and rename, so a parallel PostToolUse never reads a half-written file.
-  const target = stateFile(session);
   const temporary = `${target}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, JSON.stringify(state));
+  fs.writeFileSync(temporary, JSON.stringify(value));
   fs.renameSync(temporary, target);
 }
+const readState = session => readJson(stateFile(session));
+const writeState = (session, state) => writeJson(stateFile(session), state);
 const digests = files => Object.fromEntries([...files].map(([file, info]) => [file, info.digest]));
 const shown = files => files.slice(0, 6).join(', ') + (files.length > 6 ? ` y ${files.length - 6} más` : '');
 
@@ -173,6 +185,29 @@ function run(mode, event) {
     known.verified = known.verified || {};
     for (const check of ran) known.verified[check.name] = snapshot;
     writeState(session, known);
+    return null;
+  }
+  if (mode === 'reviewed') {
+    // Cheap test first: most Agent calls are not path reviewers and must not pay for git status.
+    const agent = event.tool_input?.subagent_type;
+    if (!RECORDED.has(agent)) return null;
+    const root = git(cwd, ['rev-parse', '--show-toplevel']).trim();
+    const files = changedFiles(root);
+    const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Paths relative to the repository: the absolute prefix of this checkout (any case, as Windows paths are) and a
+    // leading ./ are removed, so C:\...\repo\src\x.ts and ./src/x.ts name src/x.ts.
+    const prompt = (typeof event.tool_input?.prompt === 'string' ? event.tool_input.prompt : '').replaceAll('\\', '/')
+      .replace(new RegExp(escape(root.replaceAll('\\', '/').replace(/\/*$/, '/')), 'gi'), ' ')
+      .replace(/(^|[^\w./-])\.\//g, '$1');
+    // A path or file name counts only between delimiters (autosave.ts never names save.ts), and a file name only when no
+    // other changed file shares it (naming security/index.ts never covers another index.ts).
+    const mentions = text => new RegExp(`(?:^|[^\\w./-])${escape(text)}(?![\\w/-]|\\.\\w)`).test(prompt);
+    const baseNames = [...files.keys()].map(file => path.posix.basename(file));
+    const unique = name => baseNames.filter(other => other === name).length === 1;
+    const named = [...files].filter(([file]) => mentions(file) || (unique(path.posix.basename(file)) && mentions(path.posix.basename(file))));
+    // Naming an ambiguous file name is still naming files: it never falls back to every changed file.
+    const ambiguous = baseNames.some(name => !unique(name) && mentions(name));
+    writeJson(reviewedFile(session, agent), digests(named.length || ambiguous ? named : files));
     return null;
   }
   const root = git(cwd, ['rev-parse', '--show-toplevel']).trim();
@@ -201,7 +236,12 @@ function run(mode, event) {
   const reviewed = fresh.map(([file]) => file).filter(file => !IGNORED(file));
   const needed = REVIEWERS.map(reviewer => ({...reviewer, files: reviewed.filter(reviewer.test)}));
   needed.push({...TEST_REVIEWER, files: fresh.filter(([file, info]) => TEST_REVIEWER.test(file, info.status)).map(([file]) => file)});
-  const due = needed.filter(r => r.files.length);
+  // A reviewer already invoked on the current version of a file is not asked for that file again.
+  const due = needed.map(reviewer => {
+    if (!reviewer.files.length) return reviewer;
+    const invokedOn = readJson(reviewedFile(session, reviewer.name)) || {};
+    return {...reviewer, files: reviewer.files.filter(file => invokedOn[file] !== current.get(file).digest)};
+  }).filter(r => r.files.length);
   const skillFiles = fresh.map(([file]) => file).filter(touchesSkills);
   const skillsDrift = skillFiles.length > 0 && skillCopiesDiffer(root);
   const controlFiles = fresh.map(([file]) => file).filter(PROTECTED);
@@ -211,8 +251,10 @@ function run(mode, event) {
   if (due.length) {
     parts.push('Cambiaron archivos que requieren revisión independiente:\n' +
       due.map(r => `- ${r.name} (${r.why}): ${shown(r.files)}`).join('\n') +
-      '\nInvoca esos revisores sobre el diff antes de terminar. Si ya los invocaste para estos mismos cambios, o el cambio es ' +
-      'puramente mecánico y no altera comportamiento, termina indicando al usuario cuál es el caso.');
+      '\nInvoca esos revisores sobre el diff antes de terminar (este recordatorio ya descuenta los archivos de las ' +
+      'invocaciones con la herramienta Agent sobre estas mismas versiones: los que nombraba el prompt o, si no nombraba ' +
+      'ninguno, todos los cambiados). Si los invocaste por otra vía (por ejemplo, dentro de ' +
+      '/smartfin-development), o el cambio es puramente mecánico y no altera comportamiento, termina indicando al usuario cuál es el caso.');
   }
   if (controlFiles.length) {
     parts.push(`Cambiaron archivos del plano de control de los agentes (protegidos por el guard): ${shown(controlFiles)}. ` +

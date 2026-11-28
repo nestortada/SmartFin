@@ -247,7 +247,9 @@ una escritura posterior (`subst`, `New-PSDrive`, `mount`, `fsutil`): `ask`.
 - **Detección** (después de ejecutar): el hook `Stop` (`reviewer-reminder.cjs`) recuerda, una vez
   por versión de contenido, que el propietario revise el diff de los archivos del plano de control
   que cambiaron y pide `security-privacy-reviewer` para memoria, agentes, reglas, hooks, settings y
-  workflows. El workflow `/smartfin-development` compara inventarios Git antes y después y exige la
+  workflows. Un revisor que Claude ya invocó con `Agent` sobre la misma versión de esos archivos
+  (registrado en `PostToolUse`) no se vuelve a pedir; el registro dice que se invocó, no qué
+  concluyó. El workflow `/smartfin-development` compara inventarios Git antes y después y exige la
   decisión `agent_config` si su diff toca esas rutas. Son controles de proceso: ninguno autoriza
   un cambio por sí mismo.
 - **Limitaciones** (lo que no se intercepta): el guard solo ve las herramientas que Claude Code le

@@ -4,6 +4,9 @@
 //   - branch, commits ahead of / behind the local main, and how many files already have changes;
 //   - in a Git worktree without node_modules, how to make typecheck, lint and Jest runnable: a junction to the
 //     main checkout's node_modules when both package-lock.json files are identical, `npm ci` otherwise;
+//   - a warning when the main checkout has main checked out behind origin/main: the desktop app loads agents, hooks,
+//     workflows and settings from that checkout (--project-config-root), so what was merged afterwards does not
+//     apply yet. It compares with the last fetched origin/main, without network access;
 //   - a warning when Node does not resolve America/Bogota (the CI calendar for Jest).
 // Read-only: it runs Git commands that only read and never creates or changes files. Fails open: any error
 // ends silently, and it prints nothing when there is nothing useful to say.
@@ -56,6 +59,26 @@ function dependencyNote(root) {
   return 'No hay node_modules: ejecuta `npm ci` antes de typecheck, lint o Jest (instala el lockfile; no añade dependencias).';
 }
 
+// The main checkout (or this one, outside a linked worktree) with main checked out behind the last fetched origin/main.
+function configRootNote(root) {
+  const configRoot = path.resolve(mainCheckout(root) || root);
+  if (tryGit(configRoot, ['branch', '--show-current']) !== 'main') return null;
+  if (!tryGit(configRoot, ['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main'])) return null;
+  const counts = tryGit(configRoot, ['rev-list', '--left-right', '--count', 'refs/heads/main...refs/remotes/origin/main']);
+  const [ahead, behind] = (counts || '').split(/\s+/).map(Number);
+  if (!Number.isInteger(ahead) || !Number.isInteger(behind) || behind <= 0) return null;
+  const situation = `El checkout principal (${configRoot}) tiene main ${behind} commit(s) por detrás de origin/main (según el último fetch). ` +
+    'La app carga agentes, hooks, workflows y settings desde ese checkout, así que lo integrado después en main todavía no rige. ';
+  if (ahead > 0) {
+    return situation + `Además tiene ${ahead} commit(s) propios que origin/main no tiene: no es un avance rápido. Díselo al usuario y no lo actualices ` +
+      '(nunca reset, rebase, merge, clean, stash ni checkout de rutas): decide el propietario.';
+  }
+  return situation + 'Díselo al usuario, enséñale antes qué configuración de agentes entraría ' +
+    `(\`git -C "${configRoot}" log --oneline main..origin/main -- .claude CLAUDE.md AGENTS.md\`) y, solo si lo aprueba, ` +
+    `actualízalo con \`git -C "${configRoot}" pull --ff-only origin main\` (puede tener trabajo del propietario: nunca reset, clean, stash ni checkout de rutas). ` +
+    'Los scripts de hooks nuevos pueden aplicarse ya a las sesiones abiertas; settings y agentes, al menos en las que se abran después.';
+}
+
 function build(event) {
   const cwd = typeof event.cwd === 'string' ? event.cwd : process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const root = git(cwd, ['rev-parse', '--show-toplevel']);
@@ -79,6 +102,9 @@ function build(event) {
   const dependencies = dependencyNote(root);
   if (dependencies) lines.push(dependencies);
 
+  const configRoot = configRootNote(root);
+  if (configRoot) lines.push(configRoot);
+
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zone !== TIME_ZONE) {
     lines.push(`Node resuelve la zona ${zone}, no ${TIME_ZONE} como la CI: ejecuta Jest con la variable TZ=${TIME_ZONE} (en PowerShell, $env:TZ='${TIME_ZONE}'; en Git Bash, TZ=... delante del comando no llega a Node).`);
@@ -99,4 +125,4 @@ if (require.main === module) {
     }
   });
 }
-module.exports = {build, mainCheckout, dependencyNote};
+module.exports = {build, mainCheckout, dependencyNote, configRootNote};
