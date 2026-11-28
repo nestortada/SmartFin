@@ -1328,7 +1328,7 @@ const HOOK_SUITES={
   '.claude/hooks/__tests__/dangerous-command-guard.test.cjs':'ac4af3c761c920e7f3b3e64de0d1a51c9a07ac7fff3c9a6246bd75ccc8bfea6d',
   '.claude/hooks/__tests__/reviewer-reminder.test.cjs':'e15de7c2d07da01d6bc89ea2cbd7078049655a3172bf2c53c939f6a9668e0c97',
   '.claude/hooks/__tests__/session-context.test.cjs':'3b2a9ca291b4ea729e59b19e479a9213444851740c5ce235c7a726155f0f9a96',
-  '.claude/hooks/__tests__/agent-config-policy.test.cjs':'488def85fef96f07814e6a631be5d141a23957d9757e56547cb4a1a6698108da',
+  '.claude/hooks/__tests__/agent-config-policy.test.cjs':'1ec29d729b16995218d76cd627bf73325604e413ff42caf9d41924d96465b42f',
 };
 const suiteDigest=file=>crypto.createHash('sha256').update(fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n')).digest('hex');
 // The suites load the hooks of their own checkout (../dangerous-command-guard.cjs…). In another checkout those must be

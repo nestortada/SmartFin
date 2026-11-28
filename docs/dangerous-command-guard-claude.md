@@ -352,8 +352,9 @@ node --test .claude/hooks/__tests__/dangerous-command-guard.test.cjs .claude/hoo
 ```
 
 `agent-config-policy.test.cjs` falla si alguien retira, por accidente o no: la regla
-`Edit(/.claude/agent-memory/**)`; `memory: project` o los `disallowedTools` de
-`financial-reviewer`; una de las siete definiciones de agentes; un bloqueo de `permissions.deny`;
+`Edit(/.claude/agent-memory/**)`; `memory: project` o los `disallowedTools` de los agentes con
+memoria (`financial-reviewer`, `android-native-reviewer`, `test-reviewer`), o la memoria de otro
+agente; una de las siete definiciones de agentes; un bloqueo de `permissions.deny`;
 un comando de `permissions.allow` que no sea de lectura o verificación; las reglas `ask` de Jest,
 ESLint y `--output`; uno de los cuatro hooks; `onFailure: block`; una ruta protegida; la decisión
 `agent_config` del workflow para memoria, agentes y reglas; o la paridad de revisores entre el
@@ -377,7 +378,8 @@ nunca sobre la memoria real:
    mientras `npx jest <ruta>` queda permitido.
 4. En una sesión interactiva, provoca una escritura protegida y comprueba que aparece la
    confirmación con el motivo `DG2:`; rechazarla no debe cambiar el archivo.
-5. Comprueba que los siete agentes cargan y que `financial-reviewer` recibe su memoria.
+5. Comprueba que los siete agentes cargan y que `financial-reviewer`, `android-native-reviewer`
+   y `test-reviewer` reciben su memoria sin `Write`, `Edit` ni `NotebookEdit`.
 
 ## Cambiar o desactivar
 

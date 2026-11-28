@@ -1,0 +1,12 @@
+# Entorno del driver SQLite
+
+## E1: las pruebas del driver dependen del `node_modules` instalado
+- Estado: confirmado
+- Problema o decisión: los worktrees de `.claude/worktrees/` y los clones `C:\sf-*` suelen usar una junction al `node_modules` del checkout principal. No siempre es así: si el lockfile difiere, el hook `SessionStart` manda ejecutar `npm ci`. Compruébalo en cada revisión. Varias pruebas comparan el driver instalado con los parches aprobados y fallan a propósito si ese `node_modules` lo instaló otro postinstall: `sqliteDriverBuildGuard`, `driverSimulatorFidelityC3AR5` y `sqliteOpenExistingPatch`.
+- Cuándo es un fallo de entorno: solo si el SHA-256 del `SQLitePlugin.java` instalado no es `196e56b6…` y el cambio no toca ningún archivo de la cadena del driver. Los estados conocidos son `de5a19e0…` (tarball original), `dba0b39c…` (solo parche de recuperación) y `196e56b6…` (aprobado).
+- La cadena del driver: `scripts/patchReactNativeSqliteStorage.js`, `scripts/sqliteAndroid*Patch.js`, `__tests__/helpers/c3a/installedDriverJava.ts`, `__tests__/helpers/c3a/driverFidelity.json`, `android/smartfin-sqlite-driver-guard.gradle` y las pruebas citadas. Si el cambio la toca, ni el rojo ni el verde con un `node_modules` compartido acreditan nada: hace falta un clon aislado con su propio `npm ci`, como en la CI.
+- No uses el recuento de pruebas como huella del entorno. Con el driver solo con recuperación, `sqliteOpenExistingPatch` no ejecuta ningún caso: falla al cargar («Test suite failed to run») en `installedDriverJava.ts`. Una regresión en esa suite no cambiaría la cifra. El diagnóstico se basa en el SHA-256 y en el mensaje de error. `sqliteAndroidRecoveryPatch` sí pasa con `dba0b39c…`, así que su verde en un worktree tampoco acredita la CI.
+- Evidencia: el 2026-11-28, con el Java instalado en `dba0b39c…` y sin cambios en la cadena, `sqliteDriverBuildGuard` y `driverSimulatorFidelityC3AR5` dieron 6 fallos, `sqliteOpenExistingPatch` no cargó y `sqliteAndroidRecoveryPatch` aprobó 2 de 2. En el commit b018520 ocurrió el desajuste contrario: las pruebas suponían el driver solo con recuperación y fallaban en la CI.
+- Archivos y pruebas: `__tests__/helpers/c3a/installedDriverJava.ts` (la cabecera indica que requiere el postinstall de la rama), `__tests__/helpers/c3a/driverFidelity.json`, `android/smartfin-sqlite-driver-guard.gradle:27-29`.
+- Aplicable mientras: el estado del `node_modules` compartido cambia con cada `npm ci`. Compruébalo; no lo deduzcas de esta entrada.
+- Última validación: 2026-11-28 en 5d30c3a.
