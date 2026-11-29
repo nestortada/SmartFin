@@ -166,6 +166,14 @@ export function realSQLite(options: {
     },
     transaction: async (operation: (tx: object) => void) => {
       let active = false;
+      let settled = false;
+      // Each statement still runs at call time (same order; its failure is thrown to the caller), but its success
+      // callback is queued and drained iteratively, FIFO, before COMMIT. A program that chains the next statement from
+      // each callback (runSQLiteTransaction) keeps a constant JS stack depth, as with the real driver, which never
+      // invokes callbacks re-entrantly. If anything throws, the remaining callbacks are dropped with the rollback.
+      // Helper decisions, not driver behavior: statements run immediately (the driver batches them after `operation`
+      // and reports failures through callbacks) and a throwing callback fails the transaction (the driver logs it).
+      const pending: Array<() => void> = [];
       const tx = {
         executeSql: (
           sql: string,
@@ -175,8 +183,10 @@ export function realSQLite(options: {
             result: ReturnType<typeof query>,
           ) => void,
         ) => {
+          // A late call would run outside the transaction and its callback would never be drained.
+          if (settled) throw new Error('SQLite callback transaction is finalized');
           const result = query(sql, values);
-          callback?.(tx, result);
+          if (callback) pending.push(() => callback(tx, result));
         },
       };
       try {
@@ -185,6 +195,8 @@ export function realSQLite(options: {
           active = true;
         });
         operation(tx);
+        // pending grows while draining (callbacks enqueue the next statement's callback): iterate by index.
+        for (let index = 0; index < pending.length; index += 1) pending[index]!();
         run('COMMIT;', [], () => {
           native.exec('COMMIT;');
           active = false;
@@ -193,6 +205,9 @@ export function realSQLite(options: {
         // A lost COMMIT response must never be represented as successful rollback.
         if (active) control('ROLLBACK;');
         throw error;
+      } finally {
+        settled = true;
+        pending.length = 0;
       }
     },
     close: async () => run('CLOSE', [], () => native.close()),

@@ -1,0 +1,34 @@
+diff --git a/scripts/c3a/run-android-c3a-r10.ps1 b/scripts/c3a/run-android-c3a-r10-reboot.ps1
+index 7e044f6..74dfdaf 100644
+--- a/scripts/c3a/run-android-c3a-r10.ps1
++++ b/scripts/c3a/run-android-c3a-r10-reboot.ps1
+@@ -1,4 +1,4 @@
+-# C3A r10 runner (derived from run-android-c3a-r8.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r8 runner (derived from run-android-c3a-r7.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r7 runner (derived from run-android-c3a-r6.ps1 by a pinned, exact substitution; adds phasec3a-driver-open-corrupt). C3A r6 runner (derived from run-android-c3a-r5.ps1 by a pinned, exact substitution; same procedure). C3A r5 runner (derived from run-android-c3a-r4.ps1 by a pinned, exact substitution); isolated synthetic package only.
++# C3A r10 REBOOT runner (derived from run-android-c3a-r10.ps1 by a pinned, exact substitution: serial pinned to emulator-5554, only phasec3a-restart-stage and phasec3a-reboot-verify, evidence under android/reboot-api24-attempt1; nothing else changes). C3A r10 runner (derived from run-android-c3a-r8.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r8 runner (derived from run-android-c3a-r7.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r7 runner (derived from run-android-c3a-r6.ps1 by a pinned, exact substitution; adds phasec3a-driver-open-corrupt). C3A r6 runner (derived from run-android-c3a-r5.ps1 by a pinned, exact substitution; same procedure). C3A r5 runner (derived from run-android-c3a-r4.ps1 by a pinned, exact substitution); isolated synthetic package only.
+ # Run from the LF source checkout C:/sf-c3a-r10-src (attested sources are relative to it); evidence goes to
+ # C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10.
+ # 6B.2 runner: 6B.1 runner on the 6B.2 workspace; phase6b2- campaigns also start from a clean synthetic package.
+@@ -16,7 +16,7 @@ param(
+   [string]$Harness='C:/sf-c3a-r10-20261115',
+   [string]$Serial='emulator-5554',
+   [string]$Campaign='phase1a4b-register',
+-  [string]$Output='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/api24/phasec3a-native',
++  [string]$Output='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api24-attempt1/phasec3a-restart-stage',
+   [int]$TimeoutMinutes=35,
+   [switch]$PreserveData,
+   [switch]$DenyNotifications,
+@@ -26,11 +26,11 @@ param(
+ $ErrorActionPreference='Stop'
+ if((Get-Location).Path -ne 'C:\sf-c3a-r10-src'){throw 'Run from the LF source checkout C:/sf-c3a-r10-src'}
+ if($Harness -ne 'C:/sf-c3a-r10-20261115'){throw 'Only the C3A r10 synthetic workspace is authorized'}
+-if(-not (($Serial -eq 'emulator-5554') -or ($Serial -eq 'AXCC6R3919012932'))){throw 'Unrecognized serial'}
+-$allowed=@('phasec3a-native','phasec3a-js-fresh','phasec3a-js-adopt-stage','phasec3a-js-adopt-verify','phasec3a-js-adopt-wal-stage','phasec3a-js-adopt-wal-verify','phasec3a-js-adopt-same-process','phasec3a-js-adopt-same-process-restart','phasec3a-refused-journal','phasec3a-refused-corrupt','phasec3a-refused-unsupported','phasec3a-refused-incomplete','phasec3a-refused-unrecognized','phasec3a-refused-lost','phasec3a-refused-identity','phasec3a-refused-pointer','phasec3a-refused-legacy-empty','phasec3a-refused-legacy-invalid','phasec3a-refused-legacy-foreign','phasec3a-refused-registered-empty','phasec3a-refused-registered-foreign','phasec3a-driver-open-existing','phasec3a-driver-open-corrupt','phasec3a-stale','phasec3a-capture','phasec3a-init-interrupted','phasec3a-init-resume','phasec3a-restart-stage','phasec3a-restart-verify','phasec3a-reboot-verify','phase1a4b-register','phase1a4b-reversal','phase1a4b-guards','phase1a4b-idempotency','phase1a4b-atomicity','phase1a4b-unknown','phase1a4b-unknown-restart','phase1a4a-creation','phase1a4a-lifecycle','phase1a4a-compatibility','phase1a4a-invariants','phase1a4a-atomicity','phase1a4a-unknown','phase1a4a-unknown-restart','phase1a3b-upgrade','phase1a3b-startup-seed','phase1a3b-startup-upgrade','phase1a3b-upgrade-restart','phase1a3b-migration-atomicity','phase1a3b-integrity','phase1a3b-flows','phase1a3a-identity','phase1a3a-atomicity','phase1a3a-unknown','phase1a3a-unknown-restart','phase1a2-statements','phase1a2-atomicity-historical','phase6b3-probes','phase6b3-atomicity','phase6b3-unknown','phase6b3-unknown-restart','phase6a-precision')
++if($Serial -cne 'emulator-5554'){throw 'The reboot test is authorized only on emulator-5554'}
++$allowed=@('phasec3a-restart-stage','phasec3a-reboot-verify')
+ if($Campaign -notin $allowed){throw 'Campaign not authorized'}
+ $expectedApi=if($Serial -eq 'emulator-5554'){24}else{35}
+-if($Output -cne "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/api$expectedApi/$Campaign"){throw 'Output path must be exact'}
++if($Output -cne "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api24-attempt1/$Campaign"){throw 'Output path must be exact'}
+ if(Test-Path -LiteralPath $Output){throw 'Evidence exists; do not overwrite'}
+ $actualApi=(& adb -s $Serial shell getprop ro.build.version.sdk) -join ''
+ if($LASTEXITCODE -ne 0 -or $actualApi.Trim() -ne [string]$expectedApi){throw 'API mismatch'}

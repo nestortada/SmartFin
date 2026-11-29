@@ -1,0 +1,10 @@
+168a169,171
+>       // Statements run at call time (same order; failures still reach the caller), but success callbacks are queued and
+>       // drained iteratively: chained programs must not grow the JS stack per statement (the driver never re-enters).
+>       const pending: Array<() => void> = [];
+179c182
+<           callback?.(tx, result);
+---
+>           if (callback) pending.push(() => callback(tx, result));
+187a191
+>         for (let index = 0; index < pending.length; index += 1) pending[index]!();
