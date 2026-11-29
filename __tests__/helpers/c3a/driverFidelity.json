@@ -1,0 +1,80 @@
+{
+  "description": "C3A r5 (D-5): error routes of the REAL react-native-sqlite-storage 6.0.1 (JS promise runtime + lib/sqlite.core.js + patched SQLitePlugin.java) that SmartFin's open/close path can reach, and what the Node simulator (__tests__/helpers/c3a/driverSimulator.ts) reproduces. The simulator must never transmit information the real driver does not. If a pinned hash changes, re-audit the routes and update this table.",
+  "driver": "react-native-sqlite-storage",
+  "version": "6.0.1",
+  "files": {
+    "package.json": "d5c1a64e49ff7dcf4bbfed23121aa685a265054c80497ad40c5b4603a04ea714",
+    "sqlite.js": "5ea55a8593c98b46e30a34e6f730c0c58371b3a5ff7e5229d23c81c384752267",
+    "lib/sqlite.core.js": "5220157c43c0568c82165805e9abd793aefffaa32bd94e5b48822c81185919e4",
+    "platforms/android/src/main/java/org/pgsqlite/SQLitePlugin.java": "dba0b39cd8cbfe78e400ab138c5e7f473368ffa3b56895da3b9fe5d5a69b59b6",
+    "platforms/android/src/main/java/org/pgsqlite/CallbackContext.java": "54e8c110cc4b9aa553c6453c74007bc687b4de17dfe06cec51c0433acc10f4ec"
+  },
+  "patchedSQLitePluginJava": "196e56b60e731347f39f2f53c978c3bf279842475a6c202e29fcb6d1365d4359",
+  "routes": [
+    {
+      "id": "O1", "operation": "openDatabase", "condition": "native open succeeds (new name)",
+      "real": { "provisional": "resolves with the SQLitePlugin object BEFORE the native open finishes", "callback": "success(db)", "state": "openDBs[name]=OPEN; native DBRunner registered" },
+      "simulator": "same"
+    },
+    {
+      "id": "O2", "operation": "openDatabase", "condition": "name already OPEN in openDBs",
+      "real": { "provisional": "resolves", "callback": "success(newObject) on next tick, no native call", "state": "unchanged" },
+      "simulator": "same"
+    },
+    {
+      "id": "O3", "operation": "openDatabase", "condition": "native open throws (SmartFin missing-file refusal, SQLiteException such as corrupt/not a database, permission, I/O, any Exception)",
+      "real": { "provisional": "RESOLVES anyway (never rejects)", "callback": "error(Error('Could not open database')) with code 0; the native message ('Can't open database.' + exception) is DISCARDED by openerrorcb and only reaches logcat", "type": "Error", "code": 0, "state": "delete openDBs[name]; abortAllPendingTransactions (queued executeSql have no error callback: they never settle); native dbrmap.remove(name) runs AFTER the error callback was posted" },
+      "simulator": "same; the native message is recorded in nativeLog (logcat stand-in) only"
+    },
+    {
+      "id": "O4", "operation": "openDatabase", "condition": "a native DBRunner for the name still exists (window between O3 error callback and dbrmap.remove, or a runner never closed)",
+      "real": { "provisional": "resolves", "callback": "success: native answers 'database started' WITHOUT opening anything", "state": "openDBs[name]=OPEN over a dead or foreign runner; later SQL hangs (S2)" },
+      "simulator": "same (runnerLingers option keeps the dead runner registered)"
+    },
+    {
+      "id": "O5", "operation": "openDatabase", "condition": "missing or non-string name",
+      "real": { "provisional": "REJECTS (constructor throws inside the promise executor)", "callback": "none", "type": "Error", "message": "Cannot create a SQLitePlugin db instance without a db name | sqlite plugin database name must be a string", "code": 0 },
+      "simulator": "same"
+    },
+    {
+      "id": "S1", "operation": "executeSql", "condition": "SQL error reported by SQLite",
+      "real": { "promise": "rejects with a PLAIN OBJECT {message, code: 0} (not an Error instance; the native result carries only 'message')" },
+      "simulator": "same"
+    },
+    {
+      "id": "S2", "operation": "executeSql", "condition": "JS handle OPEN but no native DBRunner (dbrmap entry removed)",
+      "real": { "promise": "NEVER settles: backgroundExecuteSqlBatch error ('database not open') is only logged" },
+      "simulator": "same"
+    },
+    {
+      "id": "S3", "operation": "executeSql", "condition": "handle not in openDBs (closed, or open failed) or still INIT and the open then fails",
+      "real": { "promise": "NEVER settles: the transaction is queued '[stuck]' and the executeSql transaction has no error callback" },
+      "simulator": "same"
+    },
+    {
+      "id": "C1", "operation": "close", "condition": "open, no transaction in progress",
+      "real": { "promise": "resolves [undefined]", "state": "delete openDBs[name]; native closes and removes the runner" },
+      "simulator": "same"
+    },
+    {
+      "id": "C2", "operation": "close", "condition": "name not in openDBs",
+      "real": { "promise": "rejects with the STRING 'cannot close: database is not open' (next tick)", "type": "string" },
+      "simulator": "same"
+    },
+    {
+      "id": "C3", "operation": "close", "condition": "transaction in progress",
+      "real": { "promise": "rejects with Error('database cannot be closed while a transaction is in progress'), code 0", "state": "unchanged" },
+      "simulator": "same"
+    },
+    {
+      "id": "C4", "operation": "close", "condition": "native close fails",
+      "real": { "promise": "rejects with undefined (close's error wrapper reads the second callback argument, the native error has one)", "state": "openDBs entry already deleted" },
+      "simulator": "same (failNextNativeClose)"
+    },
+    {
+      "id": "T1", "operation": "transaction / readTransaction / sqlBatch", "condition": "any",
+      "real": { "note": "WebSQL transaction semantics; rejects with the transaction failure object" },
+      "simulator": "DELEGATED to the realSQLite fixture (__tests__/helpers/realSQLite.ts), validated on device by the 1a.4B financial campaigns; not used by the open path. Known divergence: realSQLite rejects with Error instances. Out of D-5 scope, reported as residual risk."
+    }
+  ]
+}

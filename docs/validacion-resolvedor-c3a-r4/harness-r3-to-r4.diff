@@ -1,0 +1,186 @@
+6c6,7
+< // - phasec3a-js-adopt: pre-C3A installation (app database without metadata) adopted without changing a byte or a row.
+---
+> // - phasec3a-js-adopt-stage / -verify (+ -wal-): C3A r4, adoption of a pre-C3A installation in two real processes.
+> // - phasec3a-js-adopt-same-process / -restart: the r3 single-process scenario as a negative test, then a real restart.
+22a24
+> import {buildLegacyInstallation, financialDump as legacyDump, legacySummary, WAL_PENDING_ROWS} from './phaseC3ALegacyR4';
+34c36,37
+< export const PHASE_C3A_CAMPAIGNS = ['phasec3a-native', 'phasec3a-js-fresh', 'phasec3a-js-adopt',
+---
+> export const PHASE_C3A_CAMPAIGNS = ['phasec3a-native', 'phasec3a-js-fresh', 'phasec3a-js-adopt-stage', 'phasec3a-js-adopt-verify',
+>   'phasec3a-js-adopt-wal-stage', 'phasec3a-js-adopt-wal-verify', 'phasec3a-js-adopt-same-process', 'phasec3a-js-adopt-same-process-restart',
+95,96c98,128
+< async function runAdopt(d) {
+<   await d.record('pre-c3a-installation-adopted-without-changes', async () => {
+---
+> // ─── C3A r4: adoption of a pre-C3A installation in TWO real Android processes ────────────────────────────
+> // Stage A (fresh synthetic package) builds the legacy file WITHOUT the resolver and reports its evidence. The runner pulls
+> // that evidence, hashes it, force-stops the process (verified with pidof), pushes the host copy back to the app's external
+> // files dir and relaunches. Stage B (new process: new Application.onCreate nonce, no pm clear) adopts and compares against
+> // the HOST copy, never against files it could modify. The joint verdict is computed on the host (verify-twostage-r4.cjs).
+> const ADOPT_STAGES = {
+>   'phasec3a-js-adopt-stage': {wal: false, verify: 'phasec3a-js-adopt-verify'},
+>   'phasec3a-js-adopt-wal-stage': {wal: true, verify: 'phasec3a-js-adopt-wal-verify'},
+> };
+> const processIdentity = async () => JSON.parse(await c3a.processIdentity());
+> async function hostStageA(expectedCampaign, caseName) {
+>   const host = JSON.parse(await c3a.readHostEvidence());
+>   const stageA = JSON.parse(host.text);
+>   check(stageA.campaign === expectedCampaign && stageA.passed === true, 'Host stage A evidence is not an approved ' + expectedCampaign);
+>   const item = stageA.cases.find(entry => entry.name === caseName && entry.passed === true);
+>   check(item && item.evidence, 'Host stage A evidence lacks ' + caseName);
+>   return {sha256: host.sha256, evidence: item.evidence};
+> }
+> function assertNewProcess(current, previous) {
+>   check(typeof current.nonce === 'string' && typeof previous.nonce === 'string' && current.nonce !== previous.nonce,
+>     'Same Application.onCreate nonce: not a new process');
+>   check(current.applicationCreatedAtMs > previous.applicationCreatedAtMs, 'Process not created after stage A');
+>   check(current.processStartElapsedRealtime !== previous.processStartElapsedRealtime || current.bootCount !== previous.bootCount,
+>     'Same process start time');
+> }
+> 
+> async function runAdoptStage(d, campaign) {
+>   const {wal} = ADOPT_STAGES[campaign];
+>   await d.record('legacy-installation-stage', async () => {
+>     const proc = await processIdentity();
+>     check(typeof proc.nonce === 'string', 'Application.onCreate nonce missing');
+98,103c130,164
+<     await d.seed();
+<     const before = await withOwned(db => financialDump(db));
+<     await closeSmartFinDatabase();
+<     const fresh = await state();
+<     await c3a.arrange('forget-metadata');
+<     check((await state()).metadata === null, 'Metadata not removed');
+---
+>     const built = await buildLegacyInstallation({name: SYNTHETIC, walPending: wal});
+>     const native = await state();
+>     check(native.metadata === null && native.jsBinding === null, 'Resolver metadata or JS binding exists after the legacy stage');
+>     check(native.files.includes(SYNTHETIC) && !native.files.includes('smartfin.db'), 'Unexpected database files: ' + native.files);
+>     check(built.summary.transactions > 0 && built.summary.allocations > 0 && built.summary.revisions > 0 &&
+>       built.summary.schemaMigrations.length > 0 && built.summary.financialDataRevision.length === 1 &&
+>       built.summary.commandIds.some(id => typeof id === 'string'), 'Legacy history incomplete');
+>     if (wal) {
+>       check(String(built.journalMode).toLowerCase() === 'wal', 'WAL not enabled: ' + built.journalMode);
+>       check((native.fileSizes[SYNTHETIC + '-wal'] || 0) > 0, 'No pending WAL frames');
+>       for (const id of WAL_PENDING_ROWS) check(built.dump.accounts.some(row => row.id === id), 'WAL row not visible: ' + id);
+>     }
+>     await c3a.stageMarker(true);
+>     // With WAL pending the connection stays open on purpose: the runner force-stops this process.
+>     return {process: proc, native, walPending: wal, closed: built.closed, journalMode: built.journalMode,
+>       summary: built.summary, dump: built.dump, history: built.history && built.history.steps};
+>   });
+> }
+> 
+> async function runAdoptVerify(d, campaign) {
+>   const stage = Object.keys(ADOPT_STAGES).find(name => ADOPT_STAGES[name].verify === campaign);
+>   const {wal} = ADOPT_STAGES[stage];
+>   await d.record('legacy-installation-adopted-in-new-process', async () => {
+>     const proc = await processIdentity();
+>     const host = await hostStageA(stage, 'legacy-installation-stage');
+>     const a = host.evidence;
+>     assertNewProcess(proc, a.process);
+>     const marker = JSON.parse(await c3a.stageMarker(false));
+>     check(marker.nonce === a.process.nonce, 'App data cleared or replaced between stages');
+>     const before = await state();
+>     check(before.metadata === null, 'Resolver metadata appeared before adoption');
+>     check(before.jsBinding === null, 'A JS connection binding survived the previous process');
+>     check(before.identity === a.native.identity, 'Database file replaced between stages: ' + a.native.identity + ' -> ' + before.identity);
+>     if (wal) check((before.fileSizes[SYNTHETIC + '-wal'] || 0) > 0, 'Pending WAL frames lost before adoption');
+>     else check(before.databaseSha256 === a.native.databaseSha256, 'Database bytes changed between stages');
+106c167,168
+<     check(adoption.before === fresh.databaseSha256 && adoption.after === fresh.databaseSha256, 'Adoption modified the database bytes');
+---
+>     // Metadata live OUTSIDE SQLite (noBackupFilesDir): adoption must not change one byte of the database file.
+>     check(adoption.before === before.databaseSha256 && adoption.after === before.databaseSha256, 'Adoption modified the database bytes');
+108,109c170,172
+<       adopted.fileIdentity === fresh.identity && adopted.generationId !== fresh.metadata.activeGeneration.generationId,
+<     'Unexpected adoption metadata');
+---
+>       adopted.fileIdentity === a.native.identity, 'Unexpected adoption metadata');
+>     const afterAdoption = await state();
+>     check(canonical(afterAdoption.files) === canonical(before.files), 'Adoption created or removed database files');
+112,113c175,181
+<     const after = await withOwned(db => financialDump(db));
+<     check(canonical(after) === canonical(before), 'Financial rows changed after adoption');
+---
+>     const dump = await withOwned(db => legacyDump(db));
+>     check(canonical(dump) === canonical(a.dump), 'Financial rows differ from the host stage A evidence');
+>     const summary = legacySummary(dump);
+>     check(canonical(summary.schemaMigrations) === canonical(a.summary.schemaMigrations), 'schema_migrations changed');
+>     check(canonical(summary.financialDataRevision) === canonical(a.summary.financialDataRevision), 'financial_data_revision changed');
+>     check(summary.transactions === a.summary.transactions, 'Movement count changed');
+>     if (wal) for (const id of WAL_PENDING_ROWS) check(dump.accounts.some(row => row.id === id), 'WAL row lost: ' + id);
+116,117c184,241
+<     return {adoption, binding, revision: after.financial_data_revision, tables: Object.keys(after).length,
+<       observationBytesEqualAfterJsOpenAndClose: closed.databaseSha256 === fresh.databaseSha256, identityAfter: closed.identity};
+---
+>     return {process: proc, hostStageASha256: host.sha256, stageANonce: a.process.nonce, walPending: wal, adoption,
+>       before: {identity: before.identity, databaseSha256: before.databaseSha256, files: before.files, fileSizes: before.fileSizes},
+>       binding, summary, closedAfterJs: {databaseSha256: closed.databaseSha256, identity: closed.identity, jsBinding: closed.jsBinding}};
+>   });
+> }
+> 
+> // ─── C3A r4: the r3 scenario, kept as a NEGATIVE test (same process), then observed after a real process restart ──
+> async function runAdoptSameProcess(d) {
+>   await d.record('same-process-generation-change-refused', async () => {
+>     const proc = await processIdentity();
+>     await c3a.arrange('reset');
+>     await d.seed();
+>     const dump = await withOwned(db => legacyDump(db));
+>     const generationA = (await state()).metadata.activeGeneration.generationId;
+>     await closeSmartFinDatabase();
+>     const closed = await state();
+>     await c3a.arrange('forget-metadata');
+>     const adoption = JSON.parse(await c3a.adoptOnly()); // generation B persisted by the resolver (outside SQLite)
+>     const beforeOpen = await state();
+>     const error = await refusal(() => openSmartFinDatabase());
+>     check(String(error).includes('obsolete database generation'), 'Expected the obsolete-generation refusal, got ' + String(error));
+>     const afterRefusal = await state();
+>     check(afterRefusal.databaseSha256 === closed.databaseSha256, 'The refusal wrote to the database');
+>     check(canonical(afterRefusal.files) === canonical(closed.files), 'The refusal created or removed files');
+>     check(canonical(afterRefusal.metadata) === canonical(beforeOpen.metadata), 'The refusal changed the resolver metadata');
+>     const second = await refusal(() => openSmartFinDatabase());
+>     await c3a.stageMarker(true);
+>     return {process: proc, generationA, generationB: adoption.generationId, dump, closed: {databaseSha256: closed.databaseSha256,
+>       identity: closed.identity, files: closed.files}, metadataBeforeOpen: beforeOpen.metadata, metadataAfterRefusal: afterRefusal.metadata,
+>       jsBindingAfterRefusal: afterRefusal.jsBinding, error: String(error), errorName: error && error.name, errorCode: error && error.code,
+>       secondAttempt: String(second)};
+>   });
+> }
+> async function runAdoptSameProcessRestart(d) {
+>   await d.record('same-process-refusal-after-real-restart', async () => {
+>     const proc = await processIdentity();
+>     const host = await hostStageA('phasec3a-js-adopt-same-process', 'same-process-generation-change-refused');
+>     const a = host.evidence;
+>     assertNewProcess(proc, a.process);
+>     check(JSON.parse(await c3a.stageMarker(false)).nonce === a.process.nonce, 'App data cleared between stages');
+>     const before = await state();
+>     check(canonical(before.metadata) === canonical(a.metadataAfterRefusal), 'Resolver metadata changed across the restart');
+>     check(before.databaseSha256 === a.closed.databaseSha256, 'Database bytes changed across the restart');
+>     let outcome;
+>     try {
+>       const {binding} = await openBinding();
+>       const dump = await withOwned(db => legacyDump(db));
+>       check(binding.generationId === a.generationB, 'A generation other than the persisted B was opened');
+>       check(canonical(dump) === canonical(a.dump), 'Financial rows changed after the restart');
+>       await closeSmartFinDatabase();
+>       outcome = {result: 'accepted', generationId: binding.generationId};
+>     } catch (error) {
+>       if (!(error instanceof DatabaseResolutionError)) throw error;
+>       const after = await state();
+>       check(after.databaseSha256 === before.databaseSha256 && canonical(after.files) === canonical(before.files), 'Refusal changed files');
+>       outcome = {result: 'refused', code: error.code, recoveryRequired: error.recoveryRequired};
+>     }
+>     return {process: proc, hostStageASha256: host.sha256, stageANonce: a.process.nonce, generationB: a.generationB, outcome};
+270c394
+<     return {hermes: true, api: d.control.getConstants().api};
+---
+>     return {hermes: true, api: d.control.getConstants().api, process: await processIdentity()};
+287c411,414
+<   if (campaign === 'phasec3a-js-adopt') return runAdopt(d);
+---
+>   if (ADOPT_STAGES[campaign]) return runAdoptStage(d, campaign);
+>   if (campaign === 'phasec3a-js-adopt-verify' || campaign === 'phasec3a-js-adopt-wal-verify') return runAdoptVerify(d, campaign);
+>   if (campaign === 'phasec3a-js-adopt-same-process') return runAdoptSameProcess(d);
+>   if (campaign === 'phasec3a-js-adopt-same-process-restart') return runAdoptSameProcessRestart(d);
