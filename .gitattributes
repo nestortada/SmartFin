@@ -1,0 +1,39 @@
+# SmartFin: política de finales de línea (PROPUESTA, no aplicada).
+#
+# 1) Código y texto de trabajo: git detecta el texto, lo guarda en LF y lo extrae en LF en todas las plataformas,
+#    con independencia de core.autocrlf. Son los mismos bytes que ve la CI (ubuntu) y los que fijan los inventarios
+#    inputs.sha256.json de las fases.
+* text=auto eol=lf
+
+# 2) Scripts que solo ejecuta Windows: CRLF en el árbol de trabajo.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 3) Binarios: sin conversión y sin diff textual.
+*.apk binary
+*.aab binary
+*.dex binary
+*.jar binary
+*.keystore binary
+*.jks binary
+*.so binary
+*.db binary
+*.db-wal binary
+*.db-shm binary
+*.sqlite binary
+*.sqlite3 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.zip binary
+*.bundle binary
+
+# 4) Evidencias: su identidad son sus bytes (hashes, manifiestos, veredictos, atestaciones, logs de dispositivo).
+#    Se guardan y se extraen EXACTAMENTE como se produjeron (CRLF, LF o mixtos): sin normalización al añadir ni
+#    conversión al extraer. El diff sigue siendo textual (-text no implica -diff).
+docs/** -text
+# Excepción: la documentación de primer nivel es prosa editable, no evidencia.
+docs/*.md text eol=lf
