@@ -108,36 +108,3 @@ docs/*.md text eol=lf
 ## 8. Recomendación técnica
 
 Adoptar la propuesta en un commit propio, antes de hacer commit de las evidencias r9/r10, y migrar este worktree con el procedimiento del punto 4 o con un clon nuevo. Sin esa política, hacer commit de r9/r10 con la configuración actual corrompería sus hashes.
-
-## 9. Implementación (2026-11-17, autorizada; sin commit)
-
-**Qué se hizo:**
-- Se añadió `.gitattributes` en la raíz, con las reglas de `gitattributes.propuesto` y comentarios. Es el único archivo nuevo de esta parte.
-- No se usó `--renormalize`, no se restauró el worktree y no se cambió `core.autocrlf`.
-- El índice no tiene ningún archivo `i/crlf` ni `i/mixed`, así que no había nada que renormalizar.
-
-**`git check-attr` sobre rutas reales:**
-
-| Rutas | Atributos resultantes |
-|---|---|
-| Evidencias de r7, r9 y r10, incluido su README | `text: unset` |
-| `.db` y `.keystore` | `text` y `diff` en `unset` |
-| `docs/*.md` de primer nivel | `text: set`, `eol: lf` |
-| Código | `text: auto`, `eol: lf` |
-| `gradlew.bat` | `text: set`, `eol: crlf` |
-
-En los archivos con `text` desactivado, el `eol: lf` heredado no tiene efecto.
-
-**Simulación con el archivo real** (`implementacion/`, en `C:/sf-eol2-20261116`):
-- Los clones LF y CRLF son idénticos byte a byte a los originales en 20.856 archivos. La única excepción es `gradlew.bat`, en CRLF por diseño.
-- Las 18 huellas del reinicio del HONOR coinciden en los dos clones.
-- Ninguno de los 950 archivos de código tiene CRLF.
-- Las evidencias r9/r10 se guardan tal cual: 593 `i/crlf`, 68 `i/mixed`, 186 `i/lf`, 128 `i/none` y 34 binarias, todas con `-text`.
-- Los cambios reales se detectan (CRLF→LF, LF→CRLF y un byte), y la restauración devuelve bytes idénticos con el árbol limpio.
-
-**Jest completo en el checkout CRLF de estado final:** 117 suites y 1.943 pruebas aprobadas, 0 fallos (ver el diagnóstico A, sección 9).
-
-**Riesgo de migración en este worktree:**
-- Sus archivos históricos de `docs/` están en CRLF en disco, porque se extrajeron con `autocrlf` antes de la política.
-- `git status` no los marca porque su caché de metadatos no ha cambiado. Pero si se tocan y se hace `git add`, se guardarían en CRLF y cambiarían sus hashes.
-- **No hacer `git add` masivo de `docs/` desde este worktree.** Integrar desde un clon o worktree nuevo, o seguir el procedimiento de la sección 4.
