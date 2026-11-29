@@ -1,0 +1,162 @@
+FAIL __tests__/phaseC3AAdoptionR4.test.ts (6.651 s)
+  C3A r4 — instalación heredada preparada sin el resolvedor
+    × la etapa A crea la base con esquema vigente e historia 1a.4B sin llamar al resolvedor ni escribir metadatos (1381 ms)
+    √ la fuente del constructor no usa el resolvedor (3 ms)
+  C3A r4 — adopción en un proceso nuevo
+    × etapa B: adopta sin cambiar un byte ni una fila; schema_migrations y financial_data_revision idénticos (1063 ms)
+    × variante con WAL pendiente: la imagen tras un cierre abrupto conserva las filas del -wal al adoptar (1089 ms)
+  C3A r4 — escenario r3 en el mismo proceso (prueba negativa) y después de reiniciar
+    √ sin reiniciar módulos: rechazo por generación obsoleta, B persistida, sin escrituras en la base; tras reiniciar se acepta B (1005 ms)
+  C3A r4 — veredicto conjunto de dos etapas (host)
+    √ par completo y coherente: aprobado (6 ms)
+    √ evidencia A alterada tras el hash del runner: nunca aprobado (7 ms)
+    √ mismo nonce (no es un proceso nuevo): nunca aprobado (5 ms)
+    √ etapa B ausente: nunca aprobado (2 ms)
+    √ etapa B no aprobada: nunca aprobado (5 ms)
+    √ proceso A vivo tras force-stop: nunca aprobado (8 ms)
+  C3A r4 — arnés y runner (fuente)
+    √ la etapa B compara contra la copia del host y exige un proceso nuevo y datos no borrados (2 ms)
+    × el runner termina solo el paquete sintético con force-stop verificado por pidof y nunca limpia datos entre etapas (4 ms)
+
+  ● C3A r4 — instalación heredada preparada sin el resolvedor › la etapa A crea la base con esquema vigente e historia 1a.4B sin llamar al resolvedor ni escribir metadatos
+
+    Created
+
+    [0m [90m 52 |[39m type [33mRow[39m [33m=[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m[33m;[39m
+     [90m 53 |[39m type [33mDatabase[39m [33m=[39m [33mSmartFinSQLiteDatabase[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 54 |[39m [36mfunction[39m check(condition[33m:[39m unknown[33m,[39m message[33m:[39m string)[33m:[39m asserts condition { [36mif[39m ([33m![39mcondition) [36mthrow[39m [33mError[39m(message)[33m;[39m }
+     [90m    |[39m                                                                                                [31m[1m^[22m[39m
+     [90m 55 |[39m [36mconst[39m rowsOf [33m=[39m (result[33m:[39m { rows[33m:[39m { length[33m:[39m number[33m;[39m item[33m:[39m (index[33m:[39m number) [33m=>[39m unknown } }) [33m=>[39m
+     [90m 56 |[39m   [33mArray[39m[33m.[39m[36mfrom[39m({ length[33m:[39m result[33m.[39mrows[33m.[39mlength }[33m,[39m (_[33m,[39m index) [33m=>[39m result[33m.[39mrows[33m.[39mitem(index) [36mas[39m [33mRow[39m)[33m;[39m
+     [90m 57 |[39m [36mconst[39m json [33m=[39m (value[33m:[39m unknown) [33m=>[39m [33mJSON[39m[33m.[39mstringify(value)[33m;[39m[0m
+
+      at Error (scripts/phase1a4b/probes.ts:54:96)
+      at check (scripts/phase1a4b/probes.ts:539:3)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r4 — adopción en un proceso nuevo › etapa B: adopta sin cambiar un byte ni una fila; schema_migrations y financial_data_revision idénticos
+
+    Created
+
+    [0m [90m 52 |[39m type [33mRow[39m [33m=[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m[33m;[39m
+     [90m 53 |[39m type [33mDatabase[39m [33m=[39m [33mSmartFinSQLiteDatabase[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 54 |[39m [36mfunction[39m check(condition[33m:[39m unknown[33m,[39m message[33m:[39m string)[33m:[39m asserts condition { [36mif[39m ([33m![39mcondition) [36mthrow[39m [33mError[39m(message)[33m;[39m }
+     [90m    |[39m                                                                                                [31m[1m^[22m[39m
+     [90m 55 |[39m [36mconst[39m rowsOf [33m=[39m (result[33m:[39m { rows[33m:[39m { length[33m:[39m number[33m;[39m item[33m:[39m (index[33m:[39m number) [33m=>[39m unknown } }) [33m=>[39m
+     [90m 56 |[39m   [33mArray[39m[33m.[39m[36mfrom[39m({ length[33m:[39m result[33m.[39mrows[33m.[39mlength }[33m,[39m (_[33m,[39m index) [33m=>[39m result[33m.[39mrows[33m.[39mitem(index) [36mas[39m [33mRow[39m)[33m;[39m
+     [90m 57 |[39m [36mconst[39m json [33m=[39m (value[33m:[39m unknown) [33m=>[39m [33mJSON[39m[33m.[39mstringify(value)[33m;[39m[0m
+
+      at Error (scripts/phase1a4b/probes.ts:54:96)
+      at check (scripts/phase1a4b/probes.ts:539:3)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r4 — adopción en un proceso nuevo › variante con WAL pendiente: la imagen tras un cierre abrupto conserva las filas del -wal al adoptar
+
+    Created
+
+    [0m [90m 52 |[39m type [33mRow[39m [33m=[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m[33m;[39m
+     [90m 53 |[39m type [33mDatabase[39m [33m=[39m [33mSmartFinSQLiteDatabase[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 54 |[39m [36mfunction[39m check(condition[33m:[39m unknown[33m,[39m message[33m:[39m string)[33m:[39m asserts condition { [36mif[39m ([33m![39mcondition) [36mthrow[39m [33mError[39m(message)[33m;[39m }
+     [90m    |[39m                                                                                                [31m[1m^[22m[39m
+     [90m 55 |[39m [36mconst[39m rowsOf [33m=[39m (result[33m:[39m { rows[33m:[39m { length[33m:[39m number[33m;[39m item[33m:[39m (index[33m:[39m number) [33m=>[39m unknown } }) [33m=>[39m
+     [90m 56 |[39m   [33mArray[39m[33m.[39m[36mfrom[39m({ length[33m:[39m result[33m.[39mrows[33m.[39mlength }[33m,[39m (_[33m,[39m index) [33m=>[39m result[33m.[39mrows[33m.[39mitem(index) [36mas[39m [33mRow[39m)[33m;[39m
+     [90m 57 |[39m [36mconst[39m json [33m=[39m (value[33m:[39m unknown) [33m=>[39m [33mJSON[39m[33m.[39mstringify(value)[33m;[39m[0m
+
+      at Error (scripts/phase1a4b/probes.ts:54:96)
+      at check (scripts/phase1a4b/probes.ts:539:3)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r4 — arnés y runner (fuente) › el runner termina solo el paquete sintético con force-stop verificado por pidof y nunca limpia datos entre etapas
+
+    expect(received).not.toMatch(expected)
+
+    Expected pattern: not /pm clear|uninstall|Start-Sleep -Seconds/
+    Received string:      "# C3A r4 two-process runner (adoption of a pre-C3A installation in two real Android processes). Synthetic package only.
+    # Run from the LF source checkout C:/sf-c3a-r2-lf. Per pair: stage A (clean synthetic package; the campaign runner clears
+    # ONLY com.smartfin.snapshot5b2.tests) -> host pulls and hashes the stage A evidence -> am force-stop of the synthetic
+    # package, verified with pidof and ps (no arbitrary wait) -> host copy pushed back to the app's external files dir ->
+    # relaunch (am start) for stage B with -PreserveData (no pm clear, no uninstall) -> host joint verdict. Stops at the first
+    # failure: no retry, no rebuild, no change.
+    # Effects of force-stop: the process dies, pending alarms and WorkManager work of the synthetic package are cancelled and
+    # the package is left in the \"stopped\" state until am start relaunches it. Stage B does not depend on alarms or WorkManager
+    # (recovery is disabled by the harness, as in every C3A campaign).
+    param(
+      [Parameter(Mandatory=$true)][string]$Serial,
+      [Parameter(Mandatory=$true)][int]$Api,
+      [Parameter(Mandatory=$true)][ValidateSet('adopt','adopt-wal','same-process')][string]$Pair
+    )
+    $ErrorActionPreference='Stop'
+    if((Get-Location).Path -ne 'C:\\sf-c3a-r2-lf'){throw 'Run from the LF source checkout C:/sf-c3a-r2-lf'}
+    if(-not (($Serial -eq 'emulator-5554' -and $Api -eq 24) -or ($Serial -eq 'AXCC6R3919012932' -and $Api -eq 35))){throw 'Only the two authorized targets are supported'}
+    $tools='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a'
+    $evidence=\"C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r4/android/api$Api\"
+    $pairs=@{
+      'adopt'=@('phasec3a-js-adopt-stage','phasec3a-js-adopt-verify')
+      'adopt-wal'=@('phasec3a-js-adopt-wal-stage','phasec3a-js-adopt-wal-verify')
+      'same-process'=@('phasec3a-js-adopt-same-process','phasec3a-js-adopt-same-process-restart')
+    }
+    $stageACampaign=$pairs[$Pair][0]; $stageBCampaign=$pairs[$Pair][1]
+    $package='com.smartfin.snapshot5b2.tests'
+    $out=\"$evidence/$Pair-twostage\"
+    if(Test-Path -LiteralPath $out){throw 'Two-stage evidence exists; do not overwrite'}
+    New-Item -ItemType Directory -Path $out -Force | Out-Null
+    function Write-Json([string]$Path,$Value){[System.IO.File]::WriteAllText($Path,($Value | ConvertTo-Json -Depth 6),[System.Text.UTF8Encoding]::new($false))}
+
+    # Stage A: the process is kept alive (-KeepRunning) so that its termination is explicit and verified here.
+    & \"$tools/run-android-c3a-r4.ps1\" -Serial $Serial -Campaign $stageACampaign -Output \"$evidence/$stageACampaign\" -KeepRunning
+    $stageA=\"$evidence/$stageACampaign/result.json\"
+    if(-not (Test-Path -LiteralPath $stageA)){throw 'Stage A evidence missing'}
+    $stageASha=(Get-FileHash -LiteralPath $stageA -Algorithm SHA256).Hash.ToLowerInvariant()
+    $stageAMd5=(Get-FileHash -LiteralPath $stageA -Algorithm MD5).Hash.ToLowerInvariant()
+
+    # Termination of the synthetic package only, confirmed by its real state.
+    $pidBefore=((& adb -s $Serial shell pidof $package 2>$null) -join '').Trim()
+    if(-not $pidBefore){throw 'Stage A process not alive before termination'}
+    & adb -s $Serial shell am force-stop $package
+    if($LASTEXITCODE -ne 0){throw 'am force-stop failed'}
+    $pidAfter=$pidBefore
+    $deadline=(Get-Date).AddSeconds(15)
+    while((Get-Date) -lt $deadline){
+      $pidAfter=((& adb -s $Serial shell pidof $package 2>$null) -join '').Trim()
+      if(-not $pidAfter){break}
+      Start-Sleep -Milliseconds 200
+    }
+    if($pidAfter){throw \"Stage A process still alive after force-stop: $pidAfter\"}
+    $psList=(& adb -s $Serial shell ps) -join \"`n\"
+    if($psList -match [regex]::Escape($package)){throw 'Synthetic package still listed by ps'}
+
+    # Host copy of stage A back to the app (external files dir of the synthetic package; never its private storage).
+    $remote=\"/sdcard/Android/data/$package/files/phasec3a-stageA.json\"
+    & adb -s $Serial push $stageA $remote | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'Push of the host stage A evidence failed'}
+    $pushedMd5=((& adb -s $Serial shell md5sum $remote) -split '\\s+')[0]
+    Write-Json \"$out/twostage-manifest.json\" ([ordered]@{pair=$Pair;stageA=$stageACampaign;stageB=$stageBCampaign;stageASha256=$stageASha;
+      hostStageAMd5=$stageAMd5;pushedMd5=$pushedMd5;pidBeforeForceStop=$pidBefore;pidAfterForceStop='';
+      forceStopAt=(Get-Date).ToUniversalTime().ToString('o');dataCleared=$false;relaunch='am start (run-android-c3a-r4.ps1 -PreserveData)'})
+    if($pushedMd5 -ne $stageAMd5){throw 'The pushed copy differs from the host copy'}
+
+    # Stage B: new process, same data (no pm clear).
+    & \"$tools/run-android-c3a-r4.ps1\" -Serial $Serial -Campaign $stageBCampaign -Output \"$evidence/$stageBCampaign\" -PreserveData
+    & node \"$tools/verify-twostage-r4.cjs\" $Pair $stageA \"$evidence/$stageBCampaign/result.json\" \"$out/twostage-manifest.json\" \"$out/verdict.json\"
+    if($LASTEXITCODE -ne 0){throw \"Two-stage verdict not approved for $Pair\"}
+    Write-Output \"Two-stage pair $Pair approved on $Serial.\"
+    "
+
+    [0m [90m 224 |[39m     expect(runner)[33m.[39mtoContain([32m'& adb -s $Serial shell am force-stop $package'[39m)[33m;[39m
+     [90m 225 |[39m     expect(runner)[33m.[39mtoContain([32m'pidof $package'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 226 |[39m     expect(runner)[33m.[39mnot[33m.[39mtoMatch([35m/pm clear|uninstall|Start-Sleep -Seconds/[39m)[33m;[39m
+     [90m     |[39m                        [31m[1m^[22m[39m
+     [90m 227 |[39m     expect(runner)[33m.[39mtoContain([32m'-PreserveData'[39m)[33m;[39m
+     [90m 228 |[39m     expect(runner[33m.[39mindexOf([32m'$stageASha='[39m))[33m.[39mtoBeLessThan(runner[33m.[39mindexOf([32m'-Campaign $stageBCampaign'[39m))[33m;[39m
+     [90m 229 |[39m   })[33m;[39m[0m
+
+      at Object.toMatch (__tests__/phaseC3AAdoptionR4.test.ts:226:24)
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 9 passed, 13 total
+Snapshots:   0 total
+Time:        6.81 s
+Ran all test suites matching /__tests__\\phaseC3AAdoptionR4.test.ts/i.

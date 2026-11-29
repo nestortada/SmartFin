@@ -1,0 +1,13 @@
+PASS __tests__/phaseC3AProbeDiagnosticR3.test.ts
+PASS __tests__/databaseResolverC3AR2.test.ts (12.459 s)
+PASS __tests__/localSnapshotCoordination.test.ts (5.264 s)
+PASS __tests__/databaseResolverC3A.test.ts
+PASS __tests__/databaseOpenersStaticC3A.test.ts
+PASS __tests__/sqliteOpenExistingPatch.test.ts
+PASS __tests__/sqliteAndroidRecoveryPatch.test.ts
+
+Test Suites: 7 passed, 7 total
+Tests:       99 passed, 99 total
+Snapshots:   0 total
+Time:        24.985 s, estimated 25 s
+Ran all test suites matching /__tests__\\phaseC3AProbeDiagnosticR3.test.ts|__tests__\\databaseResolverC3A.test.ts|__tests__\\databaseResolverC3AR2.test.ts|__tests__\\databaseOpenersStaticC3A.test.ts|__tests__\\localSnapshotCoordination.test.ts|__tests__\\sqliteOpenExistingPatch.test.ts|__tests__\\sqliteAndroidRecoveryPatch.test.ts/i.

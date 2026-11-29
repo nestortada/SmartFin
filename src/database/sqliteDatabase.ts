@@ -1,12 +1,22 @@
 import {
   enablePromise,
+  type DatabaseParams,
   type SQLiteDatabase,
 } from 'react-native-sqlite-storage';
 
+import { SQLITE_SCHEMA_STATEMENTS } from './sqliteSchema';
 import {
-  SMARTFIN_DATABASE_NAME,
-  SQLITE_SCHEMA_STATEMENTS,
-} from './sqliteSchema';
+  activateDatabaseBinding,
+  assertResolutionUsable,
+  classifyOpenFailure,
+  confirmFreshDatabase,
+  isDatabaseBindingCurrent,
+  DatabaseResolutionError,
+  releaseDatabaseBinding,
+  REQUIRED_SMARTFIN_TABLES,
+  resolveSmartFinDatabase,
+  verifyOpenedDatabase,
+} from './databaseLocation';
 
 import { applyVersionedMigrations } from './migrations';
 import { SHARED_LOSS_SCHEMA } from '../modules/transactions/database/sharedLossSchema';
@@ -34,7 +44,16 @@ let databasePromise: Promise<SmartFinSQLiteDatabase> | undefined;
 let failedInitialization: SmartFinSQLiteDatabase | undefined;
 let promiseRuntimeEnabled = false;
 // A failed receipt/check requires restart and explicit review, not automatic reopen.
+// C3A r5 (D-5): only failures that may leave a driver connection behind latch here (a connection was opened, or the open
+// receipt timed out and the driver may still open). A driver-reported open failure is classified, its binding released,
+// and the next call starts again from an explicit resolution.
 let openingFailure: { error: unknown } | undefined;
+const isReceiptTimeout = (error: unknown) => error instanceof Error && error.message.endsWith('receipt timed out');
+
+/** C3A r5 (D-5): marks a driver open failure already classified by Kotlin (binding released, nothing opened). */
+class DriverOpenRefused extends Error {
+  constructor(readonly typed: DatabaseResolutionError) { super(typed.message); this.name = 'DriverOpenRefused'; }
+}
 
 async function applySchema(database: SmartFinSQLiteDatabase): Promise<void> {
   for (const statement of SQLITE_SCHEMA_STATEMENTS) {
@@ -47,6 +66,16 @@ async function applySchema(database: SmartFinSQLiteDatabase): Promise<void> {
   }
 
   await applyVersionedMigrations(database);
+}
+
+/** Read-only: an existing generation must already show the SmartFin structure; nothing is created or migrated. */
+async function assertSmartFinStructure(database: SmartFinSQLiteDatabase): Promise<void> {
+  const [found] = await database.executeSql(
+    `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${REQUIRED_SMARTFIN_TABLES.map(() => '?').join(',')})`,
+    [...REQUIRED_SMARTFIN_TABLES],
+  );
+  if (found.rows.length !== REQUIRED_SMARTFIN_TABLES.length)
+    throw new DatabaseResolutionError('SCHEMA_UNRECOGNIZED', false, true);
 }
 
 export async function openSmartFinDatabase(
@@ -66,22 +95,48 @@ export async function openSmartFinDatabase(
 
     if (databasePromise) {
       const previous = await databasePromise;
-      if (sqliteConnectionState(previous)?.status !== 'open') {
-        if (sqliteConnectionState(previous)?.status !== 'closed')
+      const state = sqliteConnectionState(previous);
+      // C3A: a connection of an invalidated generation is closed and never reused.
+      const obsolete = state?.binding !== undefined && !isDatabaseBindingCurrent(state.binding);
+      if (state?.status !== 'open' || obsolete) {
+        if (state?.status !== 'closed')
           await discardSQLiteConnection(previous, owner);
+        if (state?.binding) await releaseDatabaseBinding(owner, state.binding);
         databasePromise = undefined;
       }
     }
     if (!databasePromise) {
+      // Resolution happens before any driver call; a refusal (pending recovery, lost database, invalid
+      // metadata) is thrown as DatabaseResolutionError and no file name is ever guessed or created.
+      const resolution = await resolveSmartFinDatabase(owner);
+      // C3A r2 (D-2): no driver call happened, so the native binding registered by the resolution is released.
+      try { assertResolutionUsable(resolution.binding); }
+      catch (error) { await releaseDatabaseBinding(owner, resolution.binding); throw error; }
+      // C3A r2 (D-1): an already registered generation is opened WITHOUT create (patched driver); only a verified fresh
+      // installation may create the file.
+      const openExisting = resolution.binding.managed && !resolution.freshInstall;
       databasePromise = openConfirmedSQLiteConnection({
         location: 'default',
-        name: SMARTFIN_DATABASE_NAME,
-      })
+        name: resolution.binding.fileName,
+        ...(openExisting ? { smartfinOpenExisting: true } : {}),
+      } as DatabaseParams)
+        .catch(async (error: unknown) => {
+          // C3A r5 (D-5): the driver reported that its native open failed. No connection exists (the driver already
+          // dropped its open state), so Kotlin classifies THIS attempt and releases only its binding. The driver text is
+          // never interpreted ("Could not open database" for every cause). A timed-out receipt is not a reported
+          // failure: the driver may still open, so it keeps the restart-required latch below.
+          if (!resolution.binding.managed || isReceiptTimeout(error)) throw error;
+          throw new DriverOpenRefused(await classifyOpenFailure(owner, resolution));
+        })
         .then(async database => {
-          const managedDatabase = manageSQLiteDatabase(database);
+          const managedDatabase = manageSQLiteDatabase(database, resolution.binding);
           try {
             // Initialization uses a borrowed handle, so migration transactions never requeue.
             const owned = borrowSQLiteDatabase(managedDatabase, owner);
+            // C3A r2 (D-1): prove the opened file before ANY schema statement or migration: same generation, same
+            // physical identity and SmartFin content (Kotlin), and the minimum SmartFin structure (here, read-only).
+            await verifyOpenedDatabase(owner, resolution.binding);
+            if (openExisting) await assertSmartFinStructure(owned);
             await sqliteLifecycleReceipt(
               (async () => {
                 await applySchema(owned);
@@ -113,10 +168,14 @@ export async function openSmartFinDatabase(
               })(),
               'state verification',
             );
+            // A fresh installation becomes "active" only after schema, migrations and checks passed.
+            if (resolution.freshInstall) await confirmFreshDatabase(owner, resolution.binding);
+            activateDatabaseBinding(resolution.binding);
             return managedDatabase;
           } catch (error) {
             try {
               await discardSQLiteConnection(managedDatabase, owner);
+              await releaseDatabaseBinding(owner, resolution.binding);
             } catch {
               failedInitialization = managedDatabase;
             }
@@ -124,8 +183,10 @@ export async function openSmartFinDatabase(
           }
         })
         .catch(error => {
-          openingFailure = { error };
           databasePromise = undefined;
+          // Classified before any connection existed: nothing to latch; the typed error is the answer of this call.
+          if (error instanceof DriverOpenRefused) throw error.typed;
+          openingFailure = { error };
           throw error;
         });
     }
@@ -149,9 +210,12 @@ export async function closeSmartFinDatabase(
       return;
     }
 
-    if (sqliteConnectionState(database)?.status !== 'closed')
+    const state = sqliteConnectionState(database);
+    if (state?.status !== 'closed')
       await discardSQLiteConnection(database, owner);
     databasePromise = undefined;
+    // Native side: no JS connection of this generation remains open (precondition of a future activation).
+    if (state?.binding) await releaseDatabaseBinding(owner, state.binding);
   }, permit);
 }
 

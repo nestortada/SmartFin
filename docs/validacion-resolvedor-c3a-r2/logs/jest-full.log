@@ -1,0 +1,966 @@
+PASS __tests__/extraordinaryInstallmentPaymentPhase1a4B.test.ts (8.675 s)
+PASS __tests__/installmentHistoryPhase1a3B.test.ts
+FAIL __tests__/phase1a4aAndroidEquivalence.test.ts (13.418 s)
+  ● Console
+
+    console.log
+      PHASE1A4A_INTEGRITY_DIFFERENCES ["$.constraints.observation.history.revisions.0.effective_cycle_end","$.constraints.observation.history.revisions.0.verification","$.constraints.observation.history.revisions.0.pending_reasons","$.constraints.observation.history.revisions.2.effective_cycle_end","$.constraints.observation.history.revisions.2.verification","$.constraints.observation.history.revisions.2.pending_reasons","$.revisionSequence.result.plan.0.effectiveCycleEnd","$.revisionSequence.result.plan.0.verification","$.revisionSequence.result.plan.0.pendingReasons.0","$.revisionSequence.result.effective.october.revision.effectiveCycleEnd","$.revisionSequence.result.effective.october.revision.verification","$.revisionSequence.result.effective.october.revision.pendingReasons.0","$.revisionSequence.observation.history.revisions.0.effective_cycle_end","$.revisionSequence.observation.history.revisions.0.verification","$.revisionSequence.observation.history.revisions.0.pending_reasons","$.revisionSequence.observation.history.revisions.4.effective_cycle_end","$.revisionSequence.observation.history.revisions.4.verification","$.revisionSequence.observation.history.revisions.4.pending_reasons","$.allocations.observation.history.revisions.0.effective_cycle_end","$.allocations.observation.history.revisions.0.verification","$.allocations.observation.history.revisions.0.pending_reasons","$.allocations.observation.history.revisions.2.effective_cycle_end","$.allocations.observation.history.revisions.2.verification","$.allocations.observation.history.revisions.2.pending_reasons","$.commandIdempotency.observation.history.revisions.0.effective_cycle_end","$.commandIdempotency.observation.history.revisions.0.verification","$.commandIdempotency.observation.history.revisions.0.pending_reasons","$.commandIdempotency.observation.history.revisions.1.effective_cycle_end","$.commandIdempotency.observation.history.revisions.1.verification","$.commandIdempotency.observation.history.revisions.1.pending_reasons","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.effectiveCycleEnd","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.verification","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.pendingReasons.0","$.activeAllocationGuards.observation.history.revisions.0.effective_cycle_end","$.activeAllocationGuards.observation.history.revisions.0.verification","$.activeAllocationGuards.observation.history.revisions.0.pending_reasons","$.activeAllocationGuards.observation.history.revisions.1.effective_cycle_end","$.activeAllocationGuards.observation.history.revisions.1.verification","$.activeAllocationGuards.observation.history.revisions.1.pending_reasons","$.purchaseEditAndRemoval.result.plan.0.effectiveCycleEnd","$.purchaseEditAndRemoval.result.plan.0.verification","$.purchaseEditAndRemoval.result.plan.0.pendingReasons.0","$.purchaseEditAndRemoval.observation.history.revisions.0.effective_cycle_end","$.purchaseEditAndRemoval.observation.history.revisions.0.verification","$.purchaseEditAndRemoval.observation.history.revisions.0.pending_reasons","$.purchaseEditAndRemoval.observation.history.revisions.1.effective_cycle_end","$.purchaseEditAndRemoval.observation.history.revisions.1.verification","$.purchaseEditAndRemoval.observation.history.revisions.1.pending_reasons","$.billingMetadata.result.metadata.revisions.0.effective_cycle_end","$.billingMetadata.result.metadata.revisions.0.verification","$.billingMetadata.result.metadata.revisions.0.pending_reasons","$.billingMetadata.result.metadata.revisions.1.effective_cycle_end","$.billingMetadata.result.metadata.revisions.1.verification","$.billingMetadata.result.metadata.revisions.1.pending_reasons","$.billingMetadata.observation.history.revisions.0.effective_cycle_end","$.billingMetadata.observation.history.revisions.0.verification","$.billingMetadata.observation.history.revisions.0.pending_reasons","$.billingMetadata.observation.history.revisions.1.effective_cycle_end","$.billingMetadata.observation.history.revisions.1.verification","$.billingMetadata.observation.history.revisions.1.pending_reasons","$.repositoryScope.observation.history.revisions.0.effective_cycle_end","$.repositoryScope.observation.history.revisions.0.verification","$.repositoryScope.observation.history.revisions.0.pending_reasons","$.repositoryScope.observation.history.revisions.1.effective_cycle_end","$.repositoryScope.observation.history.revisions.1.verification","$.repositoryScope.observation.history.revisions.1.pending_reasons"]
+
+      at Object.log (__tests__/phase1a4aAndroidEquivalence.test.ts:511:13)
+
+  ● approved differences against the historical references (read only) › the historical 1a.2, 1a.3A, 1a.3B and 6B.3 references keep the hashes pinned by the 1a.3B r5 inventory
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "19b01c303a55d4af16a1fd036d3caf92cd7624afccf419cd10cb9bfe289abb2e"
+    Received: "cbfd71085a1c67f416cc271a3c84a62f42ac276c99009bab63ce56ddfc3fae8e"
+
+    [0m [90m 467 |[39m     [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a3b/r5/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m
+     [90m 468 |[39m       { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+    [31m[1m>[22m[39m[90m 469 |[39m     [36mfor[39m ([36mconst[39m file [36mof[39m [33mObject[39m[33m.[39mvalues([33mHISTORICAL[39m)) expect(sha256(file))[33m.[39mtoBe(inventory[33m.[39msources[file])[33m;[39m
+     [90m     |[39m                                                                        [31m[1m^[22m[39m
+     [90m 470 |[39m   })[33m;[39m
+     [90m 471 |[39m
+     [90m 472 |[39m   test([32m'1a.3A: only the backup counter moves, upwards, by the revision rows of the purchases'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.toBe (__tests__/phase1a4aAndroidEquivalence.test.ts:469:72)
+
+  ● evidence references › r2 keeps every r1 part identical; it only adds phase1a2
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "008decf042315da46dfc3ba76703a3375e42af473a99e1cfdc873508cc90f59f"
+    Received: "9392fcaff0d365a8c4bfccda0a28a30563332d6300fe59b792b6a2d1bb18ffe7"
+
+    [0m [90m 596 |[39m     [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a4a/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m
+     [90m 597 |[39m       { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+    [31m[1m>[22m[39m[90m 598 |[39m     expect(sha256([33mR1_REFERENCE[39m))[33m.[39mtoBe(inventory[33m.[39msources[[33mR1_REFERENCE[39m])[33m;[39m
+     [90m     |[39m                                  [31m[1m^[22m[39m
+     [90m 599 |[39m     [36mfor[39m ([36mconst[39m part [36mof[39m [[32m'phase1a4a'[39m[33m,[39m [32m'phase1a3a'[39m[33m,[39m [32m'phase1a3b'[39m] [36mas[39m [36mconst[39m) expect([part[33m,[39m first[part]])[33m.[39mtoEqual([part[33m,[39m r1[part]])[33m;[39m
+     [90m 600 |[39m     expect([33mObject[39m[33m.[39mkeys(r1)[33m.[39msort())[33m.[39mtoEqual([[32m'phase1a3a'[39m[33m,[39m [32m'phase1a3b'[39m[33m,[39m [32m'phase1a4a'[39m[33m,[39m [32m'runtime'[39m])[33m;[39m
+     [90m 601 |[39m   })[33m;[39m[0m
+
+      at Object.toBe (__tests__/phase1a4aAndroidEquivalence.test.ts:598:34)
+
+PASS __tests__/subscriptions.test.ts
+PASS __tests__/sharedExpenses.test.ts
+PASS __tests__/initialInstallmentRevisionPhase1a4A.test.ts
+PASS __tests__/sharedForgiveness.test.ts
+PASS __tests__/financialCorrectionPhase6B1.test.ts (29.999 s)
+PASS __tests__/transactionsScreen.test.tsx (6.346 s)
+PASS __tests__/dashboardAggregatesPhase6B2.test.ts (11.806 s)
+PASS __tests__/creditCardSettlementPhase6B3.test.tsx (26.821 s)
+FAIL __tests__/phase1a4bAndroidEquivalence.test.ts (24.244 s)
+  ● Console
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+  ● regressions on the real 1a.4B code against the 1a.4A r2 reference › the historical references keep the hashes pinned by the 1a.4A r2 inventory
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "docs/validacion-fase1a4a/r2/node/results.json",
+    -   "fa0a6e8a01b86cef29d0775da3456b13e19de9eea2f912d2b4e63a80c6a0dab7",
+    +   "62b408459fb7689247e41848545a1ae1355c2c44c17f0a1c044539efc0485fb3",
+      ]
+
+    [0m [90m 327 |[39m     [36mfor[39m ([36mconst[39m file [36mof[39m [[33mR2_REFERENCE[39m[33m,[39m [32m'docs/validacion-fase1a4a/node/results.json'[39m[33m,[39m [32m'docs/validacion-fase1a3b/node/results.json'[39m[33m,[39m
+     [90m 328 |[39m       [32m'docs/validacion-fase1a3a/node/results.json'[39m[33m,[39m [32m'docs/validacion-fase1a2/node/results.json'[39m[33m,[39m [32m'docs/correccion-fase6b3/node/results.json'[39m])
+    [31m[1m>[22m[39m[90m 329 |[39m       expect([file[33m,[39m sha256(file)])[33m.[39mtoEqual([file[33m,[39m inventory[33m.[39msources[file]])[33m;[39m
+     [90m     |[39m                                    [31m[1m^[22m[39m
+     [90m 330 |[39m   })[33m;[39m
+     [90m 331 |[39m })[33m;[39m
+     [90m 332 |[39m[0m
+
+      at Object.toEqual (__tests__/phase1a4bAndroidEquivalence.test.ts:329:36)
+
+PASS __tests__/creditCardStatementsPhase1a2.test.ts
+PASS __tests__/financialAtomicityPhase3B.test.ts (6.984 s)
+PASS __tests__/installmentPlan.test.ts (7.086 s)
+FAIL __tests__/phase1a4bSqliteErrorClassificationR5.test.ts
+  ● Console
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations (code 1): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations (Sqlite code 1 SQLITE_ERROR): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;, (OS error - 2:No such file or directory)"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+  ● phase 1a.4B r5 — reproduction of the r4 API 35 stop with the r4 classifier › the r4 classifier recognizes Node and API 24 but not API 35 (the r4 stop)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "4883d7ef7cbf15514a692630b1c8d45b660c7ff9b9ccf0309a23940031e68af3"
+    Received: "8f85ac0e858ba320899c929cb3cb281e419d8f0bfe4b5f97cd5578d3e5d4d7b3"
+
+    [0m [90m 69 |[39m [36mfunction[39m r4Classifier() {
+     [90m 70 |[39m   [36mconst[39m text [33m=[39m fs[33m.[39mreadFileSync([33mR4_BASELINE[39m[33m,[39m [32m'utf8'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 71 |[39m   expect(sha256(text))[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m    |[39m                        [31m[1m^[22m[39m
+     [90m 72 |[39m   [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a4b/r4/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+     [90m 73 |[39m   expect(inventory[33m.[39msources[[32m'scripts/phase1a4b/phase1a3bProbes.ts'[39m])[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m 74 |[39m   [36mconst[39m pick [33m=[39m (start[33m:[39m string[33m,[39m end[33m:[39m string) [33m=>[39m {[0m
+
+      at toBe (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:71:24)
+      at Object.r4Classifier (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:98:16)
+
+  ● phase 1a.4B r5 — nothing else is recognized as that error › non-message rejections and success keep their previous classes; same as r4 outside the missing-table branch
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "4883d7ef7cbf15514a692630b1c8d45b660c7ff9b9ccf0309a23940031e68af3"
+    Received: "8f85ac0e858ba320899c929cb3cb281e419d8f0bfe4b5f97cd5578d3e5d4d7b3"
+
+    [0m [90m 69 |[39m [36mfunction[39m r4Classifier() {
+     [90m 70 |[39m   [36mconst[39m text [33m=[39m fs[33m.[39mreadFileSync([33mR4_BASELINE[39m[33m,[39m [32m'utf8'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 71 |[39m   expect(sha256(text))[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m    |[39m                        [31m[1m^[22m[39m
+     [90m 72 |[39m   [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a4b/r4/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+     [90m 73 |[39m   expect(inventory[33m.[39msources[[32m'scripts/phase1a4b/phase1a3bProbes.ts'[39m])[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m 74 |[39m   [36mconst[39m pick [33m=[39m (start[33m:[39m string[33m,[39m end[33m:[39m string) [33m=>[39m {[0m
+
+      at toBe (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:71:24)
+      at Object.r4Classifier (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:193:16)
+
+PASS __tests__/dashboardPhase6APrecision.test.ts (5.774 s)
+PASS __tests__/financialAtomicityPhase4.test.ts
+FAIL __tests__/backupRecoverabilityPhase5E5.test.ts
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api24-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api35-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api24-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api35-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api24-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "82a99de8-6fb1-41e2-833e-239386b8af28"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api35-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "debd45c2-bdee-4dab-a78c-78ee284e5705"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api24-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "77ea67c4-98d8-465c-86b8-fcf12b87b200"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api35-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "9c01257e-2162-4487-8756-280e42d904f8"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+PASS __tests__/transactionDates.test.ts
+PASS __tests__/financialAtomicityPhase2.test.ts (9.104 s)
+PASS __tests__/safePersistencePhase1a3A.test.ts
+PASS __tests__/phase6b3HarnessRollbackOracle.test.ts
+PASS __tests__/financialAtomicityPhase3A.test.ts
+FAIL __tests__/backupCsvPhase5E6.test.ts
+  ● 5E.6 re-export of earlier generations (published bytes untouched) › docs\correccion-fase5e6\evidencia\api24-reexport: previous exporter reproduces, current differs only by order and exact REAL
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "33232f3effbe8a6bd5088dcc9dbac0733e2f63e6dcca757283ca55171824bb9e"
+    Received: "2fe463ca9128c20a9349326c2c187a099c04f1a78deb7bc07c38b02e02d66b30"
+
+    [0m [90m 225 |[39m           [36mfor[39m ([36mconst[39m component [36mof[39m manifest[33m.[39mcomponents[33m.[39mfilter((c[33m:[39m { logicalName[33m:[39m string }) [33m=>[39m c[33m.[39mlogicalName [33m!==[39m [32m'smartfin-backup.db'[39m)) {
+     [90m 226 |[39m             [36mconst[39m published [33m=[39m path[33m.[39mjoin(generations[33m,[39m component[33m.[39mname)[33m;[39m
+    [31m[1m>[22m[39m[90m 227 |[39m             expect(sha256File(published))[33m.[39mtoBe(component[33m.[39msha256)[33m;[39m [90m// historical CSV intact[39m
+     [90m     |[39m                                           [31m[1m^[22m[39m
+     [90m 228 |[39m             [36mconst[39m out [33m=[39m (exporter[33m:[39m string) [33m=>[39m path[33m.[39mjoin(dir[33m,[39m [32m'reexport'[39m[33m,[39m label[33m,[39m exporter[33m,[39m name[33m.[39mreplace([35m/\.db$/[39m[33m,[39m [32m''[39m)[33m,[39m component[33m.[39mlogicalName)[33m;[39m
+     [90m 229 |[39m             [36mconst[39m current [33m=[39m fs[33m.[39mreadFileSync(out([32m'current'[39m))[33m,[39m previous [33m=[39m fs[33m.[39mreadFileSync(out([32m'previous'[39m))[33m;[39m
+     [90m 230 |[39m             expect(current[33m.[39mequals(exact[33m.[39m[36mget[39m(component[33m.[39mlogicalName)[33m![39m[33m.[39mbytes))[33m.[39mtoBe([36mtrue[39m)[33m;[39m [90m// exact, declared order[39m[0m
+
+      at toBe (__tests__/backupCsvPhase5E6.test.ts:227:43)
+      at _loop4 (__tests__/backupCsvPhase5E6.test.ts:225:133)
+      at _loop3 (__tests__/backupCsvPhase5E6.test.ts:210:30)
+      at _loop2 (__tests__/backupCsvPhase5E6.test.ts:208:67)
+
+  ● 5E.6 re-export of earlier generations (published bytes untouched) › docs\correccion-fase5e6\evidencia\api35-reexport: previous exporter reproduces, current differs only by order and exact REAL
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "33232f3effbe8a6bd5088dcc9dbac0733e2f63e6dcca757283ca55171824bb9e"
+    Received: "2fe463ca9128c20a9349326c2c187a099c04f1a78deb7bc07c38b02e02d66b30"
+
+    [0m [90m 225 |[39m           [36mfor[39m ([36mconst[39m component [36mof[39m manifest[33m.[39mcomponents[33m.[39mfilter((c[33m:[39m { logicalName[33m:[39m string }) [33m=>[39m c[33m.[39mlogicalName [33m!==[39m [32m'smartfin-backup.db'[39m)) {
+     [90m 226 |[39m             [36mconst[39m published [33m=[39m path[33m.[39mjoin(generations[33m,[39m component[33m.[39mname)[33m;[39m
+    [31m[1m>[22m[39m[90m 227 |[39m             expect(sha256File(published))[33m.[39mtoBe(component[33m.[39msha256)[33m;[39m [90m// historical CSV intact[39m
+     [90m     |[39m                                           [31m[1m^[22m[39m
+     [90m 228 |[39m             [36mconst[39m out [33m=[39m (exporter[33m:[39m string) [33m=>[39m path[33m.[39mjoin(dir[33m,[39m [32m'reexport'[39m[33m,[39m label[33m,[39m exporter[33m,[39m name[33m.[39mreplace([35m/\.db$/[39m[33m,[39m [32m''[39m)[33m,[39m component[33m.[39mlogicalName)[33m;[39m
+     [90m 229 |[39m             [36mconst[39m current [33m=[39m fs[33m.[39mreadFileSync(out([32m'current'[39m))[33m,[39m previous [33m=[39m fs[33m.[39mreadFileSync(out([32m'previous'[39m))[33m;[39m
+     [90m 230 |[39m             expect(current[33m.[39mequals(exact[33m.[39m[36mget[39m(component[33m.[39mlogicalName)[33m![39m[33m.[39mbytes))[33m.[39mtoBe([36mtrue[39m)[33m;[39m [90m// exact, declared order[39m[0m
+
+      at toBe (__tests__/backupCsvPhase5E6.test.ts:227:43)
+      at _loop4 (__tests__/backupCsvPhase5E6.test.ts:225:133)
+      at _loop3 (__tests__/backupCsvPhase5E6.test.ts:210:30)
+      at _loop2 (__tests__/backupCsvPhase5E6.test.ts:208:67)
+
+PASS __tests__/sharedSQLiteCoordination.test.ts
+PASS __tests__/saveManualTransaction.test.ts
+PASS __tests__/creditCardReconciliationEquivalence.test.ts (43.891 s)
+PASS __tests__/aiCommandPlanner.test.ts
+PASS __tests__/phase1a4bSqliteErrorClassification.test.ts
+  ● Console
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+PASS __tests__/sharedFinancialTotals.test.ts
+PASS __tests__/transactionHistoryPhase5E2.test.ts (82.766 s)
+PASS __tests__/financialAtomicityPhase5E.test.ts (28.566 s)
+PASS __tests__/aiSubscriptions.test.ts
+PASS __tests__/subscriptionAtomicityPhase4.test.ts (6.694 s)
+PASS __tests__/transactionHistoryRefinement.test.ts
+PASS __tests__/subscriptionInterface.test.tsx
+PASS __tests__/creditCardTransactionRelations.test.ts
+PASS __tests__/financialDeletionPhase5C.test.ts
+PASS __tests__/financialIntegrity.test.ts
+FAIL __tests__/phase1a4bR2Diagnostic.test.ts
+  ● phase 1a.4B r2 — editAmount backup counter diagnostic (Node) › the original reference is the reviewed one (read only)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "d26e3a53f5cb89d673a83886f5fd6af6932956615c42348e2e55c2b287ba675f"
+    Received: "e275443406f36f9576c041a67d5a80c79973c1f3c9ef977bf119865b111634b6"
+
+    [0m [90m 166 |[39m   test([32m'the original reference is the reviewed one (read only)'[39m[33m,[39m () [33m=>[39m {
+     [90m 167 |[39m     [36mconst[39m { createHash } [33m=[39m require([32m'node:crypto'[39m) [36mas[39m { createHash[33m:[39m (name[33m:[39m string) [33m=>[39m { update[33m:[39m (data[33m:[39m string) [33m=>[39m { digest[33m:[39m (encoding[33m:[39m [32m'hex'[39m) [33m=>[39m string } } }[33m;[39m
+    [31m[1m>[22m[39m[90m 168 |[39m     expect(createHash([32m'sha256'[39m)[33m.[39mupdate(fs[33m.[39mreadFileSync([33mREFERENCE[39m[33m,[39m [32m'utf8'[39m))[33m.[39mdigest([32m'hex'[39m))[33m.[39mtoBe([33mREFERENCE_SHA256[39m)[33m;[39m
+     [90m     |[39m                                                                                           [31m[1m^[22m[39m
+     [90m 169 |[39m   })[33m;[39m
+     [90m 170 |[39m
+     [90m 171 |[39m   test([32m'instrumentation is neutral: traced and untraced runs give the same results'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.toBe (__tests__/phase1a4bR2Diagnostic.test.ts:168:91)
+
+PASS __tests__/phase1a3bAndroidEquivalence.test.ts (10.734 s)
+PASS __tests__/dashboardSummary.test.ts
+PASS __tests__/transactionHistoryPhase5E3.test.ts (40.762 s)
+PASS __tests__/sqliteRecoveryLifecycle.test.ts
+PASS __tests__/financialAtomicityInfrastructure.test.ts
+PASS __tests__/dashboardPhase5E3Precision.test.ts
+FAIL __tests__/phase1a4bCampaignIsolation.test.ts
+  ● phase 1a.4B r3 — one new database per Node campaign › F. an ordinary run never rewrites the reference; an unauthorized regeneration fails without changes
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "1faa219207d86d95f7b55f3e3446243d3d6194bbd974e7018089e7acce41bd1b"
+    Received: "79e30093290535f33e7840aa87c8c6836bc3e8f812dda0b0abfb2390eae3f38e"
+
+    [0m [90m 140 |[39m
+     [90m 141 |[39m   test([32m'F. an ordinary run never rewrites the reference; an unauthorized regeneration fails without changes'[39m[33m,[39m () [33m=>[39m {
+    [31m[1m>[22m[39m[90m 142 |[39m     expect(referenceSha256AtStart)[33m.[39mtoBe([33mREFERENCE_SHA256[39m)[33m;[39m
+     [90m     |[39m                                    [31m[1m^[22m[39m
+     [90m 143 |[39m     [90m// The Jest setup redirects every write aimed at docs/ to artifacts/.[39m
+     [90m 144 |[39m     fs[33m.[39mwriteFileSync([33mREFERENCE[39m[33m,[39m [32m'{}'[39m)[33m;[39m
+     [90m 145 |[39m     expect(sha256([33mREFERENCE[39m))[33m.[39mtoBe([33mREFERENCE_SHA256[39m)[33m;[39m[0m
+
+      at Object.toBe (__tests__/phase1a4bCampaignIsolation.test.ts:142:36)
+
+PASS __tests__/creditCardPaymentScreen.test.tsx
+PASS __tests__/transactionHistoryPagination.test.ts (10.633 s)
+PASS __tests__/phase1a3aAndroidEquivalence.test.ts
+PASS __tests__/creditCardsOverview.test.ts
+PASS __tests__/financialAuditPhase6B.test.ts (5.564 s)
+PASS __tests__/creditCardAssociationScaling.test.ts (10.062 s)
+PASS __tests__/dashboardPhase5E5PrecisionDiagnostic.test.ts
+PASS __tests__/backupPublication.test.ts
+PASS __tests__/sharedCommandReads.test.ts
+PASS __tests__/geminiCommandService.test.ts
+PASS __tests__/transactionHistoryPhase5E3FiftyYears.test.ts
+PASS __tests__/financialAtomicityPhase0.test.ts
+PASS __tests__/civilDateCheckPhase1a3B.test.ts
+PASS __tests__/backupCsvYearQueryPhase5E4.test.ts
+PASS __tests__/useTransactionsPagination.test.tsx
+PASS __tests__/categoryManagement.test.ts
+PASS __tests__/phase6b3Reproduction.test.ts
+PASS __tests__/aiTransfers.test.ts
+PASS __tests__/phase1a2StatementsProbes.test.ts
+PASS __tests__/financialDeletionRecoveryPhase5E4.test.ts
+PASS __tests__/subscriptionMaintenanceComparison.test.ts
+PASS __tests__/aiConfirmationPhase4.test.tsx
+PASS __tests__/creditCardRepository.test.ts
+PASS __tests__/aiDraftRepository.test.ts
+PASS __tests__/subscriptionPresentation.test.ts
+PASS __tests__/manageSecurity.test.ts
+PASS __tests__/debitCardsOverview.test.ts
+PASS __tests__/financialAtomicityPhase5E1.test.ts
+PASS __tests__/representativeHistory.test.ts
+PASS __tests__/sharedCommandReaderWait.test.ts
+PASS __tests__/zzTieBreakProbe.test.ts
+  ● Console
+
+    console.log
+      {
+       "amounts.current": {
+        "plan": [
+         "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+         "CORRELATED SCALAR SUBQUERY 1",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 2",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 3",
+         "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+         "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+         "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "monthlyIncome": 258.2999999999997,
+        "monthlyExpenses": 671.6000000000026,
+        "monthlySavings": -413.3000000000029,
+        "first": [
+         "load-1",
+         "load-2",
+         "load-3"
+        ]
+       },
+       "full.current": {
+        "plan": [
+         "SCAN transactions USING INDEX idx_transactions_date",
+         "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ]
+       },
+       "amounts.rowidDesc": {
+        "plan": [
+         "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+         "CORRELATED SCALAR SUBQUERY 1",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 2",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 3",
+         "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+         "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+         "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "monthlyIncome": 258.29999999999967,
+        "monthlyExpenses": 671.6000000000026,
+        "monthlySavings": -413.30000000000297,
+        "first": [
+         "load-1000",
+         "load-998",
+         "load-997"
+        ]
+       },
+       "full.rowidDesc": {
+        "plan": [
+         "SCAN transactions USING INDEX idx_transactions_date",
+         "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ]
+       },
+       "amounts.rowidAsc": {
+        "plan": [
+         "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+         "CORRELATED SCALAR SUBQUERY 1",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 2",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 3",
+         "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+         "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+         "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "monthlyIncome": 258.2999999999997,
+        "monthlyExpenses": 671.6000000000026,
+        "monthlySavings": -413.3000000000029,
+        "first": [
+         "load-1",
+         "load-2",
+         "load-3"
+        ]
+       },
+       "full.rowidAsc": {
+        "plan": [
+         "SCAN transactions USING INDEX idx_transactions_date",
+         "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ]
+       },
+       "amounts.idDesc": {
+        "plan": [
+         "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+         "CORRELATED SCALAR SUBQUERY 1",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 2",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 3",
+         "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+         "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+         "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "monthlyIncome": 258.29999999999967,
+        "monthlyExpenses": 671.6000000000028,
+        "monthlySavings": -413.3000000000031,
+        "first": [
+         "load-998",
+         "load-997",
+         "load-996"
+        ]
+       },
+       "full.idDesc": {
+        "plan": [
+         "SCAN transactions USING INDEX idx_transactions_date",
+         "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ]
+       },
+       "amounts.idAsc": {
+        "plan": [
+         "SEARCH transactions USING INDEX idx_transactions_civil_day (<expr>>? AND <expr><?)",
+         "CORRELATED SCALAR SUBQUERY 1",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_receipts_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 2",
+         "SEARCH r USING INDEX sqlite_autoindex_shared_returns_2 (transaction_id=?)",
+         "CORRELATED SCALAR SUBQUERY 3",
+         "SEARCH e USING INDEX sqlite_autoindex_shared_expenses_2 (transaction_id=?)",
+         "SEARCH s USING INDEX idx_shared_splits_expense (shared_expense_id=? AND shared_active=?)",
+         "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "monthlyIncome": 258.2999999999997,
+        "monthlyExpenses": 671.6000000000028,
+        "monthlySavings": -413.300000000003,
+        "first": [
+         "load-1",
+         "load-10",
+         "load-100"
+        ]
+       },
+       "full.idAsc": {
+        "plan": [
+         "SCAN transactions USING INDEX idx_transactions_date",
+         "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ]
+       },
+       "cardRecon": [
+        "SCAN transactions USING INDEX idx_transactions_date",
+        "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+       ]
+      }
+
+      at Object.log (__tests__/zzTieBreakProbe.test.ts:38:11)
+
+PASS __tests__/backupControls.test.tsx
+PASS __tests__/subscriptionRecurrence.test.ts
+PASS __tests__/creditCardReconciliationBaseline.test.ts
+PASS __tests__/settingsTaskOwner.test.ts
+PASS __tests__/debitCardManagement.test.ts
+PASS __tests__/settingsRepository.test.ts
+PASS __tests__/transactionHistoryPhase5E2RangePlan.test.ts
+PASS __tests__/transactionAccountFilter.test.ts
+PASS __tests__/driveBackupService.test.ts
+PASS __tests__/financialDataRepository.test.ts
+PASS __tests__/financialDeletionBaseline.test.ts
+PASS __tests__/creditCardFormatters.test.ts
+PASS __tests__/copAmountInput.test.ts
+PASS __tests__/restoreProtocolPocC1.test.ts (17.574 s)
+PASS __tests__/backupRestoreAuditPhaseC.test.ts (8.571 s)
+PASS __tests__/databaseResolverC3AR2.test.ts (11.685 s)
+PASS __tests__/localSnapshotCoordination.test.ts (6.915 s)
+PASS __tests__/databaseResolverC3A.test.ts (5.72 s)
+PASS __tests__/restoreValidationC2.test.ts
+PASS __tests__/sqliteOpenExistingPatch.test.ts
+PASS __tests__/databaseOpenersStaticC3A.test.ts
+PASS __tests__/sqliteAndroidRecoveryPatch.test.ts
+
+Summary of all failing tests
+FAIL __tests__/phase1a4aAndroidEquivalence.test.ts (13.418 s)
+  ● approved differences against the historical references (read only) › the historical 1a.2, 1a.3A, 1a.3B and 6B.3 references keep the hashes pinned by the 1a.3B r5 inventory
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "19b01c303a55d4af16a1fd036d3caf92cd7624afccf419cd10cb9bfe289abb2e"
+    Received: "cbfd71085a1c67f416cc271a3c84a62f42ac276c99009bab63ce56ddfc3fae8e"
+
+    [0m [90m 467 |[39m     [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a3b/r5/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m
+     [90m 468 |[39m       { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+    [31m[1m>[22m[39m[90m 469 |[39m     [36mfor[39m ([36mconst[39m file [36mof[39m [33mObject[39m[33m.[39mvalues([33mHISTORICAL[39m)) expect(sha256(file))[33m.[39mtoBe(inventory[33m.[39msources[file])[33m;[39m
+     [90m     |[39m                                                                        [31m[1m^[22m[39m
+     [90m 470 |[39m   })[33m;[39m
+     [90m 471 |[39m
+     [90m 472 |[39m   test([32m'1a.3A: only the backup counter moves, upwards, by the revision rows of the purchases'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.toBe (__tests__/phase1a4aAndroidEquivalence.test.ts:469:72)
+
+  ● evidence references › r2 keeps every r1 part identical; it only adds phase1a2
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "008decf042315da46dfc3ba76703a3375e42af473a99e1cfdc873508cc90f59f"
+    Received: "9392fcaff0d365a8c4bfccda0a28a30563332d6300fe59b792b6a2d1bb18ffe7"
+
+    [0m [90m 596 |[39m     [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a4a/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m
+     [90m 597 |[39m       { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+    [31m[1m>[22m[39m[90m 598 |[39m     expect(sha256([33mR1_REFERENCE[39m))[33m.[39mtoBe(inventory[33m.[39msources[[33mR1_REFERENCE[39m])[33m;[39m
+     [90m     |[39m                                  [31m[1m^[22m[39m
+     [90m 599 |[39m     [36mfor[39m ([36mconst[39m part [36mof[39m [[32m'phase1a4a'[39m[33m,[39m [32m'phase1a3a'[39m[33m,[39m [32m'phase1a3b'[39m] [36mas[39m [36mconst[39m) expect([part[33m,[39m first[part]])[33m.[39mtoEqual([part[33m,[39m r1[part]])[33m;[39m
+     [90m 600 |[39m     expect([33mObject[39m[33m.[39mkeys(r1)[33m.[39msort())[33m.[39mtoEqual([[32m'phase1a3a'[39m[33m,[39m [32m'phase1a3b'[39m[33m,[39m [32m'phase1a4a'[39m[33m,[39m [32m'runtime'[39m])[33m;[39m
+     [90m 601 |[39m   })[33m;[39m[0m
+
+      at Object.toBe (__tests__/phase1a4aAndroidEquivalence.test.ts:598:34)
+
+FAIL __tests__/phase1a4bAndroidEquivalence.test.ts (24.244 s)
+  ● regressions on the real 1a.4B code against the 1a.4A r2 reference › the historical references keep the hashes pinned by the 1a.4A r2 inventory
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "docs/validacion-fase1a4a/r2/node/results.json",
+    -   "fa0a6e8a01b86cef29d0775da3456b13e19de9eea2f912d2b4e63a80c6a0dab7",
+    +   "62b408459fb7689247e41848545a1ae1355c2c44c17f0a1c044539efc0485fb3",
+      ]
+
+    [0m [90m 327 |[39m     [36mfor[39m ([36mconst[39m file [36mof[39m [[33mR2_REFERENCE[39m[33m,[39m [32m'docs/validacion-fase1a4a/node/results.json'[39m[33m,[39m [32m'docs/validacion-fase1a3b/node/results.json'[39m[33m,[39m
+     [90m 328 |[39m       [32m'docs/validacion-fase1a3a/node/results.json'[39m[33m,[39m [32m'docs/validacion-fase1a2/node/results.json'[39m[33m,[39m [32m'docs/correccion-fase6b3/node/results.json'[39m])
+    [31m[1m>[22m[39m[90m 329 |[39m       expect([file[33m,[39m sha256(file)])[33m.[39mtoEqual([file[33m,[39m inventory[33m.[39msources[file]])[33m;[39m
+     [90m     |[39m                                    [31m[1m^[22m[39m
+     [90m 330 |[39m   })[33m;[39m
+     [90m 331 |[39m })[33m;[39m
+     [90m 332 |[39m[0m
+
+      at Object.toEqual (__tests__/phase1a4bAndroidEquivalence.test.ts:329:36)
+
+FAIL __tests__/phase1a4bSqliteErrorClassificationR5.test.ts
+  ● phase 1a.4B r5 — reproduction of the r4 API 35 stop with the r4 classifier › the r4 classifier recognizes Node and API 24 but not API 35 (the r4 stop)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "4883d7ef7cbf15514a692630b1c8d45b660c7ff9b9ccf0309a23940031e68af3"
+    Received: "8f85ac0e858ba320899c929cb3cb281e419d8f0bfe4b5f97cd5578d3e5d4d7b3"
+
+    [0m [90m 69 |[39m [36mfunction[39m r4Classifier() {
+     [90m 70 |[39m   [36mconst[39m text [33m=[39m fs[33m.[39mreadFileSync([33mR4_BASELINE[39m[33m,[39m [32m'utf8'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 71 |[39m   expect(sha256(text))[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m    |[39m                        [31m[1m^[22m[39m
+     [90m 72 |[39m   [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a4b/r4/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+     [90m 73 |[39m   expect(inventory[33m.[39msources[[32m'scripts/phase1a4b/phase1a3bProbes.ts'[39m])[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m 74 |[39m   [36mconst[39m pick [33m=[39m (start[33m:[39m string[33m,[39m end[33m:[39m string) [33m=>[39m {[0m
+
+      at toBe (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:71:24)
+      at Object.r4Classifier (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:98:16)
+
+  ● phase 1a.4B r5 — nothing else is recognized as that error › non-message rejections and success keep their previous classes; same as r4 outside the missing-table branch
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "4883d7ef7cbf15514a692630b1c8d45b660c7ff9b9ccf0309a23940031e68af3"
+    Received: "8f85ac0e858ba320899c929cb3cb281e419d8f0bfe4b5f97cd5578d3e5d4d7b3"
+
+    [0m [90m 69 |[39m [36mfunction[39m r4Classifier() {
+     [90m 70 |[39m   [36mconst[39m text [33m=[39m fs[33m.[39mreadFileSync([33mR4_BASELINE[39m[33m,[39m [32m'utf8'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 71 |[39m   expect(sha256(text))[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m    |[39m                        [31m[1m^[22m[39m
+     [90m 72 |[39m   [36mconst[39m inventory [33m=[39m [33mJSON[39m[33m.[39mparse(fs[33m.[39mreadFileSync([32m'docs/validacion-fase1a4b/r4/authorization/inputs.sha256.json'[39m[33m,[39m [32m'utf8'[39m)) [36mas[39m { sources[33m:[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m string[33m>[39m }[33m;[39m
+     [90m 73 |[39m   expect(inventory[33m.[39msources[[32m'scripts/phase1a4b/phase1a3bProbes.ts'[39m])[33m.[39mtoBe([33mR4_PROBES_SHA256[39m)[33m;[39m
+     [90m 74 |[39m   [36mconst[39m pick [33m=[39m (start[33m:[39m string[33m,[39m end[33m:[39m string) [33m=>[39m {[0m
+
+      at toBe (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:71:24)
+      at Object.r4Classifier (__tests__/phase1a4bSqliteErrorClassificationR5.test.ts:193:16)
+
+FAIL __tests__/backupRecoverabilityPhase5E5.test.ts
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api24-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api35-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api24-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api35-recoverability-1000: latest integral v2 generation, exact SQLite, figures and CSV
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    [0m [90m 205 |[39m     [36mconst[39m { checks[33m,[39m selected } [33m=[39m selectLatestIntegral(generations)[33m;[39m
+     [90m 206 |[39m     expect(listGenerations(generations))[33m.[39mtoEqual([summary[33m.[39mg1[33m,[39m summary[33m.[39mg2][33m.[39msort())[33m;[39m
+    [31m[1m>[22m[39m[90m 207 |[39m     expect(checks[33m.[39mevery(c [33m=>[39m c[33m.[39mvalid))[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m     |[39m                                        [31m[1m^[22m[39m
+     [90m 208 |[39m     expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg2)[33m;[39m
+     [90m 209 |[39m     [36mconst[39m work [33m=[39m fs[33m.[39mmkdtempSync(path[33m.[39mjoin(os[33m.[39mtmpdir()[33m,[39m [32m'smartfin-5e5-'[39m))[33m;[39m
+     [90m 210 |[39m     [36mtry[39m {[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:207:40)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (__tests__/backupRecoverabilityPhase5E5.test.ts:246:4)
+
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api24-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "82a99de8-6fb1-41e2-833e-239386b8af28"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+  ● 5E.5 recoverability of real v2 generations › docs\correccion-fase5e6\evidencia\api35-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "debd45c2-bdee-4dab-a78c-78ee284e5705"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api24-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "77ea67c4-98d8-465c-86b8-fcf12b87b200"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+  ● 5E.5 recoverability of real v2 generations › docs\recuperabilidad-fase5e5\evidencia\api35-recoverability-1000: failure matrix keeps the last integral generation selectable and recoverable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "9c01257e-2162-4487-8756-280e42d904f8"
+    Received: undefined
+
+    [0m [90m 258 |[39m         [36mconst[39m { selected } [33m=[39m selectLatestIntegral(work)[33m;[39m
+     [90m 259 |[39m         expect(damaged[33m.[39mvalid)[33m.[39mtoBe([36mfalse[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m         expect(selected[33m?[39m[33m.[39mid)[33m.[39mtoBe(summary[33m.[39mg1)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 261 |[39m         expect(fs[33m.[39mreaddirSync(work)[33m.[39mfilter(n [33m=>[39m n[33m.[39mincludes(summary[33m.[39mg1))[33m.[39mmap(n [33m=>[39m sha256File(path[33m.[39mjoin(work[33m,[39m n))))[33m.[39mtoEqual(g1Before)[33m;[39m
+     [90m 262 |[39m         [36mconst[39m copy [33m=[39m openIndependentCopy(work[33m,[39m selected[33m![39m[33m.[39mmanifest[33m![39m[33m,[39m path[33m.[39mjoin(work[33m,[39m [32m'recovery'[39m))[33m;[39m
+     [90m 263 |[39m         [36mtry[39m { expect(copy[33m.[39mall([32m'PRAGMA integrity_check'[39m))[33m.[39mtoEqual([{ integrity_check[33m:[39m [32m'ok'[39m }])[33m;[39m expect(copy[33m.[39msourceUnchanged())[33m.[39mtoBe([36mtrue[39m)[33m;[39m }[0m
+
+      at toBe (__tests__/backupRecoverabilityPhase5E5.test.ts:260:30)
+      at _loop (__tests__/backupRecoverabilityPhase5E5.test.ts:251:33)
+
+FAIL __tests__/backupCsvPhase5E6.test.ts
+  ● 5E.6 re-export of earlier generations (published bytes untouched) › docs\correccion-fase5e6\evidencia\api24-reexport: previous exporter reproduces, current differs only by order and exact REAL
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "33232f3effbe8a6bd5088dcc9dbac0733e2f63e6dcca757283ca55171824bb9e"
+    Received: "2fe463ca9128c20a9349326c2c187a099c04f1a78deb7bc07c38b02e02d66b30"
+
+    [0m [90m 225 |[39m           [36mfor[39m ([36mconst[39m component [36mof[39m manifest[33m.[39mcomponents[33m.[39mfilter((c[33m:[39m { logicalName[33m:[39m string }) [33m=>[39m c[33m.[39mlogicalName [33m!==[39m [32m'smartfin-backup.db'[39m)) {
+     [90m 226 |[39m             [36mconst[39m published [33m=[39m path[33m.[39mjoin(generations[33m,[39m component[33m.[39mname)[33m;[39m
+    [31m[1m>[22m[39m[90m 227 |[39m             expect(sha256File(published))[33m.[39mtoBe(component[33m.[39msha256)[33m;[39m [90m// historical CSV intact[39m
+     [90m     |[39m                                           [31m[1m^[22m[39m
+     [90m 228 |[39m             [36mconst[39m out [33m=[39m (exporter[33m:[39m string) [33m=>[39m path[33m.[39mjoin(dir[33m,[39m [32m'reexport'[39m[33m,[39m label[33m,[39m exporter[33m,[39m name[33m.[39mreplace([35m/\.db$/[39m[33m,[39m [32m''[39m)[33m,[39m component[33m.[39mlogicalName)[33m;[39m
+     [90m 229 |[39m             [36mconst[39m current [33m=[39m fs[33m.[39mreadFileSync(out([32m'current'[39m))[33m,[39m previous [33m=[39m fs[33m.[39mreadFileSync(out([32m'previous'[39m))[33m;[39m
+     [90m 230 |[39m             expect(current[33m.[39mequals(exact[33m.[39m[36mget[39m(component[33m.[39mlogicalName)[33m![39m[33m.[39mbytes))[33m.[39mtoBe([36mtrue[39m)[33m;[39m [90m// exact, declared order[39m[0m
+
+      at toBe (__tests__/backupCsvPhase5E6.test.ts:227:43)
+      at _loop4 (__tests__/backupCsvPhase5E6.test.ts:225:133)
+      at _loop3 (__tests__/backupCsvPhase5E6.test.ts:210:30)
+      at _loop2 (__tests__/backupCsvPhase5E6.test.ts:208:67)
+
+  ● 5E.6 re-export of earlier generations (published bytes untouched) › docs\correccion-fase5e6\evidencia\api35-reexport: previous exporter reproduces, current differs only by order and exact REAL
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "33232f3effbe8a6bd5088dcc9dbac0733e2f63e6dcca757283ca55171824bb9e"
+    Received: "2fe463ca9128c20a9349326c2c187a099c04f1a78deb7bc07c38b02e02d66b30"
+
+    [0m [90m 225 |[39m           [36mfor[39m ([36mconst[39m component [36mof[39m manifest[33m.[39mcomponents[33m.[39mfilter((c[33m:[39m { logicalName[33m:[39m string }) [33m=>[39m c[33m.[39mlogicalName [33m!==[39m [32m'smartfin-backup.db'[39m)) {
+     [90m 226 |[39m             [36mconst[39m published [33m=[39m path[33m.[39mjoin(generations[33m,[39m component[33m.[39mname)[33m;[39m
+    [31m[1m>[22m[39m[90m 227 |[39m             expect(sha256File(published))[33m.[39mtoBe(component[33m.[39msha256)[33m;[39m [90m// historical CSV intact[39m
+     [90m     |[39m                                           [31m[1m^[22m[39m
+     [90m 228 |[39m             [36mconst[39m out [33m=[39m (exporter[33m:[39m string) [33m=>[39m path[33m.[39mjoin(dir[33m,[39m [32m'reexport'[39m[33m,[39m label[33m,[39m exporter[33m,[39m name[33m.[39mreplace([35m/\.db$/[39m[33m,[39m [32m''[39m)[33m,[39m component[33m.[39mlogicalName)[33m;[39m
+     [90m 229 |[39m             [36mconst[39m current [33m=[39m fs[33m.[39mreadFileSync(out([32m'current'[39m))[33m,[39m previous [33m=[39m fs[33m.[39mreadFileSync(out([32m'previous'[39m))[33m;[39m
+     [90m 230 |[39m             expect(current[33m.[39mequals(exact[33m.[39m[36mget[39m(component[33m.[39mlogicalName)[33m![39m[33m.[39mbytes))[33m.[39mtoBe([36mtrue[39m)[33m;[39m [90m// exact, declared order[39m[0m
+
+      at toBe (__tests__/backupCsvPhase5E6.test.ts:227:43)
+      at _loop4 (__tests__/backupCsvPhase5E6.test.ts:225:133)
+      at _loop3 (__tests__/backupCsvPhase5E6.test.ts:210:30)
+      at _loop2 (__tests__/backupCsvPhase5E6.test.ts:208:67)
+
+FAIL __tests__/phase1a4bR2Diagnostic.test.ts
+  ● phase 1a.4B r2 — editAmount backup counter diagnostic (Node) › the original reference is the reviewed one (read only)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "d26e3a53f5cb89d673a83886f5fd6af6932956615c42348e2e55c2b287ba675f"
+    Received: "e275443406f36f9576c041a67d5a80c79973c1f3c9ef977bf119865b111634b6"
+
+    [0m [90m 166 |[39m   test([32m'the original reference is the reviewed one (read only)'[39m[33m,[39m () [33m=>[39m {
+     [90m 167 |[39m     [36mconst[39m { createHash } [33m=[39m require([32m'node:crypto'[39m) [36mas[39m { createHash[33m:[39m (name[33m:[39m string) [33m=>[39m { update[33m:[39m (data[33m:[39m string) [33m=>[39m { digest[33m:[39m (encoding[33m:[39m [32m'hex'[39m) [33m=>[39m string } } }[33m;[39m
+    [31m[1m>[22m[39m[90m 168 |[39m     expect(createHash([32m'sha256'[39m)[33m.[39mupdate(fs[33m.[39mreadFileSync([33mREFERENCE[39m[33m,[39m [32m'utf8'[39m))[33m.[39mdigest([32m'hex'[39m))[33m.[39mtoBe([33mREFERENCE_SHA256[39m)[33m;[39m
+     [90m     |[39m                                                                                           [31m[1m^[22m[39m
+     [90m 169 |[39m   })[33m;[39m
+     [90m 170 |[39m
+     [90m 171 |[39m   test([32m'instrumentation is neutral: traced and untraced runs give the same results'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.toBe (__tests__/phase1a4bR2Diagnostic.test.ts:168:91)
+
+FAIL __tests__/phase1a4bCampaignIsolation.test.ts
+  ● phase 1a.4B r3 — one new database per Node campaign › F. an ordinary run never rewrites the reference; an unauthorized regeneration fails without changes
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "1faa219207d86d95f7b55f3e3446243d3d6194bbd974e7018089e7acce41bd1b"
+    Received: "79e30093290535f33e7840aa87c8c6836bc3e8f812dda0b0abfb2390eae3f38e"
+
+    [0m [90m 140 |[39m
+     [90m 141 |[39m   test([32m'F. an ordinary run never rewrites the reference; an unauthorized regeneration fails without changes'[39m[33m,[39m () [33m=>[39m {
+    [31m[1m>[22m[39m[90m 142 |[39m     expect(referenceSha256AtStart)[33m.[39mtoBe([33mREFERENCE_SHA256[39m)[33m;[39m
+     [90m     |[39m                                    [31m[1m^[22m[39m
+     [90m 143 |[39m     [90m// The Jest setup redirects every write aimed at docs/ to artifacts/.[39m
+     [90m 144 |[39m     fs[33m.[39mwriteFileSync([33mREFERENCE[39m[33m,[39m [32m'{}'[39m)[33m;[39m
+     [90m 145 |[39m     expect(sha256([33mREFERENCE[39m))[33m.[39mtoBe([33mREFERENCE_SHA256[39m)[33m;[39m[0m
+
+      at Object.toBe (__tests__/phase1a4bCampaignIsolation.test.ts:142:36)
+
+
+Test Suites: 7 failed, 7 skipped, 94 passed, 101 of 108 total
+Tests:       17 failed, 14 skipped, 1622 passed, 1653 total
+Snapshots:   8 passed, 8 total
+Time:        512.934 s
+Ran all test suites.
+JEST_EXIT=1
