@@ -1,5 +1,4 @@
-# SmartFin: política de finales de línea.
-# Informe y simulaciones LF/CRLF: docs/politica-finales-linea/informe.md.
+# SmartFin: política de finales de línea (PROPUESTA, no aplicada).
 #
 # 1) Código y texto de trabajo: git detecta el texto, lo guarda en LF y lo extrae en LF en todas las plataformas,
 #    con independencia de core.autocrlf. Son los mismos bytes que ve la CI (ubuntu) y los que fijan los inventarios
@@ -34,8 +33,7 @@
 
 # 4) Evidencias: su identidad son sus bytes (hashes, manifiestos, veredictos, atestaciones, logs de dispositivo).
 #    Se guardan y se extraen EXACTAMENTE como se produjeron (CRLF, LF o mixtos): sin normalización al añadir ni
-#    conversión al extraer. El diff sigue siendo textual (-text no implica -diff). Con text desactivado, el eol
-#    heredado de la regla 1 no tiene efecto (git check-attr lo sigue mostrando).
+#    conversión al extraer. El diff sigue siendo textual (-text no implica -diff).
 docs/** -text
 # Excepción: la documentación de primer nivel es prosa editable, no evidencia.
 docs/*.md text eol=lf

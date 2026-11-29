@@ -98,30 +98,3 @@ Diff probado (`evidencia/prototype-realSQLite.diff`):
 ## 8. Recomendación técnica
 
 Aplicar el diff propuesto en el helper, que son 4 líneas, y añadir la prueba de regresión. Es el cambio mínimo que elimina la causa sin tocar producción y acerca el helper al driver real.
-
-## 9. Implementación (2026-11-17, autorizada; sin commit)
-
-- `__tests__/helpers/realSQLite.ts` (M). En `transaction`, la sentencia se sigue ejecutando en la llamada, pero el callback de éxito se encola en `pending` y se drena por índice, en orden FIFO, antes de COMMIT. Un indicador `settled`, que se activa en `finally`, hace que una llamada tardía con un manejador escapado lance `finalized` en vez de ejecutarse fuera de la transacción y dejar su callback sin invocar. El comentario declara como decisiones del helper, y no del driver, la ejecución inmediata y que un callback que lanza haga fallar la transacción. No se tocan producción, `atomicSQLite.ts` ni el driver.
-- `__tests__/realSQLiteTransactionQueue.test.ts` (A), 14 pruebas:
-  - 3.000 sentencias con la misma profundidad de pila en el paso 2 y en el 3.000;
-  - programa vacío y de una sola sentencia;
-  - resultado propio de cada paso;
-  - error de dominio en la sentencia 1.500;
-  - fallo inyectado antes y después de la escritura 1.000;
-  - rollback financiero íntegro;
-  - callbacks FIFO, cada uno una sola vez, incluido el encolado desde un callback;
-  - callback que lanza;
-  - `operation` que lanza después de encolar;
-  - fallo de COMMIT antes y después de su ejecución;
-  - cola vacía;
-  - manejador escapado.
-- **La misma prueba contra el helper original falla 6 de 11 casos** (antes de añadir los 3 últimos): desbordamiento con 3.000 sentencias, abortos repetidos 1.500 y 999 veces, orden en profundidad y manejador escapado.
-- **Caso original solo (`-t`), en el worktree:** aprueba 3 de 3 con la pila por defecto y también con `--stack-size` de 400 y 200 KB. La prueba de 3.000 sentencias aprueba con 200 KB.
-- **Validación integral** en un checkout LF limpio extraído por git (`C:/sf-final-20261116/clone-lf`) y en uno CRLF con la política nueva (`clone-crlf`):
-  - 17 suites dirigidas: 291/291;
-  - caso original solo: 3/3;
-  - reproducciones: 29/29;
-  - Jest completo (serie fría, paralelo frío, 3 en serie con caché caliente, paralelo frío CRLF y serie fría CRLF): las 7 ejecuciones con 124 suites (117 aprobadas, 7 omitidas, 0 fallidas) y 1.957 pruebas (1.943 aprobadas, 14 omitidas, 0 fallidas).
-  - Frente al laboratorio, la única diferencia es la suite nueva (+1 suite y +14 pruebas). Las omitidas son las mismas 7 suites y las mismas 14 pruebas, y ninguna suite cambia su número de pruebas aprobadas (`coverage-compare.cjs`).
-- **Revisiones:** `test-reviewer` APROBADO y `code-quality-reviewer` APROBADO, ambos sobre la versión final.
-- **Riesgo residual distinto del desbordamiento:** en paralelo con caché fría el caso tarda entre 2,4 y 4,5 s por contención de CPU, frente al límite de 5 s. Ya ocurría antes de esta corrección (3,9–4,3 s con el helper original).
