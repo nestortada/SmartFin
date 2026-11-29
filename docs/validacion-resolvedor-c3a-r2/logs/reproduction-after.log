@@ -1,0 +1,39 @@
+PASS __tests__/databaseResolverC3AR2.test.ts (13.371 s)
+  C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta
+    √ 1. instalación nueva legítima: crea con CREATE, verifica la base abierta y confirma después del esquema (578 ms)
+    √ 2. instalación registrada válida: se abre sin CREATE y se verifica antes de cualquier sentencia de esquema (919 ms)
+    √ 3. instalación registrada con base desaparecida: DATABASE_LOST sin invocar el driver ni crear archivo (12 ms)
+    √ 4. instalación registrada con archivo de cero bytes: DATABASE_EMPTY; el archivo se conserva intacto (13 ms)
+    √ 5. base heredada válida sin metadatos: adopción sin alterar bytes ni historial (859 ms)
+    √ 6. base heredada vacía sin metadatos: no se asume instalación nueva; bloquea y conserva el archivo (14 ms)
+    √ 6b. base heredada que no es SQLite o con esquema ajeno: bloquea sin metadatos y sin modificarla (36 ms)
+    √ 7. archivo sustituido entre resolución y apertura: FILE_IDENTITY_MISMATCH sin ejecutar esquema ni migraciones (1681 ms)
+    √ 8. archivo eliminado entre resolución y apertura: el driver no lo crea; DATABASE_LOST tipado (849 ms)
+    √ 8b. aunque un driver sin parche creara la base en la carrera (con identidad nueva), no se ejecuta ninguna migración sobre ella (863 ms)
+    √ 8b. aunque un driver sin parche creara la base en la carrera (reutilizando el inodo registrado), no se ejecuta ninguna migración sobre ella (858 ms)
+    √ 9. archivo registrado con esquema incorrecto: SCHEMA_UNRECOGNIZED sin abrir para escribir (24 ms)
+    √ 10. archivo nuevo que reutiliza el nombre (otra identidad): FILE_IDENTITY_MISMATCH antes del driver (1664 ms)
+    √ 11. reutilización de inodo: un archivo vacío con la identidad registrada se rechaza; otra base SmartFin válida con la misma identidad NO es distinguible (límite documentado) (1707 ms)
+    √ 12-13. escritura legítima, cierre y reapertura: misma generación e identidad, sin falsos bloqueos (908 ms)
+  C3A r2 — D-2: estado coherente tras GENERATION_INVALIDATED
+    √ 14-16. lectura y escritura rechazadas; reapertura rechazada sin dejar vínculo nativo; reintentos coherentes (881 ms)
+  C3A r2 — D-4 y componentes nativos (especificación ejecutable)
+    √ 17. formatVersion cadena "1" ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion 1.5 ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion booleano ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion null ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion fuera de rango ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion entero enorme ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion futura ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion negativa ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion objeto ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir
+    √ 17b. Kotlin interpreta formatVersion sin conversión implícita (solo Int 1) (1 ms)
+    √ 18. WorkManager antes de JS: nunca inicializa; base vacía, inválida o ajena ⇒ fallo permanente sin abrir (1 ms)
+    √ 19. receptor con recuperación pendiente: RESTORE_PENDING reintentable, sin abrir ni encolar trabajo distinto (1 ms)
+    √ 20. el respaldo lee solo la generación activa descrita, y nunca una base vacía o ajena (5 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       29 passed, 29 total
+Snapshots:   0 total
+Time:        13.53 s, estimated 14 s
+Ran all test suites matching /__tests__\\databaseResolverC3AR2.test.ts/i.

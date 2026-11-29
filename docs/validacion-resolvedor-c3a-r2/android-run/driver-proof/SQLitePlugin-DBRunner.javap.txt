@@ -1,0 +1,328 @@
+Compiled from "SQLitePlugin.java"
+class org.pgsqlite.SQLitePlugin$DBRunner implements java.lang.Runnable {
+  final java.lang.String dbname;
+
+  final int openFlags;
+
+  private java.lang.String assetFilename;
+
+  private boolean androidLockWorkaround;
+
+  final java.util.concurrent.BlockingQueue<org.pgsqlite.SQLitePlugin$DBQuery> q;
+
+  final org.pgsqlite.CallbackContext openCbc;
+
+  android.database.sqlite.SQLiteDatabase mydb;
+
+  final org.pgsqlite.SQLitePlugin this$0;
+
+  org.pgsqlite.SQLitePlugin$DBRunner(org.pgsqlite.SQLitePlugin, java.lang.String, com.facebook.react.bridge.ReadableMap, org.pgsqlite.CallbackContext);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: putfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+       5: aload_0
+       6: invokespecial #7                  // Method java/lang/Object."<init>":()V
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field dbname:Ljava/lang/String;
+      14: ldc           #19                 // int 268435456
+      16: istore        5
+      18: aload_0
+      19: aload_3
+      20: ldc           #20                 // String assetFilename
+      22: aconst_null
+      23: invokestatic  #22                 // Method org/pgsqlite/SQLitePluginConverter.getString:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+      26: putfield      #28                 // Field assetFilename:Ljava/lang/String;
+      29: aload_0
+      30: getfield      #28                 // Field assetFilename:Ljava/lang/String;
+      33: ifnull        68
+      36: aload_0
+      37: getfield      #28                 // Field assetFilename:Ljava/lang/String;
+      40: invokevirtual #30                 // Method java/lang/String.length:()I
+      43: ifle          68
+      46: aload_3
+      47: ldc           #36                 // String readOnly
+      49: iconst_0
+      50: invokestatic  #38                 // Method org/pgsqlite/SQLitePluginConverter.getBoolean:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Z)Z
+      53: istore        6
+      55: iload         6
+      57: ifeq          64
+      60: iconst_1
+      61: goto          66
+      64: iload         5
+      66: istore        5
+      68: goto          83
+      71: astore        6
+      73: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+      76: ldc           #49                 // String Error retrieving assetFilename or mode from options:
+      78: aload         6
+      80: invokestatic  #51                 // Method com/facebook/common/logging/FLog.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+      83: aload_3
+      84: ldc           #57                 // String smartfinOpenExisting
+      86: iconst_0
+      87: invokestatic  #38                 // Method org/pgsqlite/SQLitePluginConverter.getBoolean:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Z)Z
+      90: ifeq          113
+      93: aload_0
+      94: getfield      #28                 // Field assetFilename:Ljava/lang/String;
+      97: ifnull        110
+     100: aload_0
+     101: getfield      #28                 // Field assetFilename:Ljava/lang/String;
+     104: invokevirtual #30                 // Method java/lang/String.length:()I
+     107: ifne          113
+     110: iconst_0
+     111: istore        5
+     113: aload_0
+     114: iload         5
+     116: putfield      #59                 // Field openFlags:I
+     119: aload_0
+     120: aload_3
+     121: ldc           #63                 // String androidLockWorkaround
+     123: iconst_0
+     124: invokestatic  #38                 // Method org/pgsqlite/SQLitePluginConverter.getBoolean:(Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;Z)Z
+     127: putfield      #65                 // Field androidLockWorkaround:Z
+     130: aload_0
+     131: getfield      #65                 // Field androidLockWorkaround:Z
+     134: ifeq          145
+     137: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+     140: ldc           #68                 // String Android db closing/locking workaround applied
+     142: invokestatic  #70                 // Method com/facebook/common/logging/FLog.i:(Ljava/lang/String;Ljava/lang/String;)V
+     145: aload_0
+     146: new           #74                 // class java/util/concurrent/LinkedBlockingQueue
+     149: dup
+     150: invokespecial #76                 // Method java/util/concurrent/LinkedBlockingQueue."<init>":()V
+     153: putfield      #77                 // Field q:Ljava/util/concurrent/BlockingQueue;
+     156: aload_0
+     157: aload         4
+     159: putfield      #81                 // Field openCbc:Lorg/pgsqlite/CallbackContext;
+     162: return
+    Exception table:
+       from    to  target type
+          18    68    71   Class java/lang/Exception
+
+  public void run();
+    Code:
+       0: aload_0
+       1: aload_0
+       2: getfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+       5: aload_0
+       6: getfield      #13                 // Field dbname:Ljava/lang/String;
+       9: aload_0
+      10: getfield      #28                 // Field assetFilename:Ljava/lang/String;
+      13: aload_0
+      14: getfield      #59                 // Field openFlags:I
+      17: aload_0
+      18: getfield      #81                 // Field openCbc:Lorg/pgsqlite/CallbackContext;
+      21: invokevirtual #85                 // Method org/pgsqlite/SQLitePlugin.openDatabase:(Ljava/lang/String;Ljava/lang/String;ILorg/pgsqlite/CallbackContext;)Landroid/database/sqlite/SQLiteDatabase;
+      24: putfield      #89                 // Field mydb:Landroid/database/sqlite/SQLiteDatabase;
+      27: goto          140
+      30: astore_1
+      31: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+      34: ldc           #95                 // String SQLite error opening database, stopping db thread
+      36: aload_1
+      37: invokestatic  #51                 // Method com/facebook/common/logging/FLog.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+      40: aload_0
+      41: getfield      #81                 // Field openCbc:Lorg/pgsqlite/CallbackContext;
+      44: ifnull        73
+      47: aload_0
+      48: getfield      #81                 // Field openCbc:Lorg/pgsqlite/CallbackContext;
+      51: new           #97                 // class java/lang/StringBuilder
+      54: dup
+      55: invokespecial #99                 // Method java/lang/StringBuilder."<init>":()V
+      58: ldc           #100                // String Can\'t open database.
+      60: invokevirtual #102                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      63: aload_1
+      64: invokevirtual #106                // Method java/lang/StringBuilder.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+      67: invokevirtual #109                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      70: invokevirtual #113                // Method org/pgsqlite/CallbackContext.error:(Ljava/lang/String;)V
+      73: getstatic     #119                // Field org/pgsqlite/SQLitePlugin.dbrmap:Ljava/util/concurrent/ConcurrentHashMap;
+      76: aload_0
+      77: getfield      #13                 // Field dbname:Ljava/lang/String;
+      80: invokevirtual #123                // Method java/util/concurrent/ConcurrentHashMap.remove:(Ljava/lang/Object;)Ljava/lang/Object;
+      83: pop
+      84: return
+      85: astore_1
+      86: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+      89: ldc           #129                // String Unexpected error opening database, stopping db thread
+      91: aload_1
+      92: invokestatic  #51                 // Method com/facebook/common/logging/FLog.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+      95: aload_0
+      96: getfield      #81                 // Field openCbc:Lorg/pgsqlite/CallbackContext;
+      99: ifnull        128
+     102: aload_0
+     103: getfield      #81                 // Field openCbc:Lorg/pgsqlite/CallbackContext;
+     106: new           #97                 // class java/lang/StringBuilder
+     109: dup
+     110: invokespecial #99                 // Method java/lang/StringBuilder."<init>":()V
+     113: ldc           #100                // String Can\'t open database.
+     115: invokevirtual #102                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     118: aload_1
+     119: invokevirtual #106                // Method java/lang/StringBuilder.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+     122: invokevirtual #109                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     125: invokevirtual #113                // Method org/pgsqlite/CallbackContext.error:(Ljava/lang/String;)V
+     128: getstatic     #119                // Field org/pgsqlite/SQLitePlugin.dbrmap:Ljava/util/concurrent/ConcurrentHashMap;
+     131: aload_0
+     132: getfield      #13                 // Field dbname:Ljava/lang/String;
+     135: invokevirtual #123                // Method java/util/concurrent/ConcurrentHashMap.remove:(Ljava/lang/Object;)Ljava/lang/Object;
+     138: pop
+     139: return
+     140: aconst_null
+     141: astore_1
+     142: aload_0
+     143: getfield      #77                 // Field q:Ljava/util/concurrent/BlockingQueue;
+     146: invokeinterface #131,  1          // InterfaceMethod java/util/concurrent/BlockingQueue.take:()Ljava/lang/Object;
+     151: checkcast     #137                // class org/pgsqlite/SQLitePlugin$DBQuery
+     154: astore_1
+     155: aload_1
+     156: getfield      #139                // Field org/pgsqlite/SQLitePlugin$DBQuery.stop:Z
+     159: ifne          268
+     162: aload_0
+     163: getfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+     166: aload_0
+     167: getfield      #13                 // Field dbname:Ljava/lang/String;
+     170: aload_1
+     171: getfield      #142                // Field org/pgsqlite/SQLitePlugin$DBQuery.queries:[Ljava/lang/String;
+     174: aload_1
+     175: getfield      #146                // Field org/pgsqlite/SQLitePlugin$DBQuery.queryParams:[Lcom/facebook/react/bridge/ReadableArray;
+     178: aload_1
+     179: getfield      #150                // Field org/pgsqlite/SQLitePlugin$DBQuery.queryIDs:[Ljava/lang/String;
+     182: aload_1
+     183: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     186: invokevirtual #156                // Method org/pgsqlite/SQLitePlugin.executeSqlBatch:(Ljava/lang/String;[Ljava/lang/String;[Lcom/facebook/react/bridge/ReadableArray;[Ljava/lang/String;Lorg/pgsqlite/CallbackContext;)V
+     189: aload_0
+     190: getfield      #65                 // Field androidLockWorkaround:Z
+     193: ifeq          252
+     196: aload_1
+     197: getfield      #142                // Field org/pgsqlite/SQLitePlugin$DBQuery.queries:[Ljava/lang/String;
+     200: arraylength
+     201: iconst_1
+     202: if_icmpne     252
+     205: aload_1
+     206: getfield      #142                // Field org/pgsqlite/SQLitePlugin$DBQuery.queries:[Ljava/lang/String;
+     209: iconst_0
+     210: aaload
+     211: ldc           #160                // String COMMIT
+     213: invokevirtual #162                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     216: ifeq          252
+     219: aload_0
+     220: getfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+     223: aload_0
+     224: getfield      #13                 // Field dbname:Ljava/lang/String;
+     227: invokevirtual #166                // Method org/pgsqlite/SQLitePlugin.closeDatabaseNow:(Ljava/lang/String;)V
+     230: aload_0
+     231: aload_0
+     232: getfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+     235: aload_0
+     236: getfield      #13                 // Field dbname:Ljava/lang/String;
+     239: ldc           #169                // String
+     241: aload_0
+     242: getfield      #59                 // Field openFlags:I
+     245: aconst_null
+     246: invokevirtual #85                 // Method org/pgsqlite/SQLitePlugin.openDatabase:(Ljava/lang/String;Ljava/lang/String;ILorg/pgsqlite/CallbackContext;)Landroid/database/sqlite/SQLiteDatabase;
+     249: putfield      #89                 // Field mydb:Landroid/database/sqlite/SQLiteDatabase;
+     252: aload_0
+     253: getfield      #77                 // Field q:Ljava/util/concurrent/BlockingQueue;
+     256: invokeinterface #131,  1          // InterfaceMethod java/util/concurrent/BlockingQueue.take:()Ljava/lang/Object;
+     261: checkcast     #137                // class org/pgsqlite/SQLitePlugin$DBQuery
+     264: astore_1
+     265: goto          155
+     268: goto          281
+     271: astore_2
+     272: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+     275: ldc           #171                // String unexpected error
+     277: aload_2
+     278: invokestatic  #51                 // Method com/facebook/common/logging/FLog.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+     281: aload_1
+     282: ifnull        475
+     285: aload_1
+     286: getfield      #173                // Field org/pgsqlite/SQLitePlugin$DBQuery.close:Z
+     289: ifeq          475
+     292: aload_0
+     293: getfield      #89                 // Field mydb:Landroid/database/sqlite/SQLiteDatabase;
+     296: invokevirtual #176                // Method android/database/sqlite/SQLiteDatabase.inTransaction:()Z
+     299: ifeq          312
+     302: aload_0
+     303: getfield      #89                 // Field mydb:Landroid/database/sqlite/SQLiteDatabase;
+     306: invokevirtual #180                // Method android/database/sqlite/SQLiteDatabase.endTransaction:()V
+     309: goto          292
+     312: aload_0
+     313: getfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+     316: aload_0
+     317: getfield      #13                 // Field dbname:Ljava/lang/String;
+     320: invokevirtual #166                // Method org/pgsqlite/SQLitePlugin.closeDatabaseNow:(Ljava/lang/String;)V
+     323: getstatic     #119                // Field org/pgsqlite/SQLitePlugin.dbrmap:Ljava/util/concurrent/ConcurrentHashMap;
+     326: aload_0
+     327: getfield      #13                 // Field dbname:Ljava/lang/String;
+     330: invokevirtual #123                // Method java/util/concurrent/ConcurrentHashMap.remove:(Ljava/lang/Object;)Ljava/lang/Object;
+     333: pop
+     334: aload_1
+     335: getfield      #183                // Field org/pgsqlite/SQLitePlugin$DBQuery.delete:Z
+     338: ifne          353
+     341: aload_1
+     342: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     345: ldc           #186                // String database removed
+     347: invokevirtual #188                // Method org/pgsqlite/CallbackContext.success:(Ljava/lang/String;)V
+     350: goto          429
+     353: aload_0
+     354: getfield      #1                  // Field this$0:Lorg/pgsqlite/SQLitePlugin;
+     357: aload_0
+     358: getfield      #13                 // Field dbname:Ljava/lang/String;
+     361: invokevirtual #191                // Method org/pgsqlite/SQLitePlugin.deleteDatabaseNow:(Ljava/lang/String;)Z
+     364: istore_2
+     365: iload_2
+     366: ifeq          381
+     369: aload_1
+     370: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     373: ldc           #186                // String database removed
+     375: invokevirtual #188                // Method org/pgsqlite/CallbackContext.success:(Ljava/lang/String;)V
+     378: goto          390
+     381: aload_1
+     382: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     385: ldc           #195                // String couldn\'t delete database
+     387: invokevirtual #113                // Method org/pgsqlite/CallbackContext.error:(Ljava/lang/String;)V
+     390: goto          429
+     393: astore_2
+     394: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+     397: ldc           #195                // String couldn\'t delete database
+     399: aload_2
+     400: invokestatic  #51                 // Method com/facebook/common/logging/FLog.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+     403: aload_1
+     404: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     407: new           #97                 // class java/lang/StringBuilder
+     410: dup
+     411: invokespecial #99                 // Method java/lang/StringBuilder."<init>":()V
+     414: ldc           #197                // String couldn\'t delete database:
+     416: invokevirtual #102                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     419: aload_2
+     420: invokevirtual #106                // Method java/lang/StringBuilder.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+     423: invokevirtual #109                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     426: invokevirtual #113                // Method org/pgsqlite/CallbackContext.error:(Ljava/lang/String;)V
+     429: goto          475
+     432: astore_2
+     433: getstatic     #44                 // Field org/pgsqlite/SQLitePlugin.TAG:Ljava/lang/String;
+     436: ldc           #199                // String couldn\'t close database
+     438: aload_2
+     439: invokestatic  #51                 // Method com/facebook/common/logging/FLog.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+     442: aload_1
+     443: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     446: ifnull        475
+     449: aload_1
+     450: getfield      #153                // Field org/pgsqlite/SQLitePlugin$DBQuery.cbc:Lorg/pgsqlite/CallbackContext;
+     453: new           #97                 // class java/lang/StringBuilder
+     456: dup
+     457: invokespecial #99                 // Method java/lang/StringBuilder."<init>":()V
+     460: ldc           #201                // String couldn\'t close database:
+     462: invokevirtual #102                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     465: aload_2
+     466: invokevirtual #106                // Method java/lang/StringBuilder.append:(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+     469: invokevirtual #109                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     472: invokevirtual #113                // Method org/pgsqlite/CallbackContext.error:(Ljava/lang/String;)V
+     475: return
+    Exception table:
+       from    to  target type
+           0    27    30   Class android/database/sqlite/SQLiteException
+           0    27    85   Class java/lang/Exception
+         142   268   271   Class java/lang/Exception
+         353   390   393   Class java/lang/Exception
+         292   429   432   Class java/lang/Exception
+}

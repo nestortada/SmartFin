@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { patchSQLiteAndroidRecovery } = require('./sqliteAndroidRecoveryPatch');
+const { patchSQLiteOpenExisting } = require('./sqliteAndroidOpenExistingPatch');
 
 const buildGradlePath = path.join(
   __dirname,
@@ -48,6 +49,7 @@ const javaFile = path.join(
   'src/main/java/org/pgsqlite/SQLitePlugin.java',
 );
 const javaSource = fs.readFileSync(javaFile, 'utf8');
-const recoveredSource = patchSQLiteAndroidRecovery(javaSource);
+// C3A r2: registered generations open without CREATE; corrupt databases are never deleted by the driver.
+const recoveredSource = patchSQLiteOpenExisting(patchSQLiteAndroidRecovery(javaSource));
 if (javaSource !== recoveredSource) fs.writeFileSync(javaFile, recoveredSource);
-console.log('SQLite Android: parche de recuperacion de sesiones verificado.');
+console.log('SQLite Android: parches de recuperacion de sesiones y apertura sin creacion verificados.');
