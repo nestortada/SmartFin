@@ -695,6 +695,98 @@ test('PowerShell: ForEach-Object calling a method that modifies the objects of t
   ])assert.equal(decision(command,'PowerShell'),expected,command);
 });
 
+test('git: options and subcommands that run a nested program ask, even when it would be denied on its own',()=>{
+  for(const [command,expected] of [
+    ['git fetch --upload-pack="rm -rf src" origin','ask'],
+    ['git fetch --upload-pack "rm -rf src" origin','ask'],
+    ['git fetch --upload-pack="cp x .claude/settings.json" origin','ask'],
+    ['git pull --upload-pack=x origin main','ask'],
+    ['git ls-remote --upload-pack=x origin','ask'],
+    ['git ls-remote -u x origin','ask'],
+    ['git clone -u "rm -rf src" https://example.invalid/r.git','ask'],
+    ['git clone -qu x https://example.invalid/r.git','ask'],
+    ['git clone --template=/tmp/t https://example.invalid/r.git','ask'],
+    ['git init --template=/tmp/t','ask'],
+    ['git clone -c core.fsmonitor=x https://example.invalid/r.git','ask'],
+    ['git clone --config=core.hooksPath=/tmp https://example.invalid/r.git','ask'],
+    ['git archive --remote=origin --exec=x HEAD','ask'],
+    ['git push --receive-pack=x origin','ask'],
+    ['git submodule foreach "rm -rf src"','ask'],
+    ['git submodule --quiet foreach x','ask'],
+    ['git bisect run rm -rf src','ask'],
+    ['git difftool -x "rm -rf src"','ask'],
+    ['git difftool -xvim','ask'],
+    ['git difftool --extcmd=x','ask'],
+    ['git send-email x.patch','ask'],
+    // Git accepts unambiguous prefixes of long options.
+    ['git fetch --upload-p="rm -rf src" origin','ask'],
+    ['git ls-remote --upl x origin','ask'],
+    ['git push --rec=x origin','ask'],
+    ['git clone --templ=/tmp/t https://example.invalid/r.git','ask'],
+    ['git clone --conf core.hooksPath=/tmp https://example.invalid/r.git','ask'],
+    ['git clone -ccore.fsmonitor=x https://example.invalid/r.git','ask'],
+    ['git difftool --extc=x','ask'],
+    ['git fetch origin --upload-pack=x','ask'],
+    ['git send-pack --e=x origin HEAD','ask'],
+    // A `--` that is the value of another option does not end the options.
+    ['git fetch -o -- --upload-pack=x origin','ask'],
+    ['git clone --shallow-exclude -- --upload-pack=x https://example.invalid/r.git','ask'],
+    // Bundled short options.
+    ['git clone -qc core.hooksPath=/tmp https://example.invalid/r.git','ask'],
+    ['git clone -qccore.fsmonitor=x https://example.invalid/r.git','ask'],
+    ['git difftool -yx x','ask'],
+    ['git difftool -dyx x','ask'],
+    // Configuration that makes Git run a program, from -c or from git config.
+    ['git -c remote.o.uploadpack=x fetch o','ask'],
+    ['git config remote.origin.uploadpack x','ask'],
+    ['git -c difftool.t.cmd=x difftool -y --tool=t','ask'],
+    ['git config mergetool.t.cmd x','ask'],
+    ['git -c submodule.a.update=!x submodule update','ask'],
+    // The ext:: transport runs the command in its URL.
+    ['GIT_ALLOW_PROTOCOL=ext git ls-remote ext::x','ask'],
+    ['git ls-remote "ext::sh -c x"','ask'],
+    // A dynamic argument may be any of these options.
+    ['git fetch $OPT origin','ask'],
+    ['git instaweb --httpd=x','ask'],
+    // A global option with a separate value (or an unknown one) must not hide the subcommand.
+    ['git --attr-source HEAD reset --hard','deny'],
+    ['git --attr-source HEAD fetch --upload-pack=x origin','ask'],
+    ['git --unknown-global-option HEAD status','ask'],
+    // rev-list, stash list/show and the diff plumbing take --output, also disguised with quotes.
+    ['git rev-list --output=.claude/settings.json HEAD','ask'],
+    ['git rev-list --outpu""t=.git/HEAD HEAD','ask'],
+    ['git stash list --output=CLAUDE.md','ask'],
+    ['git diff-tree --output=.git/index HEAD','ask'],
+    ['git branch -m main x','ask'],
+    ['git branch --copy a b','ask'],
+    // everyday forms stay allowed
+    ['git fetch origin main','allow'],
+    ['git fetch -u origin','allow'],
+    ['git pull --ff-only origin main','allow'],
+    ['git ls-remote --heads origin','allow'],
+    ['git clone https://example.invalid/r.git dest','allow'],
+    ['git submodule update --init','allow'],
+    ['git bisect start','allow'],
+    ['git difftool --tool=vimdiff','allow'],
+    ['git rev-list --left-right --count HEAD...origin/main','allow'],
+    ['git stash list','allow'],
+    ['git branch -a','allow'],
+    ['git commit --template=msg.txt -m x','allow'],
+    ['git --no-pager log --oneline -3','allow'],
+    ['git -P diff','allow'],
+    ['git --attr-source=HEAD status','allow'],
+    ['git log --grep=--exec','allow'],
+    ['git commit -m "--upload-pack=x"','allow'],
+    ['git clone -qcuser.name=X https://example.invalid/r.git d','allow'],
+    ['git clone -oupstream https://example.invalid/r.git','allow'],
+    ['git ls-remote --sort -authordate origin','allow'],
+    ['git config --get difftool.t.cmd','allow'],
+    ['git submodule update --init --recursive','allow'],
+  ])assert.equal(decision(command),expected,command);
+  for(const command of ['git fetch --upload-pack="x" origin','git rev-list --output=.claude/settings.json HEAD','git submodule foreach "Remove-Item -Recurse src"'])
+    assert.equal(decision(command,'PowerShell'),'ask',`PowerShell: ${command}`);
+});
+
 test('ripgrep, ag and git grep: options that run another program ask',()=>{
   for(const [command,expected] of [
     ['rg --pre bash x .claude/agent-memory/financial-reviewer/MEMORY.md','ask'],

@@ -247,7 +247,9 @@ una escritura posterior (`subst`, `New-PSDrive`, `mount`, `fsutil`): `ask`.
 - **Detección** (después de ejecutar): el hook `Stop` (`reviewer-reminder.cjs`) recuerda, una vez
   por versión de contenido, que el propietario revise el diff de los archivos del plano de control
   que cambiaron y pide `security-privacy-reviewer` para memoria, agentes, reglas, hooks, settings y
-  workflows. El workflow `/smartfin-development` compara inventarios Git antes y después y exige la
+  workflows. Un revisor que Claude ya invocó con `Agent` sobre la misma versión de esos archivos
+  (registrado en `PostToolUse`) no se vuelve a pedir; el registro dice que se invocó, no qué
+  concluyó. El workflow `/smartfin-development` compara inventarios Git antes y después y exige la
   decisión `agent_config` si su diff toca esas rutas. Son controles de proceso: ninguno autoriza
   un cambio por sí mismo.
 - **Limitaciones** (lo que no se intercepta): el guard solo ve las herramientas que Claude Code le
@@ -280,8 +282,11 @@ una escritura posterior (`subst`, `New-PSDrive`, `mount`, `fsutil`): `ask`.
 | Operación | Decisión |
 |---|---|
 | `reset --hard/--merge/--keep`, `clean` sin `-n`, `checkout` con rutas o forzado, `switch -f`, `restore` sobre el árbol de trabajo, `stash drop/clear`, `push --force`/`--delete`/`--mirror`, `reflog expire/delete`, `filter-branch`/`filter-repo` | deny |
-| `push` normal, `rebase`, `branch -D`, `checkout -B`, `switch -C`, `tag -d/-f`, `gc --prune`, `prune`, `update-ref`, `worktree remove --force`, cambios de remotos, configuración global o sensible (`alias.`, `core.hooksPath`, `credential.`, `url.`) | ask |
-| `rm`/`mv` sobre el plano de control, `apply`/`am` de un parche que lo toca (con cualquier `-pN`) o que no se puede leer, `diff/log/show --output` hacia él, `clone`/`submodule add` dentro de él, `checkout-index -f/-a/--prefix`, `read-tree -u/--reset`, `update-index --assume-unchanged/--skip-worktree` (oculta cambios a `git status`), `sparse-checkout`, ejecutar un archivo de `.git/` | ask |
+| Programas anidados que el guard no analiza (aunque el comando anidado, como `rm -rf src`, se denegaría por sí solo): `--upload-pack`/`--receive-pack`/`--exec` en `fetch`, `pull`, `ls-remote`, `clone`, `fetch-pack`, `archive`, `push` y `send-pack`, también abreviadas (`--upload-p=`, `--e=`) y después de un `--` que puede ser valor de otra opción; `-u` en `clone` y `ls-remote`, también agrupada; `clone`/`init --template`; `clone -c` sensible, también agrupada (`-qc`); URLs `ext::` y `GIT_ALLOW_PROTOCOL`; argumentos dinámicos en esos subcomandos; `submodule foreach`; `bisect run`; `difftool -x/--extcmd`; `instaweb`; `send-email`; una opción global desconocida o con valor separado que ocultaría el subcomando (`--attr-source HEAD`) | ask |
+| `push` normal, `rebase`, `branch -D`, `branch -m/-c`, `checkout -B`, `switch -C`, `tag -d/-f`, `gc --prune`, `prune`, `update-ref`, `worktree remove --force`, cambios de remotos, configuración global o sensible (`alias.`, `core.hooksPath`, `credential.`, `url.`, `remote.<n>.uploadpack/receivepack`, `difftool.`/`mergetool.`, `submodule.<n>.update`, `imap.tunnel`, `browser.`) | ask |
+| `rm`/`mv` sobre el plano de control, `apply`/`am` de un parche que lo toca (con cualquier `-pN`) o que no se puede leer, `--output` hacia él en `diff`, `log`, `show`, `rev-list`, `stash list/show`, `diff-tree/-index/-files` y `shortlog`, `clone`/`submodule add` dentro de él, `checkout-index -f/-a/--prefix`, `read-tree -u/--reset`, `update-index --assume-unchanged/--skip-worktree` (oculta cambios a `git status`), `sparse-checkout`, ejecutar un archivo de `.git/` | ask |
+
+Límite conocido de Git: los alias ya definidos en la configuración local (`git zz`) no se analizan; definir uno nuevo sí pregunta. Las abreviaturas de `--output` no hacen falta: Git las rechaza en `log`, `rev-list` y `stash`.
 
 **SQLite (`sqlite3`).** Solo lectura, `:memory:`, bases bajo `%TEMP%` y bases nuevas: allow.
 SQL de escritura (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `PRAGMA x=`, `.import`, `.restore`, …)
@@ -356,7 +361,7 @@ node --test .claude/hooks/__tests__/dangerous-command-guard.test.cjs .claude/hoo
 memoria (`financial-reviewer`, `android-native-reviewer`, `test-reviewer`), o la memoria de otro
 agente; una de las siete definiciones de agentes; un bloqueo de `permissions.deny`;
 un comando de `permissions.allow` que no sea de lectura o verificación; las reglas `ask` de Jest,
-ESLint y `--output`; uno de los cuatro hooks; `onFailure: block`; una ruta protegida; la decisión
+ESLint y `--output`; uno de los hooks registrados; `onFailure: block`; una ruta protegida; la decisión
 `agent_config` del workflow para memoria, agentes y reglas; o la paridad de revisores entre el
 hook `Stop` y el workflow. Ninguno de los casos depende de dónde esté clonado el repositorio. El
 procedimiento `/verificar` ejecuta la misma línea en su paso 4.

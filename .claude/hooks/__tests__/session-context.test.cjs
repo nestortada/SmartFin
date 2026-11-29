@@ -72,6 +72,62 @@ test('a worktree that already has node_modules gets no dependency note', () => {
   fs.rmSync(path.join(tree, 'node_modules'), {recursive: true});
 });
 
+// Commits made with commit-tree: no checkout, so the main checkout's files and branch never move.
+const rev = ref => execFileSync('git', ['-C', main, 'rev-parse', ref], {encoding: 'utf8'}).trim();
+const commitOn = (parent, message) => execFileSync('git', ['-C', main, 'commit-tree', 'HEAD^{tree}', '-p', parent, '-m', message], {encoding: 'utf8'}).trim();
+
+test('a main checkout behind the last fetched origin/main is reported from the worktree and from the checkout itself', () => {
+  const quiet = text => assert.doesNotMatch(text, /origin\/main/);
+  const base = rev('refs/heads/main');
+  try {
+    quiet(build({cwd: tree})); // no origin/main ref: nothing to compare
+    git(main, 'update-ref', 'refs/remotes/origin/main', base);
+    quiet(build({cwd: tree})); // up to date
+    git(main, 'update-ref', 'refs/remotes/origin/main', commitOn(commitOn(base, 'u1'), 'u2'));
+    for (const cwd of [tree, main]) {
+      const text = build({cwd});
+      assert.match(text, /El checkout principal \(.+\) tiene main 2 commit\(s\) por detrás de origin\/main/, cwd);
+      assert.ok(text.includes(main), 'names the main checkout path');
+      assert.match(text, /solo si lo aprueba/);
+      assert.match(text, /log --oneline main\.\.origin\/main -- \.claude CLAUDE\.md AGENTS\.md/, 'shows the incoming agent configuration first');
+      assert.match(text, /pull --ff-only origin main/);
+      assert.match(text, /nunca reset, clean, stash ni checkout de rutas/);
+    }
+  } finally {
+    git(main, 'update-ref', '-d', 'refs/remotes/origin/main');
+  }
+});
+
+test('a main that diverged from origin/main is reported without suggesting a fast-forward pull', () => {
+  const base = rev('refs/heads/main');
+  try {
+    git(main, 'update-ref', 'refs/remotes/origin/main', commitOn(base, 'upstream'));
+    git(main, 'update-ref', 'refs/heads/main', commitOn(base, 'local'));
+    const text = build({cwd: tree});
+    assert.match(text, /1 commit\(s\) por detrás de origin\/main/);
+    assert.match(text, /1 commit\(s\) propios que origin\/main no tiene: no es un avance rápido/);
+    assert.match(text, /no lo actualices/);
+    assert.doesNotMatch(text, /pull --ff-only/);
+  } finally {
+    git(main, 'update-ref', '-d', 'refs/remotes/origin/main');
+    git(main, 'update-ref', 'refs/heads/main', base);
+  }
+});
+
+test('a main checkout on another branch is not reported even when main is behind', () => {
+  const base = rev('refs/heads/main');
+  try {
+    git(main, 'switch', '-q', '-c', 'side');
+    git(main, 'update-ref', 'refs/remotes/origin/main', commitOn(base, 'upstream'));
+    assert.doesNotMatch(build({cwd: tree}), /origin\/main/);
+  } finally {
+    git(main, 'update-ref', '-d', 'refs/remotes/origin/main');
+    git(main, 'switch', '-q', 'main');
+    git(main, 'branch', '-q', '-D', 'side');
+  }
+  assert.equal(rev('HEAD'), base);
+});
+
 test('CLI: SessionStart JSON on valid input, silent exit 0 on bad input or outside Git', () => {
   const cli = input => spawnSync(process.execPath, [script], {input, encoding: 'utf8', timeout: 10000});
   const ok = cli(JSON.stringify({session_id: 'c1', cwd: main}));

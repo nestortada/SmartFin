@@ -124,6 +124,13 @@ test('the seven agents keep a loadable definition', () => {
     for (const tool of list(agent.tools)) assert.ok(!['Write', 'Edit', 'NotebookEdit'].includes(tool), `${name} must not have ${tool}`);
     if (agent.memory) for (const tool of ['Write', 'Edit', 'NotebookEdit']) assert.ok(list(agent.disallowedTools).includes(tool), `${name} with memory must deny ${tool}`);
   }
+  // Reviewers with Bash also deny the edit tools explicitly, so a future memory: project (which adds them) cannot
+  // turn a reviewer into a writer unnoticed.
+  for (const name of expected.filter(n => n.endsWith('reviewer'))) {
+    const agent = frontmatter(`.claude/agents/${name}.md`);
+    if (list(agent.tools).includes('Bash') || list(agent.tools).length === 0)
+      for (const tool of ['Write', 'Edit', 'NotebookEdit']) assert.ok(list(agent.disallowedTools).includes(tool), `${name} must deny ${tool}`);
+  }
 });
 
 test('4. permissions.deny keeps the sensitive read denials', () => {
@@ -139,18 +146,29 @@ test('permissions.allow holds only read-only or local verification commands; wri
   const approved = new Set(['git status *', 'git diff *', 'git log *', 'git show *', 'npm test *', 'npm run typecheck *',
     'npm run lint *', 'npm run test:reproductions *', 'npm run skills:check *', 'npm run skills:sync *', 'npx tsc --noEmit *',
     'node --test .claude/hooks/__tests__/*', 'node --test .codex/hooks/__tests__/*', 'npx jest *', 'npx eslint *',
-    'git branch --show-current', 'git rev-parse *', 'git merge-base *', 'git ls-files *', 'git blame *', 'git worktree list *']);
+    'git branch --show-current', 'git rev-parse *', 'git merge-base *', 'git ls-files *', 'git blame *', 'git worktree list *',
+    // Exact forms where a wildcard would admit writing or running variants: `git rev-list --output` and `git stash list
+    // --output` truncate any file outside the control plane, `git check-attr --stdin < .env` prints a denied file and
+    // `node -p <code>` runs any code. `git fetch --upload-pack=<command>` and `git branch -m` stay exact too, although the
+    // guard now asks about them (defence in depth).
+    'git fetch', 'git fetch origin', 'git fetch origin main', 'git rev-list --left-right --count HEAD...origin/main',
+    'git rev-list --left-right --count main...origin/main', 'git rev-list --count HEAD..origin/main', 'git branch',
+    'git branch -a', 'git branch -r', 'git branch -vv', 'git stash list', 'node -p "Intl.DateTimeFormat().resolvedOptions().timeZone"',
+    // The junction the SessionStart hook suggests, with its exact target: a wildcard would admit -Force on an existing
+    // node_modules (which may itself be a junction to the main checkout's).
+    'New-Item -ItemType Junction -Path node_modules -Target "C:\\Users\\nesto\\Proyectos\\SmartFin\\node_modules"']);
   for (const rule of settings.permissions.allow) {
     const match = /^(Bash|PowerShell)\((.*)\)$/.exec(rule);
     assert.ok(match && approved.has(match[2]), `unexpected permissions.allow entry ${rule}: allow only read-only or verification commands`);
   }
   for (const shell of ['Bash', 'PowerShell'])
     for (const rule of ['npx jest -u*', 'npx jest * -u*', 'npx jest *--updateSnapshot*', 'npm test * -u*', 'npm test *--updateSnapshot*',
-      'npx eslint *--fix*', 'npm run lint *--fix*', 'git diff *--output*', 'git log *--output*', 'git show *--output*'])
+      'npx eslint *--fix*', 'npm run lint *--fix*', 'git diff *--output*', 'git log *--output*', 'git show *--output*',
+      'git rev-list *--output*'])
       assert.ok(settings.permissions.ask.includes(`${shell}(${rule})`), `permissions.ask must include ${shell}(${rule})`);
 });
 
-test('5-6. the four hooks stay registered and the guard fails closed', () => {
+test('5-6. the hooks stay registered and the guard fails closed', () => {
   const hooks = settings.hooks;
   const pre = hooks.PreToolUse.flatMap(entry => entry.hooks.map(hook => ({...hook, matcher: entry.matcher})))
     .find(hook => /dangerous-command-guard\.cjs/.test(hook.command));
@@ -160,6 +178,9 @@ test('5-6. the four hooks stay registered and the guard fails closed', () => {
   for (const tool of ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']) assert.ok(matcher.test(tool), `the guard covers ${tool}`);
   const commands = event => (hooks[event] || []).flatMap(entry => entry.hooks.map(hook => hook.command)).join('\n');
   assert.match(commands('PostToolUse'), /reviewer-reminder\.cjs" verified/);
+  const reviewed = hooks.PostToolUse.find(entry => entry.hooks.some(hook => /reviewer-reminder\.cjs" reviewed/.test(hook.command)));
+  assert.ok(reviewed && new RegExp(reviewed.matcher).test('Agent') && !new RegExp(reviewed.matcher).test('Bash'),
+    'PostToolUse records reviewer invocations on Agent only');
   assert.match(commands('SessionStart'), /reviewer-reminder\.cjs" baseline/);
   assert.match(commands('SessionStart'), /session-context\.cjs/);
   assert.match(commands('Stop'), /reviewer-reminder\.cjs" stop/);

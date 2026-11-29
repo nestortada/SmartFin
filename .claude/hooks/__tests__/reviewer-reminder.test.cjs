@@ -343,3 +343,120 @@ test('CLI verified mode is silent, ignores unrelated commands and survives bad i
     assert.equal(result.stdout, '');
   }
 });
+
+// The default prompt names no changed file, so the invocation covers every changed file (the reviewer reads the diff).
+const invoke = (session, subagent_type, prompt = 'Revisa el diff sin confirmar.') =>
+  run('reviewed', {session_id: session, cwd: repo, tool_name: 'Agent', tool_input: {subagent_type, prompt}});
+
+test('a reviewer invoked on the current version is not asked again; a later edit is', () => {
+  baseline('r1');
+  write('src/modules/transactions/useCases/save.ts', 'reviewed\n');
+  invoke('r1', 'financial-reviewer');
+  assert.equal(stop('r1'), null, 'financial-reviewer already saw this version');
+  write('src/modules/transactions/useCases/save.ts', 'edited after the review\n');
+  assert.deepEqual(reviewers(stop('r1')), ['financial-reviewer'], 'a version edited after the review is reminded again');
+  git('checkout', '--', '.');
+});
+
+test('only the invoked reviewer is discounted, per file; other agents are never recorded', () => {
+  baseline('r2');
+  write('src/modules/settings/services/localDatabaseSnapshot.ts', 'both reviewers\n');
+  write('src/modules/transactions/useCases/save.ts', 'financial\n');
+  for (const other of ['code-quality-reviewer', 'scout', 'general-purpose', undefined, 42, '../financial-reviewer']) invoke('r2', other);
+  invoke('r2', 'android-native-reviewer');
+  const result = stop('r2');
+  assert.deepEqual(reviewers(result), ['financial-reviewer', 'security-privacy-reviewer']);
+  assert.match(result.reason, /security-privacy-reviewer[^\n]*localDatabaseSnapshot\.ts/);
+  assert.ok(!fs.readdirSync(path.join(work, 'state')).some(file => /reviewed-(?!android-native-reviewer)/.test(file) && file.startsWith('r2.')),
+    'no record for agents outside REVIEWERS and test-reviewer');
+  git('checkout', '--', '.');
+});
+
+test('a prompt that names some changed files covers only those, by path or file name', () => {
+  baseline('r6');
+  write('src/modules/transactions/useCases/save.ts', 'named\n');
+  write('src/database/databaseCoordination.ts', 'not named\n');
+  invoke('r6', 'financial-reviewer', 'Revisa src\\modules\\transactions\\useCases\\save.ts (estado M).');
+  const result = stop('r6');
+  assert.deepEqual(reviewers(result), ['financial-reviewer', 'android-native-reviewer']);
+  assert.match(result.reason, /financial-reviewer[^\n]*databaseCoordination\.ts/, 'the file the prompt did not name is still due');
+  assert.doesNotMatch(result.reason, /financial-reviewer[^\n]*save\.ts/, 'the named file (Windows separators) is discounted');
+  write('src/database/databaseCoordination.ts', 'named by file name\n');
+  invoke('r6', 'financial-reviewer', 'Ahora mira databaseCoordination.ts.');
+  assert.deepEqual(reviewers(stop('r6')), ['android-native-reviewer'], 'a file name alone also names the file');
+  git('checkout', '--', '.');
+});
+
+test('a file name counts only between delimiters and only when no other changed file shares it', () => {
+  baseline('r7');
+  write('src/modules/transactions/useCases/save.ts', 'substring\n');
+  write('src/modules/accounts/useCases/index.ts', 'index a\n');
+  write('src/modules/loans/useCases/index.ts', 'index b\n');
+  invoke('r7', 'financial-reviewer', 'Revisa autosave.ts y src/modules/accounts/useCases/index.ts.');
+  const result = stop('r7');
+  assert.match(result.reason, /financial-reviewer[^\n]*save\.ts/, 'autosave.ts does not name save.ts');
+  assert.match(result.reason, /financial-reviewer[^\n]*loans\/useCases\/index\.ts/, 'the other index.ts is still due');
+  assert.doesNotMatch(result.reason, /financial-reviewer[^\n]*accounts\/useCases\/index\.ts/, 'the full path is discounted');
+  write('src/modules/loans/useCases/index.ts', 'index b2\n');
+  invoke('r7', 'financial-reviewer', 'Revisa index.ts.');
+  assert.match(stop('r7').reason, /financial-reviewer[^\n]*loans\/useCases\/index\.ts/, 'an ambiguous file name names no file');
+  fs.rmSync(path.join(repo, 'src/modules/accounts'), {recursive: true});
+  fs.rmSync(path.join(repo, 'src/modules/loans'), {recursive: true});
+  git('checkout', '--', '.');
+});
+
+test('absolute paths of the checkout (any case) and ./ paths name the file they point to', () => {
+  baseline('r8');
+  write('src/modules/transactions/useCases/save.ts', 'absolute\n');
+  write('src/database/databaseCoordination.ts', 'relative dot\n');
+  write('src/modules/accounts/repositories/AccountRepository.ts', 'not named\n');
+  write('src/modules/accounts/repositories/BashNamed.ts', 'git bash path\n');
+  // The native realpath expands Windows 8.3 short names (C:\Users\RUNNER~1 on CI), as Git does in --show-toplevel.
+  const real = fs.realpathSync.native(repo);
+  const absolute = path.join(real.toUpperCase(), 'src', 'modules', 'transactions', 'useCases', 'save.ts').replaceAll('\\', '\\\\');
+  // Git Bash form of the same checkout: C:\x → /c/x (only meaningful on Windows, where the root has a drive letter).
+  const bash = /^[a-z]:/i.test(real) ? `/${real[0].toLowerCase()}${real.slice(2).replaceAll('\\', '/')}` : real;
+  invoke('r8', 'financial-reviewer',
+    `Revisa ${absolute}, ./src/database/databaseCoordination.ts y ${bash}/src/modules/accounts/repositories/BashNamed.ts (estado M).`);
+  const due = stop('r8').reason.split('\n').find(line => line.startsWith('- financial-reviewer'));
+  assert.ok(due && /AccountRepository\.ts/.test(due), 'the file the prompt did not name is still due');
+  assert.doesNotMatch(due, /save\.ts|databaseCoordination\.ts|BashNamed\.ts/, 'absolute (doubled separators), ./ and Git Bash paths are discounted');
+  fs.rmSync(path.join(repo, 'src/modules/accounts'), {recursive: true});
+  git('checkout', '--', '.');
+});
+
+test('reviewers invoked in parallel keep separate records, and a review in another session does not count', () => {
+  baseline('r3');
+  baseline('r4');
+  write('src/modules/settings/services/localDatabaseSnapshot.ts', 'parallel\n');
+  invoke('r3', 'android-native-reviewer');
+  invoke('r3', 'security-privacy-reviewer');
+  assert.equal(stop('r3'), null, 'both records survive');
+  assert.deepEqual(reviewers(stop('r4')), ['android-native-reviewer', 'security-privacy-reviewer'], 'records are per session');
+  git('checkout', '--', '.');
+});
+
+test('test-reviewer is discounted for the test version it was invoked on', () => {
+  write('__tests__/reviewedByAgent.test.ts', 'original\n');
+  git('add', '__tests__/reviewedByAgent.test.ts');
+  git('commit', '-q', '-m', 'existing test');
+  baseline('r5');
+  write('__tests__/reviewedByAgent.test.ts', 'weakened?\n');
+  invoke('r5', 'test-reviewer');
+  assert.equal(stop('r5'), null);
+  git('rm', '-qf', '__tests__/reviewedByAgent.test.ts');
+  git('commit', '-q', '-m', 'drop test');
+});
+
+test('CLI reviewed mode is silent, ignores other agents and survives bad input', () => {
+  const cli = input => spawnSync(process.execPath, [script, 'reviewed'], {input, encoding: 'utf8', timeout: 10000, env: process.env});
+  for (const input of [JSON.stringify({session_id: 'c10', cwd: repo, tool_input: {subagent_type: 'financial-reviewer'}}),
+    JSON.stringify({session_id: 'c10', cwd: repo, tool_input: {subagent_type: 'scout'}}),
+    JSON.stringify({session_id: 'c10', cwd: repo}), 'not json']) {
+    const result = cli(input);
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, '');
+  }
+  const records = fs.readdirSync(path.join(work, 'state')).filter(file => file.startsWith('c10.'));
+  assert.deepEqual(records, ['c10.reviewed-financial-reviewer.json'], 'the CLI records the reviewer and nothing for scout');
+});
