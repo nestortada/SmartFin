@@ -19,3 +19,5 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+// SmartFin: no APK/AAB can be built unless react-native-sqlite-storage carries exactly the approved patches.
+apply from: "smartfin-sqlite-driver-guard.gradle"

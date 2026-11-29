@@ -1,0 +1,92 @@
+// SmartFin build guard for the patched react-native-sqlite-storage driver (C3A).
+//
+// The JavaScript side opens a registered database with `smartfinOpenExisting` (no CREATE) and relies on the driver never
+// letting Android's default handler delete a database reported as corrupt. Both behaviours exist only in the PATCHED
+// SQLitePlugin.java (postinstall: scripts/patchReactNativeSqliteStorage.js). A driver without them (an install with
+// --ignore-scripts, a node_modules installed by an older postinstall, a hand edit) compiles silently and would ignore the
+// option. This guard makes such a build impossible:
+// - it checks the SQLitePlugin.java that Gradle compiles (the :react-native-sqlite-storage project resolved by autolinking);
+// - its SHA-256 must be the FIXED reference below, never a value derived from the file being checked;
+// - it runs before the driver project is configured and again when the task graph is ready, before ANY task of :app or of
+//   the driver executes (assemble, bundle, install, compile, lint...), so selecting or excluding tasks (-x) cannot skip
+//   it; it is also a dependency of every preBuild. Consequence: with a wrong driver every Gradle invocation that
+//   configures the project fails (including clean); restore node_modules with npm ci first;
+// - it fails closed (missing project, file, package.json, unreadable file or different bytes stop the build) and it only
+//   reads: it never patches, rewrites or deletes anything.
+import java.security.MessageDigest
+
+ext.smartfinSqliteDriver = [
+  project: ':react-native-sqlite-storage',
+  version: '6.0.1',
+  // SQLitePlugin.java of react-native-sqlite-storage 6.0.1 with BOTH approved patches, verified on 2026-11-21 from:
+  // the npm tarball whose sha512 equals the package-lock.json integrity (original de5a19e0…) -> phase 1.1 recovery patch
+  // (dba0b39c…, audited pin of driverFidelity.json `files`) -> C3A r2 open-existing patch = this value
+  // (driverFidelity.json `patchedSQLitePluginJava`; __tests__/helpers/c3a/installedDriverJava.ts proves the chain).
+  patchedJavaSha256: '196e56b60e731347f39f2f53c978c3bf279842475a6c202e29fcb6d1365d4359',
+]
+
+def smartfinSqliteDriverFailure(String reason) {
+  return new GradleException("""
+SmartFin build stopped: react-native-sqlite-storage is not the approved patched driver.
+  Reason: ${reason}
+  An APK or AAB built with this driver could create a missing database instead of refusing it, or let Android delete a
+  database reported as corrupt.
+  Fix: from the repository root reinstall the locked dependencies WITH install scripts enabled (never --ignore-scripts):
+      npm ci
+  Its postinstall (scripts/patchReactNativeSqliteStorage.js) applies the approved patches; then build again.
+  This check never modifies node_modules.""".stripIndent())
+}
+
+/** Returns the verified SHA-256, or throws. Reads only. */
+def verifySmartFinSqliteDriver() {
+  def config = rootProject.ext.smartfinSqliteDriver
+  def driver = rootProject.findProject(config.project)
+  if (driver == null) throw smartfinSqliteDriverFailure("Gradle project ${config.project} not found (autolinking)")
+  def java = new File(driver.projectDir, 'src/main/java/org/pgsqlite/SQLitePlugin.java')
+  if (!java.isFile()) throw smartfinSqliteDriverFailure("SQLitePlugin.java missing: ${java}")
+  // projectDir is <package>/platforms/android.
+  def packageJson = new File(driver.projectDir, '../../package.json').canonicalFile
+  if (!packageJson.isFile()) throw smartfinSqliteDriverFailure("package.json missing: ${packageJson}")
+  def version
+  try { version = new groovy.json.JsonSlurper().parse(packageJson).version }
+  catch (Exception error) { throw smartfinSqliteDriverFailure("package.json unreadable: ${error.message}") }
+  if (version != config.version) throw smartfinSqliteDriverFailure("driver version ${version}, approved ${config.version}")
+  byte[] bytes
+  try { bytes = java.bytes }
+  catch (Exception error) { throw smartfinSqliteDriverFailure("SQLitePlugin.java unreadable: ${error.message}") }
+  def actual = MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+  if (actual != config.patchedJavaSha256)
+    throw smartfinSqliteDriverFailure("SQLitePlugin.java SHA-256 ${actual} is not the approved ${config.patchedJavaSha256} " +
+      "(original, recovery-only, partially patched, duplicated or modified): ${java}")
+  return actual
+}
+
+tasks.register('verifySmartFinSqliteDriver') {
+  group = 'verification'
+  description = 'Fails unless react-native-sqlite-storage carries exactly the approved SmartFin patches (read only).'
+  doLast { logger.lifecycle("SmartFin SQLite driver verified (SHA-256 ${verifySmartFinSqliteDriver()}).") }
+}
+
+// First point: before the driver project's own build script is evaluated. An unpatched install (--ignore-scripts) also
+// carries the unpatched build.gradle of the driver; checking here makes the guard, not that script, stop the build.
+gradle.beforeProject { project ->
+  if (project.path == rootProject.ext.smartfinSqliteDriver.project) {
+    def verified = verifySmartFinSqliteDriver()
+    rootProject.logger.lifecycle("SmartFin SQLite driver verified before configuring ${project.path} (SHA-256 ${verified}).")
+  }
+}
+
+// Every variant's preBuild depends on the guard task (visible in the task graph and in --dry-run).
+subprojects { project ->
+  if (project.path in [':app', rootProject.ext.smartfinSqliteDriver.project])
+    project.tasks.matching { it.name == 'preBuild' }.configureEach { it.dependsOn(rootProject.tasks.named('verifySmartFinSqliteDriver')) }
+}
+
+// Earliest point: before any task of the app or of the driver runs, whatever tasks were selected or excluded.
+gradle.taskGraph.whenReady { graph ->
+  def guarded = [':app', rootProject.ext.smartfinSqliteDriver.project]
+  if (graph.allTasks.any { task -> task.project.path in guarded && task.name != 'clean' }) {
+    def verified = verifySmartFinSqliteDriver()
+    rootProject.logger.lifecycle("SmartFin SQLite driver verified before the build (SHA-256 ${verified}).")
+  }
+}

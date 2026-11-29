@@ -303,3 +303,43 @@ congelada y legible, sin certificación retrospectiva. La interfaz está prepara
 pero desactivada mediante `BACKUP_PUBLICATION_UI_ENABLED`, hasta aceptar el contrato
 de lectores externos y los tiempos de bloqueo.
 [Protocolo, compatibilidad y validación](atomicidad-financiera-fase5b2.md).
+
+## Base activa, journal caliente y guard de compilación (C3A)
+
+`SmartFinDatabaseLocation.kt` es la única fuente de la base SQLite activa. JavaScript la pide a través de
+`SmartFinDatabaseLifecycle` bajo el dueño nativo exclusivo, y los abridores nativos (receptores, Worker, captura,
+recordatorios) la resuelven directamente sin inicializar nunca. Una generación registrada se abre sin CREATE
+(`smartfinOpenExisting`, parche del driver) y su contenido se verifica antes de cualquier sentencia de esquema.
+Ninguna apertura entrega el archivo al manejador de corrupción por defecto de Android, que lo borraría (`KEEP_FILE`).
+
+**Journal caliente (C3A r11).** Una transacción interrumpida antes de COMMIT deja un journal de rollback que solo
+una conexión de escritura puede revertir.
+- La inspección de solo lectura lo reconoce si el `-journal` empieza por la firma de SQLite y la base está en modo
+  rollback. No lo trata como corrupción.
+- Solo el dueño exclusivo JS recupera: `resolveForJs` recibe su permiso del coordinador y lo comprueba
+  (`assertParticipant`). Mientras existe ese dueño, el coordinador no concede participantes independientes y el
+  driver aún no ha abierto.
+- La recuperación abre en escritura sin CREATE, sin locale y con `KEEP_FILE`. En API 28+ fija un modo de journal
+  explícito para no pasar a WAL de compatibilidad. Ejecuta una lectura (SQLite revierte) y exige después la misma
+  identidad física y la inspección completa. No edita páginas ni journals.
+- Abridores nativos, `verifyOpened` y la clasificación de fallos nunca recuperan: responden
+  `DATABASE_RECOVERY_PENDING` (reintentable). Por eso, sin la app abierta, el trabajo en segundo plano queda
+  pendiente con backoff hasta que el usuario abra la app.
+- Un journal sin firma no se recupera (indeterminado), porque SQLite lo descartaría.
+
+Los códigos de rechazo están en [BASE_DE_DATOS.md](BASE_DE_DATOS.md#base-activa-y-códigos-de-rechazo-c3a).
+
+**Guard de compilación.** `android/smartfin-sqlite-driver-guard.gradle` impide generar cualquier APK o AAB si el
+`SQLitePlugin.java` que compila Gradle no es exactamente el aprobado (SHA-256 fijo `196e56b6…`: paquete npm 6.0.1
+con los parches de recuperación y de apertura sin creación).
+- Se ejecuta cuando el grafo de tareas está listo, antes de cualquier tarea de `:app` o del driver, aunque se
+  excluya con `-x`. También es dependencia de cada `preBuild`.
+- Falla cerrado y solo lee. La solución que indica es `npm ci` con los scripts habilitados.
+
+**Cobertura Android ejecutada.** Recuperación con un journal real tras matar el proceso:
+- API 24, AVD sintético: aprobada.
+- API 35, HONOR físico: aprobada, 63 campañas y 670 casos.
+- API 27 y API 28: no probadas, cobertura pendiente aceptada por el propietario.
+- No hay logs que demuestren la ejecución interna de `OpenParams.setJournalMode`.
+
+[Evidencias y límites](validacion-resolvedor-c3a-r11/).
