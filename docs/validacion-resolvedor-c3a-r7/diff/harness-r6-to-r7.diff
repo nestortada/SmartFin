@@ -1,0 +1,78 @@
+diff --git a/C:/sf-c3a-r6-20261108/phaseC3AHarness.js b/C:/sf-c3a-r7-20261108/phaseC3AHarness.js
+index b0002f9..fd48f79 100644
+--- a/C:/sf-c3a-r6-20261108/phaseC3AHarness.js
++++ b/C:/sf-c3a-r7-20261108/phaseC3AHarness.js
+@@ -9,8 +9,12 @@
+ // - phasec3a-driver-open-existing (C3A r5, D-5): the real driver reports a refused open only as 'Could not open
+ //   database'; through the REAL JS open path a registered file deleted between resolution and driver open ends in
+ //   DATABASE_LOST with every layer released, a second attempt is refused without blocking, nothing is created and a
+-//   valid concurrent connection keeps working; a registered file corrupted in that window is DATABASE_INVALID (never
+-//   DATABASE_LOST). The window is reached by wrapping the driver's openDatabase export in this harness only.
++//   valid concurrent connection keeps working. The window is reached by wrapping the driver's openDatabase export in this
++//   harness only.
++// - phasec3a-driver-open-corrupt (C3A r7, D-5): in its OWN campaign process (the runner force-stops before every launch;
++//   the campaign proves no production open, JS binding or native binding exists before it starts), a registered file
++//   corrupted between resolution and driver open is DATABASE_INVALID (never DATABASE_LOST). Split from
++//   phasec3a-driver-open-existing in r7: a second positive generation in one process is refused by design (same-process).
+ // - phasec3a-stale: a connection of an invalidated generation can neither read nor write and is never reopened.
+ // - phasec3a-capture: the local snapshot copies the generation the JS connection described.
+ // - phasec3a-init-interrupted / phasec3a-init-resume (PreserveData): interrupted initialization resumes the same generation.
+@@ -22,7 +26,7 @@ import {openSmartFinDatabase, closeSmartFinDatabase} from './src/database/sqlite
+ import {borrowSQLiteDatabase, sqliteConnectionState} from './src/database/managedSQLite';
+ import {withDatabaseMaintenance} from './src/database/databaseCoordination';
+ import {runSharedSQLiteTransaction} from './src/database/atomicSQLite';
+-import {DatabaseResolutionError, invalidateDatabaseGeneration} from './src/database/databaseLocation';
++import {currentDatabaseBinding, DatabaseResolutionError, invalidateDatabaseGeneration} from './src/database/databaseLocation';
+ import {captureLocalDatabaseSnapshot, discardLocalDatabaseSnapshot} from './src/modules/settings/services/localDatabaseSnapshot';
+ import {buildLegacyInstallation, financialDump as legacyDump, legacySummary, WAL_PENDING_ROWS} from './phaseC3ALegacyR4';
+ 
+@@ -62,7 +66,7 @@ export const PHASE_C3A_REFUSALS = {
+ };
+ export const PHASE_C3A_CAMPAIGNS = ['phasec3a-native', 'phasec3a-js-fresh', 'phasec3a-js-adopt-stage', 'phasec3a-js-adopt-verify',
+   'phasec3a-js-adopt-wal-stage', 'phasec3a-js-adopt-wal-verify', 'phasec3a-js-adopt-same-process', 'phasec3a-js-adopt-same-process-restart',
+-  ...Object.keys(PHASE_C3A_REFUSALS).map(kind => 'phasec3a-refused-' + kind), 'phasec3a-driver-open-existing', 'phasec3a-stale', 'phasec3a-capture',
++  ...Object.keys(PHASE_C3A_REFUSALS).map(kind => 'phasec3a-refused-' + kind), 'phasec3a-driver-open-existing', 'phasec3a-driver-open-corrupt', 'phasec3a-stale', 'phasec3a-capture',
+   'phasec3a-init-interrupted', 'phasec3a-init-resume', 'phasec3a-restart-stage', 'phasec3a-restart-verify', 'phasec3a-reboot-verify'];
+ 
+ const check = (condition, message) => { if (!condition) throw Error(message); };
+@@ -356,8 +360,21 @@ async function runDriverOpenExisting(d) {
+     await c3a.arrange('reset');
+     return {code: lost.code, elapsedMs, second: second.code, secondMs, files: afterLost.files, metadata: afterLost.metadata};
+   });
++}
++
++/** C3A r7: the corrupted-file case of D-5 in its own campaign process (one positive generation per process). */
++async function runDriverOpenCorrupt(d) {
+   await d.record('registered-database-corrupted-between-resolution-and-open-is-not-lost', async () => {
++    // C3A r7: fresh campaign process. Production switches the driver to its promise runtime on its first open, so a callback
++    // runtime proves no production open happened in this JS runtime; no generation is current in JS nor bound in Kotlin.
++    const proc = await processIdentity();
++    check(driverRuntime.mode() === 'callback' && currentDatabaseBinding() === undefined,
++      'Campaign process is not fresh: runtime=' + driverRuntime.mode() + ' current=' + JSON.stringify(currentDatabaseBinding()));
++    const inherited = await state();
++    check(inherited.jsBinding === null && inherited.pendingOpenAttempts === 0, 'Native open state inherited: ' + JSON.stringify(inherited));
+     await c3a.arrange('reset');
++    const clean = await state();
++    check(clean.files.length === 0 && clean.metadata === null, 'Synthetic package not clean: ' + JSON.stringify(clean));
+     await d.seed();
+     await closeSmartFinDatabase();
+     const adopted = await state();
+@@ -374,7 +391,9 @@ async function runDriverOpenExisting(d) {
+     check(after.jsBinding === null && after.pendingOpenAttempts === 0, 'Native open state not released');
+     check(canonical(after.metadata) === canonical(adopted.metadata), 'Metadata changed');
+     await c3a.arrange('reset');
+-    return {code: invalid.code, identity: after.identity, databaseSha256: after.databaseSha256};
++    return {code: invalid.code, identity: after.identity, databaseSha256: after.databaseSha256,
++      process: proc, seededGeneration: adopted.metadata.activeGeneration.generationId, seededIdentity: adopted.identity,
++      seededDatabaseSha256: adopted.databaseSha256, corruptedSize: after.fileSizes[SYNTHETIC]};
+   });
+ }
+ 
+@@ -507,6 +526,7 @@ export async function runPhaseC3A(campaign, d) {
+   if (campaign === 'phasec3a-js-adopt-same-process-restart') return runAdoptSameProcessRestart(d);
+   if (campaign.startsWith('phasec3a-refused-')) return runRefused(d, campaign.slice('phasec3a-refused-'.length));
+   if (campaign === 'phasec3a-driver-open-existing') return runDriverOpenExisting(d);
++  if (campaign === 'phasec3a-driver-open-corrupt') return runDriverOpenCorrupt(d);
+   if (campaign === 'phasec3a-stale') return runStale(d);
+   if (campaign === 'phasec3a-capture') return runCapture(d);
+   if (campaign === 'phasec3a-init-interrupted') return runInitInterrupted(d);

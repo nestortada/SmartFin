@@ -1,0 +1,61 @@
+{
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "path": "C:/sf-c3a-20261107/android/app/build/outputs/apk/release/app-release.apk",
+  "sha256": "f67241b3d08c176afe75988167c67bee53db2a9be73e6e5a896948cea0fe3f22",
+  "sizeBytes": 33872692,
+  "builtAt": "2026-11-07T22:49:19.464Z",
+  "variant": "release",
+  "debuggable": false,
+  "minSdk": "24",
+  "targetSdk": "36",
+  "attestationSha256": "a31df936069600761f641ffd92eb218044b698cbd8ec53de31868abcdb36cc9b",
+  "embeddedAttestationIdentical": true,
+  "hermesMagic": "c61fbc03",
+  "dexFiles": 2,
+  "c3aClassesPresent": [
+    "Lcom/smartfin/SmartFinDatabaseLocation;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Unavailable;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Policy;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Active;",
+    "Lcom/smartfin/PhaseC3AControl;",
+    "Lcom/smartfin/PhaseC3APackage;",
+    "Lcom/smartfin/SmartFinDatabaseLifecycleModule;",
+    "Lcom/smartfin/SmartFinSubscriptionWorker;"
+  ],
+  "c3aNativeStrings": [
+    "resolveDatabase",
+    "confirmFreshInstall",
+    "releaseDatabaseBinding",
+    "smartfin-database-location.json",
+    "smartfin-restore-journal.json",
+    "FILE_IDENTITY_MISMATCH",
+    "RESTORE_PENDING",
+    "POINTER_LOST",
+    "phase5b2_synthetic.db"
+  ],
+  "c3aBundleStrings": [
+    "RESOLVER_UNAVAILABLE",
+    "GENERATION_INVALIDATED",
+    "SQLite connection belongs to an obsolete database generation",
+    "phase5b2_synthetic.db",
+    "phasec3a-native",
+    "PhaseC3AControl",
+    "resolveDatabase",
+    "releaseDatabaseBinding"
+  ],
+  "purpose": "C3A resolver: Kotlin compilation and synthetic artifact for the later API 24/35 instrumental validation (not installed)",
+  "productionSources": 391,
+  "attestedFiles": 394,
+  "base": {
+    "attestationSha256": "13268571c86f24f13a132b5090cafb37022924863a9bec2037535987950f543e",
+    "apkSha256": "33810542689a422099539b58fd4796f624a41172e41e175100d3371172368975",
+    "workspace": "C:/sf-1a4b-r5-20261107"
+  },
+  "harnessSources": {
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/PhaseC3AProbe.kt": "4feef1909111e886e5040cd272c331700f0518999127cf05907d6dc62695dd7a",
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/phaseC3AHarness.js": "d6643c1bf9c59119a997dbbbb75a2271f8432d1f42aaa974469ab56c71c19c6f"
+  },
+  "buildCommand": "./gradlew.bat --offline --no-daemon --max-workers=2 assembleRelease '-PreactNativeArchitectures=arm64-v8a,x86_64'",
+  "buildCwd": "C:/sf-c3a-20261107/android",
+  "installed": false
+}

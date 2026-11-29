@@ -1,0 +1,24 @@
+Baseline: Tests:       27 passed, 27 total
+M1 caso de corrupción devuelto a driver-open-existing (como r6): Tests:       5 failed, 22 passed, 27 total
+    ✕ C3A r7 — separación de driver-open-existing y driver-open-corrupt › driver-open-existing conserva solo los registros que pueden compartir proceso; el caso de corrupción ya no está ahí
+    ✕ C3A r7 — separación de driver-open-existing y driver-open-corrupt › driver-open-corrupt parte de un proceso limpio: sin apertura de producción, sin generación actual en JS ni vínculo nativo, antes de reset y siembra
+    ✕ C3A r7 — auditoría de secuencia: una generación positiva por proceso › ninguna campaña positiva siembra o abre una segunda generación en el mismo proceso
+    ✕ C3A r7 — auditoría de secuencia: una generación positiva por proceso › variante incorrecta: el arnés de r6 (corrupción dentro de driver-open-existing) se detecta como segunda generación
+    ✕ C3A r7 — runners, manifiesto y verificador de cobertura › el manifiesto del verificador coincide con el arnés (campañas y nombres de registros)
+M2 sin precondición de proceso limpio: Tests:       1 failed, 26 passed, 27 total
+    ✕ C3A r7 — separación de driver-open-existing y driver-open-corrupt › driver-open-corrupt parte de un proceso limpio: sin apertura de producción, sin generación actual en JS ni vínculo nativo, antes de reset y siembra
+M3 aserción de corrupción relajada: Tests:       1 failed, 26 passed, 27 total
+    ✕ C3A r7 — separación de driver-open-existing y driver-open-corrupt › las aserciones de r6 se conservan byte a byte (registros 1 y 2, y el bloque de corrupción)
+M4 campaña nueva fuera de run-all: Tests:       2 failed, 25 passed, 27 total
+    ✕ C3A r7 — runners, manifiesto y verificador de cobertura › run-all r7 = orden de r6 con driver-open-corrupt tras driver-open-existing; las 32 regresiones sin cambios
+    ✕ C3A r7 — runners, manifiesto y verificador de cobertura › el manifiesto del verificador coincide con el arnés (campañas y nombres de registros)
+M5 puerta C3A después de las regresiones: Tests:       1 failed, 26 passed, 27 total
+    ✕ C3A r7 — runners, manifiesto y verificador de cobertura › detección de campañas incompletas: el runner autoriza todas, la puerta C3A va entre C3A y regresiones y la comprobación final al terminar
+M6 runner sin autorizar la campaña nueva: Tests:       1 failed, 26 passed, 27 total
+    ✕ C3A r7 — runners, manifiesto y verificador de cobertura › detección de campañas incompletas: el runner autoriza todas, la puerta C3A va entre C3A y regresiones y la comprobación final al terminar
+M7 manifiesto del verificador sin un registro: Tests:       2 failed, 25 passed, 27 total
+    ✕ C3A r7 — runners, manifiesto y verificador de cobertura › el manifiesto del verificador coincide con el arnés (campañas y nombres de registros)
+    ✕ C3A r7 — veredicto negativo si falta evidencia (verificador del host sobre evidencia sintética) › registro ausente (campaña incompleta) ⇒ no aprobada
+M8 verificador que acepta registros de menos: Tests:       1 failed, 26 passed, 27 total
+    ✕ C3A r7 — veredicto negativo si falta evidencia (verificador del host sobre evidencia sintética) › registro ausente (campaña incompleta) ⇒ no aprobada
+Restored: scripts/c3a/phaseC3AHarness.js b9f49cd4b2af795a87131b81f89485e46fa600806bcda1f8d27435b8a549ce30; scripts/c3a/run-all-c3a-r7.ps1 b76eb532c7f409b61c72e08c4139578b8dd2d0195fd5cfdd4132ef07853c6390; scripts/c3a/run-android-c3a-r7.ps1 d0fcd0a02d6e32090618f6fd89d71286ba48ef8643ea2705489be930d1f71cee; scripts/c3a/check-coverage-c3a-r7.cjs cb998ec08b0d8af29a63445b00fa27a84b8b83da155feda5ecb45b36c1ff9248

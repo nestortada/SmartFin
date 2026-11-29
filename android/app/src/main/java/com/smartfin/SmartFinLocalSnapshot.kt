@@ -99,7 +99,7 @@ object SmartFinLocalSnapshot {
         var journal = ""
         // Driver checkpoint and close have already been acknowledged. Use RO:
         // Android RW open may reset the journal mode from platform defaults.
-        usingDatabase(SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READONLY)) { db ->
+        usingDatabase(SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READONLY, SmartFinDatabaseLocation.KEEP_FILE)) { db ->
           // Android skips configuration FK PRAGMA on a read-only connection.
           // SQLite itself permits this connection-local setting without writes.
           db.execSQL("PRAGMA foreign_keys=ON")

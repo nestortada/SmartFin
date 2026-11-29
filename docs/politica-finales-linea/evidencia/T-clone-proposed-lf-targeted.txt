@@ -1,0 +1,55 @@
+PASS __tests__/phaseC3ADiagnosticR9.test.ts
+PASS __tests__/phaseC3ARebootR10Api35.test.ts
+PASS __tests__/phaseC3APhysicalR9.test.ts (8.095 s)
+PASS __tests__/backupCsvPhase5E6.test.ts (9.286 s)
+PASS __tests__/phase1a4bSqliteErrorClassificationR5.test.ts (10.241 s)
+  ● Console
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations (code 1): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations (Sqlite code 1 SQLITE_ERROR): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;, (OS error - 2:No such file or directory)"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+PASS __tests__/phase1a4bR2Diagnostic.test.ts (10.468 s)
+PASS __tests__/phase1a4bCampaignIsolation.test.ts (13.748 s)
+PASS __tests__/subscriptionInterface.test.tsx (18.071 s)
+PASS __tests__/transactionsScreen.test.tsx (19.28 s)
+PASS __tests__/backupRecoverabilityPhase5E5.test.ts (23.264 s)
+PASS __tests__/phaseC3AFixtureR10.test.ts (29.35 s)
+PASS __tests__/phase1a4aAndroidEquivalence.test.ts (29.772 s)
+  ● Console
+
+    console.log
+      PHASE1A4A_INTEGRITY_DIFFERENCES ["$.constraints.observation.history.revisions.0.effective_cycle_end","$.constraints.observation.history.revisions.0.verification","$.constraints.observation.history.revisions.0.pending_reasons","$.constraints.observation.history.revisions.2.effective_cycle_end","$.constraints.observation.history.revisions.2.verification","$.constraints.observation.history.revisions.2.pending_reasons","$.revisionSequence.result.plan.0.effectiveCycleEnd","$.revisionSequence.result.plan.0.verification","$.revisionSequence.result.plan.0.pendingReasons.0","$.revisionSequence.result.effective.october.revision.effectiveCycleEnd","$.revisionSequence.result.effective.october.revision.verification","$.revisionSequence.result.effective.october.revision.pendingReasons.0","$.revisionSequence.observation.history.revisions.0.effective_cycle_end","$.revisionSequence.observation.history.revisions.0.verification","$.revisionSequence.observation.history.revisions.0.pending_reasons","$.revisionSequence.observation.history.revisions.4.effective_cycle_end","$.revisionSequence.observation.history.revisions.4.verification","$.revisionSequence.observation.history.revisions.4.pending_reasons","$.allocations.observation.history.revisions.0.effective_cycle_end","$.allocations.observation.history.revisions.0.verification","$.allocations.observation.history.revisions.0.pending_reasons","$.allocations.observation.history.revisions.2.effective_cycle_end","$.allocations.observation.history.revisions.2.verification","$.allocations.observation.history.revisions.2.pending_reasons","$.commandIdempotency.observation.history.revisions.0.effective_cycle_end","$.commandIdempotency.observation.history.revisions.0.verification","$.commandIdempotency.observation.history.revisions.0.pending_reasons","$.commandIdempotency.observation.history.revisions.1.effective_cycle_end","$.commandIdempotency.observation.history.revisions.1.verification","$.commandIdempotency.observation.history.revisions.1.pending_reasons","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.effectiveCycleEnd","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.verification","$.activeAllocationGuards.result.afterReversal.purchaseHistory.0.pendingReasons.0","$.activeAllocationGuards.observation.history.revisions.0.effective_cycle_end","$.activeAllocationGuards.observation.history.revisions.0.verification","$.activeAllocationGuards.observation.history.revisions.0.pending_reasons","$.activeAllocationGuards.observation.history.revisions.1.effective_cycle_end","$.activeAllocationGuards.observation.history.revisions.1.verification","$.activeAllocationGuards.observation.history.revisions.1.pending_reasons","$.purchaseEditAndRemoval.result.plan.0.effectiveCycleEnd","$.purchaseEditAndRemoval.result.plan.0.verification","$.purchaseEditAndRemoval.result.plan.0.pendingReasons.0","$.purchaseEditAndRemoval.observation.history.revisions.0.effective_cycle_end","$.purchaseEditAndRemoval.observation.history.revisions.0.verification","$.purchaseEditAndRemoval.observation.history.revisions.0.pending_reasons","$.purchaseEditAndRemoval.observation.history.revisions.1.effective_cycle_end","$.purchaseEditAndRemoval.observation.history.revisions.1.verification","$.purchaseEditAndRemoval.observation.history.revisions.1.pending_reasons","$.billingMetadata.result.metadata.revisions.0.effective_cycle_end","$.billingMetadata.result.metadata.revisions.0.verification","$.billingMetadata.result.metadata.revisions.0.pending_reasons","$.billingMetadata.result.metadata.revisions.1.effective_cycle_end","$.billingMetadata.result.metadata.revisions.1.verification","$.billingMetadata.result.metadata.revisions.1.pending_reasons","$.billingMetadata.observation.history.revisions.0.effective_cycle_end","$.billingMetadata.observation.history.revisions.0.verification","$.billingMetadata.observation.history.revisions.0.pending_reasons","$.billingMetadata.observation.history.revisions.1.effective_cycle_end","$.billingMetadata.observation.history.revisions.1.verification","$.billingMetadata.observation.history.revisions.1.pending_reasons","$.repositoryScope.observation.history.revisions.0.effective_cycle_end","$.repositoryScope.observation.history.revisions.0.verification","$.repositoryScope.observation.history.revisions.0.pending_reasons","$.repositoryScope.observation.history.revisions.1.effective_cycle_end","$.repositoryScope.observation.history.revisions.1.verification","$.repositoryScope.observation.history.revisions.1.pending_reasons"]
+
+      at Object.log (__tests__/phase1a4aAndroidEquivalence.test.ts:511:13)
+
+PASS __tests__/phase1a4bAndroidEquivalence.test.ts (41.878 s)
+  ● Console
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+    console.log
+      PHASE1A3B_V4_GUARDED_STEP_ERROR:"no such table: installment_allocations"
+
+      at log (scripts/phase1a4b/phase1a3bProbes.ts:955:13)
+
+
+Test Suites: 13 passed, 13 total
+Tests:       232 passed, 232 total
+Snapshots:   0 total
+Time:        44.014 s
+Ran all test suites matching /__tests__\\phase1a4aAndroidEquivalence.test.ts|__tests__\\phase1a4bAndroidEquivalence.test.ts|__tests__\\phase1a4bSqliteErrorClassificationR5.test.ts|__tests__\\backupRecoverabilityPhase5E5.test.ts|__tests__\\backupCsvPhase5E6.test.ts|__tests__\\phase1a4bR2Diagnostic.test.ts|__tests__\\phase1a4bCampaignIsolation.test.ts|__tests__\\phaseC3AFixtureR10.test.ts|__tests__\\phaseC3ARebootR10Api35.test.ts|__tests__\\phaseC3APhysicalR9.test.ts|__tests__\\phaseC3ADiagnosticR9.test.ts|__tests__\\transactionsScreen.test.tsx|__tests__\\subscriptionInterface.test.tsx/i.

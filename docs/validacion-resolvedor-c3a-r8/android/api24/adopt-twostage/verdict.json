@@ -1,0 +1,25 @@
+{
+  "pair": "adopt",
+  "approved": true,
+  "failures": [],
+  "stageASha256": "8619f7c51b78edf634417019b0bb42b71502bab18e08f8c05d45eaa40abbfb6b",
+  "stageBSha256": "a369b026ec53fc765cfcf1301b34e70af2c215653f6f90cbbb1c268fe709d8d1",
+  "manifestSha256": "733865285e0c1e4d2270278e94f8b2b823163bb0ff4f5fa2d65c0611f8d6fc8c",
+  "nonces": {
+    "stageA": "edff2b16-1ff4-45e2-b18a-4fe7078387fd",
+    "stageB": "eb408ee1-8788-4b4b-8457-581a70d152b1"
+  },
+  "outcome": null,
+  "adoption": {
+    "scenario": "js",
+    "generationId": "d2e73fb9-fd32-4175-a063-848950e5fedf",
+    "trace": null,
+    "tables": 43,
+    "financialFingerprintSha256": "5a253c2d3c61f5f69bccdce2baeb2a98bc5e2dd99eff07030e8edbe931275e74",
+    "databaseSha256": {
+      "stageA": "a0ff72ec5d4e4d8094713291915f787053d34dac26e7d50c16f0ef0f0d780c8b",
+      "stageBAtJsCheck": "a0ff72ec5d4e4d8094713291915f787053d34dac26e7d50c16f0ef0f0d780c8b",
+      "afterJsClose": "f00aa30b917a56b7c3145c1f85f36090afe37ab38cda7392fe95f166ec8a85a7"
+    }
+  }
+}

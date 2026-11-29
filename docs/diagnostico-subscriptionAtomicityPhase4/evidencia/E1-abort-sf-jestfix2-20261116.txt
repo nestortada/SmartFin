@@ -1,0 +1,13 @@
+ABORTPROBE {"case":"domain error after 5 writes","error":"Error: domain failure after 5 writes","aborts":6,"entries":110,"last":"PRAGMA integrity_check;"}
+ABORTPROBE {"case":"injected fault after write 4","error":"InjectedSQLiteFailure: Injected SQLite failure after statement 5, write 4","aborts":4,"entries":107,"last":"PRAGMA integrity_check;"}
+ABORTPROBE {"case":"injected fault before write 4","error":"InjectedSQLiteFailure: Injected SQLite failure before statement 5, write 4","aborts":4,"entries":107,"last":"PRAGMA integrity_check;"}
+PASS __tests__/tmpAbortProbe.test.ts
+  √ domain error after 5 writes (48 ms)
+  √ injected fault after write 4 (26 ms)
+  √ injected fault before write 4 (25 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        5.081 s
+Ran all test suites matching /__tests__\\tmpAbortProbe.test.ts/i.

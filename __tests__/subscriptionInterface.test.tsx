@@ -1,5 +1,7 @@
 import React from 'react';
-import { AppState, TextInput } from 'react-native';
+import {
+  ActivityIndicator, AppState, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput,
+} from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
@@ -25,6 +27,17 @@ jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
+
+// Test-environment warm-up only: react-native exposes these components through lazy getters, so the first test that
+// rendered SubscriptionsScreen paid for loading them (and, with a cold Jest cache, transforming them) inside its own
+// 5 s timeout: 3.9-4.0 s of its 4.2-4.4 s, measured per getter on a cold cache. Reading the getters here moves that
+// one-off cost into a hook with its own timeout. No render, no database, no mocks, no state.
+// The list is every getter costing >= 50 ms during that first render (ScrollView ~1.4 s, Modal ~1.1 s,
+// KeyboardAvoidingView ~0.6 s, ...). See docs/diagnostico-jest-transactionsScreen/correccion-ci/.
+beforeAll(() => {
+  const lazy = { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput };
+  for (const [name, component] of Object.entries(lazy)) if (component == null) throw new Error(`react-native ${name} missing`);
+}, 30_000);
 
 async function setup() {
   const sql = realSQLite();

@@ -1,0 +1,23 @@
+TRACESHA 8a939d39335983a0425d1ae7bcdda3f2835b06194dbaa34e0fbdbe57f0cf7ced entries 3961
+TXSIZES {"transactions":3,"max":1511,"sizes":[1510,1511,928]}
+PASS __tests__/tmpProbeAtomicity4.test.ts (10.77 s)
+  √ create: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (792 ms)
+  √ update: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (896 ms)
+  √ pause: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (781 ms)
+  √ resume: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (839 ms)
+  √ cancel: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (762 ms)
+  √ amount: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (283 ms)
+  √ confirm: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (417 ms)
+  √ skip: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (326 ms)
+  √ category: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (187 ms)
+  √ subcategory: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success (188 ms)
+  √ maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs (760 ms)
+  √ confirmed reminder cancellation is not repeated and scheduling still recovers after reboot (23 ms)
+  √ a writer between the last batch and platform sync invalidates coalescing and cannot omit new obligations (17 ms)
+  √ legacy deterministic subscription ID cannot silently accept different contract terms (24 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        10.884 s
+Ran all test suites matching /__tests__\\tmpProbeAtomicity4.test.ts/i.

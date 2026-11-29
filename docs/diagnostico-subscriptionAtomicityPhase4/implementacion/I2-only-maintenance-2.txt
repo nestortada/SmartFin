@@ -1,0 +1,21 @@
+PASS __tests__/subscriptionAtomicityPhase4.test.ts
+  √ maintenance requests share one run, yields between bounded batches, repairs alarms once at end and permits later fresh runs (825 ms)
+  ○ skipped create: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped update: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped pause: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped resume: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped cancel: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped amount: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped confirm: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped skip: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped category: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped subcategory: all financial writes before/after failure preserve exact initial snapshot; OS effects only follow success
+  ○ skipped confirmed reminder cancellation is not repeated and scheduling still recovers after reboot
+  ○ skipped a writer between the last batch and platform sync invalidates coalescing and cannot omit new obligations
+  ○ skipped legacy deterministic subscription ID cannot silently accept different contract terms
+
+Test Suites: 1 passed, 1 total
+Tests:       13 skipped, 1 passed, 14 total
+Snapshots:   0 total
+Time:        1.987 s, estimated 2 s
+Ran all test suites matching /__tests__\\subscriptionAtomicityPhase4.test.ts/i with tests matching "maintenance requests share".

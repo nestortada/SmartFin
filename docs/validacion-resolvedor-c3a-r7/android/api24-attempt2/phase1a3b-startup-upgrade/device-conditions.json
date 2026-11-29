@@ -1,0 +1,44 @@
+[
+  {
+    "label": "before-launch",
+    "at": "2026-11-10T04:02:32.7410178Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=100",
+      "mStayOn=true",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647"
+    ],
+    "battery": [
+      "AC powered: true",
+      "USB powered: false",
+      "status: 2",
+      "level: 100",
+      "temperature: 0"
+    ],
+    "thermal": [],
+    "pid": ""
+  },
+  {
+    "label": "after-completion",
+    "at": "2026-11-10T04:02:37.4158552Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=true",
+      "mBatteryLevel=100",
+      "mStayOn=true",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647"
+    ],
+    "battery": [
+      "AC powered: true",
+      "USB powered: false",
+      "status: 2",
+      "level: 100",
+      "temperature: 0"
+    ],
+    "thermal": [],
+    "pid": "11752"
+  }
+]

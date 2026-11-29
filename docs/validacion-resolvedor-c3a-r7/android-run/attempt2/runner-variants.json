@@ -1,0 +1,93 @@
+{
+  "run-android-c3a-r7.ps1": {
+    "originalSha256": "d0fcd0a02d6e32090618f6fd89d71286ba48ef8643ea2705489be930d1f71cee",
+    "variant": "run-android-c3a-r7-attempt2.ps1",
+    "variantSha256": "587b9e26d1894faa8ba060c8f8567d47c33d449da9292519b3e83712bea88488",
+    "substitutions": [
+      {
+        "from": "docs/validacion-resolvedor-c3a-r7/android/api24/phasec3a-native'",
+        "to": "docs/validacion-resolvedor-c3a-r7/android/api24-attempt2/phasec3a-native'",
+        "count": 1
+      },
+      {
+        "from": "docs/validacion-resolvedor-c3a-r7/android/api$expectedApi/$Campaign\"",
+        "to": "docs/validacion-resolvedor-c3a-r7/android/api$expectedApi-attempt2/$Campaign\"",
+        "count": 1
+      }
+    ],
+    "headerLineAdded": true,
+    "reverseReproducesOriginal": true
+  },
+  "run-c3a-twostage-r7.ps1": {
+    "originalSha256": "0d02978a5f8edbc4cac0d2b10bdc290852d3583a7eb1b8e75a922e393502218a",
+    "variant": "run-c3a-twostage-r7-attempt2.ps1",
+    "variantSha256": "7aa1e295a7bf2dea2f95ae95972a621cbf26a559e6cad916b91862f1942b827a",
+    "substitutions": [
+      {
+        "from": "docs/validacion-resolvedor-c3a-r7/android/api$Api\"",
+        "to": "docs/validacion-resolvedor-c3a-r7/android/api$Api-attempt2\"",
+        "count": 1
+      },
+      {
+        "from": "\"$tools/run-android-c3a-r7.ps1\"",
+        "to": "\"$tools/run-android-c3a-r7-attempt2.ps1\"",
+        "count": 2
+      },
+      {
+        "from": "relaunch='am start (run-android-c3a-r7.ps1 -PreserveData)'",
+        "to": "relaunch='am start (run-android-c3a-r7-attempt2.ps1 -PreserveData)'",
+        "count": 1
+      }
+    ],
+    "headerLineAdded": true,
+    "reverseReproducesOriginal": true
+  },
+  "run-all-c3a-r7.ps1": {
+    "originalSha256": "b76eb532c7f409b61c72e08c4139578b8dd2d0195fd5cfdd4132ef07853c6390",
+    "variant": "run-all-c3a-r7-attempt2.ps1",
+    "variantSha256": "dd84c7600af12be0615395fa11d4211fc4c60e4220a525cf517da5b57e1c53a9",
+    "substitutions": [
+      {
+        "from": "docs/validacion-resolvedor-c3a-r7/android/api$Api\"",
+        "to": "docs/validacion-resolvedor-c3a-r7/android/api$Api-attempt2\"",
+        "count": 1
+      },
+      {
+        "from": "\"$tools/run-android-c3a-r7.ps1\"",
+        "to": "\"$tools/run-android-c3a-r7-attempt2.ps1\"",
+        "count": 1
+      },
+      {
+        "from": "\"$tools/run-c3a-twostage-r7.ps1\"",
+        "to": "\"$tools/run-c3a-twostage-r7-attempt2.ps1\"",
+        "count": 1
+      },
+      {
+        "from": "\"$tools/check-coverage-c3a-r7.cjs\"",
+        "to": "\"$tools/check-coverage-c3a-r7-attempt2.cjs\"",
+        "count": 2
+      }
+    ],
+    "headerLineAdded": true,
+    "reverseReproducesOriginal": true
+  },
+  "check-coverage-c3a-r7.cjs": {
+    "originalSha256": "cb998ec08b0d8af29a63445b00fa27a84b8b83da155feda5ecb45b36c1ff9248",
+    "variant": "check-coverage-c3a-r7-attempt2.cjs",
+    "variantSha256": "4277daf2c90ee59c23800378fe5757c01fb09a344f72f977fd980c0c4abec445",
+    "substitutions": [
+      {
+        "from": "'docs/validacion-resolvedor-c3a-r7/android/api' + api)",
+        "to": "'docs/validacion-resolvedor-c3a-r7/android/api' + api + '-attempt2')",
+        "count": 1
+      },
+      {
+        "from": "docs/validacion-resolvedor-c3a-r7/android/api${api}${scope",
+        "to": "docs/validacion-resolvedor-c3a-r7/android/api${api}-attempt2${scope",
+        "count": 1
+      }
+    ],
+    "headerLineAdded": true,
+    "reverseReproducesOriginal": true
+  }
+}

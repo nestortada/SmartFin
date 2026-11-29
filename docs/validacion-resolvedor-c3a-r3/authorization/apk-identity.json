@@ -1,0 +1,95 @@
+{
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "path": "C:/sf-c3a-r3-20261107/android/app/build/outputs/apk/release/app-release.apk",
+  "sha256": "8bf770c47c5c54de64332d8251a6585192f85f849e4237d1e5bee679699a9946",
+  "sizeBytes": 33897004,
+  "builtAt": "2026-11-08T03:29:00.599Z",
+  "variant": "release",
+  "debuggable": false,
+  "minSdk": "24",
+  "targetSdk": "36",
+  "attestationSha256": "8b30565a3d73264db1e3474bade5b68618eea7abdf29c535a7df59aa405407e9",
+  "embeddedAttestationIdentical": true,
+  "hermesMagic": "c61fbc03",
+  "dexFiles": 2,
+  "c3aClassesPresent": [
+    "Lcom/smartfin/SmartFinDatabaseLocation;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Unavailable;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Policy;",
+    "Lcom/smartfin/SmartFinDatabaseLocation$Active;",
+    "Lcom/smartfin/PhaseC3AControl;",
+    "Lcom/smartfin/PhaseC3APackage;",
+    "Lcom/smartfin/SmartFinDatabaseLifecycleModule;",
+    "Lcom/smartfin/SmartFinSubscriptionWorker;"
+  ],
+  "c3aNativeStrings": [
+    "resolveDatabase",
+    "confirmFreshInstall",
+    "releaseDatabaseBinding",
+    "smartfin-database-location.json",
+    "smartfin-restore-journal.json",
+    "FILE_IDENTITY_MISMATCH",
+    "RESTORE_PENDING",
+    "POINTER_LOST",
+    "phase5b2_synthetic.db",
+    "verifyOpenedDatabase",
+    "DATABASE_EMPTY",
+    "DATABASE_INVALID",
+    "SCHEMA_UNRECOGNIZED",
+    "GENERATION_CHANGED",
+    "verifyOpenedMatrix",
+    "smartfinOpenExisting",
+    "SmartFin: registered database missing; not created",
+    "metadataParseFailed",
+    "unparsedText",
+    "after-corrupt-valid-adoption-"
+  ],
+  "c3aBundleStrings": [
+    "RESOLVER_UNAVAILABLE",
+    "GENERATION_INVALIDATED",
+    "SQLite connection belongs to an obsolete database generation",
+    "phase5b2_synthetic.db",
+    "phasec3a-native",
+    "PhaseC3AControl",
+    "resolveDatabase",
+    "releaseDatabaseBinding",
+    "verifyOpenedDatabase",
+    "smartfinOpenExisting",
+    "SCHEMA_UNRECOGNIZED",
+    "phasec3a-driver-open-existing",
+    "SmartFin: registered database missing"
+  ],
+  "purpose": "C3A r3 (C3A r2 production; probe diagnostic fix): synthetic artifact for the later API 24/35 instrumental validation (not installed)",
+  "productionScripts": {
+    "scripts/sqliteAndroidOpenExistingPatch.js": "a680b4306644df53cea114626a3b64dd858deb006d22b3bd81c3090d2cf1a808",
+    "scripts/patchReactNativeSqliteStorage.js": "6ccf8c4c2e124a98e391b53a0457c876909237aebdb12a7f4f08decf29579a67",
+    "scripts/sqliteAndroidRecoveryPatch.js": "6fb6c319effb11c510ebc7197292d3652a51cd1ee210aa06b4f07b62d206ab8f"
+  },
+  "c3aR1Superseded": {
+    "attestationSha256": "a31df936069600761f641ffd92eb218044b698cbd8ec53de31868abcdb36cc9b",
+    "apkSha256": "f67241b3d08c176afe75988167c67bee53db2a9be73e6e5a896948cea0fe3f22",
+    "workspace": "C:/sf-c3a-20261107"
+  },
+  "c3aR2Superseded": {
+    "attestationSha256": "e57b06487b1adc0ff55a65e76900f130de8e3e575014f4276808b650d6a5501b",
+    "apkSha256": "e1f7345802264a6ccf9a1a165b6235dcfdcde2ea7f4b40a43c1b3cc87e88d357",
+    "workspace": "C:/sf-c3a-r2-20261107"
+  },
+  "r3DifferencesFromR2": [
+    "android/app/src/main/java/com/smartfin/PhaseC3AProbe.kt"
+  ],
+  "productionSources": 391,
+  "attestedFiles": 394,
+  "base": {
+    "attestationSha256": "13268571c86f24f13a132b5090cafb37022924863a9bec2037535987950f543e",
+    "apkSha256": "33810542689a422099539b58fd4796f624a41172e41e175100d3371172368975",
+    "workspace": "C:/sf-1a4b-r5-20261107"
+  },
+  "harnessSources": {
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/PhaseC3AProbe.kt": "9306a73247b81091dff10e185896ad8d4be36760b4e856b5f01e019183ec70dd",
+    "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/scripts/c3a/phaseC3AHarness.js": "2f2725370c872ccd6355a30f9f95b791ee6b04b8813208661f6f655df10b1ec0"
+  },
+  "buildCommand": "./gradlew.bat --offline --no-daemon --max-workers=2 assembleRelease '-PreactNativeArchitectures=arm64-v8a,x86_64'",
+  "buildCwd": "C:/sf-c3a-r3-20261107/android",
+  "installed": false
+}

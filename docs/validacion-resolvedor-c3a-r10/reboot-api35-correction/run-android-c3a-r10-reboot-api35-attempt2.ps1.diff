@@ -1,0 +1,28 @@
+diff --git a/scripts/c3a/run-android-c3a-r10-reboot-api35.ps1 b/scripts/c3a/run-android-c3a-r10-reboot-api35-attempt2.ps1
+index ff17af6..313a828 100644
+--- a/scripts/c3a/run-android-c3a-r10-reboot-api35.ps1
++++ b/scripts/c3a/run-android-c3a-r10-reboot-api35-attempt2.ps1
+@@ -1,4 +1,4 @@
+-# C3A r10 REBOOT runner, API 35 (derived from run-android-c3a-r10-reboot.ps1 by a pinned, exact substitution: serial pinned to AXCC6R3919012932, evidence under android/reboot-api35-attempt1; nothing else changes). C3A r10 REBOOT runner (derived from run-android-c3a-r10.ps1 by a pinned, exact substitution: serial pinned to emulator-5554, only phasec3a-restart-stage and phasec3a-reboot-verify, evidence under android/reboot-api24-attempt1; nothing else changes). C3A r10 runner (derived from run-android-c3a-r8.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r8 runner (derived from run-android-c3a-r7.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r7 runner (derived from run-android-c3a-r6.ps1 by a pinned, exact substitution; adds phasec3a-driver-open-corrupt). C3A r6 runner (derived from run-android-c3a-r5.ps1 by a pinned, exact substitution; same procedure). C3A r5 runner (derived from run-android-c3a-r4.ps1 by a pinned, exact substitution); isolated synthetic package only.
++# C3A r10 REBOOT runner, API 35, ATTEMPT 2 (derived from run-android-c3a-r10-reboot-api35.ps1 by exact substitution: evidence under android/reboot-api35-attempt2; nothing else changes). C3A r10 REBOOT runner, API 35 (derived from run-android-c3a-r10-reboot.ps1 by a pinned, exact substitution: serial pinned to AXCC6R3919012932, evidence under android/reboot-api35-attempt1; nothing else changes). C3A r10 REBOOT runner (derived from run-android-c3a-r10.ps1 by a pinned, exact substitution: serial pinned to emulator-5554, only phasec3a-restart-stage and phasec3a-reboot-verify, evidence under android/reboot-api24-attempt1; nothing else changes). C3A r10 runner (derived from run-android-c3a-r8.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r8 runner (derived from run-android-c3a-r7.ps1 by a pinned, exact substitution; same campaigns and procedure). C3A r7 runner (derived from run-android-c3a-r6.ps1 by a pinned, exact substitution; adds phasec3a-driver-open-corrupt). C3A r6 runner (derived from run-android-c3a-r5.ps1 by a pinned, exact substitution; same procedure). C3A r5 runner (derived from run-android-c3a-r4.ps1 by a pinned, exact substitution); isolated synthetic package only.
+ # Run from the LF source checkout C:/sf-c3a-r10-src (attested sources are relative to it); evidence goes to
+ # C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10.
+ # 6B.2 runner: 6B.1 runner on the 6B.2 workspace; phase6b2- campaigns also start from a clean synthetic package.
+@@ -16,7 +16,7 @@ param(
+   [string]$Harness='C:/sf-c3a-r10-20261115',
+   [string]$Serial='emulator-5554',
+   [string]$Campaign='phase1a4b-register',
+-  [string]$Output='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api35-attempt1/phasec3a-restart-stage',
++  [string]$Output='C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api35-attempt2/phasec3a-restart-stage',
+   [int]$TimeoutMinutes=35,
+   [switch]$PreserveData,
+   [switch]$DenyNotifications,
+@@ -30,7 +30,7 @@ if($Serial -cne 'AXCC6R3919012932'){throw 'The API 35 reboot test is pinned to A
+ $allowed=@('phasec3a-restart-stage','phasec3a-reboot-verify')
+ if($Campaign -notin $allowed){throw 'Campaign not authorized'}
+ $expectedApi=if($Serial -eq 'emulator-5554'){24}else{35}
+-if($Output -cne "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api35-attempt1/$Campaign"){throw 'Output path must be exact'}
++if($Output -cne "C:/Users/nesto/Proyectos/SmartFin/.claude/worktrees/musing-nobel-e1fca2/docs/validacion-resolvedor-c3a-r10/android/reboot-api35-attempt2/$Campaign"){throw 'Output path must be exact'}
+ if(Test-Path -LiteralPath $Output){throw 'Evidence exists; do not overwrite'}
+ $actualApi=(& adb -s $Serial shell getprop ro.build.version.sdk) -join ''
+ if($LASTEXITCODE -ne 0 -or $actualApi.Trim() -ne [string]$expectedApi){throw 'API mismatch'}

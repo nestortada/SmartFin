@@ -1,0 +1,595 @@
+FAIL __tests__/databaseOpenFailureC3AR5.test.ts (12.627 s)
+  C3A r5 — D-5: reproducción con el driver real simulado fielmente
+    × 1-7. base registrada que desaparece entre resolución y apertura: DATABASE_LOST, estado liberado, sin creación ni migraciones; el segundo intento se rechaza sin bloqueo (740 ms)
+    × 2b. el texto genérico del driver nunca se convierte por sí solo en DATABASE_LOST (2 ms)
+  C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia)
+    × 8. archivo corrupto (sobrescrito en el sitio, misma identidad): DATABASE_INVALID; el archivo se conserva (859 ms)
+    × 9-11. permisos (stat EACCES) ⇒ { statError: [Function: statError] } (966 ms)
+    × 9-11. permisos (sin lectura/escritura) ⇒ { accessible: [Function: accessible] } (858 ms)
+    × 9-11. E/S (stat EIO) ⇒ { statError: [Function: statError] } (864 ms)
+    × 9-11. E/S (lectura de cabecera) ⇒ { readFails: [Function: readFails] } (935 ms)
+    × 9-11. causa desconocida (archivo intacto) ⇒ {} (908 ms)
+    × 18. instalación nueva: un fallo del driver al crear es DATABASE_OPEN_FAILED; la siguiente apertura reanuda la misma generación (25 ms)
+  C3A r5 — D-5: correlación con la tentativa y limpieza
+    × 12. dos tentativas concurrentes con resultados distintos: la primera falla (clasificada), la segunda abre; ninguna afecta a la otra (862 ms)
+    √ 12b. especificación Kotlin: la clasificación de una tentativa no toca el vínculo ni el registro de otra (4 ms)
+    × 13. limpieza repetida: la clasificación se consume, el mapa no crece y una tentativa desalojada nunca es DATABASE_LOST (895 ms)
+    × 14. una conexión válida (otra base del driver) no se ve afectada por el fallo de apertura (897 ms)
+  C3A r5 — D-5 no debilita D-2 ni la recuperación pendiente
+    × 15. una generación invalidada sigue bloqueada después de liberar una apertura fallida (899 ms)
+    × 16-17. recuperación pendiente: la clasificación es RESTORE_PENDING (no pérdida), sin estado nuevo; Worker y receptor siguen sin abrir (982 ms)
+    √ D-1. sin cambios: una base registrada vacía o ajena se sigue rechazando antes del driver (864 ms)
+
+  ● C3A r5 — D-5: reproducción con el driver real simulado fielmente › 1-7. base registrada que desaparece entre resolución y apertura: DATABASE_LOST, estado liberado, sin creación ni migraciones; el segundo intento se rechaza sin bloqueo
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_LOST",
+    -   "name": "DatabaseResolutionError",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 163 |[39m     expect(simulator[33m.[39mcontrol[33m.[39mnativeLog[33m.[39mat([33m-[39m[35m1[39m))[33m.[39mtoContain([32m'SmartFin: registered database missing; not created'[39m)[33m;[39m
+     [90m 164 |[39m     [90m// 3. conversión tipada, sin depender del texto del driver.[39m
+    [31m[1m>[22m[39m[90m 165 |[39m     expect(error)[33m.[39mtoMatchObject({ name[33m:[39m [32m'DatabaseResolutionError'[39m[33m,[39m code[33m:[39m [32m'DATABASE_LOST'[39m[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 166 |[39m     expect(native[33m.[39mclassifyOpenFailure)[33m.[39mtoHaveBeenCalledTimes([35m1[39m)[33m;[39m
+     [90m 167 |[39m     [90m// 4. liberación en las tres capas.[39m
+     [90m 168 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:165:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: reproducción con el driver real simulado fielmente › 2b. el texto genérico del driver nunca se convierte por sí solo en DATABASE_LOST
+
+    expect(received).not.toMatch(expected)
+
+    Expected pattern: not /registered database missing/
+    Received string:      "import {
+      enablePromise,
+      type DatabaseParams,
+      type SQLiteDatabase,
+    } from 'react-native-sqlite-storage';
+
+    import { SQLITE_SCHEMA_STATEMENTS } from './sqliteSchema';
+    import {
+      activateDatabaseBinding,
+      assertResolutionUsable,
+      confirmFreshDatabase,
+      isDatabaseBindingCurrent,
+      DatabaseResolutionError,
+      releaseDatabaseBinding,
+      REQUIRED_SMARTFIN_TABLES,
+      resolveSmartFinDatabase,
+      verifyOpenedDatabase,
+    } from './databaseLocation';
+
+    import { applyVersionedMigrations } from './migrations';
+    import { SHARED_LOSS_SCHEMA } from '../modules/transactions/database/sharedLossSchema';
+    import { INSTALLMENT_HISTORY_SCHEMA } from '../modules/creditCards/database/installmentHistorySchema';
+    import { SHARED_EXPENSE_INDEXES, SHARED_EXPENSE_SCHEMA, SHARED_EXPENSE_TRIGGERS } from '../modules/transactions/database/sharedExpenseSchema';
+    import {
+      withDatabaseMaintenance,
+      verifyNativeDatabaseOwner,
+      type DatabasePermit,
+    } from './databaseCoordination';
+    import {
+      borrowSQLiteDatabase,
+      discardSQLiteConnection,
+      manageSQLiteDatabase,
+      sqliteConnectionState,
+    } from './managedSQLite';
+    import {
+      openConfirmedSQLiteConnection,
+      sqliteLifecycleReceipt,
+    } from './sqliteLifecycle';
+
+    export type SmartFinSQLiteDatabase = SQLiteDatabase;
+
+    let databasePromise: Promise<SmartFinSQLiteDatabase> | undefined;
+    let failedInitialization: SmartFinSQLiteDatabase | undefined;
+    let promiseRuntimeEnabled = false;
+    // A failed receipt/check requires restart and explicit review, not automatic reopen.
+    let openingFailure: { error: unknown } | undefined;
+
+    async function applySchema(database: SmartFinSQLiteDatabase): Promise<void> {
+      for (const statement of SQLITE_SCHEMA_STATEMENTS) {
+        if (SHARED_LOSS_SCHEMA.includes(statement)) continue;
+        // Migration 5 creates its tables, revision 0 rows and triggers in one transaction.
+        if (INSTALLMENT_HISTORY_SCHEMA.includes(statement)) continue;
+        // Installed tables acquire their new columns in the versioned migration.
+        if ([...SHARED_EXPENSE_SCHEMA, ...SHARED_EXPENSE_INDEXES, ...SHARED_EXPENSE_TRIGGERS].includes(statement)) continue;
+        await database.executeSql(statement);
+      }
+
+      await applyVersionedMigrations(database);
+    }
+
+    /** Read-only: an existing generation must already show the SmartFin structure; nothing is created or migrated. */
+    async function assertSmartFinStructure(database: SmartFinSQLiteDatabase): Promise<void> {
+      const [found] = await database.executeSql(
+        `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${REQUIRED_SMARTFIN_TABLES.map(() => '?').join(',')})`,
+        [...REQUIRED_SMARTFIN_TABLES],
+      );
+      if (found.rows.length !== REQUIRED_SMARTFIN_TABLES.length)
+        throw new DatabaseResolutionError('SCHEMA_UNRECOGNIZED', false, true);
+    }
+
+    export async function openSmartFinDatabase(
+      permit?: DatabasePermit,
+    ): Promise<SmartFinSQLiteDatabase> {
+      return withDatabaseMaintenance(async owner => {
+        await verifyNativeDatabaseOwner(owner);
+        if (openingFailure) throw openingFailure.error;
+        if (failedInitialization) {
+          await discardSQLiteConnection(failedInitialization, owner);
+          failedInitialization = undefined;
+        }
+        if (!promiseRuntimeEnabled) {
+          enablePromise(true);
+          promiseRuntimeEnabled = true;
+        }
+
+        if (databasePromise) {
+          const previous = await databasePromise;
+          const state = sqliteConnectionState(previous);
+          // C3A: a connection of an invalidated generation is closed and never reused.
+          const obsolete = state?.binding !== undefined && !isDatabaseBindingCurrent(state.binding);
+          if (state?.status !== 'open' || obsolete) {
+            if (state?.status !== 'closed')
+              await discardSQLiteConnection(previous, owner);
+            if (state?.binding) await releaseDatabaseBinding(owner, state.binding);
+            databasePromise = undefined;
+          }
+        }
+        if (!databasePromise) {
+          // Resolution happens before any driver call; a refusal (pending recovery, lost database, invalid
+          // metadata) is thrown as DatabaseResolutionError and no file name is ever guessed or created.
+          const resolution = await resolveSmartFinDatabase(owner);
+          // C3A r2 (D-2): no driver call happened, so the native binding registered by the resolution is released.
+          try { assertResolutionUsable(resolution.binding); }
+          catch (error) { await releaseDatabaseBinding(owner, resolution.binding); throw error; }
+          // C3A r2 (D-1): an already registered generation is opened WITHOUT create (patched driver); only a verified fresh
+          // installation may create the file.
+          const openExisting = resolution.binding.managed && !resolution.freshInstall;
+          databasePromise = openConfirmedSQLiteConnection({
+            location: 'default',
+            name: resolution.binding.fileName,
+            ...(openExisting ? { smartfinOpenExisting: true } : {}),
+          } as DatabaseParams)
+            .catch(async (error: unknown) => {
+              // The patched driver refused before opening anything: typed loss, binding released (no connection exists).
+              if (openExisting && /SmartFin: registered database missing/.test(String(error))) {
+                await releaseDatabaseBinding(owner, resolution.binding);
+                throw new DatabaseResolutionError('DATABASE_LOST', false, true);
+              }
+              throw error;
+            })
+            .then(async database => {
+              const managedDatabase = manageSQLiteDatabase(database, resolution.binding);
+              try {
+                // Initialization uses a borrowed handle, so migration transactions never requeue.
+                const owned = borrowSQLiteDatabase(managedDatabase, owner);
+                // C3A r2 (D-1): prove the opened file before ANY schema statement or migration: same generation, same
+                // physical identity and SmartFin content (Kotlin), and the minimum SmartFin structure (here, read-only).
+                await verifyOpenedDatabase(owner, resolution.binding);
+                if (openExisting) await assertSmartFinStructure(owned);
+                await sqliteLifecycleReceipt(
+                  (async () => {
+                    await applySchema(owned);
+                    const [mode] = await owned.executeSql('PRAGMA foreign_keys;');
+                    const [fk] = await owned.executeSql(
+                      'PRAGMA foreign_key_check;',
+                    );
+                    const [integrity] = await owned.executeSql(
+                      'PRAGMA integrity_check;',
+                    );
+                    const [revision] = await owned.executeSql(
+                      'SELECT revision FROM financial_data_revision WHERE id=1;',
+                    );
+                    const value: unknown =
+                      revision.rows.length === 1
+                        ? revision.rows.item(0).revision
+                        : undefined;
+                    if (
+                      mode.rows.item(0).foreign_keys !== 1 ||
+                      fk.rows.length ||
+                      integrity.rows.item(0).integrity_check !== 'ok' ||
+                      typeof value !== 'number' ||
+                      !Number.isSafeInteger(value) ||
+                      value < 0
+                    )
+                      throw new Error(
+                        'SQLite recovery state/integrity check failed',
+                      );
+                  })(),
+                  'state verification',
+                );
+                // A fresh installation becomes \"active\" only after schema, migrations and checks passed.
+                if (resolution.freshInstall) await confirmFreshDatabase(owner, resolution.binding);
+                activateDatabaseBinding(resolution.binding);
+                return managedDatabase;
+              } catch (error) {
+                try {
+                  await discardSQLiteConnection(managedDatabase, owner);
+                  await releaseDatabaseBinding(owner, resolution.binding);
+                } catch {
+                  failedInitialization = managedDatabase;
+                }
+                throw error;
+              }
+            })
+            .catch(error => {
+              openingFailure = { error };
+              databasePromise = undefined;
+              throw error;
+            });
+        }
+
+        return databasePromise;
+      }, permit);
+    }
+
+    export async function closeSmartFinDatabase(
+      permit?: DatabasePermit,
+    ): Promise<void> {
+      return withDatabaseMaintenance(async owner => {
+        if (openingFailure) throw openingFailure.error;
+        if (failedInitialization) {
+          await discardSQLiteConnection(failedInitialization, owner);
+          failedInitialization = undefined;
+        }
+        const database = await databasePromise;
+
+        if (!database) {
+          return;
+        }
+
+        const state = sqliteConnectionState(database);
+        if (state?.status !== 'closed')
+          await discardSQLiteConnection(database, owner);
+        databasePromise = undefined;
+        // Native side: no JS connection of this generation remains open (precondition of a future activation).
+        if (state?.binding) await releaseDatabaseBinding(owner, state.binding);
+      }, permit);
+    }
+
+    export async function getFinancialDataRevision(
+      database: SmartFinSQLiteDatabase,
+    ): Promise<number> {
+      const [result] = await database.executeSql(
+        'SELECT revision FROM financial_data_revision WHERE id = 1;',
+      );
+
+      if (result.rows.length === 0) {
+        return 0;
+      }
+
+      const value: unknown = result.rows.item(0).revision;
+      return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+    }
+    "
+
+    [0m [90m 186 |[39m   test([32m'2b. el texto genérico del driver nunca se convierte por sí solo en DATABASE_LOST'[39m[33m,[39m () [33m=>[39m {
+     [90m 187 |[39m     [36mconst[39m source [33m=[39m [33mString[39m(fs[33m.[39mreadFileSync([32m'src/database/sqliteDatabase.ts'[39m))[33m;[39m
+    [31m[1m>[22m[39m[90m 188 |[39m     expect(source)[33m.[39mnot[33m.[39mtoMatch([35m/registered database missing/[39m)[33m;[39m
+     [90m     |[39m                        [31m[1m^[22m[39m
+     [90m 189 |[39m     expect(source)[33m.[39mnot[33m.[39mtoMatch([35m/Could not open database/[39m)[33m;[39m
+     [90m 190 |[39m   })[33m;[39m
+     [90m 191 |[39m })[33m;[39m[0m
+
+      at Object.toMatch (__tests__/databaseOpenFailureC3AR5.test.ts:188:24)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 8. archivo corrupto (sobrescrito en el sitio, misma identidad): DATABASE_INVALID; el archivo se conserva
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_INVALID",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 197 |[39m     beforeNativeOpen [33m=[39m () [33m=>[39m { fs[33m.[39mwriteFileSync(file[33m,[39m [32m'not a SQLite database, overwritten in place'[39m)[33m;[39m }[33m;[39m
+     [90m 198 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 199 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m:[39m [32m'DATABASE_INVALID'[39m[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 200 |[39m     expect([33mString[39m(fs[33m.[39mreadFileSync(file)))[33m.[39mtoBe([32m'not a SQLite database, overwritten in place'[39m)[33m;[39m
+     [90m 201 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 202 |[39m     expect(schemaStatements())[33m.[39mtoEqual([])[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:199:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 9-11. permisos (stat EACCES) ⇒ { statError: [Function: statError] }
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_ACCESS_DENIED",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 216 |[39m     [33mObject[39m[33m.[39massign(state[33m,[39m injected)[33m;[39m
+     [90m 217 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 218 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 219 |[39m     expect(error[33m.[39mcode)[33m.[39mnot[33m.[39mtoBe([32m'DATABASE_LOST'[39m)[33m;[39m
+     [90m 220 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 221 |[39m     expect(sha256(file))[33m.[39mtoBe(before)[33m;[39m[0m
+
+      at toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:218:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 9-11. permisos (sin lectura/escritura) ⇒ { accessible: [Function: accessible] }
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_ACCESS_DENIED",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 216 |[39m     [33mObject[39m[33m.[39massign(state[33m,[39m injected)[33m;[39m
+     [90m 217 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 218 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 219 |[39m     expect(error[33m.[39mcode)[33m.[39mnot[33m.[39mtoBe([32m'DATABASE_LOST'[39m)[33m;[39m
+     [90m 220 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 221 |[39m     expect(sha256(file))[33m.[39mtoBe(before)[33m;[39m[0m
+
+      at toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:218:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 9-11. E/S (stat EIO) ⇒ { statError: [Function: statError] }
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_IO_ERROR",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 216 |[39m     [33mObject[39m[33m.[39massign(state[33m,[39m injected)[33m;[39m
+     [90m 217 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 218 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 219 |[39m     expect(error[33m.[39mcode)[33m.[39mnot[33m.[39mtoBe([32m'DATABASE_LOST'[39m)[33m;[39m
+     [90m 220 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 221 |[39m     expect(sha256(file))[33m.[39mtoBe(before)[33m;[39m[0m
+
+      at toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:218:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 9-11. E/S (lectura de cabecera) ⇒ { readFails: [Function: readFails] }
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_IO_ERROR",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 216 |[39m     [33mObject[39m[33m.[39massign(state[33m,[39m injected)[33m;[39m
+     [90m 217 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 218 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 219 |[39m     expect(error[33m.[39mcode)[33m.[39mnot[33m.[39mtoBe([32m'DATABASE_LOST'[39m)[33m;[39m
+     [90m 220 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 221 |[39m     expect(sha256(file))[33m.[39mtoBe(before)[33m;[39m[0m
+
+      at toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:218:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 9-11. causa desconocida (archivo intacto) ⇒ {}
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_OPEN_FAILED",
+    -   "recoveryRequired": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 216 |[39m     [33mObject[39m[33m.[39massign(state[33m,[39m injected)[33m;[39m
+     [90m 217 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 218 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 219 |[39m     expect(error[33m.[39mcode)[33m.[39mnot[33m.[39mtoBe([32m'DATABASE_LOST'[39m)[33m;[39m
+     [90m 220 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 221 |[39m     expect(sha256(file))[33m.[39mtoBe(before)[33m;[39m[0m
+
+      at toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:218:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: clasificación de otras causas (nunca DATABASE_LOST sin evidencia) › 18. instalación nueva: un fallo del driver al crear es DATABASE_OPEN_FAILED; la siguiente apertura reanuda la misma generación
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_OPEN_FAILED",
+    +   "code": 0,
+      }
+
+    [0m [90m 227 |[39m     nativeFailure [33m=[39m () [33m=>[39m [32m'android.database.sqlite.SQLiteCantOpenDatabaseException: injected'[39m[33m;[39m
+     [90m 228 |[39m     [36mconst[39m error [33m=[39m [36mawait[39m openRefusal()[33m;[39m
+    [31m[1m>[22m[39m[90m 229 |[39m     expect(error)[33m.[39mtoMatchObject({ code[33m:[39m [32m'DATABASE_OPEN_FAILED'[39m })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 230 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 231 |[39m     [36mconst[39m generation [33m=[39m [33mJSON[39m[33m.[39mparse(state[33m.[39mmetadata[33m![39m)[33m.[39mactiveGeneration[33m;[39m
+     [90m 232 |[39m     expect(generation[33m.[39mstatus)[33m.[39mtoBe([32m'initializing'[39m)[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:229:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: correlación con la tentativa y limpieza › 12. dos tentativas concurrentes con resultados distintos: la primera falla (clasificada), la segunda abre; ninguna afecta a la otra
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "reason": Object {
+    -     "code": "DATABASE_OPEN_FAILED",
+    +     "code": 0,
+        },
+        "status": "rejected",
+      }
+
+    [0m [90m 247 |[39m     nativeFailure [33m=[39m () [33m=>[39m (failures[33m--[39m [33m>[39m [35m0[39m [33m?[39m [32m'android.database.sqlite.SQLiteDatabaseLockedException: injected once'[39m [33m:[39m [36mnull[39m)[33m;[39m
+     [90m 248 |[39m     [36mconst[39m [first[33m,[39m second] [33m=[39m [36mawait[39m [33mPromise[39m[33m.[39mallSettled([lifecycle[33m.[39mopenSmartFinDatabase()[33m,[39m lifecycle[33m.[39mopenSmartFinDatabase()])[33m;[39m
+    [31m[1m>[22m[39m[90m 249 |[39m     expect(first)[33m.[39mtoMatchObject({ status[33m:[39m [32m'rejected'[39m[33m,[39m reason[33m:[39m { code[33m:[39m [32m'DATABASE_OPEN_FAILED'[39m } })[33m;[39m
+     [90m     |[39m                   [31m[1m^[22m[39m
+     [90m 250 |[39m     expect(second[33m.[39mstatus)[33m.[39mtoBe([32m'fulfilled'[39m)[33m;[39m
+     [90m 251 |[39m     [36mconst[39m db [33m=[39m (second [36mas[39m [33mPromiseFulfilledResult[39m[33m<[39m[33mSmartFinSQLiteDatabase[39m[33m>[39m)[33m.[39mvalue[33m;[39m
+     [90m 252 |[39m     [36mconst[39m [rows] [33m=[39m [36mawait[39m db[33m.[39mexecuteSql([32m'SELECT count(*) AS n FROM accounts'[39m)[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:249:19)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: correlación con la tentativa y limpieza › 13. limpieza repetida: la clasificación se consume, el mapa no crece y una tentativa desalojada nunca es DATABASE_LOST
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_OPEN_FAILED",
+    +   "code": 0,
+      }
+
+    [0m [90m 274 |[39m     startProcess()[33m;[39m
+     [90m 275 |[39m     nativeFailure [33m=[39m () [33m=>[39m [32m'android.database.sqlite.SQLiteException: injected'[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 276 |[39m     [36mfor[39m ([36mlet[39m i [33m=[39m [35m0[39m[33m;[39m i [33m<[39m [35m12[39m[33m;[39m i[33m++[39m) expect([36mawait[39m openRefusal())[33m.[39mtoMatchObject({ code[33m:[39m [32m'DATABASE_OPEN_FAILED'[39m })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 277 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 278 |[39m     [90m// The same attempt classified twice: the second read finds nothing (consumed).[39m
+     [90m 279 |[39m     [36mconst[39m local[33m:[39m [33mDeviceState[39m [33m=[39m { metadata[33m:[39m state[33m.[39mmetadata[33m,[39m journal[33m:[39m [36mfalse[39m[33m,[39m files[33m:[39m [36mnew[39m [33mMap[39m(state[33m.[39mfiles)[33m,[39m metadataWrites[33m:[39m [35m0[39m[33m,[39m inspect[33m:[39m () [33m=>[39m [36mnull[39m }[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:276:62)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5: correlación con la tentativa y limpieza › 14. una conexión válida (otra base del driver) no se ve afectada por el fallo de apertura
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_LOST",
+    +   "code": 0,
+      }
+
+    [0m [90m 299 |[39m     [36mawait[39m other[33m.[39mexecuteSql([32m'INSERT INTO t VALUES (1)'[39m)[33m;[39m
+     [90m 300 |[39m     beforeNativeOpen [33m=[39m name [33m=>[39m { [36mif[39m (name [33m===[39m [33mLEGACY[39m) { fs[33m.[39munlinkSync(file)[33m;[39m state[33m.[39mfiles[33m.[39m[36mdelete[39m([33mLEGACY[39m)[33m;[39m } }[33m;[39m
+    [31m[1m>[22m[39m[90m 301 |[39m     expect([36mawait[39m openRefusal())[33m.[39mtoMatchObject({ code[33m:[39m [32m'DATABASE_LOST'[39m })[33m;[39m
+     [90m     |[39m                                 [31m[1m^[22m[39m
+     [90m 302 |[39m     [36mconst[39m [rows] [33m=[39m [36mawait[39m other[33m.[39mexecuteSql([32m'SELECT count(*) AS n FROM t'[39m)[33m;[39m
+     [90m 303 |[39m     expect(rows[33m.[39mrows[33m.[39mitem([35m0[39m)[33m.[39mn)[33m.[39mtoBe([35m1[39m)[33m;[39m
+     [90m 304 |[39m     expect(simulator[33m.[39mcontrol[33m.[39mopenDBs)[33m.[39mtoEqual({ [32m'c3a-other.db'[39m[33m:[39m [32m'OPEN'[39m })[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:301:33)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5 no debilita D-2 ni la recuperación pendiente › 15. una generación invalidada sigue bloqueada después de liberar una apertura fallida
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_LOST",
+    +   "code": 0,
+      }
+
+    [0m [90m 315 |[39m     [36mconst[39m generationId [33m=[39m [33mJSON[39m[33m.[39mparse(state[33m.[39mmetadata[33m![39m)[33m.[39mactiveGeneration[33m.[39mgenerationId [36mas[39m string[33m;[39m
+     [90m 316 |[39m     beforeNativeOpen [33m=[39m () [33m=>[39m { location[33m.[39minvalidateDatabaseGeneration(generationId)[33m;[39m fs[33m.[39munlinkSync(file)[33m;[39m state[33m.[39mfiles[33m.[39m[36mdelete[39m([33mLEGACY[39m)[33m;[39m }[33m;[39m
+    [31m[1m>[22m[39m[90m 317 |[39m     expect([36mawait[39m openRefusal())[33m.[39mtoMatchObject({ code[33m:[39m [32m'DATABASE_LOST'[39m })[33m;[39m
+     [90m     |[39m                                 [31m[1m^[22m[39m
+     [90m 318 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 319 |[39m     [90m// The same file comes back (same identity): resolution accepts it, but the invalidated generation is never reopened.[39m
+     [90m 320 |[39m     beforeNativeOpen [33m=[39m undefined[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:317:33)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r5 — D-5 no debilita D-2 ni la recuperación pendiente › 16-17. recuperación pendiente: la clasificación es RESTORE_PENDING (no pérdida), sin estado nuevo; Worker y receptor siguen sin abrir
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+      Object {
+    -   "code": "RESTORE_PENDING",
+    -   "recoveryRequired": true,
+    -   "retryable": true,
+    +   "code": 0,
+      }
+
+    [0m [90m 331 |[39m     beforeNativeOpen [33m=[39m () [33m=>[39m { state[33m.[39mjournal [33m=[39m [36mtrue[39m[33m;[39m fs[33m.[39munlinkSync(file)[33m;[39m state[33m.[39mfiles[33m.[39m[36mdelete[39m([33mLEGACY[39m)[33m;[39m }[33m;[39m
+     [90m 332 |[39m     [36mconst[39m writes [33m=[39m state[33m.[39mmetadataWrites[33m;[39m
+    [31m[1m>[22m[39m[90m 333 |[39m     expect([36mawait[39m openRefusal())[33m.[39mtoMatchObject({ code[33m:[39m [32m'RESTORE_PENDING'[39m[33m,[39m retryable[33m:[39m [36mtrue[39m[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+     [90m     |[39m                                 [31m[1m^[22m[39m
+     [90m 334 |[39m     expect(state[33m.[39mmetadataWrites)[33m.[39mtoBe(writes)[33m;[39m
+     [90m 335 |[39m     expect([36mawait[39m threeLayers())[33m.[39mtoEqual([33mRELEASED[39m)[33m;[39m
+     [90m 336 |[39m     [36mconst[39m worker [33m=[39m (() [33m=>[39m { [36mtry[39m { model[33m.[39mwithDatabaseFile(state)[33m;[39m } [36mcatch[39m (error) { [36mreturn[39m error [36mas[39m model[33m.[39m[33mUnavailable[39m[33m;[39m } [36mreturn[39m undefined[33m;[39m })()[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseOpenFailureC3AR5.test.ts:333:33)
+      at asyncGeneratorStep (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../Users/nesto/Proyectos/SmartFin/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       14 failed, 2 passed, 16 total
+Snapshots:   0 total
+Time:        12.758 s, estimated 21 s
+Ran all test suites matching /__tests__\\databaseOpenFailureC3AR5.test.ts/i.
+Jest did not exit one second after the test run has completed.
+
+'This usually means that there are asynchronous operations that weren't stopped in your tests. Consider running Jest with `--detectOpenHandles` to troubleshoot this issue.

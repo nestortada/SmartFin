@@ -1,0 +1,12 @@
+PASS __tests__/backupRestoreAuditPhaseC.test.ts (17.454 s)
+PASS __tests__/restoreProtocolPocC1.test.ts (22.956 s)
+PASS __tests__/databaseResolverC3A.test.ts (7.146 s)
+PASS __tests__/restoreValidationC2.test.ts (5.211 s)
+PASS __tests__/localSnapshotCoordination.test.ts (8.083 s)
+PASS __tests__/databaseOpenersStaticC3A.test.ts
+
+Test Suites: 6 passed, 6 total
+Tests:       142 passed, 142 total
+Snapshots:   0 total
+Time:        61.717 s
+Ran all test suites matching /__tests__\\databaseResolverC3A.test.ts|__tests__\\databaseOpenersStaticC3A.test.ts|__tests__\\localSnapshotCoordination.test.ts|__tests__\\restoreValidationC2.test.ts|__tests__\\restoreProtocolPocC1.test.ts|__tests__\\backupRestoreAuditPhaseC.test.ts/i.

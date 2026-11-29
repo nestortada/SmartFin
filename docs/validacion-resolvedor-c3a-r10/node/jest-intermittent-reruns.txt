@@ -1,0 +1,69 @@
+== run 1
+PASS __tests__/transactionsScreen.test.tsx
+  √ editing the date and optional hour through form inputs preserves the amount and bank balance (1169 ms)
+  √ a nonexistent date cannot save or change the bank balance from the editor (117 ms)
+  √ editing a transfer date in the form preserves its existing tax and both account balances (101 ms)
+  √ quick expense change from Débito reverses bank impact and preserves wealth (39 ms)
+  √ quick expense change from Crédito reverses bank impact and preserves wealth (32 ms)
+  √ editing a card payment from its card action retains payment type, target, date and financial totals (64 ms)
+  √ saving unchanged quick installment details retains paid installments and first due date (34 ms)
+  √ an obsolete form explains the conflict without overwriting the changed movement (42 ms)
+  √ an alert error after financial COMMIT is shown as a saved movement and refreshes the history (48 ms)
+  √ date sections preserve order, labels, stable keys and existing spacing (26 ms)
+  √ search, account, category, month and sorting retain the real hook behavior (131 ms)
+  √ individual cards retain categorization, editing, installments and operation actions (87 ms)
+  √ an empty database renders the existing empty state without date sections (21 ms)
+  √ a thousand movements in one day are individual virtualized items (108 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        4.058 s, estimated 11 s
+Ran all test suites matching /__tests__\\transactionsScreen.test.tsx/i.
+exit=0
+== run 2
+PASS __tests__/transactionsScreen.test.tsx
+  √ editing the date and optional hour through form inputs preserves the amount and bank balance (894 ms)
+  √ a nonexistent date cannot save or change the bank balance from the editor (92 ms)
+  √ editing a transfer date in the form preserves its existing tax and both account balances (67 ms)
+  √ quick expense change from Débito reverses bank impact and preserves wealth (62 ms)
+  √ quick expense change from Crédito reverses bank impact and preserves wealth (59 ms)
+  √ editing a card payment from its card action retains payment type, target, date and financial totals (142 ms)
+  √ saving unchanged quick installment details retains paid installments and first due date (64 ms)
+  √ an obsolete form explains the conflict without overwriting the changed movement (63 ms)
+  √ an alert error after financial COMMIT is shown as a saved movement and refreshes the history (48 ms)
+  √ date sections preserve order, labels, stable keys and existing spacing (28 ms)
+  √ search, account, category, month and sorting retain the real hook behavior (133 ms)
+  √ individual cards retain categorization, editing, installments and operation actions (85 ms)
+  √ an empty database renders the existing empty state without date sections (23 ms)
+  √ a thousand movements in one day are individual virtualized items (108 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        3.046 s, estimated 4 s
+Ran all test suites matching /__tests__\\transactionsScreen.test.tsx/i.
+exit=0
+== run 3
+PASS __tests__/transactionsScreen.test.tsx
+  √ editing the date and optional hour through form inputs preserves the amount and bank balance (976 ms)
+  √ a nonexistent date cannot save or change the bank balance from the editor (113 ms)
+  √ editing a transfer date in the form preserves its existing tax and both account balances (100 ms)
+  √ quick expense change from Débito reverses bank impact and preserves wealth (61 ms)
+  √ quick expense change from Crédito reverses bank impact and preserves wealth (56 ms)
+  √ editing a card payment from its card action retains payment type, target, date and financial totals (120 ms)
+  √ saving unchanged quick installment details retains paid installments and first due date (34 ms)
+  √ an obsolete form explains the conflict without overwriting the changed movement (48 ms)
+  √ an alert error after financial COMMIT is shown as a saved movement and refreshes the history (51 ms)
+  √ date sections preserve order, labels, stable keys and existing spacing (29 ms)
+  √ search, account, category, month and sorting retain the real hook behavior (147 ms)
+  √ individual cards retain categorization, editing, installments and operation actions (102 ms)
+  √ an empty database renders the existing empty state without date sections (26 ms)
+  √ a thousand movements in one day are individual virtualized items (136 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        3.372 s
+Ran all test suites matching /__tests__\\transactionsScreen.test.tsx/i.
+exit=0

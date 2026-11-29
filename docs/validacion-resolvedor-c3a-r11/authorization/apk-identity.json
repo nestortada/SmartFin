@@ -1,0 +1,15 @@
+{
+  "phase": "C3A r11",
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "sha256": "087fede19c333bf49194b3ecf0a42753a3fd302033ba29c39dc5e11cbf61677b",
+  "size": 55578328,
+  "attestationSha256": "8ce460888b361af9e6ff1d552a788c83aaf4dbb24130e18e48036ba2e54f4d08",
+  "workspace": "C:/sf-c3a-r11-20261121",
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+  ],
+  "note": "NEW synthetic APK identity for the hot-journal fix; not the frozen r10 APK (0fb1b925..., arm64-v8a+x86_64 only, unchanged)"
+}

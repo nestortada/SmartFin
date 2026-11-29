@@ -1,0 +1,6 @@
+empty-visible: status=not_observed receiverFile=True amFile=True recvBytes=0 fresh=0 stale=0
+empty-unavailable: status=unavailable receiverFile=True amFile=True recvBytes=0 fresh=0 stale=0
+capture-failed: status=incomplete receiverFile=True amFile=True recvBytes=0 fresh=0 stale=0
+confirmed: status=confirmed receiverFile=True amFile=True recvBytes=179 fresh=2 stale=0
+stale-only: status=not_observed receiverFile=True amFile=True recvBytes=179 fresh=0 stale=2
+overwrite: refused (Observation exists; do not overwrite: boot-receiver-observe.txt)

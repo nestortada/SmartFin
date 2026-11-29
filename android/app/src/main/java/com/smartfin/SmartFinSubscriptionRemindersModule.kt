@@ -185,7 +185,8 @@ class SmartFinSubscriptionRemindersModule(private val context: ReactApplicationC
         throw error
       }
       if (!file.exists()) return null
-      val db = SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READWRITE)
+      // C3A r2: never CREATE, and never let Android's default handler delete a file reported as corrupt.
+      val db = SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READWRITE,SmartFinDatabaseLocation.KEEP_FILE)
       try {
         db.setForeignKeyConstraintsEnabled(true)
         db.rawQuery("PRAGMA foreign_keys", null).use { check(it.moveToFirst() && it.getInt(0) == 1) }

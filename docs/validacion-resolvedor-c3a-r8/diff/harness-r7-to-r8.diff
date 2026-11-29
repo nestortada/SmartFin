@@ -1,0 +1,162 @@
+diff --git a/C:/sf-c3a-r7-20261108/phaseC3AHarness.js b/C:/sf-c3a-r8-20261110/phaseC3AHarness.js
+index fd48f79..d8905cf 100644
+--- a/C:/sf-c3a-r7-20261108/phaseC3AHarness.js
++++ b/C:/sf-c3a-r8-20261110/phaseC3AHarness.js
+@@ -4,6 +4,10 @@
+ // - phasec3a-native: Kotlin decision table, confirmation, physical identity, concurrency, withDatabase/receiver/Worker.
+ // - phasec3a-js-fresh: fresh installation through the JS open path (initializing -> active only after verification).
+ // - phasec3a-js-adopt-stage / -verify (+ -wal-): C3A r4, adoption of a pre-C3A installation in two real processes.
++//   C3A r8: stage B accepts the two legitimate orders (phaseC3AAdoptionR8.js): the adoption is triggered by JS, or a
++//   production native opener (recovery receiver / Worker -> SmartFinFinancialDeletion.recover -> withDatabase ->
++//   resolve(NO_RECOVERY)) adopted first in this same process, traced by the synthetic observation log; in that case JS
++//   recognizes the generation and adopts nothing. Financial integrity is compared against the host stage A copy in both.
+ // - phasec3a-js-adopt-same-process / -restart: the r3 single-process scenario as a negative test, then a real restart.
+ // - phasec3a-refused-<kind>: every recovery-required state refuses the JS open before the driver; nothing is created.
+ // - phasec3a-driver-open-existing (C3A r5, D-5): the real driver reports a refused open only as 'Could not open
+@@ -29,6 +33,7 @@ import {runSharedSQLiteTransaction} from './src/database/atomicSQLite';
+ import {currentDatabaseBinding, DatabaseResolutionError, invalidateDatabaseGeneration} from './src/database/databaseLocation';
+ import {captureLocalDatabaseSnapshot, discardLocalDatabaseSnapshot} from './src/modules/settings/services/localDatabaseSnapshot';
+ import {buildLegacyInstallation, financialDump as legacyDump, legacySummary, WAL_PENDING_ROWS} from './phaseC3ALegacyR4';
++import {classifyAdoption, parseObserveLog, recoveryRuns, verifyAdoption} from './phaseC3AAdoptionR8';
+ 
+ const c3a = NativeModules.PhaseC3AControl;
+ // C3A r5 (D-5): harness-only interception of the driver's openDatabase export (production imports the same module object
+@@ -151,12 +156,28 @@ function assertNewProcess(current, previous) {
+   check(current.processStartElapsedRealtime !== previous.processStartElapsedRealtime || current.bootCount !== previous.bootCount,
+     'Same process start time');
+ }
++// C3A r8: native recovery observed through the synthetic observation log (Phase5E3Observe, read by Phase5B2Control).
++const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
++/** Waits (bounded, 5 s) until every native recovery run started in this process has logged its completion. */
++async function settleNativeRecovery(d, proc) {
++  const deadline = Date.now() + 5000;
++  for (;;) {
++    const entries = parseObserveLog(await d.control.observeLog());
++    const pending = recoveryRuns(entries).filter(run => run.startedAt >= proc.applicationCreatedAtMs && run.finishedAt === null).length;
++    if (pending === 0 || Date.now() >= deadline) return {entries, pending};
++    await sleep(50);
++  }
++}
+ 
+ async function runAdoptStage(d, campaign) {
+   const {wal} = ADOPT_STAGES[campaign];
+   await d.record('legacy-installation-stage', async () => {
+     const proc = await processIdentity();
+     check(typeof proc.nonce === 'string', 'Application.onCreate nonce missing');
++    // C3A r8: a native recovery started with this process (receiver, Worker) finishes before the legacy file exists, so it
++    // cannot adopt it during stage A; if one does adopt later, the metadata assertion below fails the stage.
++    const settledAtStart = await settleNativeRecovery(d, proc);
++    check(settledAtStart.pending === 0, 'A native recovery is still running at the start of the legacy stage');
+     await c3a.arrange('reset');
+     const built = await buildLegacyInstallation({name: SYNTHETIC, walPending: wal});
+     const native = await state();
+@@ -172,11 +193,32 @@ async function runAdoptStage(d, campaign) {
+     }
+     await c3a.stageMarker(true);
+     // With WAL pending the connection stays open on purpose: the runner force-stops this process.
++    const settledAtEnd = await settleNativeRecovery(d, proc);
++    check(settledAtEnd.pending === 0, 'A native recovery is still running at the end of the legacy stage');
++    const final = await state();
++    check(final.metadata === null && final.jsBinding === null && final.journal === false, 'Resolver metadata, JS binding or restore journal exists when the legacy stage ends');
+     return {process: proc, native, walPending: wal, closed: built.closed, journalMode: built.journalMode,
+-      summary: built.summary, dump: built.dump, history: built.history && built.history.steps};
++      summary: built.summary, dump: built.dump, history: built.history && built.history.steps,
++      observe: settledAtEnd.entries, nativeEvents: JSON.parse(await d.control.events())};
+   });
+ }
+ 
++/** C3A r8: read-only diagnosis attached to a REFUSED stage B (the record still fails). Never changes the verdict. */
++async function adoptionDiagnostic(a, before, observe, nativeEvents) {
++  const diagnostic = {metadata: before.metadata, journal: before.journal, identity: before.identity, stageAIdentity: a.native.identity,
++    databaseSha256: before.databaseSha256, stageADatabaseSha256: a.native.databaseSha256, fileSizes: before.fileSizes,
++    stageAFileSizes: a.native.fileSizes, observe, nativeEvents};
++  if (before.metadata === null || before.journal !== false) return diagnostic;
++  try {
++    // Only when a generation is already registered: is the logical content still the one of stage A?
++    await openBinding();
++    const dump = await withOwned(db => legacyDump(db));
++    await closeSmartFinDatabase();
++    const tables = [...new Set([...Object.keys(a.dump), ...Object.keys(dump)])].filter(name => canonical(a.dump[name]) !== canonical(dump[name]));
++    return {...diagnostic, logicalDumpEqualsStageA: tables.length === 0, differentTables: tables};
++  } catch (error) { return {...diagnostic, logicalDumpError: String(error)}; }
++}
++
+ async function runAdoptVerify(d, campaign) {
+   const stage = Object.keys(ADOPT_STAGES).find(name => ADOPT_STAGES[name].verify === campaign);
+   const {wal} = ADOPT_STAGES[stage];
+@@ -184,37 +226,51 @@ async function runAdoptVerify(d, campaign) {
+     const proc = await processIdentity();
+     const host = await hostStageA(stage, 'legacy-installation-stage');
+     const a = host.evidence;
+-    assertNewProcess(proc, a.process);
+     const marker = JSON.parse(await c3a.stageMarker(false));
++    assertNewProcess(proc, a.process);
+     check(marker.nonce === a.process.nonce, 'App data cleared or replaced between stages');
++    // r8: let a native recovery that started with this process finish, then read the state ONCE, before JS resolves
++    // anything. classifyAdoption replaces the r7 assertion "before.metadata === null" by the two accepted scenarios and
++    // keeps every r7 check of the 'js' scenario (new process, marker, no JS binding, same identity, same bytes / WAL).
++    const settled = await settleNativeRecovery(d, proc);
++    const window = {startedAt: Date.now(), adoptedAt: null};
+     const before = await state();
+-    check(before.metadata === null, 'Resolver metadata appeared before adoption');
+-    check(before.jsBinding === null, 'A JS connection binding survived the previous process');
+-    check(before.identity === a.native.identity, 'Database file replaced between stages: ' + a.native.identity + ' -> ' + before.identity);
+-    if (wal) check((before.fileSizes[SYNTHETIC + '-wal'] || 0) > 0, 'Pending WAL frames lost before adoption');
+-    else check(before.databaseSha256 === a.native.databaseSha256, 'Database bytes changed between stages');
+-    const adoption = JSON.parse(await c3a.adoptOnly());
+-    const adopted = adoption.metadata.activeGeneration;
+-    // Metadata live OUTSIDE SQLite (noBackupFilesDir): adoption must not change one byte of the database file.
+-    check(adoption.before === before.databaseSha256 && adoption.after === before.databaseSha256, 'Adoption modified the database bytes');
+-    check(adopted.origin === 'legacyAdoption' && adopted.status === 'active' && adopted.fileName === SYNTHETIC &&
+-      adopted.fileIdentity === a.native.identity, 'Unexpected adoption metadata');
+-    const afterAdoption = await state();
+-    check(canonical(afterAdoption.files) === canonical(before.files), 'Adoption created or removed database files');
++    const nativeEvents = JSON.parse(await d.control.events());
++    let decision;
++    try {
++      decision = classifyAdoption({wal, fileName: SYNTHETIC, stageA: a, process: proc, markerNonce: marker.nonce,
++        before, observe: settled.entries, nativeEvents});
++    } catch (error) {
++      // A refused state keeps failing the record; the message carries what is needed to classify it without a rerun.
++      throw Error(error.message + ' | diagnostic ' + JSON.stringify(await adoptionDiagnostic(a, before, settled.entries, nativeEvents)));
++    }
++    let adoption = null, filesAfterAdoption = null, jsAdoptionCalls = 0;
++    if (decision.scenario === 'js') {
++      // Scenario A: JS triggers the adoption (no JS open yet): it must not change one byte of the database file.
++      adoption = JSON.parse(await c3a.adoptOnly());
++      check(adoption.before === before.databaseSha256 && adoption.after === before.databaseSha256, 'Adoption modified the database bytes');
++      jsAdoptionCalls += 1;
++      window.adoptedAt = Date.now();
++      filesAfterAdoption = (await state()).files;
++    }
++    // Scenario B ('native-early'): the generation already exists; JS adopts nothing and must recognize it below.
++    const observeAfter = parseObserveLog(await d.control.observeLog());
+     const {binding} = await openBinding();
+-    check(binding.generationId === adopted.generationId, 'JS opened another generation');
++    const metadataAfterJsOpen = (await state()).metadata;
+     const dump = await withOwned(db => legacyDump(db));
+-    check(canonical(dump) === canonical(a.dump), 'Financial rows differ from the host stage A evidence');
+-    const summary = legacySummary(dump);
+-    check(canonical(summary.schemaMigrations) === canonical(a.summary.schemaMigrations), 'schema_migrations changed');
+-    check(canonical(summary.financialDataRevision) === canonical(a.summary.financialDataRevision), 'financial_data_revision changed');
+-    check(summary.transactions === a.summary.transactions, 'Movement count changed');
+-    if (wal) for (const id of WAL_PENDING_ROWS) check(dump.accounts.some(row => row.id === id), 'WAL row lost: ' + id);
+     await closeSmartFinDatabase();
+     const closed = await state();
+-    return {process: proc, hostStageASha256: host.sha256, stageANonce: a.process.nonce, walPending: wal, adoption,
+-      before: {identity: before.identity, databaseSha256: before.databaseSha256, files: before.files, fileSizes: before.fileSizes},
+-      binding, summary, closedAfterJs: {databaseSha256: closed.databaseSha256, identity: closed.identity, jsBinding: closed.jsBinding}};
++    const evidence = {process: proc, hostStageASha256: host.sha256, stageANonce: marker.nonce, walPending: wal,
++      scenario: decision.scenario, trace: decision.trace, pendingRecoveryAtCheck: settled.pending, window,
++      before: {metadata: before.metadata, journal: before.journal, jsBinding: before.jsBinding, identity: before.identity,
++        databaseSha256: before.databaseSha256, files: before.files, fileSizes: before.fileSizes},
++      observe: settled.entries, observeAfter, nativeEvents, adoption, jsAdoptionCalls, filesAfterAdoption, metadataAfterJsOpen,
++      binding, dump, summary: legacySummary(dump),
++      closedAfterJs: {databaseSha256: closed.databaseSha256, identity: closed.identity, jsBinding: closed.jsBinding}};
++    // Single verdict (also recomputed on the host): generation, metadata, no second adoption, 43-table dump, schema
++    // migrations, revision counter, command ids, row counts and WAL rows against the HOST copy of stage A.
++    verifyAdoption(a, evidence, {fileName: SYNTHETIC, walRows: WAL_PENDING_ROWS});
++    return evidence;
+   });
+ }
+ 
