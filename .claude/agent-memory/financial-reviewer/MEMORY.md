@@ -5,4 +5,5 @@ Formato y mantenimiento: `.claude/agent-memory/README.md` (no hace falta leerlo 
 
 ## Temas
 
-Ninguno todavía.
+- [Defectos conocidos](defectos-conocidos.md) — preexistentes con `test.failing`: progreso de cuotas que bloquea el cierre, saldo débito negativo recortado a 0, «Otros» ausente en instalación nueva (3 entradas; última validación 2026-11-28)
+- [Decisiones y falsos positivos](decisiones-y-falsos-positivos.md) — UPDATE idéntico por paridad con REPLACE, totales compartidos por `participation_key`, subida de $1 tras 6B.2 (3 entradas; última validación 2026-11-28)

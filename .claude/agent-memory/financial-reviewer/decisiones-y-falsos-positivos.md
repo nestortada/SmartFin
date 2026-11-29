@@ -1,0 +1,27 @@
+# Decisiones verificadas y falsos positivos
+
+Comportamientos que parecen defectos u optimizaciones pendientes y no lo son. Antes de reportar uno de estos como hallazgo, comprueba que la condición «Aplicable mientras» ha cambiado.
+
+## F1: `saveSQLiteRowPreservingIdentity` escribe aunque la fila no cambie
+- Estado: confirmado
+- Problema o decisión: el helper que sustituyó a `INSERT OR REPLACE` en tarjetas (fase 1a.3A) hace siempre un `UPDATE` por fila, también si es idéntica, para conservar la paridad con `REPLACE`: las mismas posiciones de escritura validadas en Android y el mismo incremento de `financial_data_revision`. Omitir el UPDATE idéntico se evaluó y se descartó; no lo propongas como optimización. Los `INSERT OR REPLACE` que quedan en `categories`, `subcategories`, `smart_alerts`, `merchant_mappings` y `app_settings` se clasificaron como de riesgo bajo: sus hijos usan FK `NO ACTION` y la tabla no tiene columnas sin escribir.
+- Evidencia: `__tests__/safePersistencePhase1a3A.test.ts:161-176` (un único `UPDATE` y revisión +1); comentario de `src/database/saveSQLiteRowPreservingIdentity.ts:9-11`; `docs/persistencia-segura-fase1a3A.md`.
+- Archivos y pruebas: `src/database/saveSQLiteRowPreservingIdentity.ts`, `src/modules/creditCards/repositories/sqliteCreditCardRepository.ts`.
+- Aplicable mientras: las campañas Android y la matriz 6B.3 dependan de esas posiciones de escritura y de esa semántica de revisión. La clasificación de riesgo bajo de los REPLACE restantes vale solo mientras los hijos de esas tablas sigan con FK `NO ACTION` y el REPLACE escriba todas sus columnas; no cubre un REPLACE nuevo, una FK nueva con `ON DELETE CASCADE/SET NULL` ni una columna que el REPLACE no escriba, que se revisan como hallazgo.
+- Última validación: 2026-11-28 en a40a33b.
+
+## F2: los totales compartidos agrupan por `participation_key` y agregan cada relación por separado
+- Estado: confirmado
+- Problema o decisión: `shared_allocations.participation_id` tiene `ON DELETE SET NULL`; la identidad histórica es `participation_key` (`NOT NULL`), y los agregados no deben sustituirla por la FK. Cobros, devoluciones y aplicaciones se agregan cada uno por su lado, porque unir las filas en bruto multiplicaría el dinero. El `CAST` final impide que el driver redondee un total fuera del rango seguro antes de validarlo. No reportes «agrupar por la FK» ni «un JOIN sería más simple» como mejora.
+- Evidencia: `__tests__/sharedFinancialTotals.test.ts:218-219` (con `participation_id = NULL` los totales no cambian) y `:230` (centavos cerca de `MAX_SAFE_INTEGER`); comentario de `src/modules/transactions/repositories/sharedFinancialTotalsSql.ts:2-7`.
+- Archivos y pruebas: `src/modules/transactions/repositories/sharedFinancialTotalsSql.ts`, `src/modules/transactions/database/sharedExpenseSchema.ts`, `src/modules/transactions/repositories/sqliteSharedExpenseRepository.ts`.
+- Aplicable mientras: la FK siga en `ON DELETE SET NULL` y `participation_key` sea la identidad del dominio.
+- Última validación: 2026-11-28 en a40a33b.
+
+## F3: el dashboard posterior a 6B.2 puede mostrar $1 más y la campaña `phase6a-precision` falla a propósito
+- Estado: confirmado
+- Problema o decisión: disponible, deuda y patrimonio usan `copAggregate`, la suma decimal exacta. Cuando el decimal termina en ,50 y la suma binaria anterior quedaba justo por debajo, el valor mostrado sube $1 (caso sintético P4). La campaña Android `phase6a-precision` falla en «shared: netWorth changed» porque exige el patrimonio binario anterior a 6A; su arnés está atestado en el APK y no se modificó. Es una diferencia intencional, no una regresión.
+- Evidencia: `__tests__/dashboardAggregatesPhase6B2.test.ts:84` (P4) y `:239-240`; `docs/correccion-fase6b2.md` (campañas 37/38 y 38/39, la restante por esta diferencia).
+- Archivos y pruebas: `src/shared/utils/exactCopCents.ts` (`copAggregate`), `src/modules/dashboard/useCases/getDashboardSummary.ts`, `scripts/phase6a/androidHarness.js`.
+- Aplicable mientras: el arnés 6A atestado compare con el dashboard anterior a 6A y los agregados usen `copAggregate`. Solo cubre la subida de +$1 cuando el decimal exacto termina en ,50 (disponible, deuda y patrimonio) y el fallo «shared: netWorth changed» de `phase6a-precision`; cualquier otra diferencia o fallo de esa campaña se revisa como hallazgo.
+- Última validación: 2026-11-28 en a40a33b.
