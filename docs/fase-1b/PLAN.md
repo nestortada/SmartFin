@@ -107,13 +107,39 @@ Con una instalación de prueba, nunca con datos reales:
 
 |Etapa|Estado|Rama / commit|Evidencia clave|
 |-|-|-|-|
-|1b.0 Preparación|Pendiente|—|—|
+|1b.0 Preparación|Terminada (2026-11-29)|`fase-1b`: base `3696168d`, plan `7a3e2ff6`, skill `8d3f0c71`|Estado inicial abajo. `skills:check` idéntico. Sin cambios en `src/` ni `android/`.|
 |1b.1 Tarjetas|Pendiente|—|—|
 |1b.2 Importes y cuotas|Pendiente|—|—|
 |1b.3 Saldo débito|Pendiente|—|—|
 |1b.4 Cierre|Pendiente|—|—|
 
-**Decisiones pendientes del propietario:** D4-conflicto.
+**Estado inicial (1b.0, commit `3696168d` = `origin/main`, TZ America/Bogota):**
+
+|Comprobación|Resultado|
+|-|-|
+|TypeScript|0 errores|
+|ESLint|0 errores, 9 advertencias|
+|Copias de skills|Idénticas|
+|Hooks|357/357|
+|Jest estable (solo el checkout, sin `.claude/worktrees`)|Suites: 118 aprobadas, 3 fallidas, 7 omitidas (128). Pruebas: 2032 aprobadas, 6 fallidas, 14 omitidas (2052)|
+|Reproducciones|6/6 suites, 29/29 pruebas|
+|`git diff --check`|Limpio en el árbol. Sobre los commits: línea en blanco final en este `PLAN.md` (se versionó sin modificar)|
+
+Las 3 suites fallidas (`driverSimulatorFidelityC3AR5`, `sqliteOpenExistingPatch`, `sqliteDriverBuildGuard`) son del entorno local. El `node_modules` del checkout principal se instaló el 2026-11-21, antes de que el `postinstall` de `main` aplicara `patchSQLiteOpenExisting`, y no lleva ese parche. La CI de GitHub sobre `3696168d` está en verde. No se reinstaló nada.
+
+`test.failing` vigentes de los defectos 1–4 (8 casos):
+
+|Defecto|`test.failing` (archivo:línea)|Código y consumidores|
+|-|-|-|
+|1|`creditCardInstallmentProgress.repro.ts:75` (cierre con deuda 0) y `:82` (plan pagado sin cuotas pendientes, afectada por D4-conflicto = B)|Regla: `manageCreditCards.ts:179-181` (`pendingInstallments > 0`). `deleteCreditCard` lo usan `creditCardManagementCommands.ts:71` y `executeAiCommandPlan.ts:183`. Progreso: `getCreditCardsOverview.ts:105-115`, que se muestra en `CreditCardInsightCards.tsx:243-253` (`InstallmentsSection`, montada en `CreditCardsScreen.tsx:416`)|
+|2|`aiAmountValidation.repro.ts:85` (`each` 0,004 · 0,005 · 10,005 · 1e-7)|IA: `executeAiCommandPlan.ts` → `saveManualTransaction.ts:429-430` (solo `> 0` y finito). Suscripciones: `roundSubscriptionMoney` (`recurrence.ts:113`), usado en `subscriptionFromAiFields.ts:24`, `subscriptionPresentation.ts:181` y `aiCommandPlanner.ts:447`|
+|3|`aiAmountValidation.repro.ts:94`. `installmentRounding.repro.ts` solo tiene caracterización (`:24`)|`saveTransactionInstallments` (`saveManualTransaction.ts:309`, `Math.round(total / n)`), usado por `saveManualTransaction` y `updateTransactionQuickly.ts:51`|
+|4|`debitAccountEdit.repro.tsx:85`|`manageDebitCards.ts:84` (`Math.max(0, …)`), usado por `DebitCardsScreen.tsx:153` y `executeAiCommandPlan.ts:168`. Formulario: `DebitCardFormModal.tsx:86` (`Math.round`)|
+|5|—|`DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1` en `creditCardTransactionRelations.ts:27` (consumida en `:443`) y en `getCreditCardsOverview.ts:17` (consumida en `:173`). Literal `0.1` en `seedCreditCardDemoData.ts:81` (datos demo)|
+
+Fuera de 1b: las 3 `test.failing` de `firstInstallCategories.repro.ts` (Fase 2, «Otros»).
+
+**Decisiones pendientes del propietario:** ninguna de diseño. D4-conflicto ya está resuelto como B en §2. Pendiente de entorno: reinstalar `node_modules` del checkout principal (`npm ci`) para que la suite estable local quede en verde.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 
