@@ -107,7 +107,7 @@ Con una instalación de prueba, nunca con datos reales:
 |Etapa|Estado|Rama / commit|Evidencia clave|
 |-|-|-|-|
 |1b.0 Preparación|Terminada (2026-11-29)|`fase-1b`: base `3696168d`, plan `7a3e2ff6`, skill `8d3f0c71`|Estado inicial abajo. `skills:check` idéntico. Sin cambios en `src/` ni `android/`.|
-|1b.1 Tarjetas|Pendiente|—|—|
+|1b.1 Tarjetas|Terminada (2026-11-29)|`fase-1b`: cierre `293148e2`, constante `43c5fe77`|Aceptación `:75` promovida a `creditCardClosurePhase1b.test.ts` (8/8). Detalle abajo.|
 |1b.1B Liquidación anticipada|Pendiente (requiere confirmar la regla D4 → B)|—|—|
 |1b.2 Importes y cuotas|Pendiente|—|—|
 |1b.3 Saldo débito|Pendiente|—|—|
@@ -139,7 +139,34 @@ Las 3 suites fallidas (`driverSimulatorFidelityC3AR5`, `sqliteOpenExistingPatch`
 
 Fuera de 1b: las 3 `test.failing` de `firstInstallCategories.repro.ts` (Fase 2, «Otros»).
 
-**Decisiones pendientes del propietario:** confirmar la regla D4 → B (§2) antes de 1b.1B. 1b.1 no depende de ella. Pendiente de entorno: `npm ci` en el checkout principal.
+Tras `npm ci` (2026-11-29), la línea base en `fa95803b` queda en verde: 121 suites aprobadas y 7 omitidas (128); 2049 pruebas aprobadas y 14 omitidas (2063). Reproducciones: 29/29.
+
+**Resultado de 1b.1 (HEAD `43c5fe77`, sin `.claude/` ni `artifacts/`):**
+
+|Comprobación|Antes (`fa95803b`)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|igual|
+|Jest estable|121 suites (2049 pruebas) aprobadas, 0 fallidas|121 suites aprobadas, 1 fallida, 7 omitidas (129); 2057 pruebas aprobadas, 1 fallida, 14 omitidas (2072)|
+|Reproducciones|6 suites, 29 pruebas|6 suites, 28 pruebas (−3 retiradas, +2 de 1b.1B)|
+
+- **La prueba que falla:** `creditCardSettlementPhase6B3.test.tsx:361`. Es un timeout de 5 s en el primer render de la pantalla de pago y no pasa por el cierre. Ejecutada sola sin carga: 926 y 927 ms en HEAD; 4817 y 1230 ms en la línea base. Es intermitente desde antes de 1b.1 y queda fuera de alcance; no se sube el timeout.
+- **Regla D-B:** se retira el bloqueo por cuotas pendientes en `deleteCreditCardInScope`. Se conservan los rechazos por cupo usado (deuda conciliada > 0, incluso de un centavo) y por extracto pendiente.
+- **Pruebas que codificaban la regla antigua,** adaptadas con aprobación del propietario: `creditCardsOverview.test.ts`, `creditCardSettlementPhase6B3.test.tsx:142` y `phase1a4aAndroidEquivalence.test.ts` (la referencia 6B.3 versionada no se toca).
+- **Revisores:**
+  - `financial-reviewer`: aprobado con condiciones, ya cumplidas o registradas.
+  - `test-reviewer`: aprobado.
+  - `code-quality-reviewer`: aprobado.
+  - Constante: aprobada como refactorización equivalente.
+
+**Pendientes de 1b.1:**
+- **M1** (`financial-reviewer`, medio, potencial): el cierre por la IA (`executeAiCommandPlan.ts:183`) no concilia antes y depende del `debt_balance` guardado. Con D-B ya no queda la defensa del bloqueo por cuotas. No se encontró un camino de producción que deje la deuda desactualizada. Corrección propuesta: conciliar dentro del mismo ámbito. Añade escrituras a la transacción de la IA, así que requiere decisión.
+- **B1** (bajo): ahora puede existir una tarjeta `closed` con planes `active`, que se ven en `compras-cuotas.csv`. Se documentará en `docs/cierre-fase1b.md`; 1b.1B puede derivar la liquidación.
+- **Caso de 1b.1B:** pago total en el ciclo 1 y cierre en el ciclo 2, que sigue bloqueado por el extracto programado. Tiene caracterización y `test.failing` en `creditCardInstallmentProgress.repro.ts`.
+- **Comentario obsoleto** en `scripts/phase6b3/probes.ts:210-211`. No se cambia porque está fijado por hash en `docs/validacion-fase1a2/android/*/source-fingerprints.json`.
+- **Entorno:** `jest.config.js` no excluye `.claude/worktrees/`, y con rutas Windows hay que usar `--testPathIgnorePatterns=…` (con `=`) o poner las rutas antes.
+
+**Decisiones pendientes del propietario:** confirmar la regla D4 → B (§2) antes de 1b.1B, y decidir M1 (conciliar en el cierre por la IA).
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 
