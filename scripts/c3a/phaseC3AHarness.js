@@ -1,0 +1,424 @@
+// Synthetic APK only (com.smartfin.snapshot5b2.tests). C3A resolver campaigns on the real Android driver and the REAL
+// production code of C3A (SmartFinDatabaseLocation, databaseLocation.ts, sqliteDatabase.ts, managedSQLite.ts). Native
+// arrangements go through PhaseC3AControl, which only touches this synthetic package's own files.
+// - phasec3a-native: Kotlin decision table, confirmation, physical identity, concurrency, withDatabase/receiver/Worker.
+// - phasec3a-js-fresh: fresh installation through the JS open path (initializing -> active only after verification).
+// - phasec3a-js-adopt-stage / -verify (+ -wal-): C3A r4, adoption of a pre-C3A installation in two real processes.
+// - phasec3a-js-adopt-same-process / -restart: the r3 single-process scenario as a negative test, then a real restart.
+// - phasec3a-refused-<kind>: every recovery-required state refuses the JS open before the driver; nothing is created.
+// - phasec3a-driver-open-existing: the patched driver (C3A r2) opens an existing file without CREATE and refuses a
+//   missing one without creating it (synthetic c3a-* names only, never the application database).
+// - phasec3a-stale: a connection of an invalidated generation can neither read nor write and is never reopened.
+// - phasec3a-capture: the local snapshot copies the generation the JS connection described.
+// - phasec3a-init-interrupted / phasec3a-init-resume (PreserveData): interrupted initialization resumes the same generation.
+// - phasec3a-restart-stage / phasec3a-restart-verify (PreserveData) and phasec3a-reboot-verify (PreserveData, after a
+//   manual device reboot): same generation, same physical identity, same financial rows.
+import {NativeModules} from 'react-native';
+import {openDatabase} from 'react-native-sqlite-storage';
+import {openSmartFinDatabase, closeSmartFinDatabase} from './src/database/sqliteDatabase';
+import {borrowSQLiteDatabase, sqliteConnectionState} from './src/database/managedSQLite';
+import {withDatabaseMaintenance} from './src/database/databaseCoordination';
+import {runSharedSQLiteTransaction} from './src/database/atomicSQLite';
+import {DatabaseResolutionError, invalidateDatabaseGeneration} from './src/database/databaseLocation';
+import {captureLocalDatabaseSnapshot, discardLocalDatabaseSnapshot} from './src/modules/settings/services/localDatabaseSnapshot';
+import {buildLegacyInstallation, financialDump as legacyDump, legacySummary, WAL_PENDING_ROWS} from './phaseC3ALegacyR4';
+
+const c3a = NativeModules.PhaseC3AControl;
+const SYNTHETIC = 'phase5b2_synthetic.db';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const PHASE_C3A_REFUSALS = {
+  journal: 'RESTORE_PENDING', corrupt: 'METADATA_CORRUPT', unsupported: 'METADATA_UNSUPPORTED', incomplete: 'METADATA_INVALID',
+  unrecognized: 'GENERATION_UNRECOGNIZED', lost: 'DATABASE_LOST', identity: 'FILE_IDENTITY_MISMATCH', pointer: 'POINTER_LOST',
+  // C3A r2 (D-1): content checks before any open for writing.
+  'legacy-empty': 'DATABASE_EMPTY', 'legacy-invalid': 'DATABASE_INVALID', 'legacy-foreign': 'SCHEMA_UNRECOGNIZED',
+  'registered-empty': 'DATABASE_EMPTY', 'registered-foreign': 'SCHEMA_UNRECOGNIZED',
+};
+export const PHASE_C3A_CAMPAIGNS = ['phasec3a-native', 'phasec3a-js-fresh', 'phasec3a-js-adopt-stage', 'phasec3a-js-adopt-verify',
+  'phasec3a-js-adopt-wal-stage', 'phasec3a-js-adopt-wal-verify', 'phasec3a-js-adopt-same-process', 'phasec3a-js-adopt-same-process-restart',
+  ...Object.keys(PHASE_C3A_REFUSALS).map(kind => 'phasec3a-refused-' + kind), 'phasec3a-driver-open-existing', 'phasec3a-stale', 'phasec3a-capture',
+  'phasec3a-init-interrupted', 'phasec3a-init-resume', 'phasec3a-restart-stage', 'phasec3a-restart-verify', 'phasec3a-reboot-verify'];
+
+const check = (condition, message) => { if (!condition) throw Error(message); };
+const state = async () => JSON.parse(await c3a.inspect());
+const canonical = value => JSON.stringify(value && typeof value === 'object'
+  ? Array.isArray(value) ? value.map(v => JSON.parse(canonical(v)))
+    : Object.fromEntries(Object.keys(value).sort().map(k => [k, JSON.parse(canonical(value[k]))])) : value);
+
+/** Every application table, every row in rowid order (financial rows, revision counter, command receipts). */
+async function financialDump(db) {
+  const [tables] = await db.executeSql("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name<>'android_metadata' ORDER BY name");
+  const dump = {};
+  for (let i = 0; i < tables.rows.length; i++) {
+    const name = tables.rows.item(i).name;
+    const [rows] = await db.executeSql(`SELECT * FROM "${name}" ORDER BY rowid`);
+    dump[name] = Array.from({length: rows.rows.length}, (_, index) => rows.rows.item(index));
+  }
+  return dump;
+}
+async function withOwned(operation) {
+  return withDatabaseMaintenance(async permit => operation(borrowSQLiteDatabase(await openSmartFinDatabase(permit), permit), permit));
+}
+// A connection opened as a fresh installation keeps fileIdentity null (status "create"); an opened one carries device:inode.
+async function openBinding() {
+  const db = await openSmartFinDatabase();
+  const binding = sqliteConnectionState(db)?.binding;
+  check(binding && binding.managed === true && binding.fileName === SYNTHETIC && UUID.test(binding.generationId) &&
+    UUID.test(binding.installationId) && UUID.test(binding.datasetId) && binding.locationEpoch === 1 &&
+    (binding.fileIdentity === null || /^-?\d+:-?\d+$/.test(binding.fileIdentity)), 'Unexpected JS binding: ' + JSON.stringify(binding));
+  return {db, binding};
+}
+async function refusal(operation) {
+  try { await operation(); } catch (error) { return error; }
+  throw Error('Operation was accepted');
+}
+
+async function runFresh(d) {
+  await d.record('fresh-installation-through-js', async () => {
+    await c3a.arrange('reset');
+    check((await state()).files.length === 0, 'Synthetic package not clean');
+    const {binding} = await openBinding();
+    const opened = await state();
+    const active = opened.metadata.activeGeneration;
+    check(active.status === 'active' && active.origin === 'freshInstall' && active.generationId === binding.generationId &&
+      active.fileIdentity === opened.identity && binding.fileIdentity === null, 'Fresh generation not confirmed after verification');
+    check(opened.jsBinding === binding.generationId, 'Native side does not record the JS connection');
+    check(opened.files.includes(SYNTHETIC) && !opened.files.includes('smartfin.db'), 'Unexpected database files: ' + opened.files);
+    await closeSmartFinDatabase();
+    const closed = await state();
+    check(closed.jsBinding === null, 'Native JS binding not released after close');
+    const again = await openBinding();
+    const reopened = await state();
+    check(again.binding.generationId === binding.generationId && canonical(reopened.metadata) === canonical(opened.metadata) &&
+      again.binding.fileIdentity === opened.identity, 'Second start changed the generation, its identity or rewrote the metadata');
+    await closeSmartFinDatabase();
+    return {binding, metadata: opened.metadata, files: opened.files, reopened: again.binding};
+  });
+}
+
+// ─── C3A r4: adoption of a pre-C3A installation in TWO real Android processes ────────────────────────────
+// Stage A (fresh synthetic package) builds the legacy file WITHOUT the resolver and reports its evidence. The runner pulls
+// that evidence, hashes it, force-stops the process (verified with pidof), pushes the host copy back to the app's external
+// files dir and relaunches. Stage B (new process: new Application.onCreate nonce, no pm clear) adopts and compares against
+// the HOST copy, never against files it could modify. The joint verdict is computed on the host (verify-twostage-r4.cjs).
+const ADOPT_STAGES = {
+  'phasec3a-js-adopt-stage': {wal: false, verify: 'phasec3a-js-adopt-verify'},
+  'phasec3a-js-adopt-wal-stage': {wal: true, verify: 'phasec3a-js-adopt-wal-verify'},
+};
+const processIdentity = async () => JSON.parse(await c3a.processIdentity());
+async function hostStageA(expectedCampaign, caseName) {
+  const host = JSON.parse(await c3a.readHostEvidence());
+  const stageA = JSON.parse(host.text);
+  check(stageA.campaign === expectedCampaign && stageA.passed === true, 'Host stage A evidence is not an approved ' + expectedCampaign);
+  const item = stageA.cases.find(entry => entry.name === caseName && entry.passed === true);
+  check(item && item.evidence, 'Host stage A evidence lacks ' + caseName);
+  return {sha256: host.sha256, evidence: item.evidence};
+}
+function assertNewProcess(current, previous) {
+  check(typeof current.nonce === 'string' && typeof previous.nonce === 'string' && current.nonce !== previous.nonce,
+    'Same Application.onCreate nonce: not a new process');
+  check(current.applicationCreatedAtMs > previous.applicationCreatedAtMs, 'Process not created after stage A');
+  check(current.processStartElapsedRealtime !== previous.processStartElapsedRealtime || current.bootCount !== previous.bootCount,
+    'Same process start time');
+}
+
+async function runAdoptStage(d, campaign) {
+  const {wal} = ADOPT_STAGES[campaign];
+  await d.record('legacy-installation-stage', async () => {
+    const proc = await processIdentity();
+    check(typeof proc.nonce === 'string', 'Application.onCreate nonce missing');
+    await c3a.arrange('reset');
+    const built = await buildLegacyInstallation({name: SYNTHETIC, walPending: wal});
+    const native = await state();
+    check(native.metadata === null && native.jsBinding === null, 'Resolver metadata or JS binding exists after the legacy stage');
+    check(native.files.includes(SYNTHETIC) && !native.files.includes('smartfin.db'), 'Unexpected database files: ' + native.files);
+    check(built.summary.transactions > 0 && built.summary.allocations > 0 && built.summary.revisions > 0 &&
+      built.summary.schemaMigrations.length > 0 && built.summary.financialDataRevision.length === 1 &&
+      built.summary.commandIds.some(id => typeof id === 'string'), 'Legacy history incomplete');
+    if (wal) {
+      check(String(built.journalMode).toLowerCase() === 'wal', 'WAL not enabled: ' + built.journalMode);
+      check((native.fileSizes[SYNTHETIC + '-wal'] || 0) > 0, 'No pending WAL frames');
+      for (const id of WAL_PENDING_ROWS) check(built.dump.accounts.some(row => row.id === id), 'WAL row not visible: ' + id);
+    }
+    await c3a.stageMarker(true);
+    // With WAL pending the connection stays open on purpose: the runner force-stops this process.
+    return {process: proc, native, walPending: wal, closed: built.closed, journalMode: built.journalMode,
+      summary: built.summary, dump: built.dump, history: built.history && built.history.steps};
+  });
+}
+
+async function runAdoptVerify(d, campaign) {
+  const stage = Object.keys(ADOPT_STAGES).find(name => ADOPT_STAGES[name].verify === campaign);
+  const {wal} = ADOPT_STAGES[stage];
+  await d.record('legacy-installation-adopted-in-new-process', async () => {
+    const proc = await processIdentity();
+    const host = await hostStageA(stage, 'legacy-installation-stage');
+    const a = host.evidence;
+    assertNewProcess(proc, a.process);
+    const marker = JSON.parse(await c3a.stageMarker(false));
+    check(marker.nonce === a.process.nonce, 'App data cleared or replaced between stages');
+    const before = await state();
+    check(before.metadata === null, 'Resolver metadata appeared before adoption');
+    check(before.jsBinding === null, 'A JS connection binding survived the previous process');
+    check(before.identity === a.native.identity, 'Database file replaced between stages: ' + a.native.identity + ' -> ' + before.identity);
+    if (wal) check((before.fileSizes[SYNTHETIC + '-wal'] || 0) > 0, 'Pending WAL frames lost before adoption');
+    else check(before.databaseSha256 === a.native.databaseSha256, 'Database bytes changed between stages');
+    const adoption = JSON.parse(await c3a.adoptOnly());
+    const adopted = adoption.metadata.activeGeneration;
+    // Metadata live OUTSIDE SQLite (noBackupFilesDir): adoption must not change one byte of the database file.
+    check(adoption.before === before.databaseSha256 && adoption.after === before.databaseSha256, 'Adoption modified the database bytes');
+    check(adopted.origin === 'legacyAdoption' && adopted.status === 'active' && adopted.fileName === SYNTHETIC &&
+      adopted.fileIdentity === a.native.identity, 'Unexpected adoption metadata');
+    const afterAdoption = await state();
+    check(canonical(afterAdoption.files) === canonical(before.files), 'Adoption created or removed database files');
+    const {binding} = await openBinding();
+    check(binding.generationId === adopted.generationId, 'JS opened another generation');
+    const dump = await withOwned(db => legacyDump(db));
+    check(canonical(dump) === canonical(a.dump), 'Financial rows differ from the host stage A evidence');
+    const summary = legacySummary(dump);
+    check(canonical(summary.schemaMigrations) === canonical(a.summary.schemaMigrations), 'schema_migrations changed');
+    check(canonical(summary.financialDataRevision) === canonical(a.summary.financialDataRevision), 'financial_data_revision changed');
+    check(summary.transactions === a.summary.transactions, 'Movement count changed');
+    if (wal) for (const id of WAL_PENDING_ROWS) check(dump.accounts.some(row => row.id === id), 'WAL row lost: ' + id);
+    await closeSmartFinDatabase();
+    const closed = await state();
+    return {process: proc, hostStageASha256: host.sha256, stageANonce: a.process.nonce, walPending: wal, adoption,
+      before: {identity: before.identity, databaseSha256: before.databaseSha256, files: before.files, fileSizes: before.fileSizes},
+      binding, summary, closedAfterJs: {databaseSha256: closed.databaseSha256, identity: closed.identity, jsBinding: closed.jsBinding}};
+  });
+}
+
+// ─── C3A r4: the r3 scenario, kept as a NEGATIVE test (same process), then observed after a real process restart ──
+async function runAdoptSameProcess(d) {
+  await d.record('same-process-generation-change-refused', async () => {
+    const proc = await processIdentity();
+    await c3a.arrange('reset');
+    await d.seed();
+    const dump = await withOwned(db => legacyDump(db));
+    const generationA = (await state()).metadata.activeGeneration.generationId;
+    await closeSmartFinDatabase();
+    const closed = await state();
+    await c3a.arrange('forget-metadata');
+    const adoption = JSON.parse(await c3a.adoptOnly()); // generation B persisted by the resolver (outside SQLite)
+    const beforeOpen = await state();
+    const error = await refusal(() => openSmartFinDatabase());
+    check(String(error).includes('obsolete database generation'), 'Expected the obsolete-generation refusal, got ' + String(error));
+    const afterRefusal = await state();
+    check(afterRefusal.databaseSha256 === closed.databaseSha256, 'The refusal wrote to the database');
+    check(canonical(afterRefusal.files) === canonical(closed.files), 'The refusal created or removed files');
+    check(canonical(afterRefusal.metadata) === canonical(beforeOpen.metadata), 'The refusal changed the resolver metadata');
+    const second = await refusal(() => openSmartFinDatabase());
+    await c3a.stageMarker(true);
+    return {process: proc, generationA, generationB: adoption.generationId, dump, closed: {databaseSha256: closed.databaseSha256,
+      identity: closed.identity, files: closed.files}, metadataBeforeOpen: beforeOpen.metadata, metadataAfterRefusal: afterRefusal.metadata,
+      jsBindingAfterRefusal: afterRefusal.jsBinding, error: String(error), errorName: error && error.name, errorCode: error && error.code,
+      secondAttempt: String(second)};
+  });
+}
+async function runAdoptSameProcessRestart(d) {
+  await d.record('same-process-refusal-after-real-restart', async () => {
+    const proc = await processIdentity();
+    const host = await hostStageA('phasec3a-js-adopt-same-process', 'same-process-generation-change-refused');
+    const a = host.evidence;
+    assertNewProcess(proc, a.process);
+    check(JSON.parse(await c3a.stageMarker(false)).nonce === a.process.nonce, 'App data cleared between stages');
+    const before = await state();
+    check(canonical(before.metadata) === canonical(a.metadataAfterRefusal), 'Resolver metadata changed across the restart');
+    check(before.databaseSha256 === a.closed.databaseSha256, 'Database bytes changed across the restart');
+    let outcome;
+    try {
+      const {binding} = await openBinding();
+      const dump = await withOwned(db => legacyDump(db));
+      check(binding.generationId === a.generationB, 'A generation other than the persisted B was opened');
+      check(canonical(dump) === canonical(a.dump), 'Financial rows changed after the restart');
+      await closeSmartFinDatabase();
+      outcome = {result: 'accepted', generationId: binding.generationId};
+    } catch (error) {
+      if (!(error instanceof DatabaseResolutionError)) throw error;
+      const after = await state();
+      check(after.databaseSha256 === before.databaseSha256 && canonical(after.files) === canonical(before.files), 'Refusal changed files');
+      outcome = {result: 'refused', code: error.code, recoveryRequired: error.recoveryRequired};
+    }
+    return {process: proc, hostStageASha256: host.sha256, stageANonce: a.process.nonce, generationB: a.generationB, outcome};
+  });
+}
+
+async function runRefused(d, kind) {
+  const code = PHASE_C3A_REFUSALS[kind];
+  await d.record('refused-' + kind, async () => {
+    const before = JSON.parse(await c3a.arrange(kind));
+    const error = await refusal(() => openSmartFinDatabase());
+    check(error instanceof DatabaseResolutionError && error.code === code && error.recoveryRequired === true,
+      `Expected ${code}, got ${String(error)} (${error?.code})`);
+    const after = await state();
+    check(canonical(after.files) === canonical(before.files) && canonical(after.metadata) === canonical(before.metadata) &&
+      after.databaseSha256 === before.databaseSha256 && after.jsBinding === null, 'Refusal changed files, metadata or binding');
+    check(!after.files.includes('smartfin.db'), 'A production-named file appeared');
+    return {code, retryable: error.retryable, files: after.files};
+  });
+}
+
+/** Patched driver on the device: existing file opens without CREATE; a missing one is refused and never created. */
+async function runDriverOpenExisting(d) {
+  await d.record('driver-open-existing-never-creates', async () => {
+    await c3a.arrange('reset');
+    const open = name => new Promise((resolve, reject) => {
+      const provisional = openDatabase({name, location: 'default', smartfinOpenExisting: true}, resolve, reject);
+      Promise.resolve(provisional).catch(reject);
+    });
+    const missing = await refusal(() => open('c3a-missing.db'));
+    check(String(missing).includes('SmartFin: registered database missing; not created'), 'Unexpected driver refusal: ' + String(missing));
+    const afterMissing = await state();
+    check(!afterMissing.files.some(name => name.startsWith('c3a-missing.db')), 'The driver created the missing file');
+    // An existing synthetic file opens normally with the same option.
+    const created = await new Promise((resolve, reject) => {
+      const provisional = openDatabase({name: 'c3a-existing.db', location: 'default'}, resolve, reject);
+      Promise.resolve(provisional).catch(reject);
+    });
+    await created.executeSql('CREATE TABLE IF NOT EXISTS t(id INTEGER)');
+    await created.close();
+    const existing = await open('c3a-existing.db');
+    const [rows] = await existing.executeSql("SELECT count(*) AS n FROM sqlite_master WHERE name='t'");
+    check(rows.rows.item(0).n === 1, 'Existing file not opened');
+    await existing.close();
+    await c3a.arrange('reset');
+    return {missing: String(missing), files: afterMissing.files};
+  });
+}
+
+async function runStale(d) {
+  await d.record('obsolete-generation-cannot-read-write-or-reopen', async () => {
+    await c3a.arrange('reset');
+    await d.seed();
+    const {db, binding} = await openBinding();
+    const before = await state();
+    invalidateDatabaseGeneration(binding.generationId);
+    const read = await refusal(async () => db.executeSql('SELECT count(*) AS n FROM accounts'));
+    check(String(read).includes('obsolete database generation'), 'Read was not refused: ' + String(read));
+    const write = await refusal(async () => {
+      const result = await runSharedSQLiteTransaction(db, scope => scope.executeSql("UPDATE accounts SET balance_amount=1 WHERE id='bank'"));
+      if (result?.status !== 'confirmed') throw Error('Not confirmed: ' + result?.status);
+    });
+    const reopen = await refusal(() => openSmartFinDatabase());
+    check(reopen instanceof DatabaseResolutionError && reopen.code === 'GENERATION_INVALIDATED', 'Reopen not refused: ' + String(reopen));
+    const after = await state();
+    check(canonical(after.files) === canonical(before.files), 'Files changed');
+    // Precondition of a future activation (C3B): no JS connection of the invalidated generation remains registered.
+    check(after.jsBinding === null, 'Native still records the invalidated generation as bound: ' + after.jsBinding);
+    return {binding, read: String(read), write: String(write), reopen: reopen.code, jsBindingAfter: after.jsBinding};
+  });
+}
+
+async function runCapture(d) {
+  await d.record('capture-copies-described-generation', async () => {
+    await c3a.arrange('reset');
+    await d.seed();
+    const {binding} = await openBinding();
+    const value = await captureLocalDatabaseSnapshot();
+    check(value?.snapshot?.id, 'No snapshot');
+    await discardLocalDatabaseSnapshot(value.snapshot.id);
+    const after = await state();
+    check(after.metadata.activeGeneration.generationId === binding.generationId, 'Generation changed');
+    await closeSmartFinDatabase();
+    return {binding, snapshot: value.snapshot.revision};
+  });
+}
+
+async function runInitInterrupted(d) {
+  await d.record('initialization-interrupted', async () => {
+    await c3a.arrange('reset');
+    global.__deletionFault = {write: 1, count: 0, phase: 'before'};
+    const error = await refusal(() => openSmartFinDatabase());
+    const reached = global.__deletionFault.count >= 1;
+    global.__deletionFault = undefined;
+    check(reached, 'Injected initialization fault was not reached: ' + String(error));
+    const after = await state();
+    check(after.metadata?.activeGeneration?.status === 'initializing' && after.jsBinding === null, 'Interrupted initialization not pending');
+    await c3a.saveRestart(JSON.stringify({generationId: after.metadata.activeGeneration.generationId, files: after.files}));
+    return {error: String(error), metadata: after.metadata, files: after.files};
+  });
+}
+async function runInitResume(d) {
+  await d.record('initialization-resumes-same-generation', async () => {
+    const saved = JSON.parse(await c3a.readRestart());
+    const pending = await state();
+    check(pending.metadata.activeGeneration.status === 'initializing' && pending.metadata.activeGeneration.generationId === saved.generationId,
+      'Pending generation lost across restart');
+    const {binding} = await openBinding();
+    const after = await state();
+    check(binding.generationId === saved.generationId && after.metadata.activeGeneration.status === 'active' &&
+      after.files.filter(name => name.endsWith('.db')).length === 1, 'Resume duplicated or replaced the generation');
+    await closeSmartFinDatabase();
+    return {binding, files: after.files};
+  });
+}
+
+async function runRestartStage(d) {
+  await d.record('restart-stage', async () => {
+    await c3a.arrange('reset');
+    await d.seed();
+    const {binding} = await openBinding();
+    const dump = await withOwned(db => financialDump(db));
+    await closeSmartFinDatabase();
+    const native = await state();
+    await c3a.saveRestart(JSON.stringify({binding, dump, metadata: native.metadata, identity: native.identity}));
+    return {binding, identity: native.identity};
+  });
+}
+async function runRestartVerify(d, label) {
+  await d.record(label, async () => {
+    const saved = JSON.parse(await c3a.readRestart());
+    const before = await state();
+    check(canonical(before.metadata) === canonical(saved.metadata), 'Metadata changed across restart');
+    const identityPreserved = before.identity === saved.identity;
+    const {binding} = await openBinding();
+    check(binding.generationId === saved.binding.generationId, 'Generation changed across restart');
+    const dump = await withOwned(db => financialDump(db));
+    check(canonical(dump) === canonical(saved.dump), 'Financial rows changed across restart');
+    await closeSmartFinDatabase();
+    // A different identity would already have refused the open (FILE_IDENTITY_MISMATCH); recorded explicitly.
+    check(identityPreserved, 'Physical identity changed: ' + saved.identity + ' -> ' + before.identity);
+    return {binding, identity: before.identity};
+  });
+}
+
+export async function runPhaseC3A(campaign, d) {
+  check(PHASE_C3A_CAMPAIGNS.includes(campaign), 'Unknown C3A campaign');
+  check(c3a && typeof c3a.resolverMatrix === 'function', 'PhaseC3AControl missing');
+  await d.control.recoveryEnabled(false);
+  await d.record('isolation', () => d.control.isolation());
+  await d.record('runtime', async () => {
+    check(!!global.HermesInternal, 'Hermes release required');
+    const lifecycle = NativeModules.SmartFinDatabaseLifecycle;
+    for (const method of ['resolveDatabase', 'confirmFreshInstall', 'releaseDatabaseBinding', 'verifyOpenedDatabase'])
+      check(typeof lifecycle?.[method] === 'function', 'Native resolver method unavailable from JS: ' + method);
+    return {hermes: true, api: d.control.getConstants().api, process: await processIdentity()};
+  });
+  if (campaign === 'phasec3a-native') {
+    for (const matrix of ['resolverMatrix', 'confirmationMatrix', 'verifyOpenedMatrix', 'identityMatrix', 'concurrencyMatrix', 'nativeOpenersMatrix'])
+      await d.record(matrix, async () => {
+        // The real Worker / enqueueRecovery paths are only reachable without the 5D test barrier; restored right after.
+        if (matrix === 'nativeOpenersMatrix') await d.control.recoveryEnabled(true);
+        try {
+          const result = JSON.parse(await c3a[matrix]());
+          const failed = result.cases.filter(item => !item.passed).map(item => item.name);
+          check(result.passed && !failed.length, matrix + ' failed: ' + failed.join(', '));
+          return result;
+        } finally { if (matrix === 'nativeOpenersMatrix') await d.control.recoveryEnabled(false); }
+      });
+    return;
+  }
+  if (campaign === 'phasec3a-js-fresh') return runFresh(d);
+  if (ADOPT_STAGES[campaign]) return runAdoptStage(d, campaign);
+  if (campaign === 'phasec3a-js-adopt-verify' || campaign === 'phasec3a-js-adopt-wal-verify') return runAdoptVerify(d, campaign);
+  if (campaign === 'phasec3a-js-adopt-same-process') return runAdoptSameProcess(d);
+  if (campaign === 'phasec3a-js-adopt-same-process-restart') return runAdoptSameProcessRestart(d);
+  if (campaign.startsWith('phasec3a-refused-')) return runRefused(d, campaign.slice('phasec3a-refused-'.length));
+  if (campaign === 'phasec3a-driver-open-existing') return runDriverOpenExisting(d);
+  if (campaign === 'phasec3a-stale') return runStale(d);
+  if (campaign === 'phasec3a-capture') return runCapture(d);
+  if (campaign === 'phasec3a-init-interrupted') return runInitInterrupted(d);
+  if (campaign === 'phasec3a-init-resume') return runInitResume(d);
+  if (campaign === 'phasec3a-restart-stage') return runRestartStage(d);
+  if (campaign === 'phasec3a-restart-verify') return runRestartVerify(d, 'process-restart-same-generation');
+  return runRestartVerify(d, 'device-reboot-same-generation');
+}
