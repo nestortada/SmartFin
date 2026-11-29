@@ -19,12 +19,12 @@ import {
   parseCreditCardVisualMetadata,
   serializeCreditCardVisualMetadata,
 } from './manageCreditCards';
+import { DEFAULT_MINIMUM_PAYMENT_RATIO } from './getCreditCardsOverview';
 
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID = 'account-credit-card-unclassified';
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME = 'Tarjeta por clasificar';
 
 const DEFAULT_PAYMENT_DAY = 25;
-const DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1;
 
 type AccountRepository = Pick<SqliteAccountRepository, 'getAccounts' | 'saveAccounts'>;
 type TransactionRepository = Pick<SqliteTransactionRepository, 'getTransactions' | 'saveTransactions'>;

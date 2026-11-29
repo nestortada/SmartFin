@@ -14,7 +14,8 @@ import type {
 } from '../types';
 
 export const DEFAULT_MONTHLY_INTEREST_RATE = 0.028;
-const DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1;
+/** Share of the statement balance used as minimum payment; single source for statements and the overview. */
+export const DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1;
 const MAX_SIMULATION_MONTHS = 600;
 
 type BuildCreditCardsOverviewParams = {

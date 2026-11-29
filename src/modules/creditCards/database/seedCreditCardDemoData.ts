@@ -3,6 +3,7 @@ import { PRIMARY_CURRENCY, type ISODateString } from '../../../shared/types';
 import { createSqliteTransactionRepository, type Transaction } from '../../transactions';
 import { createSqliteCreditCardRepository } from '../repositories';
 import type { CreditCardStatement, InstallmentPurchase } from '../types';
+import { DEFAULT_MINIMUM_PAYMENT_RATIO } from '../useCases/getCreditCardsOverview';
 
 function toDateString(date: Date): ISODateString {
   const year = date.getFullYear();
@@ -78,7 +79,7 @@ export async function seedCreditCardDemoData(
         accountId: cardId,
         createdAt: now,
         currency: card.currency,
-        minimumPaymentAmount: Math.round(totalAmount * 0.1),
+        minimumPaymentAmount: Math.round(totalAmount * DEFAULT_MINIMUM_PAYMENT_RATIO),
         paymentDueDate: dateInMonth(referenceDate, 0, 25),
         statementEndDate: dateInMonth(referenceDate, 0, 15),
         statementStartDate: dateInMonth(referenceDate, -1, 16),
