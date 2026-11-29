@@ -1,0 +1,197 @@
+{
+  "api": 35,
+  "approved": true,
+  "conditions": {
+    "same APK and attestation for phaseint-lock, stage A and stage B": true,
+    "stage B bound to stage A base, generation, scenario and outcome": true,
+    "c1-c13 harness oracle (phaseint-lock)": true,
+    "c2/c3 native: integrity_check in SQLite while the exclusive lock was held (phaseint-lock)": true,
+    "c14 recovery: stage A (same oracle, same outcome as phaseint-lock, native proof)": true,
+    "c14 recovery: new process, integrity ok, migration 4 once, no carried quarantine": true
+  },
+  "apk": {
+    "sha256": "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f",
+    "attestationSha256": "7409e3548660f0c6e843c2eec6323606c07d975ebabf31b031927a0c2778c87f",
+    "ran": {
+      "phaseint-lock": {
+        "apkSha256": "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f",
+        "attestationSha256": "7409e3548660f0c6e843c2eec6323606c07d975ebabf31b031927a0c2778c87f",
+        "api": 35
+      },
+      "phaseint-quarantine-stage": {
+        "apkSha256": "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f",
+        "attestationSha256": "7409e3548660f0c6e843c2eec6323606c07d975ebabf31b031927a0c2778c87f",
+        "api": 35
+      },
+      "phaseint-quarantine-recovery": {
+        "apkSha256": "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f",
+        "attestationSha256": "7409e3548660f0c6e843c2eec6323606c07d975ebabf31b031927a0c2778c87f",
+        "api": 35
+      }
+    }
+  },
+  "binding": {
+    "ok": true,
+    "stageA": {
+      "textLength": 25894,
+      "keys": [
+        "before",
+        "databaseSha256AtEnd",
+        "generationId",
+        "generationIdAtEnd",
+        "identity",
+        "identityAtEnd",
+        "jsBindingAtEnd",
+        "kind",
+        "metadata",
+        "oraclePath",
+        "pendingOpenAttemptsAtEnd",
+        "process",
+        "scenario"
+      ],
+      "scenario": "exclusive-lock-at-pre-check",
+      "identity": "65070:573518",
+      "generationId": "4b65fd3d-065b-49c4-86f1-2e5371e79a76",
+      "oraclePath": "receipt-timeout",
+      "pid": 7112,
+      "nonce": "f4830879-79b9-4c6a-85ec-c98ab3447cc1",
+      "databaseSha256AtEnd": "a4babdf7b95ed365bc1e33aaff2d667d9d3e244831cdb4279f9975b6b1797544"
+    },
+    "stageBFile": {
+      "identity": "65070:573518",
+      "generationId": "4b65fd3d-065b-49c4-86f1-2e5371e79a76"
+    },
+    "identityAfterMigration": "65070:573518"
+  },
+  "lock": {
+    "ok": true,
+    "campaignPassed": true,
+    "oraclePath": "receipt-timeout",
+    "oracleFailed": [],
+    "conditions": {
+      "c1-lock-acquired-before-check": true,
+      "c2-lock-active-when-check-started": true,
+      "c3-check-handed-to-native-driver": true,
+      "c4-not-finished-before-deadline": true,
+      "c5-expected-error": true,
+      "c6-quarantine": true,
+      "c7-permit-released": true,
+      "c8-apply-schema-not-started": true,
+      "c9-no-migration": true,
+      "c10-no-financial-write": true,
+      "c11-state-intact": true,
+      "c12-second-open-refused-by-quarantine": true,
+      "c13-late-callbacks-harmless": true
+    },
+    "pid": 6825,
+    "native": {
+      "ok": true,
+      "outcome": "receipt-timeout",
+      "snapshots": 13,
+      "candidateSnapshots": 8,
+      "qualifyingSnapshots": 7,
+      "first": {
+        "index": 2,
+        "label": "during",
+        "lockSince": "2026-11-28 05:42:50.072",
+        "integrity": {
+          "at": "2026-11-28 05:42:50.077",
+          "op": "executeForCursorWindow",
+          "tookMs": null,
+          "runningMs": 375,
+          "status": "running",
+          "sql": "PRAGMA integrity_check;",
+          "path": "/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db",
+          "exception": null
+        }
+      },
+      "longestRunningWhileLockedMs": 8220,
+      "integrityCompletion": {
+        "label": "during",
+        "at": "2026-11-28 05:42:50.077",
+        "op": "executeForCursorWindow",
+        "tookMs": 10104,
+        "runningMs": null,
+        "status": "succeeded",
+        "sql": "PRAGMA integrity_check;",
+        "path": "/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db",
+        "exception": null
+      }
+    }
+  },
+  "stageA": {
+    "ok": true,
+    "campaignPassed": true,
+    "oraclePath": "receipt-timeout",
+    "oracleFailed": [],
+    "conditions": {
+      "c1-lock-acquired-before-check": true,
+      "c2-lock-active-when-check-started": true,
+      "c3-check-handed-to-native-driver": true,
+      "c4-not-finished-before-deadline": true,
+      "c5-expected-error": true,
+      "c6-quarantine": true,
+      "c7-permit-released": true,
+      "c8-apply-schema-not-started": true,
+      "c9-no-migration": true,
+      "c10-no-financial-write": true,
+      "c11-state-intact": true,
+      "c12-second-open-refused-by-quarantine": true,
+      "c13-late-callbacks-harmless": true
+    },
+    "pid": 7112,
+    "native": {
+      "ok": true,
+      "outcome": "receipt-timeout",
+      "snapshots": 13,
+      "candidateSnapshots": 8,
+      "qualifyingSnapshots": 7,
+      "first": {
+        "index": 1,
+        "label": "during",
+        "lockSince": "2026-11-28 05:43:09.424",
+        "integrity": {
+          "at": "2026-11-28 05:43:09.427",
+          "op": "executeForCursorWindow",
+          "tookMs": null,
+          "runningMs": 38,
+          "status": "running",
+          "sql": "PRAGMA integrity_check;",
+          "path": "/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db",
+          "exception": null
+        }
+      },
+      "longestRunningWhileLockedMs": 7625,
+      "integrityCompletion": {
+        "label": "during",
+        "at": "2026-11-28 05:43:09.427",
+        "op": "executeForCursorWindow",
+        "tookMs": 10084,
+        "runningMs": null,
+        "status": "succeeded",
+        "sql": "PRAGMA integrity_check;",
+        "path": "/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db",
+        "exception": null
+      }
+    }
+  },
+  "recovery": {
+    "ok": true,
+    "cases": {
+      "new-process-without-previous-quarantine": true,
+      "first-open-checks-integrity-then-migrates-once": true,
+      "reopen-does-not-migrate-again": true
+    },
+    "stageAPid": 7112,
+    "pidBeforeForceStop": "7112",
+    "newProcessPid": 7379,
+    "versionsAfter": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "judgedAt": "2026-11-28T05:43:32.931Z"
+}

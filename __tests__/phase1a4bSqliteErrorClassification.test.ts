@@ -120,8 +120,10 @@ describe('phase 1a.4B r4 — missing-table classification', () => {
     expect(errorClass(message('no such table: installment_allocations'))).toBe('other: no such table: installment_allocations');
     expect(errorClass(message(android))).toBe('other: no such table: installment_allocations');
     expect(missingTableName(android)).toBe('installment_allocations');
-    // r5: only the observed spellings are recognized (phase1a4bSqliteErrorClassificationR5.test.ts). These two r4
-    // spellings were never observed and the statement is not the guard query: no longer recognized, full text kept.
+    // r5: only the observed spellings are recognized (phase1a4bSqliteErrorClassificationR5.test.ts). Here the statement is
+    // not the guard query, so neither is recognized and the full text is kept. "(code 1 SQLITE_ERROR)" was later observed
+    // on the API 35 AOSP emulator (integrity attempt 6) and is recognized only with the exact guard statement and no suffix;
+    // "(code 1 SQLITE_ERROR[1])" was never observed.
     for (const code of ['(code 1 SQLITE_ERROR)', '(code 1 SQLITE_ERROR[1])']) {
       const text = `no such table: installment_allocations ${code}: , while compiling: SELECT * FROM installment_allocations`;
       expect(errorClass(message(text))).toBe('other: ' + text);

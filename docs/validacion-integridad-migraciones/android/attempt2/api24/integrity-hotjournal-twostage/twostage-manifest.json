@@ -1,0 +1,13 @@
+{
+  "pair": "integrity-hotjournal",
+  "stageA": "phaseint-hotjournal-stage",
+  "stageB": "phaseint-hotjournal-verify",
+  "stageASha256": "edfa5af9329fd030a2170a2ad8fd71c77875e6274f6099f9d2e963b079468635",
+  "hostStageAMd5": "f2a85b1f3ebe76c20566c6c8b5776751",
+  "pushedMd5": "f2a85b1f3ebe76c20566c6c8b5776751",
+  "pidBeforeForceStop": "4501",
+  "pidAfterForceStop": "",
+  "forceStopAt": "2026-11-22T23:18:42.0913704Z",
+  "dataCleared": false,
+  "relaunch": "am start (run-android-integrity-r1-attempt2.ps1 -PreserveData)"
+}

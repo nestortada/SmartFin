@@ -1,0 +1,162 @@
+{
+  "attempt": 7,
+  "passed": true,
+  "gatedFiles": {
+    "scripts/integrity/r1/attempt7/prepare-android-integrity-r1-attempt7.cjs": "358f7df95587e58a97712905e857344ed4a1eab4fc2a38f48ddf2a04a9fd5a69",
+    "scripts/integrity/r1/attempt7/static-gate-attempt7.cjs": "865b5b6033e3440b569923a3773d3225f519ddada8880c2f981c5e46695d6601",
+    "scripts/integrity/r1/attempt7/apk-identity-integrity-r1-attempt7.cjs": "3cd7b5255110cd2584793532e807c80d68ba09b5e5e3348cfd6e185c5443318a",
+    "scripts/integrity/r1/attempt7/verify-flows-attempt7.cjs": "83ffe4db5e4db8aa28417a5f3475b7ef050a64b261c401feac2e1f93f022eef7",
+    "scripts/integrity/r1/attempt7/consolidate-attempt7.cjs": "e62f5b15416feb59c15ddf35b8d78f8d4c530a9121de5cc300a06be6ba3255e0",
+    "scripts/integrity/r1/attempt7/gate-selftest-attempt7.cjs": "56d8c81fd3855c1ac7e04962f22ef916d000c6017aaa86ec0ee4fcc424384eab",
+    "scripts/integrity/r1/attempt7/run-android-integrity-r1-attempt7.ps1": "066ca20c3522945d2baf8498d9e164b1d1609452d39818b10f1792bc338ef502",
+    "scripts/integrity/r1/attempt7/run-api35-attempt7.ps1": "f6924a3166a12844d0c989914b2b25d299863a68cafe866da2e6160e6dab319d",
+    "scripts/phase1a4b/phase1a3bProbes.ts": "6d2fb7ed87317e7653f697a19a5e89e51065e99b4824dcaf6f83b5044bda3495",
+    "__tests__/phase1a4bSqliteErrorClassificationR5.test.ts": "c501771f8137f72c7672c943745475b0f6cb5833eb2d36a27a8a89a923f27247",
+    "__tests__/phase1a4bSqliteErrorClassification.test.ts": "4d5eb96e709e279840a901a7cf9ec51a1e3e6cdcf930b3be7db97cefb606c46c",
+    "scripts/integrity/r1/attempt6/phaseIntegrityHarness.js": "11d7d46c369001c2be3cb0060fc4334272c019e9a8675081cd937b6f6284c6a5",
+    "scripts/integrity/r1/attempt6/verify-lock-attempt6.cjs": "979226ece126dd2fdd9f6ddd65856917315f31bbcab861ec0fefa19b159b301b",
+    "scripts/integrity/r1/attempt6/prepare-android-integrity-r1-attempt6.cjs": "7862ac37b157004c45705071e159543d2bc44fe95401cd752f1c55af7d6c28d6",
+    "scripts/integrity/r1/attempt6/apk-identity-integrity-r1-attempt6.cjs": "2ee15180f35f6a49c1e29068c764bfbb0fac36d1950f7cec08b2ff85bcfa7134",
+    "scripts/integrity/r1/attempt6/static-gate-attempt6.cjs": "d55707cac47582f565e7dbf1bccbcec4c5d8c4fd4ed8531e2247662f529e97f7",
+    "scripts/integrity/r1/attempt6/gate/fakeNative.js": "f0e451d4798c2f4ec00164029b29d6f35a52a086b191ecc98146d98d0da1836d",
+    "scripts/integrity/r1/attempt6/gate/fakeSqliteDatabase.js": "523429b2b888e266f54a80c9e7f5a28a417e0e8ac2fe623790f3cf07d752b420",
+    "scripts/integrity/r1/attempt6/gate/fakeModules.js": "08fb2ab5a629e0272eb502fe3e684b64e6c66da5864cb259d81754bf96c421eb",
+    "scripts/integrity/r1/attempt6/gate/jest.gate.config.js": "27798ed64b1c73c4a44726e5de42eeda6c8715f405c380806281210e203b7740",
+    "scripts/integrity/r1/attempt6/gate/stageManifest.gate.test.js": "ba0e137b1c7962be487973a2dca98fb8b60c81ddaa2c02cb8b82574e7123a9bf",
+    "scripts/integrity/r1/attempt6/run-android-integrity-r1-attempt6.ps1": "ca7efb3b1ad04cf51355cba8c5b957a32f00fa73d798779501ddce9276342ad7",
+    "scripts/integrity/r1/attempt6/run-twostage-integrity-r1-attempt6.ps1": "bd14da24272d09e8c0cf6f818045648097219dea5fb21eb131ff494021ef88d5",
+    "scripts/integrity/r1/attempt6/PhaseC3AProbe.kt": "624b560351cffc38880aba90ed34a0cd16d2a01bd561a1cd27b2e32fb09080ba",
+    "docs/validacion-integridad-migraciones/android/attempt7/baseline/phase1a3bProbes.attempt6.ts.txt": "508a88e5dc97265eec2b488d9e47dcf5c7852736dc742ad2d18f395fafb53b26",
+    "src/database/sqliteDatabase.ts": "312d60a4b0e4edaf5e931a61d9592f457765d91fffa75830e6a294a4e28b0411",
+    "scripts/phase1a4b/derive-probes.cjs": "b3db9aadcae6a9558fd197e9218a34c0a2162d95c8d4aaac2b36b79145a2b796",
+    "docs/validacion-fase1a4b/node/results.json": "1faa219207d86d95f7b55f3e3446243d3d6194bbd974e7018089e7acce41bd1b"
+  },
+  "steps": [
+    {
+      "name": "attempt 6 static gate (dry run: syntax, no-undef/scope, manifest rule and canary, 27 offline tests)",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "passes": 23,
+        "fails": []
+      }
+    },
+    {
+      "name": "syntax scripts/integrity/r1/attempt7/prepare-android-integrity-r1-attempt7.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts/integrity/r1/attempt7/static-gate-attempt7.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts/integrity/r1/attempt7/apk-identity-integrity-r1-attempt7.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts/integrity/r1/attempt7/verify-flows-attempt7.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts/integrity/r1/attempt7/consolidate-attempt7.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax scripts/integrity/r1/attempt7/gate-selftest-attempt7.cjs",
+      "ok": true
+    },
+    {
+      "name": "syntax (TypeScript) scripts/phase1a4b/phase1a3bProbes.ts",
+      "ok": true
+    },
+    {
+      "name": "syntax (TypeScript) __tests__/phase1a4bSqliteErrorClassificationR5.test.ts",
+      "ok": true
+    },
+    {
+      "name": "syntax (TypeScript) __tests__/phase1a4bSqliteErrorClassification.test.ts",
+      "ok": true
+    },
+    {
+      "name": "syntax (PowerShell) scripts/integrity/r1/attempt7/run-android-integrity-r1-attempt7.ps1, scripts/integrity/r1/attempt7/run-api35-attempt7.ps1",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "output": ""
+      }
+    },
+    {
+      "name": "eslint no-undef/scope scripts/integrity/r1/attempt7/prepare-android-integrity-r1-attempt7.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts/integrity/r1/attempt7/static-gate-attempt7.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts/integrity/r1/attempt7/apk-identity-integrity-r1-attempt7.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts/integrity/r1/attempt7/verify-flows-attempt7.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts/integrity/r1/attempt7/consolidate-attempt7.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "eslint no-undef/scope scripts/integrity/r1/attempt7/gate-selftest-attempt7.cjs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "classifier tests (R5 123 + r4 27, all passed, none skipped)",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "perFile": {
+          "phase1a4bSqliteErrorClassificationR5.test.ts": {
+            "passed": 123,
+            "other": []
+          },
+          "phase1a4bSqliteErrorClassification.test.ts": {
+            "passed": 27,
+            "other": []
+          }
+        }
+      }
+    },
+    {
+      "name": "TypeScript (tsc --noEmit -p .)",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "output": ""
+      }
+    },
+    {
+      "name": "ESLint (project configuration) on the classifier and its R5 test",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "output": ""
+      }
+    },
+    {
+      "name": "git diff --check",
+      "ok": true,
+      "detail": {
+        "exit": 0,
+        "output": ""
+      }
+    }
+  ],
+  "node": "v24.16.0",
+  "at": "2026-11-28T14:43:27.643Z"
+}

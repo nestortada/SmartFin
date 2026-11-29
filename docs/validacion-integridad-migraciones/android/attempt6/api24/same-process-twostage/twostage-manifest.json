@@ -1,0 +1,13 @@
+{
+  "pair": "same-process",
+  "stageA": "phasec3a-js-adopt-same-process",
+  "stageB": "phasec3a-js-adopt-same-process-restart",
+  "stageASha256": "6bd99192fba4c21618a54a8a34dc7e9222b083b4d2db659fc955db96ec9c95de",
+  "hostStageAMd5": "ef90e086ef129012b232296753fc4ad1",
+  "pushedMd5": "ef90e086ef129012b232296753fc4ad1",
+  "pidBeforeForceStop": "9463",
+  "pidAfterForceStop": "",
+  "forceStopAt": "2026-11-28T05:07:23.3368505Z",
+  "dataCleared": false,
+  "relaunch": "am start (run-android-integrity-r1-attempt6.ps1 -PreserveData)"
+}

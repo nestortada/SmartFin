@@ -1,0 +1,12 @@
+host 2026-11-28T06:01:02.153441300Z
+pidof: 17318
+-rw-rw---- 1 u0_a209 ext_data_rw 872806 2026-11-28 05:59 /sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json
+adb: error: cannot create file/directory '/c/sf-integrity-20261122/docs/validacion-integridad-migraciones/android/attempt6/api35/phase1a3b-migration-atomicity-post-stop/result-device.json': No such file or directory
+pull exit=1
+logcat exit=0
+main: ring buffer is 2 MiB (1 MiB consumed, 10 MiB readable), max entry is 5120 B, max payload is 4068 B
+system: ring buffer is 2 MiB (1 MiB consumed, 6 MiB readable), max entry is 5120 B, max payload is 4068 B
+crash: ring buffer is 2 MiB (0 B consumed, 0 B readable), max entry is 5120 B, max payload is 4068 B
+kernel: ring buffer is 2 MiB (580 KiB consumed, 397 KiB readable), max entry is 5120 B, max payload is 4068 B
+/sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json: 1 file pulled, 0 skipped. 33.5 MB/s (872806 bytes in 0.025s)
+18165456012c3387f322663ad617e226  /sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json

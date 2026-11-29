@@ -1,0 +1,24 @@
+'use strict';
+// Integrity before migrations r1: identity of the APK built (after authorization) from C:/sf-integrity-r1-20261122.
+// Refuses the r10 and r11 artifacts and never overwrites an existing identity record.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const workspace = 'C:/sf-integrity-r1-20261122';
+const out = path.resolve(__dirname, '../../../docs/validacion-integridad-migraciones/android/attempt1/authorization/apk-identity.json');
+const FORBIDDEN = {apk: ['0fb1b925e9605b4a530769ffaf3e31b4a66046551975dca2e31f3b9f9f0ab32a', '01bccf91', '087fede1'],
+  attestation: ['1ac8aa5fee754f2b85f7cea990b9fad1cb3bf454a35ebf45a71a7fdec4c365fe', 'd90237a2', '8ce46088']};
+if (fs.existsSync(out)) throw Error('APK identity already recorded: ' + out);
+const apk = fs.readFileSync(path.join(workspace, 'android/app/build/outputs/apk/release/app-release.apk'));
+const attestation = fs.readFileSync(path.join(workspace, 'source-fingerprints.json'));
+const record = JSON.parse(attestation);
+if (record.phase !== 'Integrity before migrations r1' || record.packageId !== 'com.smartfin.snapshot5b2.tests') throw Error('Not the integrity r1 attestation');
+const apkSha = sha(apk), attestationSha = sha(attestation);
+if (FORBIDDEN.apk.some(prefix => apkSha.startsWith(prefix)) || FORBIDDEN.attestation.some(prefix => attestationSha.startsWith(prefix)))
+  throw Error('Historical APK or attestation');
+fs.mkdirSync(path.dirname(out), {recursive: true});
+const identity = {phase: record.phase, packageId: record.packageId, workspace, sha256: apkSha, size: apk.length, attestationSha256: attestationSha,
+  sourceBase: record.sourceBase, differencesFromR11: record.integrityR1DifferencesFromR11, recordedAt: new Date().toISOString()};
+fs.writeFileSync(out, JSON.stringify(identity, null, 2) + '\n', {flag: 'wx'});
+console.log(JSON.stringify(identity, null, 1));

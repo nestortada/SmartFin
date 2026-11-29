@@ -1,0 +1,23 @@
+host 2026-11-28T06:10:39.280007800Z
+device 1795846238 Sat Nov 28 06:10:38 GMT 2026 
+pidof 17318
+ps -A:
+USER           PID  PPID        VSZ    RSS WCHAN            ADDR S NAME                       
+u0_a209      17318   399   19429588 210996 0                   0 S com.smartfin.snapshot5b2.tests
+process uid: 10209
+package uid:     appId=10209
+cmdline: com.smartfin.snapshot5b2.tests                                                                     
+18165456012c3387f322663ad617e226  /sdcard/Android/data/com.smartfin.snapshot5b2.tests/files/snapshot5b2-results/result.json
+post-stop evidence (preserved in the interrupted run folder):
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *logcat-pid17318.stderr.txt
+89f7bd7cdde933c77892085afac22e5e398f91a16021b268c84a10f0eb9be413 *logcat-pid17318.txt
+b188c19431f098a639d00df0a08d2717dbddf8e0a550882c209b81f594d0cf7d *observation.txt
+943bde749dba7bb38ed40ee1cd287966e82b0e7dcce9b4ea11cfe734645c97bc *post-stop-checks.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *production-package-now.txt
+c5a9763bd853b5f0992fb14257f830e69bfe706bdaadf66cc6494ee0b44fb829 *result-device.json
+18165456012c3387f322663ad617e226 *result-device.json
+force-stop at 2026-11-28T06:11:00.290045800Z (am force-stop com.smartfin.snapshot5b2.tests only; data NOT cleared; Android not rebooted)
+pidof after: ''
+ps -A lines with package: 0
+com.smartfin installed on this AVD: 0
+boot_completed 1 bootCount 1

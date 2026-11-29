@@ -1,0 +1,13 @@
+host 2026-11-28T03:47:34.812589700Z
+device 1795837654
+Sat Nov 28 03:47:34 GMT 2026
+avd SmartFin_Guard_Synthetic_API24
+pidof 4262
+USER      PID   PPID  VSIZE  RSS   WCHAN              PC  NAME
+u0_a78    4262  1387  751260 105248    ep_poll 0000000000 S com.smartfin.snapshot5b2.tests
+device=00c2aab06c3a111fae2a6de763823df1 host=00c2aab06c3a111fae2a6de763823df1
+force-stop at 2026-11-28T03:48:07.645642800Z (am force-stop com.smartfin.snapshot5b2.tests; data NOT cleared)
+pidof after: ''
+ps after:
+0
+com.smartfin unchanged
