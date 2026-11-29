@@ -26,8 +26,8 @@ import {
   updateSubcategory,
 } from '../../categories';
 import {
+  closeCreditCardWithReconciliation,
   createSqliteCreditCardRepository,
-  deleteCreditCard,
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
 } from '../../creditCards';
@@ -180,7 +180,8 @@ async function executeAction(
     const cards = await creditCardRepository.getCreditCardAccounts();
     if (action.operation === 'delete') {
       const target = await resolveTarget(action, cards);
-      await deleteCreditCard(creditCardRepository, target.id);
+      // Same policy as the screen: reconcile, then close, inside this plan's transaction (1b, M1).
+      await closeCreditCardWithReconciliation({ repository: creditCardRepository, accountId: target.id });
       return `Tarjeta cerrada: ${target.name}`;
     }
     const existing = action.operation === 'update' ? await resolveTarget(action, cards) : undefined;
