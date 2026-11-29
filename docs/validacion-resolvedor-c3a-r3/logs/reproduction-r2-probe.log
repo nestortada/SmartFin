@@ -1,0 +1,4 @@
+r2 probe (bc396556…): JSONException capture present?
+0
+unguarded parse:
+70:  private fun metadataJson(): JSONObject? = if (metadata().isFile) JSONObject(metadata().readText()) else null

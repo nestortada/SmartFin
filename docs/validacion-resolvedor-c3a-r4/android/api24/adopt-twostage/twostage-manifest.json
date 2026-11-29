@@ -1,0 +1,13 @@
+{
+  "pair": "adopt",
+  "stageA": "phasec3a-js-adopt-stage",
+  "stageB": "phasec3a-js-adopt-verify",
+  "stageASha256": "944eb5bf779e84c2537c32f715a0b0862425d6374c3db61a92d37f78f324c3b5",
+  "hostStageAMd5": "56fc499f46b87f260c5e8c8b86460dfe",
+  "pushedMd5": "56fc499f46b87f260c5e8c8b86460dfe",
+  "pidBeforeForceStop": "4078",
+  "pidAfterForceStop": "",
+  "forceStopAt": "2026-11-08T15:01:46.5683011Z",
+  "dataCleared": false,
+  "relaunch": "am start (run-android-c3a-r4.ps1 -PreserveData)"
+}

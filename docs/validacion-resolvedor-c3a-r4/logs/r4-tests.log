@@ -1,0 +1,25 @@
+PASS __tests__/phaseC3AAdoptionR4.test.ts (5.561 s)
+  C3A r4 — instalación heredada preparada sin el resolvedor
+    √ la etapa A crea la base con esquema vigente e historia 1a.4B sin llamar al resolvedor ni escribir metadatos (971 ms)
+    √ la fuente del constructor no usa el resolvedor (2 ms)
+  C3A r4 — adopción en un proceso nuevo
+    √ etapa B: adopta sin cambiar un byte ni una fila; schema_migrations y financial_data_revision idénticos (953 ms)
+    √ variante con WAL pendiente: la imagen tras un cierre abrupto conserva las filas del -wal al adoptar (1021 ms)
+  C3A r4 — escenario r3 en el mismo proceso (prueba negativa) y después de reiniciar
+    √ sin reiniciar módulos: rechazo por generación obsoleta, B persistida, sin escrituras en la base; tras reiniciar se acepta B (1003 ms)
+  C3A r4 — veredicto conjunto de dos etapas (host)
+    √ par completo y coherente: aprobado (5 ms)
+    √ evidencia A alterada tras el hash del runner: nunca aprobado (6 ms)
+    √ mismo nonce (no es un proceso nuevo): nunca aprobado (5 ms)
+    √ etapa B ausente: nunca aprobado (5 ms)
+    √ etapa B no aprobada: nunca aprobado (5 ms)
+    √ proceso A vivo tras force-stop: nunca aprobado (5 ms)
+  C3A r4 — arnés y runner (fuente)
+    √ la etapa B compara contra la copia del host y exige un proceso nuevo y datos no borrados (1 ms)
+    √ el runner termina solo el paquete sintético con force-stop verificado por pidof y nunca limpia datos entre etapas (2 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       13 passed, 13 total
+Snapshots:   0 total
+Time:        5.711 s, estimated 7 s
+Ran all test suites matching /__tests__\\phaseC3AAdoptionR4.test.ts/i.

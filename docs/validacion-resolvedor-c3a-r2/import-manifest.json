@@ -1,0 +1,35 @@
+{
+  "importedAt": "2026-11-07T23:06:00.647Z",
+  "source": "C:/Users/nesto/Proyectos/SmartFin",
+  "sourceHead": "0f566ee8942db57a7fc532a1d7d5f7730cfc7477",
+  "excludedExternal": [
+    "CLAUDE.md",
+    ".claude/agents/android-native-reviewer.md"
+  ],
+  "files": {
+    "__tests__/backupRestoreAuditPhaseC.test.ts": "fbacd93900d4be52c3c3a8aa0b67973b1fee31e90540576f70585622339d5a74",
+    "__tests__/databaseOpenersStaticC3A.test.ts": "afe53e706d8f795e8d6d7f9c54631b56ea569c2264076b599488b4243076403b",
+    "__tests__/databaseResolverC3A.test.ts": "2d94a9fcc98bbeb79e25329e6989ec3082fde7ef8c92185dff2b0532426d88cb",
+    "__tests__/helpers/c2/contentFingerprint.ts": "c73c2626ac6c22cb5ac411615e2a258355e0232a0dcf596614a724bb66e46e9e",
+    "__tests__/helpers/c2/databaseResolverModel.ts": "0cfcf35fbb0376d22ddb9e140b0249ebccd44ccabde61fb3e6bfd03e353ef3f0",
+    "__tests__/helpers/c2/restoreCandidateValidator.ts": "db424dbe8dbdd329913b171a1245b30d1764f42bc6c45420d6b98e004038683e",
+    "__tests__/helpers/c3a/locationModel.ts": "6895c7d6adee33f141b9169cdb0aa9385444c78b74c041086485b88b98a0fc8d",
+    "__tests__/localSnapshotCoordination.test.ts": "3c9bccb344ca9528ab61a32308e0381407fc2d633780698342b3078cfae08f72",
+    "__tests__/restoreProtocolPocC1.test.ts": "731d96afed48ef8ffbc1096e99c620489154ce30eb20449dd766fbd11c324518",
+    "__tests__/restoreValidationC2.test.ts": "8f24613ae7480b6a187d2298221c3d818f88e4d491546dfaf46c7464665cf9a3",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLifecycleModule.kt": "547bf6c1ba1d7aa21f6e44aa638e1eb8d82db291ce636dc64db0d923dc151d4d",
+    "android/app/src/main/java/com/smartfin/SmartFinDatabaseLocation.kt": "95ffd58cad670a7b0fe9b1a14fd43feca6eba8e26afcff1f916837bd2b27eda1",
+    "android/app/src/main/java/com/smartfin/SmartFinLocalSnapshot.kt": "6fea42ae410111d00ef9c5f744702039c27ac5bb637b340e45836853e1dc9b32",
+    "android/app/src/main/java/com/smartfin/SmartFinSubscriptionRemindersModule.kt": "6e85d2736d524f1b2bb3296b8973214d3d897f4b327d1817b1c8482bc7e25b94",
+    "android/app/src/main/java/com/smartfin/SmartFinSubscriptionWorker.kt": "951a1ab15c64c3b76cd31f1446e35aeceb692e0b9c86c9d79878997d612d4731",
+    "docs/auditoria-respaldo-fase1a4B/evidencia-sintetica.json": "7361d6004bfe73d54a913187fffd05f215e21a6c23b982d47be02c7722e0bc00",
+    "docs/auditoria-respaldo-restauracion-fase1a4B.md": "92ae8a97e5d7352b5ba425fc3b10abce63880bcb9777028237a698f937066fda",
+    "docs/diseno-restauracion-segura-smartfin.md": "b4491ba40580a6eecfd9c3dd62c5ba6eeda582feff09af2a54149b601231835c",
+    "docs/implementacion-resolvedor-smartfin-c3a.md": "11ec5074d17186ef2d8911057eabd1cf73a1a0897818d534699b3a05070cce5d",
+    "docs/validacion-respaldos-smartfin-c2.md": "7a2223a87109cea982f5a27811e6b90bd06ab97a68b8d6ed4ee66dd7ca374716",
+    "src/database/databaseLocation.ts": "be5390cdf6c1de13e49cc9de68de74a0c94e3041869c8ca63a5d051b4c1aeef6",
+    "src/database/managedSQLite.ts": "d6439b45fcc7e994482e7aae768417f256d9bcf79049f3f4aca003a7083de36a",
+    "src/database/sqliteDatabase.ts": "d7b9433ef9dcc41c8ec767b2aa2ed6cb0c34d55a38b105d43c6577a11d64c0d5",
+    "src/modules/settings/services/localDatabaseSnapshot.ts": "c0e1612860e889d0d9f23e8750f765e4da520367a21098c5fed9304907b34c8d"
+  }
+}

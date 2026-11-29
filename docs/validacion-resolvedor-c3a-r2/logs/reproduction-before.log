@@ -1,0 +1,501 @@
+FAIL __tests__/databaseResolverC3AR2.test.ts (13.435 s)
+  C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta
+    × 1. instalación nueva legítima: crea con CREATE, verifica la base abierta y confirma después del esquema (460 ms)
+    × 2. instalación registrada válida: se abre sin CREATE y se verifica antes de cualquier sentencia de esquema (725 ms)
+    √ 3. instalación registrada con base desaparecida: DATABASE_LOST sin invocar el driver ni crear archivo (13 ms)
+    × 4. instalación registrada con archivo de cero bytes: DATABASE_EMPTY; el archivo se conserva intacto (435 ms)
+    √ 5. base heredada válida sin metadatos: adopción sin alterar bytes ni historial (653 ms)
+    × 6. base heredada vacía sin metadatos: no se asume instalación nueva; bloquea y conserva el archivo (440 ms)
+    × 6b. base heredada que no es SQLite o con esquema ajeno: bloquea sin metadatos y sin modificarla (14 ms)
+    × 7. archivo sustituido entre resolución y apertura: FILE_IDENTITY_MISMATCH sin ejecutar esquema ni migraciones (1335 ms)
+    × 8. archivo eliminado entre resolución y apertura: el driver no lo crea; DATABASE_LOST tipado (1271 ms)
+    × 8b. aunque un driver sin parche creara la base en la carrera (con identidad nueva), no se ejecuta ninguna migración sobre ella (1208 ms)
+    × 8b. aunque un driver sin parche creara la base en la carrera (reutilizando el inodo registrado), no se ejecuta ninguna migración sobre ella (1063 ms)
+    × 9. archivo registrado con esquema incorrecto: SCHEMA_UNRECOGNIZED sin abrir para escribir (489 ms)
+    √ 10. archivo nuevo que reutiliza el nombre (otra identidad): FILE_IDENTITY_MISMATCH antes del driver (1337 ms)
+    × 11. reutilización de inodo: un archivo vacío con la identidad registrada se rechaza; otra base SmartFin válida con la misma identidad NO es distinguible (límite documentado) (1089 ms)
+    √ 12-13. escritura legítima, cierre y reapertura: misma generación e identidad, sin falsos bloqueos (683 ms)
+  C3A r2 — D-2: estado coherente tras GENERATION_INVALIDATED
+    × 14-16. lectura y escritura rechazadas; reapertura rechazada sin dejar vínculo nativo; reintentos coherentes (654 ms)
+  C3A r2 — D-4 y componentes nativos (especificación ejecutable)
+    √ 17. formatVersion cadena "1" ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion 1.5 ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion booleano ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion null ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion fuera de rango ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion entero enorme ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion futura ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion negativa ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    √ 17. formatVersion objeto ⇒ METADATA_UNSUPPORTED, sin escribir ni abrir (1 ms)
+    × 17b. Kotlin interpreta formatVersion sin conversión implícita (solo Int 1) (1 ms)
+    × 18. WorkManager antes de JS: nunca inicializa; base vacía, inválida o ajena ⇒ fallo permanente sin abrir
+    √ 19. receptor con recuperación pendiente: RESTORE_PENDING reintentable, sin abrir ni encolar trabajo distinto (1 ms)
+    × 20. el respaldo lee solo la generación activa descrita, y nunca una base vacía o ajena (1 ms)
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 1. instalación nueva legítima: crea con CREATE, verifica la base abierta y confirma después del esquema
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+    [0m [90m 176 |[39m     [36mawait[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m;[39m
+     [90m 177 |[39m     expect(driverOpens)[33m.[39mtoEqual([{ name[33m:[39m [33mLEGACY[39m[33m,[39m openExisting[33m:[39m [36mfalse[39m }])[33m;[39m
+    [31m[1m>[22m[39m[90m 178 |[39m     expect(native[33m.[39mverifyOpenedDatabase)[33m.[39mtoHaveBeenCalledTimes([35m1[39m)[33m;[39m
+     [90m     |[39m                                         [31m[1m^[22m[39m
+     [90m 179 |[39m     expect(native[33m.[39mconfirmFreshInstall)[33m.[39mtoHaveBeenCalledTimes([35m1[39m)[33m;[39m
+     [90m 180 |[39m     expect([33mJSON[39m[33m.[39mparse(state[33m.[39mmetadata[33m![39m)[33m.[39mactiveGeneration)[33m.[39mtoMatchObject({ status[33m:[39m [32m'active'[39m[33m,[39m fileIdentity[33m:[39m [32m'1:101'[39m })[33m;[39m
+     [90m 181 |[39m   })[33m;[39m[0m
+
+      at Object.toHaveBeenCalledTimes (__tests__/databaseResolverC3AR2.test.ts:178:41)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 2. instalación registrada válida: se abre sin CREATE y se verifica antes de cualquier sentencia de esquema
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        Object {
+          "name": "smartfin.db",
+    -     "openExisting": true,
+    +     "openExisting": false,
+        },
+      ]
+
+    [0m [90m 187 |[39m     sqlLog [33m=[39m [][33m;[39m driverOpens [33m=[39m [][33m;[39m
+     [90m 188 |[39m     startProcess()[33m;[39m [36mawait[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m;[39m
+    [31m[1m>[22m[39m[90m 189 |[39m     expect(driverOpens)[33m.[39mtoEqual([{ name[33m:[39m [33mLEGACY[39m[33m,[39m openExisting[33m:[39m [36mtrue[39m }])[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 190 |[39m     expect(native[33m.[39mverifyOpenedDatabase)[33m.[39mtoHaveBeenCalledTimes([35m1[39m)[33m;[39m
+     [90m 191 |[39m     expect(sqlLog[[35m0[39m])[33m.[39mtoMatch([35m/^SELECT/[39m)[33m;[39m [90m// the structure check precedes every CREATE / migration[39m
+     [90m 192 |[39m     [36mawait[39m lifecycle[33m.[39mcloseSmartFinDatabase()[33m;[39m[0m
+
+      at Object.toEqual (__tests__/databaseResolverC3AR2.test.ts:189:25)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 4. instalación registrada con archivo de cero bytes: DATABASE_EMPTY; el archivo se conserva intacto
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 6. base heredada vacía sin metadatos: no se asume instalación nueva; bloquea y conserva el archivo
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 6b. base heredada que no es SQLite o con esquema ajeno: bloquea sin metadatos y sin modificarla
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "DATABASE_INVALID",
+    +   "code": "ERR_SQLITE_ERROR",
+      }
+
+    [0m [90m 232 |[39m     fs[33m.[39mwriteFileSync(join(directory[33m,[39m [33mLEGACY[39m)[33m,[39m [32m'not a database at all, just text'[39m)[33m;[39m state[33m.[39mfiles[33m.[39m[36mset[39m([33mLEGACY[39m[33m,[39m [32m'1:9'[39m)[33m;[39m
+     [90m 233 |[39m     [36mconst[39m invalid [33m=[39m sha256(join(directory[33m,[39m [33mLEGACY[39m))[33m;[39m
+    [31m[1m>[22m[39m[90m 234 |[39m     expect([36mawait[39m openError())[33m.[39mtoMatchObject({ code[33m:[39m [32m'DATABASE_INVALID'[39m })[33m;[39m
+     [90m     |[39m                               [31m[1m^[22m[39m
+     [90m 235 |[39m     expect(sha256(join(directory[33m,[39m [33mLEGACY[39m)))[33m.[39mtoBe(invalid)[33m;[39m
+     [90m 236 |[39m     fs[33m.[39munlinkSync(join(directory[33m,[39m [33mLEGACY[39m))[33m;[39m foreignSqlite(join(directory[33m,[39m [33mLEGACY[39m))[33m;[39m
+     [90m 237 |[39m     [36mconst[39m foreign [33m=[39m sha256(join(directory[33m,[39m [33mLEGACY[39m))[33m;[39m[0m
+
+      at Object.toMatchObject (__tests__/databaseResolverC3AR2.test.ts:234:31)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 7. archivo sustituido entre resolución y apertura: FILE_IDENTITY_MISMATCH sin ejecutar esquema ni migraciones
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 8. archivo eliminado entre resolución y apertura: el driver no lo crea; DATABASE_LOST tipado
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 8b. aunque un driver sin parche creara la base en la carrera (con identidad nueva), no se ejecuta ninguna migración sobre ella
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 8b. aunque un driver sin parche creara la base en la carrera (reutilizando el inodo registrado), no se ejecuta ninguna migración sobre ella
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 9. archivo registrado con esquema incorrecto: SCHEMA_UNRECOGNIZED sin abrir para escribir
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta › 11. reutilización de inodo: un archivo vacío con la identidad registrada se rechaza; otra base SmartFin válida con la misma identidad NO es distinguible (límite documentado)
+
+    open accepted
+
+    [0m [90m 167 |[39m [36masync[39m [36mfunction[39m openError() {
+     [90m 168 |[39m   startProcess()[33m;[39m
+    [31m[1m>[22m[39m[90m 169 |[39m   [36mreturn[39m lifecycle[33m.[39mopenSmartFinDatabase()[33m.[39mthen(() [33m=>[39m { [36mthrow[39m [36mnew[39m [33mError[39m([32m'open accepted'[39m)[33m;[39m }[33m,[39m (reason[33m:[39m unknown) [33m=>[39m reason [36mas[39m { code[33m?[39m[33m:[39m string[33m;[39m recoveryRequired[33m?[39m[33m:[39m boolean })[33m;[39m
+     [90m     |[39m                                                              [31m[1m^[22m[39m
+     [90m 170 |[39m }
+     [90m 171 |[39m
+     [90m 172 |[39m [90m// ─── D-1: instalaciones registradas y heredadas ──────────────────────────────[39m[0m
+
+      at __tests__/databaseResolverC3AR2.test.ts:169:62
+
+  ● C3A r2 — D-2: estado coherente tras GENERATION_INVALIDATED › 14-16. lectura y escritura rechazadas; reapertura rechazada sin dejar vínculo nativo; reintentos coherentes
+
+    expect(received).toBeNull()
+
+    Received: "00000000-0000-4000-8000-000000000027"
+
+    [0m [90m 347 |[39m     [36mfor[39m ([36mlet[39m attempt [33m=[39m [35m0[39m[33m;[39m attempt [33m<[39m [35m2[39m[33m;[39m attempt[33m++[39m) {
+     [90m 348 |[39m       [36mawait[39m expect(lifecycle[33m.[39mopenSmartFinDatabase())[33m.[39mrejects[33m.[39mtoMatchObject({ code[33m:[39m [32m'GENERATION_INVALIDATED'[39m[33m,[39m recoveryRequired[33m:[39m [36mtrue[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 349 |[39m       expect(jsBinding)[33m.[39mtoBeNull()[33m;[39m [90m// no misleading "open connection" left on the native side[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 350 |[39m       expect(managedApi[33m.[39msqliteConnectionState(old)[33m?[39m[33m.[39mstatus)[33m.[39mtoBe([32m'closed'[39m)[33m;[39m
+     [90m 351 |[39m     }
+     [90m 352 |[39m     [36mawait[39m expect(([36masync[39m () [33m=>[39m old[33m.[39mexecuteSql([32m'SELECT 1'[39m))())[33m.[39mrejects[33m.[39mtoThrow()[33m;[39m[0m
+
+      at Object.toBeNull (__tests__/databaseResolverC3AR2.test.ts:349:25)
+      at asyncGeneratorStep (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● C3A r2 — D-4 y componentes nativos (especificación ejecutable) › 17b. Kotlin interpreta formatVersion sin conversión implícita (solo Int 1)
+
+    expect(received).not.toMatch(expected)
+
+    Expected pattern: not /optInt\("formatVersion"/
+    Received string:      "package com.smartfin
+
+    import android.content.Context
+    import android.system.Os
+    import android.util.AtomicFile
+    import java.io.File
+    import java.io.FileNotFoundException
+    import java.text.SimpleDateFormat
+    import java.util.Date
+    import java.util.Locale
+    import java.util.TimeZone
+    import java.util.UUID
+    import org.json.JSONObject
+
+    /**
+     * Single source of truth for the active SmartFin SQLite file (phase C3A).
+     * JavaScript asks this object through SmartFinDatabaseLifecycle; native openers call it directly.
+     * It never creates, deletes, renames or writes a database file. It only writes its own metadata
+     * (outside SQLite, in noBackupFilesDir) and only selects a file recorded in that metadata, except the
+     * one-time adoption of an existing smartfin.db and an explicitly initialized fresh installation.
+     */
+    object SmartFinDatabaseLocation {
+      const val LEGACY_FILE = \"smartfin.db\"
+      const val FORMAT_VERSION = 1
+      private val GENERATION_FILE = Regex(\"smartfin-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\\\.db\")
+      private val lock = Any()
+      // Generation of the JavaScript driver connection that is currently open (process memory only).
+      private var jsBinding: String? = null
+
+      enum class Policy {
+        /** Only the JavaScript open path under the exclusive coordinator owner. */
+        RECOVERY_OWNER,
+        /** Receivers, Worker, reminder module, financial deletion and capture: never initialize. */
+        NO_RECOVERY,
+      }
+
+      class Unavailable(val code: String, val retryable: Boolean, val recoveryRequired: Boolean) :
+        IllegalStateException(\"SmartFin database unavailable: $code\")
+
+      data class Active(
+        val fileName: String,
+        val file: File,
+        val installationId: String,
+        val datasetId: String,
+        val generationId: String,
+        val locationEpoch: Long,
+        val fileIdentity: String?,
+        val freshInstall: Boolean,
+      ) {
+        fun toJson(): JSONObject = JSONObject().put(\"fileName\", fileName).put(\"installationId\", installationId)
+          .put(\"datasetId\", datasetId).put(\"generationId\", generationId).put(\"locationEpoch\", locationEpoch)
+          .put(\"fileIdentity\", fileIdentity ?: JSONObject.NULL)
+      }
+
+      private class Meta(
+        val installationId: String,
+        val datasetId: String,
+        val generationId: String,
+        val fileName: String,
+        val status: String,
+        val fileIdentity: String?,
+        val locationEpoch: Long,
+      ) {
+        fun toActive(file: File, freshInstall: Boolean) =
+          Active(fileName, file, installationId, datasetId, generationId, locationEpoch, fileIdentity, freshInstall)
+      }
+
+      private fun metadataFile(context: Context) = AtomicFile(File(context.noBackupFilesDir, \"smartfin-database-location.json\"))
+      private fun journalFile(context: Context) = File(context.noBackupFilesDir, \"smartfin-restore-journal.json\")
+      private fun databaseDirectory(context: Context): File = context.getDatabasePath(LEGACY_FILE).parentFile
+        ?: throw IllegalStateException(\"Database directory unavailable\")
+
+      private fun timestamp(): String = SimpleDateFormat(\"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'\", Locale.US).run {
+        timeZone = TimeZone.getTimeZone(\"UTC\"); format(Date())
+      }
+
+      private fun uuid(value: String): String = value.also { check(UUID.fromString(it).toString() == it) }
+
+      /** Device + inode: SQLite updates the main file in place, so a different value means another file. */
+      private fun identity(file: File): String {
+        val stat = Os.stat(file.path)
+        return \"${stat.st_dev}:${stat.st_ino}\"
+      }
+
+      private fun readMetadata(context: Context): JSONObject? {
+        val text = try {
+          metadataFile(context).openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: FileNotFoundException) {
+          return null
+        }
+        return try { JSONObject(text) } catch (_: Exception) { throw Unavailable(\"METADATA_CORRUPT\", false, true) }
+      }
+
+      private fun writeMetadata(context: Context, value: JSONObject) {
+        val file = metadataFile(context)
+        val stream = file.startWrite()
+        try {
+          stream.write(value.toString().toByteArray(Charsets.UTF_8))
+          file.finishWrite(stream)
+        } catch (error: Exception) {
+          file.failWrite(stream)
+          throw error
+        }
+      }
+
+      private fun parse(value: JSONObject): Meta {
+        if (value.optInt(\"formatVersion\", -1) != FORMAT_VERSION) throw Unavailable(\"METADATA_UNSUPPORTED\", false, true)
+        val fileName = try {
+          value.getJSONObject(\"activeGeneration\").getString(\"fileName\")
+        } catch (_: Exception) {
+          throw Unavailable(\"METADATA_INVALID\", false, true)
+        }
+        if (fileName != LEGACY_FILE && !GENERATION_FILE.matches(fileName)) throw Unavailable(\"GENERATION_UNRECOGNIZED\", false, true)
+        try {
+          val active = value.getJSONObject(\"activeGeneration\")
+          val status = active.getString(\"status\")
+          val identity = if (active.isNull(\"fileIdentity\")) null else active.getString(\"fileIdentity\")
+          val epoch = value.getLong(\"locationEpoch\")
+          check(status == \"initializing\" || status == \"active\")
+          check((status == \"active\") == (identity != null))
+          check(epoch >= 1)
+          return Meta(uuid(value.getString(\"installationId\")), uuid(value.getString(\"datasetId\")),
+            uuid(active.getString(\"generationId\")), fileName, status, identity, epoch)
+        } catch (_: Exception) {
+          throw Unavailable(\"METADATA_INVALID\", false, true)
+        }
+      }
+
+      private fun newMetadata(status: String, origin: String): JSONObject = JSONObject()
+        .put(\"formatVersion\", FORMAT_VERSION)
+        .put(\"installationId\", UUID.randomUUID().toString())
+        .put(\"datasetId\", UUID.randomUUID().toString())
+        .put(\"locationEpoch\", 1)
+        .put(\"activeGeneration\", JSONObject()
+          .put(\"generationId\", UUID.randomUUID().toString())
+          .put(\"fileName\", LEGACY_FILE)
+          .put(\"status\", status)
+          .put(\"origin\", origin)
+          .put(\"fileIdentity\", JSONObject.NULL)
+          .put(\"recordedAt\", timestamp()))
+
+      /** Decision table (C2 §3, adapted to recorded metadata). The result never depends only on which files exist. */
+      fun resolve(context: Context, policy: Policy): Active = synchronized(lock) {
+        // C3A has no restore recovery: a pending journal blocks every open, including the JS owner.
+        if (journalFile(context).exists()) throw Unavailable(\"RESTORE_PENDING\", true, true)
+        val directory = databaseDirectory(context)
+        val recorded = readMetadata(context)
+        if (recorded != null) {
+          val meta = parse(recorded)
+          val file = File(directory, meta.fileName)
+          if (meta.status == \"initializing\") {
+            if (policy != Policy.RECOVERY_OWNER) throw Unavailable(\"NOT_INITIALIZED\", false, false)
+            return@synchronized meta.toActive(file, true)
+          }
+          if (!file.isFile) throw Unavailable(\"DATABASE_LOST\", false, true)
+          if (identity(file) != meta.fileIdentity) throw Unavailable(\"FILE_IDENTITY_MISMATCH\", false, true)
+          return@synchronized meta.toActive(file, false)
+        }
+        val names = directory.list()?.toList() ?: emptyList()
+        if (names.any { GENERATION_FILE.matches(it) }) throw Unavailable(\"POINTER_LOST\", false, true)
+        val legacy = File(directory, LEGACY_FILE)
+        if (legacy.isFile) {
+          // One atomic metadata write; the database file itself is not touched, copied or renamed.
+          val adopted = newMetadata(\"active\", \"legacyAdoption\")
+          adopted.getJSONObject(\"activeGeneration\").put(\"fileIdentity\", identity(legacy))
+          writeMetadata(context, adopted)
+          return@synchronized parse(adopted).toActive(legacy, false)
+        }
+        if (policy != Policy.RECOVERY_OWNER) throw Unavailable(\"NOT_INITIALIZED\", false, false)
+        val fresh = newMetadata(\"initializing\", \"freshInstall\")
+        writeMetadata(context, fresh)
+        parse(fresh).toActive(legacy, true)
+      }
+
+      /** Called by JS after the fresh file was created, migrated and verified. Idempotent. */
+      fun confirmFreshInstall(context: Context, generationId: String) = synchronized(lock) {
+        if (journalFile(context).exists()) throw Unavailable(\"RESTORE_PENDING\", true, true)
+        val recorded = readMetadata(context) ?: throw Unavailable(\"METADATA_MISSING\", false, true)
+        val meta = parse(recorded)
+        check(meta.generationId == generationId) { \"Generation changed during initialization\" }
+        if (meta.status != \"active\") {
+          val file = File(databaseDirectory(context), meta.fileName)
+          check(file.isFile) { \"Initialized database file missing\" }
+          recorded.getJSONObject(\"activeGeneration\").put(\"status\", \"active\")
+            .put(\"fileIdentity\", identity(file)).put(\"recordedAt\", timestamp())
+          writeMetadata(context, recorded)
+        }
+      }
+
+      /** Resolution for the JS driver. Refusals are data (status=refused), never a guessed file name. */
+      fun resolveForJs(context: Context): String = try {
+        val active = resolve(context, Policy.RECOVERY_OWNER)
+        synchronized(lock) { jsBinding = active.generationId }
+        active.toJson().put(\"status\", if (active.freshInstall) \"create\" else \"open\").toString()
+      } catch (error: Unavailable) {
+        JSONObject().put(\"status\", \"refused\").put(\"code\", error.code).put(\"retryable\", error.retryable)
+          .put(\"recoveryRequired\", error.recoveryRequired).toString()
+      }
+
+      fun releaseJsBinding(generationId: String) = synchronized(lock) {
+        if (jsBinding == generationId) jsBinding = null
+      }
+
+      /** A future activation (C3B) must refuse while the JS connection of another generation is still open. */
+      fun openJsBinding(): String? = synchronized(lock) { jsBinding }
+
+      /** Capture reads only the active file, and only if it is the generation JavaScript described. */
+      fun activeFile(context: Context, expectedGenerationId: String?): File {
+        val active = resolve(context, Policy.NO_RECOVERY)
+        if (expectedGenerationId != null) check(active.generationId == expectedGenerationId) { \"Active generation changed\" }
+        return active.file
+      }
+    }
+    "
+
+    [0m [90m 372 |[39m   test([32m'17b. Kotlin interpreta formatVersion sin conversión implícita (solo Int 1)'[39m[33m,[39m () [33m=>[39m {
+     [90m 373 |[39m     [36mconst[39m source [33m=[39m [33mString[39m(fs[33m.[39mreadFileSync(join(__dirname[33m,[39m [32m'../android/app/src/main/java/com/smartfin/SmartFinDatabaseLocation.kt'[39m)))[33m;[39m
+    [31m[1m>[22m[39m[90m 374 |[39m     expect(source)[33m.[39mnot[33m.[39mtoMatch([35m/optInt\("formatVersion"/[39m)[33m;[39m
+     [90m     |[39m                        [31m[1m^[22m[39m
+     [90m 375 |[39m     expect(source)[33m.[39mtoMatch([35m/val version = value\.opt\("formatVersion"\)/[39m)[33m;[39m
+     [90m 376 |[39m     expect(source)[33m.[39mtoMatch([35m/version !is Int \|\| version != FORMAT_VERSION/[39m)[33m;[39m
+     [90m 377 |[39m   })[33m;[39m[0m
+
+      at Object.toMatch (__tests__/databaseResolverC3AR2.test.ts:374:24)
+
+  ● C3A r2 — D-4 y componentes nativos (especificación ejecutable) › 18. WorkManager antes de JS: nunca inicializa; base vacía, inválida o ajena ⇒ fallo permanente sin abrir
+
+    expected refusal
+
+    [0m [90m 40 |[39m   installationId[33m:[39m [32m'00000000-0000-4000-8000-0000000000a1'[39m[33m,[39m datasetId[33m:[39m [32m'00000000-0000-4000-8000-0000000000a2'[39m[33m,[39m locationEpoch[33m:[39m [35m1[39m[33m,[39m
+     [90m 41 |[39m   activeGeneration[33m:[39m { generationId[33m:[39m [32m'00000000-0000-4000-8000-0000000000a3'[39m[33m,[39m fileName[33m,[39m status[33m:[39m [32m'active'[39m[33m,[39m origin[33m:[39m [32m'legacyAdoption'[39m[33m,[39m fileIdentity[33m:[39m identity } })[33m;[39m
+    [31m[1m>[22m[39m[90m 42 |[39m [36mconst[39m refusal [33m=[39m (operation[33m:[39m () [33m=>[39m unknown) [33m=>[39m { [36mtry[39m { operation()[33m;[39m } [36mcatch[39m (error) { [36mreturn[39m error [36mas[39m model[33m.[39m[33mUnavailable[39m[33m;[39m } [36mthrow[39m [36mnew[39m [33mError[39m([32m'expected refusal'[39m)[33m;[39m }[33m;[39m
+     [90m    |[39m                                                                                                                                 [31m[1m^[22m[39m
+     [90m 43 |[39m
+     [90m 44 |[39m [36mlet[39m directory[33m:[39m string[33m;[39m
+     [90m 45 |[39m [36mlet[39m state[33m:[39m [33mDeviceState[39m[33m;[39m[0m
+
+      at refusal (__tests__/databaseResolverC3AR2.test.ts:42:129)
+      at refusal (__tests__/databaseResolverC3AR2.test.ts:383:21)
+      at Object._loop2 (__tests__/databaseResolverC3AR2.test.ts:381:30)
+
+  ● C3A r2 — D-4 y componentes nativos (especificación ejecutable) › 20. el respaldo lee solo la generación activa descrita, y nunca una base vacía o ajena
+
+    expect(received).toBeDefined()
+
+    Received: undefined
+
+    [0m [90m 395 |[39m   test([32m'20. el respaldo lee solo la generación activa descrita, y nunca una base vacía o ajena'[39m[33m,[39m () [33m=>[39m {
+     [90m 396 |[39m     [36mconst[39m activeFile [33m=[39m modelActiveFile()[33m;[39m
+    [31m[1m>[22m[39m[90m 397 |[39m     expect(activeFile)[33m.[39mtoBeDefined()[33m;[39m
+     [90m     |[39m                        [31m[1m^[22m[39m
+     [90m 398 |[39m     [36mconst[39m local [33m=[39m device({ metadata[33m:[39m metadataFor([33mLEGACY[39m[33m,[39m [32m'1:1'[39m)[33m,[39m files[33m:[39m [36mnew[39m [33mMap[39m([[[33mLEGACY[39m[33m,[39m [32m'1:1'[39m]])[33m,[39m inspect[33m:[39m () [33m=>[39m [36mnull[39m })[33m;[39m
+     [90m 399 |[39m     expect(activeFile[33m![39m(local[33m,[39m [32m'00000000-0000-4000-8000-0000000000a3'[39m))[33m.[39mtoBe([33mLEGACY[39m)[33m;[39m
+     [90m 400 |[39m     expect(() [33m=>[39m activeFile[33m![39m(local[33m,[39m [32m'00000000-0000-4000-8000-0000000000ff'[39m))[33m.[39mtoThrow([32m'Active generation changed'[39m)[33m;[39m[0m
+
+      at Object.toBeDefined (__tests__/databaseResolverC3AR2.test.ts:397:24)
+
+Test Suites: 1 failed, 1 total
+Tests:       15 failed, 14 passed, 29 total
+Snapshots:   0 total
+Time:        13.607 s
+Ran all test suites matching /__tests__\\databaseResolverC3AR2.test.ts/i.
