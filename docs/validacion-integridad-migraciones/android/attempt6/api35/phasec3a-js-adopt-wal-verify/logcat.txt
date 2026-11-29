@@ -1,0 +1,105 @@
+--------- beginning of main
+11-28 05:47:45.120 10761 10761 I apshot5b2.tests: Using CollectorTypeCMC GC.
+11-28 05:47:45.121 10761 10761 W apshot5b2.tests: Unexpected CPU variant for x86: x86_64.
+11-28 05:47:45.121 10761 10761 W apshot5b2.tests: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+11-28 05:47:45.128 10761 10761 E apshot5b2.tests: Not starting debugger since process cannot load the jdwp agent.
+11-28 05:47:45.134 10761 10761 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-28 05:47:45.170 10761 10761 D nativeloader: Configuring clns-7 for other apk /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/lib/x86_64:/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.smartfin.snapshot5b2.tests
+11-28 05:47:45.177 10761 10761 V GraphicsEnvironment: Currently set values for:
+11-28 05:47:45.177 10761 10761 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-28 05:47:45.177 10761 10761 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-28 05:47:45.177 10761 10761 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+11-28 05:47:45.178 10761 10761 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-28 05:47:45.212 10761 10761 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+11-28 05:47:45.220 10761 10761 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+11-28 05:47:45.220 10761 10761 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+11-28 05:47:45.222 10761 10774 D WM-ForceStopRunnable: The default process name was not specified.
+11-28 05:47:45.222 10761 10774 D WM-ForceStopRunnable: Performing cleanup operations.
+11-28 05:47:45.226 10761 10761 W SoLoader: Initializing SoLoader: 0
+11-28 05:47:45.227 10761 10761 W SoLoader: Recording new base apk path: /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk
+11-28 05:47:45.227 10761 10761 W SoLoader: Previously recorded 0 base apk paths.
+11-28 05:47:45.230 10761 10761 I SoLoader: Preparing SO source: DirectorySoSource[root = /vendor/lib64 flags = 2]
+11-28 05:47:45.230 10761 10761 I SoLoader: Preparing SO source: DirectorySoSource[root = /system/lib64 flags = 2]
+11-28 05:47:45.231 10761 10761 I SoLoader: Preparing SO source: DirectApkSoSource[root = [/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64]]
+11-28 05:47:45.232 10761 10761 I SoLoader: Preparing SO source: ApplicationSoSource[DirectorySoSource[root = /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/lib/x86_64 flags = 0]]
+11-28 05:47:45.233 10761 10761 I SoLoader: init finish: 4 SO sources prepared
+11-28 05:47:45.233 10761 10761 W SoLoader: SoLoader initialized: 8
+11-28 05:47:45.254 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libc++_shared.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.265 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libjsi.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.269 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libfbjni.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.274 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libreactnative.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.274 10761 10761 D jni_lib_merge: Entering merged library JNI_OnLoad.
+11-28 05:47:45.274 10761 10761 D jni_lib_merge: Preparing 12 pre-merged libs (including stub)
+11-28 05:47:45.275 10761 10761 D jni_lib_merge: Preparing to register libfabricjni_so.  onload_func: 0x7313d740ca20
+11-28 05:47:45.275 10761 10761 D jni_lib_merge: Preparing to register libreact_devsupportjni_so.  onload_func: 0x7313d74f1550
+11-28 05:47:45.275 10761 10761 D jni_lib_merge: Preparing to register libreact_featureflagsjni_so.  onload_func: 0x7313d7503a90
+11-28 05:47:45.275 10761 10761 D jni_lib_merge: Preparing to register libreact_newarchdefaults_so.  onload_func: 0x7313d753e5a0
+11-28 05:47:45.276 10761 10761 D jni_lib_merge: Preparing to register libreactnativeblob_so.  onload_func: 0x7313d7634870
+11-28 05:47:45.277 10761 10761 D jni_lib_merge: Preparing to register libreactnativejni_so.  onload_func: 0x7313d7640db0
+11-28 05:47:45.277 10761 10761 D jni_lib_merge: Preparing to register libreactnativejni_common_so.  onload_func: 0x7313d7643c20
+11-28 05:47:45.277 10761 10761 D jni_lib_merge: Preparing to register librninstance_so.  onload_func: 0x7313d766baf0
+11-28 05:47:45.277 10761 10761 D jni_lib_merge: Preparing to register libturbomodulejsijni_so.  onload_func: 0x7313d7712d70
+11-28 05:47:45.278 10761 10761 D jni_lib_merge: Preparing to register libuimanagerjni_so.  onload_func: 0x7313d7719cd0
+11-28 05:47:45.278 10761 10761 D jni_lib_merge: Preparing to register libyoga_so.  onload_func: 0x7313d7721350
+11-28 05:47:45.278 10761 10761 D jni_lib_merge: About to register 11 actual methods.
+11-28 05:47:45.283 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libreact_codegen_safeareacontext.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.285 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libappmodules.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.298 10761 10774 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+11-28 05:47:45.298 10761 10761 I SmartFin5E3: receiver.start:android.intent.action.BOOT_COMPLETED
+11-28 05:47:45.319 10761 10761 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+11-28 05:47:45.353 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libhermesvm.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.360 10761 10761 D nativeloader: Load /data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk!/lib/x86_64/libhermestooling.so using ns clns-7 from class loader (caller=/data/app/~~lv7qIHSurSqfwx2lQBE3-g==/com.smartfin.snapshot5b2.tests-CkXe-8OZBvFgnDPr9lPkGQ==/base.apk): ok
+11-28 05:47:45.360 10761 10761 D jni_lib_merge: Entering merged library JNI_OnLoad.
+11-28 05:47:45.360 10761 10761 D jni_lib_merge: Preparing 4 pre-merged libs (including stub)
+11-28 05:47:45.360 10761 10761 D jni_lib_merge: Preparing to register libhermes_executor_so.  onload_func: 0x731460ade990
+11-28 05:47:45.361 10761 10761 D jni_lib_merge: Preparing to register libhermesinstancejni_so.  onload_func: 0x731460ae60f0
+11-28 05:47:45.361 10761 10761 D jni_lib_merge: Preparing to register libjsijniprofiler_so.  onload_func: 0x731460ae6880
+11-28 05:47:45.362 10761 10761 D jni_lib_merge: About to register 3 actual methods.
+11-28 05:47:45.377 10761 10779 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+11-28 05:47:45.394 10761 10761 W unknown:BridgelessReact: ReactHost{0}.startSurface(surfaceId = 0): Schedule
+11-28 05:47:45.394 10761 10761 W unknown:BridgelessReact: ReactHost{0}.attachSurface(surfaceId = 0)
+11-28 05:47:45.403 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask()
+11-28 05:47:45.403 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Start
+11-28 05:47:45.404 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getJSBundleLoader()
+11-28 05:47:45.408 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating BridgelessReactContext
+11-28 05:47:45.410 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+11-28 05:47:45.422 10761 10761 W unknown:BridgelessReact: ReactHost{0}.onHostResume(activity)
+11-28 05:47:45.423 10761 10761 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+11-28 05:47:45.429 10761 10761 W HWUI    : Unknown dataspace 0
+11-28 05:47:45.451 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+11-28 05:47:45.457 10761 10783 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): DevSupportManager.onNewReactContextCreated()
+11-28 05:47:45.458 10761 10783 W unknown:BridgelessReact: ReactHost{0}.startSurface(surfaceId = 0): Execute
+11-28 05:47:45.466 10761 10776 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+11-28 05:47:45.468 10761 10776 I EGL_emulation: Opening libGLESv2_emulation.so
+11-28 05:47:45.516 10761 10776 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-28 05:47:45.517 10761 10776 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-28 05:47:45.523 10761 10784 I ReactNativeJS: Running "SmartFin"
+11-28 05:47:45.526 10761 10775 I SmartFin5E3: receiver.recover:none
+11-28 05:47:45.529 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+11-28 05:47:45.533 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.uimanager.LayoutShadowNode
+11-28 05:47:45.534 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+11-28 05:47:45.537 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewShadowNode
+11-28 05:47:45.565 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+11-28 05:47:45.567 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+11-28 05:47:45.578 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+11-28 05:47:45.591 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+11-28 05:47:45.598 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+11-28 05:47:45.602 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+11-28 05:47:45.604 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+11-28 05:47:45.606 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+11-28 05:47:45.608 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+11-28 05:47:45.610 10761 10776 I Gralloc4: mapper 4.x is not supported
+11-28 05:47:45.612 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+11-28 05:47:45.614 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+11-28 05:47:45.615 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+11-28 05:47:45.621 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+11-28 05:47:45.626 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+11-28 05:47:45.629 10761 10784 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.SelectableTextViewManager
+11-28 05:47:45.659 10761 10784 I ReactNativeJS: ACCEPTANCE_START:isolation
+11-28 05:47:45.686 10761 10784 I ReactNativeJS: ACCEPTANCE_END:isolation
+11-28 05:47:45.686 10761 10784 I ReactNativeJS: ACCEPTANCE_START:runtime
+11-28 05:47:45.698 10761 10784 I ReactNativeJS: ACCEPTANCE_END:runtime
+11-28 05:47:45.706 10761 10784 I ReactNativeJS: ACCEPTANCE_START:legacy-installation-adopted-in-new-process
+11-28 05:47:45.732 10761 10761 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+11-28 05:47:45.733 10761 10761 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+11-28 05:47:46.378 10761 10784 I ReactNativeJS: ACCEPTANCE_END:legacy-installation-adopted-in-new-process

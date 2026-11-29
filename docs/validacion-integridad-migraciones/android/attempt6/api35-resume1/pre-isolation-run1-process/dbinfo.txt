@@ -1,0 +1,125 @@
+Applications Database Info:
+
+** Database info for pid 17318 [com.smartfin.snapshot5b2.tests] **
+Connection pool for /data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db:
+  Open: true
+  Max connections: 1
+  Total execution time (ms): 28482
+  Total statements executed: 42409
+  Average time per statement (ms): 0
+  Configuration: openFlags=268435456, isLegacyCompatibilityWalEnabled=false, journalMode=TRUNCATE, syncMode=FULL
+  IsReadOnlyDatabase=false
+  Available primary connection:
+    Connection #0:
+      isPrimaryConnection: true
+      onlyAllowReadOnlyOperations: true
+      Most recently executed operations:
+        0: [2026-11-28 05:59:59.732] executeForCursorWindow took 0ms - succeeded, sql="SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE 'synthetic_%' AND name <> 'android_metadata' ORDER BY type, name", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        1: [2026-11-28 05:59:59.732] prepare took 0ms - succeeded, sql="SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE 'synthetic_%' AND name <> 'android_metadata' ORDER BY type, name", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        2: [2026-11-28 05:59:59.732] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        3: [2026-11-28 05:59:59.732] prepare took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        4: [2026-11-28 05:59:59.726] executeForCursorWindow took 0ms - succeeded, sql="SELECT version FROM schema_migrations ORDER BY version", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        5: [2026-11-28 05:59:59.726] prepare took 0ms - succeeded, sql="SELECT version FROM schema_migrations ORDER BY version", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        6: [2026-11-28 05:59:59.726] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        7: [2026-11-28 05:59:59.725] prepare took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        8: [2026-11-28 05:59:59.721] executeForCursorWindow took 0ms - succeeded, sql="SELECT rowid AS row_id, * FROM installment_first_cycles ORDER BY installment_purchase_id", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        9: [2026-11-28 05:59:59.720] prepare took 1ms - succeeded, sql="SELECT rowid AS row_id, * FROM installment_first_cycles ORDER BY installment_purchase_id", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        10: [2026-11-28 05:59:59.720] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        11: [2026-11-28 05:59:59.720] prepare took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        12: [2026-11-28 05:59:59.713] executeForCursorWindow took 1ms - succeeded, sql="SELECT rowid AS row_id, * FROM credit_card_billing_rules ORDER BY account_id", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        13: [2026-11-28 05:59:59.713] prepare took 0ms - succeeded, sql="SELECT rowid AS row_id, * FROM credit_card_billing_rules ORDER BY account_id", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        14: [2026-11-28 05:59:59.713] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        15: [2026-11-28 05:59:59.713] prepare took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        16: [2026-11-28 05:59:59.706] executeForCursorWindow took 0ms - succeeded, sql="SELECT * FROM installment_allocations ORDER BY id", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        17: [2026-11-28 05:59:59.706] prepare took 0ms - succeeded, sql="SELECT * FROM installment_allocations ORDER BY id", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        18: [2026-11-28 05:59:59.705] executeForCursorWindow took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+        19: [2026-11-28 05:59:59.705] prepare took 0ms - succeeded, sql="SELECT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db
+  Available non-primary connections:
+    <none>
+  Acquired connections:
+    <none>
+  Connection waiters:
+    <none>
+Connection pool for /data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb:
+  Open: true
+  Max connections: 4
+  Total execution time (ms): 87
+  Total statements executed: 140
+  Average time per statement (ms): 0
+  Configuration: openFlags=805306368, isLegacyCompatibilityWalEnabled=false, journalMode=WAL, syncMode=NORMAL
+  IsReadOnlyDatabase=false
+  Available primary connection:
+    Connection #0:
+      isPrimaryConnection: true
+      onlyAllowReadOnlyOperations: false
+      Most recently executed operations:
+        0: [2026-11-28 05:58:44.764] execute took 0ms - succeeded, sql="COMMIT;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        1: [2026-11-28 05:58:44.763] execute took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_DELETE` AFTER DELETE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        2: [2026-11-28 05:58:44.763] prepare took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_DELETE` AFTER DELETE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        3: [2026-11-28 05:58:44.762] execute took 1ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_UPDATE` AFTER UPDATE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        4: [2026-11-28 05:58:44.762] prepare took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_UPDATE` AFTER UPDATE ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        5: [2026-11-28 05:58:44.762] execute took 0ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_INSERT` AFTER INSERT ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        6: [2026-11-28 05:58:44.761] prepare took 1ms - succeeded, sql="CREATE TEMP TRIGGER IF NOT EXISTS `room_table_modification_trigger_workspec_INSERT` AFTER INSERT ON `workspec` BEGIN UPDATE room_table_modification_log SET invalidated = 1 WHERE table_id = 1 AND invalidated = 0; END", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        7: [2026-11-28 05:58:44.761] execute took 0ms - succeeded, sql="INSERT OR IGNORE INTO room_table_modification_log VALUES(1, 0)", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        8: [2026-11-28 05:58:44.761] prepare took 0ms - succeeded, sql="INSERT OR IGNORE INTO room_table_modification_log VALUES(1, 0)", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        9: [2026-11-28 05:58:44.759] execute took 1ms - succeeded, sql="BEGIN IMMEDIATE;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        10: [2026-11-28 05:58:44.753] execute took 0ms - succeeded, sql="COMMIT;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        11: [2026-11-28 05:58:44.753] executeForCursorWindow took 0ms - succeeded, sql="SELECT * FROM room_table_modification_log WHERE invalidated = 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        12: [2026-11-28 05:58:44.750] prepare took 3ms - succeeded, sql="SELECT * FROM room_table_modification_log WHERE invalidated = 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        13: [2026-11-28 05:58:44.750] execute took 0ms - succeeded, sql="BEGIN IMMEDIATE;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        14: [2026-11-28 05:58:44.686] execute took 1ms - succeeded, sql="COMMIT;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        15: [2026-11-28 05:58:44.686] execute took 0ms - succeeded, sql="INSERT OR REPLACE INTO `Preference` (`key`,`long_value`) VALUES (?,?)", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        16: [2026-11-28 05:58:44.686] prepare took 0ms - succeeded, sql="INSERT OR REPLACE INTO `Preference` (`key`,`long_value`) VALUES (?,?)", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        17: [2026-11-28 05:58:44.686] execute took 0ms - succeeded, sql="BEGIN IMMEDIATE;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        18: [2026-11-28 05:58:44.685] execute took 1ms - succeeded, sql="COMMIT;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        19: [2026-11-28 05:58:44.685] executeForCursorWindow took 0ms - succeeded, sql="SELECT * FROM workspec WHERE state=0 ORDER BY last_enqueue_time LIMIT ?", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+  Available non-primary connections:
+    Connection #1:
+      isPrimaryConnection: false
+      onlyAllowReadOnlyOperations: true
+      Most recently executed operations:
+        0: [2026-11-28 05:58:44.778] executeForCursorWindow took 1ms - succeeded, sql="SELECT COUNT(*) > 0 FROM workspec WHERE state NOT IN (2, 3, 5) LIMIT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        1: [2026-11-28 05:58:44.778] prepare took 0ms - succeeded, sql="SELECT COUNT(*) > 0 FROM workspec WHERE state NOT IN (2, 3, 5) LIMIT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        2: [2026-11-28 05:58:44.674] executeForCursorWindow took 0ms - succeeded, sql="SELECT long_value FROM Preference where `key`=?", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        3: [2026-11-28 05:58:44.673] prepare took 0ms - succeeded, sql="SELECT long_value FROM Preference where `key`=?", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        4: [2026-11-28 05:58:44.666] executeForCursorWindow took 0ms - succeeded, sql="SELECT long_value FROM Preference where `key`=?", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        5: [2026-11-28 05:58:44.660] prepare took 2ms - succeeded, sql="SELECT long_value FROM Preference where `key`=?", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        6: [2026-11-28 05:58:44.647] executeForCursorWindow took 0ms - succeeded, sql="SELECT DISTINCT work_spec_id FROM SystemIdInfo", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        7: [2026-11-28 05:58:44.646] prepare took 0ms - succeeded, sql="SELECT DISTINCT work_spec_id FROM SystemIdInfo", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        8: [2026-11-28 05:58:44.640] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA recursive_triggers = 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        9: [2026-11-28 05:58:44.640] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA temp_store = MEMORY", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        10: [2026-11-28 05:58:44.638] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA query_only", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        11: [2026-11-28 05:58:44.638] executeForCursorWindow took 0ms - succeeded, sql="PRAGMA foreign_keys = ON", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        12: [2026-11-28 05:58:44.637] executeForCursorWindow took 1ms - succeeded, sql="SELECT identity_hash FROM room_master_table WHERE id = 42 LIMIT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        13: [2026-11-28 05:58:44.637] prepare took 0ms - succeeded, sql="SELECT identity_hash FROM room_master_table WHERE id = 42 LIMIT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        14: [2026-11-28 05:58:44.636] executeForCursorWindow took 1ms - succeeded, sql="SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        15: [2026-11-28 05:58:44.635] prepare took 0ms - succeeded, sql="SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        16: [2026-11-28 05:58:44.602] executeForLong took 0ms - succeeded, sql="PRAGMA user_version;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        17: [2026-11-28 05:58:44.599] executeForLong took 0ms - succeeded, sql="PRAGMA user_version;", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        18: [2026-11-28 05:58:44.599] executeForString took 0ms - succeeded, sql="SELECT locale FROM android_metadata UNION SELECT NULL ORDER BY locale DESC LIMIT 1", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+        19: [2026-11-28 05:58:44.599] execute took 0ms - succeeded, sql="CREATE TABLE IF NOT EXISTS android_metadata (locale TEXT)", path=/data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb
+  Acquired connections:
+    <none>
+  Connection waiters:
+    <none>
+Statements Executed per Database
+  /data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db :    42409
+  /data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb :    140
+
+Total Statements Executed for all Active Databases: 42549
+
+
+Statement Time per Database (ms)
+  /data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db :    28482
+  /data/user/0/com.smartfin.snapshot5b2.tests/no_backup/androidx.work.workdb :    87
+Total Statements Time for all Active Databases (ms): 28569
+
+Database files in /data/user/0/com.smartfin.snapshot5b2.tests/databases:
+  phase5b2_synthetic.db                     651264b ctime=2026-11-28T05:59:59Z mtime=2026-11-28T05:59:59Z atime=2026-11-28T05:58:45Z
+  phase5b2_synthetic.db-journal                  0b ctime=2026-11-28T05:59:59Z mtime=2026-11-28T05:59:59Z atime=2026-11-28T05:58:45Z
+
+Database files in /data/user/0/com.smartfin.snapshot5b2.tests/no_backup:
+  androidx.work.workdb                        4096b ctime=2026-11-28T05:58:44Z mtime=2026-11-28T05:58:44Z atime=2026-11-28T05:58:44Z
+  androidx.work.workdb-shm                   32768b ctime=2026-11-28T05:58:44Z mtime=2026-11-28T05:58:44Z atime=2026-11-28T05:58:44Z
+  androidx.work.workdb-wal                  127752b ctime=2026-11-28T05:58:44Z mtime=2026-11-28T05:58:44Z atime=2026-11-28T05:58:44Z
+  smartfin-database-location.json              366b ctime=2026-11-28T05:58:48Z mtime=2026-11-28T05:58:48Z atime=2026-11-28T05:58:48Z

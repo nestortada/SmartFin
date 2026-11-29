@@ -1,0 +1,93 @@
+{
+  "campaign": "phase1a3b-flows",
+  "apk": "7f705dfbc29b4711d9385e1c541c45d0263531366d4bb3995d10cceb235152bb",
+  "attestation": "1e4630584a7c68c6e1300ec0c90fa29c1974cfa4db89f8aff57038d8fa9592e9",
+  "conditions": {
+    "sameApkAndAttestation": {
+      "ok": true,
+      "detail": {
+        "apk": "7f705dfbc29b4711d9385e1c541c45d0263531366d4bb3995d10cceb235152bb",
+        "attestation": "1e4630584a7c68c6e1300ec0c90fa29c1974cfa4db89f8aff57038d8fa9592e9"
+      }
+    },
+    "api35DedicatedAvd": {
+      "ok": true,
+      "detail": {
+        "api": "35",
+        "serial": "emulator-5556",
+        "model": "sdk_gphone64_x86_64"
+      }
+    },
+    "syntheticIsolation": {
+      "ok": true,
+      "detail": {
+        "database": "/data/user/0/com.smartfin.snapshot5b2.tests/databases/phase5b2_synthetic.db",
+        "productionUnchanged": true
+      }
+    },
+    "1 reachedGuardedStep": {
+      "ok": true,
+      "detail": {
+        "diagnosticLines": 1
+      }
+    },
+    "2 failedBecauseTableMissing": {
+      "ok": true,
+      "detail": {
+        "message": "no such table: installment_allocations (code 1 SQLITE_ERROR): , while compiling: SELECT 1 AS found FROM installment_allocations a\n        JOIN installment_purchases p ON p.id = a.installment_purchase_id\n        WHERE p.transaction_id = ? AND a.status = 'active' LIMIT 1;",
+        "identicalToAttempt6": true
+      }
+    },
+    "3 classifierRecognizesNewSpelling": {
+      "ok": true,
+      "detail": {
+        "attempt7": "other: no such table: installment_allocations",
+        "attempt6": "other: no such table: installment_allocations (code 1 SQLITE…"
+      }
+    },
+    "nodeReferenceAttested": {
+      "ok": true,
+      "detail": {
+        "version4Incompatible": {
+          "firstGuardedStep": "editTerms",
+          "outcome": "other: no such table: installment_allocations",
+          "stateUnchanged": true
+        }
+      }
+    },
+    "4 noChangesCheckExecuted": {
+      "ok": true,
+      "detail": {
+        "note": "stateUnchanged: true is set only after check(json(await fullState(database)) === before) (phase1a3bProbes.ts, runPhase1A3BFlows); the device value equals the Node reference",
+        "caseLine": [
+          {
+            "campaign": "phase1a3b-flows",
+            "label": "flows",
+            "fields": 543
+          }
+        ]
+      }
+    },
+    "5 noUndueChanges": {
+      "ok": true,
+      "detail": {
+        "comparedByTheCheck": "every table (rowid and all columns, schema_migrations included), sqlite_master schema, PRAGMA integrity_check, PRAGMA foreign_key_check",
+        "version5": "equal to Node"
+      }
+    },
+    "7 allOriginalChecksPassed": {
+      "ok": true,
+      "detail": {
+        "fields": 543,
+        "differences": 0
+      }
+    }
+  },
+  "identityAndGeneration": {
+    "observed": false,
+    "note": "The 1a.4B harness does not record the file identity (inode) or the C3A generation of the database; it was not modified to do so (not authorized). Within the run the same open connection is used throughout (no reopen); content identity of the version 4 database before and after the failed step is proven by the no-changes check (all tables with rowids, schema, integrity and foreign keys).",
+    "databaseAfterSha256": "cc21ab9ca5b210291a2ccc6c60badea478217db41837167c68f401a05741c67a"
+  },
+  "approved": true,
+  "at": "2026-11-28T14:52:44.217Z"
+}

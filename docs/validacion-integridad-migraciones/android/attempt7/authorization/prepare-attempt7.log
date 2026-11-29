@@ -1,0 +1,22 @@
+{
+ "workspace": "C:/sf-integrity-r1h-20261128",
+ "phase": "Integrity before migrations r1 attempt 7",
+ "attestedFiles": 399,
+ "manifestFiles": 489,
+ "treeDifferences": [
+  "phase1a3bProbes.ts"
+ ],
+ "sourceChanges": [
+  "scripts/phase1a4b/phase1a3bProbes.ts"
+ ],
+ "manifestDifferences": [
+  "android/app/src/main/assets/phase5b2-source-fingerprints.json",
+  "phase1a3bProbes.ts"
+ ],
+ "attestationSha256": "1e4630584a7c68c6e1300ec0c90fa29c1974cfa4db89f8aff57038d8fa9592e9",
+ "gate": {
+  "at": "2026-11-28T14:43:27.643Z",
+  "gatedFiles": 28
+ },
+ "apkBuilt": false
+}

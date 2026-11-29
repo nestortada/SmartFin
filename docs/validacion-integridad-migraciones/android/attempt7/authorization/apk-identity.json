@@ -1,0 +1,27 @@
+{
+  "phase": "Integrity before migrations r1 attempt 7",
+  "packageId": "com.smartfin.snapshot5b2.tests",
+  "workspace": "C:/sf-integrity-r1h-20261128",
+  "sha256": "7f705dfbc29b4711d9385e1c541c45d0263531366d4bb3995d10cceb235152bb",
+  "size": 34110436,
+  "attestationSha256": "1e4630584a7c68c6e1300ec0c90fa29c1974cfa4db89f8aff57038d8fa9592e9",
+  "apkModified": "2026-11-28T14:50:10.660Z",
+  "sourceBase": {
+    "commit": "86120d31fc4e43038fdaa60cbc723eda46d69988",
+    "checkout": "C:/sf-integrity-20261122",
+    "note": "main 86120d3 (C3A r1-r11 + guard) + the pre-migration integrity check (sqliteDatabase.ts) and its campaign"
+  },
+  "differencesFromAttempt6": [
+    "phase1a3bProbes.ts"
+  ],
+  "sourceDifferencesFromAttempt6": [
+    "scripts/phase1a4b/phase1a3bProbes.ts"
+  ],
+  "attempt6": {
+    "workspace": "C:/sf-integrity-r1g-20261122",
+    "attestationSha256": "7409e3548660f0c6e843c2eec6323606c07d975ebabf31b031927a0c2778c87f",
+    "apkSha256": "6fe5f9045cbdb2b1e560cf132d9beb5b90893416fa752148b7708758b8d9557f",
+    "note": "frozen; only read. Attempt 7 = attempt 6 + the 1a.4B classifier third Android spelling (API 35 AOSP). New APK identity"
+  },
+  "recordedAt": "2026-11-28T14:50:41.272Z"
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "label": "before-launch",
+    "at": "2026-11-28T06:12:55.4093387Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=false",
+      "mBatteryLevel=100",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=false",
+      "mBatteryLevel=100"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: false",
+      "status: 4",
+      "level: 100",
+      "temperature: 250"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}"
+    ],
+    "pid": ""
+  },
+  {
+    "label": "during",
+    "at": "2026-11-28T06:13:18.2266958Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=false",
+      "mBatteryLevel=100",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=false",
+      "mBatteryLevel=100"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: false",
+      "status: 4",
+      "level: 100",
+      "temperature: 250"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}"
+    ],
+    "pid": "18047"
+  },
+  {
+    "label": "during",
+    "at": "2026-11-28T06:13:40.1882128Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=false",
+      "mBatteryLevel=100",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=false",
+      "mBatteryLevel=100"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: false",
+      "status: 4",
+      "level: 100",
+      "temperature: 250"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}"
+    ],
+    "pid": "18047"
+  },
+  {
+    "label": "after-completion",
+    "at": "2026-11-28T06:13:49.9759208Z",
+    "power": [
+      "mWakefulness=Awake",
+      "mIsPowered=false",
+      "mBatteryLevel=100",
+      "mStayOn=false",
+      "mHoldingDisplaySuspendBlocker=true",
+      "mScreenOffTimeoutSetting=2147483647",
+      "mIsPowered=false",
+      "mBatteryLevel=100"
+    ],
+    "battery": [
+      "AC powered: false",
+      "USB powered: false",
+      "status: 4",
+      "level: 100",
+      "temperature: 250"
+    ],
+    "thermal": [
+      "Thermal Status: 0",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}",
+      "Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}"
+    ],
+    "pid": "18047"
+  }
+]

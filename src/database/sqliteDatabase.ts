@@ -78,6 +78,17 @@ async function assertSmartFinStructure(database: SmartFinSQLiteDatabase): Promis
     throw new DatabaseResolutionError('SCHEMA_UNRECOGNIZED', false, true);
 }
 
+/** Read-only full integrity check of the confirmed state, required before ANY schema statement or migration may write.
+ *  A hot rollback journal was already rolled back by its exclusive owner (native resolution), and SQLite rolls back any
+ *  remaining one on the connection's first read (open, structure check or this check), so the check sees committed pages
+ *  only. Covers the SQL of SmartFin: what Android's own open does (android_metadata) is outside this guarantee. Same failure
+ *  as the post-migration check. */
+async function assertIntegrityBeforeWrites(database: SmartFinSQLiteDatabase): Promise<void> {
+  const [integrity] = await database.executeSql('PRAGMA integrity_check;');
+  if (integrity.rows.length !== 1 || integrity.rows.item(0).integrity_check !== 'ok')
+    throw new Error('SQLite recovery state/integrity check failed');
+}
+
 export async function openSmartFinDatabase(
   permit?: DatabasePermit,
 ): Promise<SmartFinSQLiteDatabase> {
@@ -140,6 +151,9 @@ export async function openSmartFinDatabase(
             // driver's dying native runner ("database started" without a database), whose SQL never answers; that must
             // end in the restart-required timeout below, never in an unbounded wait holding the exclusive owner.
             if (openExisting) await sqliteLifecycleReceipt(assertSmartFinStructure(owned), 'structure verification');
+            // Damaged pages must be refused before applySchema or a migration writes anything to them. First part of the
+            // state verification (same receipt label and failure as the post-migration checks below).
+            await sqliteLifecycleReceipt(assertIntegrityBeforeWrites(owned), 'state verification');
             await sqliteLifecycleReceipt(
               (async () => {
                 await applySchema(owned);

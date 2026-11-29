@@ -1,0 +1,33 @@
+{
+  "pair": "adopt",
+  "approved": true,
+  "failures": [],
+  "stageASha256": "af275cf6f78939747f2198757bb7a7adf5f76c23ddd3fa348a56b2a552457c7d",
+  "stageBSha256": "6faa82913cab2f7900d796a623ddca20449e4ce490b9b4b48baf0a27333f9b06",
+  "manifestSha256": "6e37183e8435b54b48166bb15e42517f7614a3806a12d9ecd8d7acb448af31a5",
+  "nonces": {
+    "stageA": "7b140917-40b0-41f8-a9c8-a06f34d6a31e",
+    "stageB": "faec13c1-11ae-4383-9ac1-667ec3fc6c49"
+  },
+  "outcome": null,
+  "adoption": {
+    "scenario": "js",
+    "generationId": "641d2321-4aaa-4521-93f7-0450de10c400",
+    "trace": null,
+    "tables": 43,
+    "financialFingerprintSha256": "17cb9857b93d167917c0b0cee0e50369adbf607b5e9717e10a2c43c964c412ad",
+    "databaseSha256": {
+      "stageA": "2dbdffceae161b4289b984654903de53677923ce0fb615eae2fde5678619d71f",
+      "stageBAtJsCheck": "2dbdffceae161b4289b984654903de53677923ce0fb615eae2fde5678619d71f",
+      "afterJsClose": "2dbdffceae161b4289b984654903de53677923ce0fb615eae2fde5678619d71f"
+    }
+  },
+  "androidMetadata": {
+    "locale": "en_US",
+    "rows": 1,
+    "processLocale": {
+      "android": "en_US",
+      "intl": "en-US"
+    }
+  }
+}
