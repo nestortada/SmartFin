@@ -358,6 +358,10 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
     return { ...f, view, alert, modal, texts, close };
   }
 
+  // Only this first test of the describe pays the cold first render of CreditCardsScreen (module graph and
+  // transforms), measured at 0,9–4,8 s alone and above Jest's 5 s default under a full --runInBand run (1b.1).
+  // The assertions are unchanged; a later render of the same screen takes about 0,1 s.
+  const FIRST_SCREEN_RENDER_TIMEOUT_MS = 20000;
   test('a 0,40 debt is visible, the partial form rejects it, and "Pagar deuda total" pays it exactly', async () => {
     const f = await setup([0.4]);
     try {
@@ -374,7 +378,7 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
       await act(async () => f.modal().props.onSave());
       expect((await f.transactionRepository.getTransactions()).filter(tx => tx.type === 'creditCardPayment')).toHaveLength(1);
     } finally { await f.close(); }
-  });
+  }, FIRST_SCREEN_RENDER_TIMEOUT_MS);
 
   test('editing the amount after choosing the total returns to a partial payment', async () => {
     const f = await setup([10000.4]);
