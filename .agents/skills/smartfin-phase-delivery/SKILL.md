@@ -9,6 +9,19 @@ SmartFin avanza por fases numeradas (1a.1, 1a.2, …, 5e6, 6b3, C1–C3A). Cada 
 
 Aplica también las reglas de `AGENTS.md` y carga la skill de dominio que corresponda: `smartfin-financial-domain` si cambian importes o saldos, `smartfin-sqlite-architecture` para esquema, transacciones o driver, `smartfin-security-privacy` para respaldos, restauración o datos sensibles, y `smartfin-testing-qa` para diseñar las pruebas.
 
+## Rigor proporcional
+
+El rigor de cada etapa es proporcional al riesgo real del cambio (regla general desde la fase 1b, 2026-11-28; origen: `docs/fase-1b/PLAN.md` §4). Las secciones 5, 6 y 9 se aplican con esta tabla: lo que no exige una fila no se hace salvo que el riesgo concreto lo justifique y se explique por qué.
+
+|Tipo de cambio|Lo que se exige|Lo que **no** se exige|
+|-|-|-|
+|Regla de validación sin escrituras nuevas|Pruebas de la regla y regresión de los casos que hoy funcionan|Matriz de inyección de fallos, campaña Android|
+|Validación antes de escribir|En cada punto de entrada: rechazo ⇒ **cero escrituras** (comparación de tablas antes y después), y casos válidos intactos|Inyección de fallos por escritura, salvo que cambie el orden de las escrituras|
+|Formulario o caso de uso que deja de escribir un campo|Saldo intacto, sin movimiento, patrimonio igual; prueba de render del formulario|Campaña Android|
+|Refactorización equivalente|Valores idénticos demostrados con pruebas existentes|Informe propio|
+
+Además: diffs pequeños (guía: ≤ 300 líneas de código de producción por etapa, o se justifica o se divide); sin JSON de evidencia nuevo versionado en `docs/` (las evidencias de Jest van a `artifacts/`); campaña Android solo si cambian SQL, transacciones o código nativo, y entonces una sola al final de la fase.
+
 ## 1. Estado inicial
 
 Antes de tocar nada, registra:
