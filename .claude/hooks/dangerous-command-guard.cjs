@@ -500,7 +500,8 @@ function commandRule(seg,shell,ctx){
     if(/^(?:GIT_(?:PAGER|EDITOR|SEQUENCE_EDITOR|SSH_COMMAND|SSH|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND)|PAGER|EDITOR|VISUAL|LESSOPEN|SSH_ASKPASS)$/i.test(m[1])&&m[2])
       pre.push(evaluateShell(m[2],'bash',{...ctx,depth:ctx.depth+1}));
     // Git configuration from the environment (GIT_CONFIG_KEY_0=core.pager…) or another exec path.
-    if(/^GIT_(?:CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS|GLOBAL|SYSTEM)|EXEC_PATH)$/i.test(m[1]))
+    // GIT_ALLOW_PROTOCOL can enable the ext:: transport, which runs the command in the URL.
+    if(/^GIT_(?:CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS|GLOBAL|SYSTEM)|EXEC_PATH|ALLOW_PROTOCOL|PROTOCOL_FROM_USER)$/i.test(m[1]))
       pre.push(ask(`${m[1]} cambia la configuración o los programas de Git desde el entorno`));
     // rg reads options from this file, --pre among them.
     if(/^RIPGREP_CONFIG_PATH$/i.test(m[1]))pre.push(ask('RIPGREP_CONFIG_PATH hace que rg lea opciones (como --pre) de un archivo que el guard no analiza'));
@@ -1325,10 +1326,10 @@ const READONLY_SCRIPTS=[{file:'scripts/syncagentskills.js',args:['--check']}];
 // as the SHA-256 of the file with LF line endings (agent-config-policy.test.cjs checks the pins). A suite whose content
 // differs, reached through a link or written in the same command is analysed like any other script.
 const HOOK_SUITES={
-  '.claude/hooks/__tests__/dangerous-command-guard.test.cjs':'ac4af3c761c920e7f3b3e64de0d1a51c9a07ac7fff3c9a6246bd75ccc8bfea6d',
-  '.claude/hooks/__tests__/reviewer-reminder.test.cjs':'50ebb28b183dc88d5673d767bc5e6a3a30f5810c5a578d60db78fb0419caf718',
+  '.claude/hooks/__tests__/dangerous-command-guard.test.cjs':'a540ad67063784276464e8cc30e82932a94c49458e431d3f113b655bed41fb3a',
+  '.claude/hooks/__tests__/reviewer-reminder.test.cjs':'8fe8f29335285d826a43c91ae999b35815275f4f1598f2080a93a7b3c57c3a6a',
   '.claude/hooks/__tests__/session-context.test.cjs':'56abb729d71b25364385d365cdeff0b7a6ea77b9a61059760424a19718647178',
-  '.claude/hooks/__tests__/agent-config-policy.test.cjs':'66f3791dc0c2668f8a169f9305a16c043f7f3fc26a40d3ad8a63103abce4d3c3',
+  '.claude/hooks/__tests__/agent-config-policy.test.cjs':'ad39801e02f9f306671faa344f5886d99a5c4786ee9b83e306fdeb6e49561a73',
 };
 const suiteDigest=file=>crypto.createHash('sha256').update(fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n')).digest('hex');
 // The suites load the hooks of their own checkout (../dangerous-command-guard.cjs…). In another checkout those must be
@@ -1566,7 +1567,54 @@ function interpreterRule(name,args,seg,ctx){
 // ---------------------------------------------------------------- Git
 
 // Configuration keys that make Git run a command or read another configuration file later (git config and git -c).
-const GIT_SENSITIVE=/^(?:alias\.|core\.(?:hookspath|sshcommand|fsmonitor|pager|editor|askpass|gitproxy|attributesfile|worktree)|credential\.|url\.|filter\.|include\.|includeif\.|diff\.external|diff\..+\.(?:textconv|command)|merge\..+\.driver|sequence\.editor|gpg\.|interactive\.difffilter|uploadpack\.|receive\.|pager\.)/i;
+const GIT_SENSITIVE=/^(?:alias\.|core\.(?:hookspath|sshcommand|fsmonitor|pager|editor|askpass|gitproxy|attributesfile|worktree|alternaterefscommand)|credential\.|url\.|filter\.|include\.|includeif\.|diff\.external|diff\..+\.(?:textconv|command)|merge\..+\.driver|sequence\.editor|gpg\.|interactive\.difffilter|uploadpack\.|receive\.|pager\.|remote\..+\.(?:uploadpack|receivepack)|(?:diff|merge)tool\.|submodule\..+\.update|imap\.tunnel|browser\.|web\.browser|instaweb\.)/i;
+
+// Git subcommands and options that run another program the guard cannot analyse: a transport helper
+// (--upload-pack, --receive-pack, --exec, -u), the hooks of a template directory, a shell command (submodule foreach,
+// bisect run, difftool -x) or a mailer. Checked before the subcommand rules, so a nested `rm -rf` never passes as git.
+const GIT_TRANSPORT=new Set(['fetch','pull','ls-remote','clone','fetch-pack','archive','push','send-pack']);
+function gitRunsProgram(sub,words){
+  // The whole argument list, past any `--`: that `--` may be the value of another option (fetch -o -- --upload-pack=x).
+  const options=words.map(w=>w.text);
+  const named=re=>options.some(x=>re.test(x));
+  // Git accepts any unambiguous prefix of a long option (--upload-p=x, even --e=x in send-pack).
+  const long=(...names)=>options.some(x=>{
+    const m=/^--([a-z-]+)(?:=|$)/.exec(x);
+    return m!==null&&names.some(name=>name.startsWith(m[1]));
+  });
+  const runsHelpers=GIT_TRANSPORT.has(sub)||['init','difftool'].includes(sub);
+  // A dynamic word may be one of these options: the guard cannot tell.
+  if(runsHelpers&&words.some(w=>w.dynamic))return `git ${sub} con un argumento dinámico que puede ser una opción que ejecuta otro programa`;
+  // ext:: URLs run the command they contain (when GIT_ALLOW_PROTOCOL or protocol.ext.allow enables them).
+  if(named(/^ext::/i))return 'una URL ext:: hace que Git ejecute el comando que contiene';
+  if(GIT_TRANSPORT.has(sub)&&long('upload-pack','receive-pack','exec'))
+    return `git ${sub} con --upload-pack/--receive-pack/--exec ejecuta el programa indicado: el guard no lo analiza`;
+  // -u is --upload-pack in clone and ls-remote (in fetch it is --update-head-ok), also bundled or attached (-qu, -ucmd).
+  // Only flags without a value may precede it in a bundle: in -oupstream or -qcuser.name=x the u belongs to a value.
+  if((sub==='clone'&&named(/^-[lsqvn]*u/))||(sub==='ls-remote'&&named(/^-[qht]*u/)))
+    return `git ${sub} -u ejecuta el programa indicado como upload-pack`;
+  if(['clone','init'].includes(sub)&&long('template'))return `git ${sub} --template copia hooks que Git ejecutará después`;
+  if(sub==='clone'){
+    for(let j=0;j<options.length;j++){
+      const config=/^--(co(?:n(?:f(?:i(?:g)?)?)?)?)(?:=(.*))?$/.exec(options[j]);
+      // -c also bundled with other short options (-qc key=value, -qckey=value).
+      const short=config?null:/^-[a-zA-Z]*?c(.*)$/.exec(options[j]);
+      const value=config?(config[2]??options[j+1]):short?(short[1]||options[j+1]):null;
+      if(value!==null&&value!==undefined&&(GIT_SENSITIVE.test(value)||/^protocol\./i.test(value)))return 'git clone -c cambia configuración sensible';
+    }
+  }
+  if(sub==='submodule'&&options.find(x=>!x.startsWith('-'))==='foreach')return 'git submodule foreach ejecuta un comando en cada submódulo: el guard no lo analiza';
+  if(sub==='bisect'&&options[0]==='run')return 'git bisect run ejecuta un comando en cada paso: el guard no lo analiza';
+  if(sub==='difftool'&&(named(/^-[a-zA-Z]*x/)||long('extcmd')))return 'git difftool -x/--extcmd ejecuta el programa indicado: el guard no lo analiza';
+  if(sub==='instaweb')return 'git instaweb arranca un servidor web y un navegador';
+  if(sub==='send-email')return 'git send-email envía correo y puede ejecutar un programa de envío';
+  return null;
+}
+
+// Global options of git that take no separate value.
+const GIT_GLOBAL_FLAGS=new Set(['-p','--paginate','-P','--no-pager','--bare','--no-replace-objects','--no-lazy-fetch',
+  '--no-optional-locks','--no-advice','--literal-pathspecs','--glob-pathspecs','--noglob-pathspecs','--icase-pathspecs',
+  '-v','--version','-h','--help','--html-path','--man-path','--info-path','--exec-path']);
 
 function gitRule(args,seg,ctx){
   const a=args.map(w=>w.text);let i=0,cwd=ctx.cwd,dynamicCwd=false,otherTree=false;
@@ -1580,8 +1628,12 @@ function gitRule(args,seg,ctx){
     if(option.startsWith('--config-env'))return ask('git --config-env cambia la configuración desde una variable');
     if(option.startsWith('--exec-path='))return ask('git --exec-path cambia los programas que ejecuta Git');
     if(['--git-dir','--work-tree','--namespace'].includes(option)){otherTree=true;i+=2;continue;}
-    if(/^--(?:git-dir|work-tree)=/.test(option))otherTree=true;
-    i++;
+    if(/^--(?:git-dir|work-tree|namespace)=/.test(option)){otherTree=true;i++;continue;}
+    // --attr-source takes its value as the next word: skipping only one would read the value as the subcommand.
+    if(option==='--attr-source'){i+=2;continue;}
+    if(GIT_GLOBAL_FLAGS.has(option)||/^--(?:attr-source|list-cmds|super-prefix)=/.test(option)){i++;continue;}
+    // An unknown global option may take a value the guard would read as the subcommand.
+    return ask(`git con una opción global que el guard no reconoce: ${option}`);
   }
   const sub=a[i]??'',r=a.slice(i+1),words=args.slice(i+1);
   const has=(...flags)=>r.some(x=>flags.includes(x));
@@ -1600,6 +1652,8 @@ function gitRule(args,seg,ctx){
     }
     return worst(results);
   };
+  const program=gitRunsProgram(sub,words);
+  if(program)return ask(program);
   switch(sub){
     case 'reset':
       return has('--hard','--merge','--keep')?deny('git reset --hard/--merge/--keep descarta cambios sin respaldo'):ALLOW;
@@ -1620,9 +1674,12 @@ function gitRule(args,seg,ctx){
     case 'restore':
       return has('-S','--staged')&&!has('-W','--worktree')?ALLOW:deny('git restore descarta cambios del árbol de trabajo');
     case 'stash':
-      return ['drop','clear'].includes(r[0])?deny('git stash drop/clear elimina cambios guardados'):ALLOW;
+      if(['drop','clear'].includes(r[0]))return deny('git stash drop/clear elimina cambios guardados');
+      // stash list/show take the log and diff options, --output included.
+      return ['list','show'].includes(r[0])?output():ALLOW;
     case 'branch':
-      return has('-D','-f','--force','-M','-C')?ask('borrado o reescritura forzada de una rama'):ALLOW;
+      if(has('-D','-f','--force','-M','-C'))return ask('borrado o reescritura forzada de una rama');
+      return has('-m','--move','-c','--copy')?ask('git branch -m/-c renombra o copia una rama'):ALLOW;
     case 'push':
       if(has('-f','--force','--mirror','--delete','-d','--prune')||r.some(x=>/^--force-with-lease|^--force-if-includes|^\+|^:/.test(x)))
         return deny('push forzado o borrado de ramas remotas');
@@ -1705,6 +1762,7 @@ function gitRule(args,seg,ctx){
     case 'read-tree':
       return has('-u','--reset')?ask('git read-tree -u/--reset reemplaza archivos del árbol de trabajo'):ALLOW;
     case 'diff': case 'log': case 'show': case 'format-patch': case 'archive': case 'whatchanged': case 'range-diff':
+    case 'rev-list': case 'diff-tree': case 'diff-index': case 'diff-files': case 'shortlog':
       return output();
     case 'grep':
       // -O<program> / --open-files-in-pager runs a program with the files found (also bundled: -nOvim).

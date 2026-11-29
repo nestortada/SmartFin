@@ -124,6 +124,13 @@ test('the seven agents keep a loadable definition', () => {
     for (const tool of list(agent.tools)) assert.ok(!['Write', 'Edit', 'NotebookEdit'].includes(tool), `${name} must not have ${tool}`);
     if (agent.memory) for (const tool of ['Write', 'Edit', 'NotebookEdit']) assert.ok(list(agent.disallowedTools).includes(tool), `${name} with memory must deny ${tool}`);
   }
+  // Reviewers with Bash also deny the edit tools explicitly, so a future memory: project (which adds them) cannot
+  // turn a reviewer into a writer unnoticed.
+  for (const name of expected.filter(n => n.endsWith('reviewer'))) {
+    const agent = frontmatter(`.claude/agents/${name}.md`);
+    if (list(agent.tools).includes('Bash') || list(agent.tools).length === 0)
+      for (const tool of ['Write', 'Edit', 'NotebookEdit']) assert.ok(list(agent.disallowedTools).includes(tool), `${name} must deny ${tool}`);
+  }
 });
 
 test('4. permissions.deny keeps the sensitive read denials', () => {
@@ -140,9 +147,10 @@ test('permissions.allow holds only read-only or local verification commands; wri
     'npm run lint *', 'npm run test:reproductions *', 'npm run skills:check *', 'npm run skills:sync *', 'npx tsc --noEmit *',
     'node --test .claude/hooks/__tests__/*', 'node --test .codex/hooks/__tests__/*', 'npx jest *', 'npx eslint *',
     'git branch --show-current', 'git rev-parse *', 'git merge-base *', 'git ls-files *', 'git blame *', 'git worktree list *',
-    // Exact forms where the wildcard would admit writing variants the guard does not ask about: `git fetch
-    // --upload-pack=<command>` runs a command, `git branch -m` renames, `git rev-list --output` and `git stash list
-    // --output` truncate any file, `git check-attr --stdin < .env` prints a denied file and `node -p <code>` runs any code.
+    // Exact forms where a wildcard would admit writing or running variants: `git rev-list --output` and `git stash list
+    // --output` truncate any file outside the control plane, `git check-attr --stdin < .env` prints a denied file and
+    // `node -p <code>` runs any code. `git fetch --upload-pack=<command>` and `git branch -m` stay exact too, although the
+    // guard now asks about them (defence in depth).
     'git fetch', 'git fetch origin', 'git fetch origin main', 'git rev-list --left-right --count HEAD...origin/main',
     'git rev-list --left-right --count main...origin/main', 'git rev-list --count HEAD..origin/main', 'git branch',
     'git branch -a', 'git branch -r', 'git branch -vv', 'git stash list', 'node -p "Intl.DateTimeFormat().resolvedOptions().timeZone"',

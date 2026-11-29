@@ -410,12 +410,17 @@ test('absolute paths of the checkout (any case) and ./ paths name the file they 
   write('src/modules/transactions/useCases/save.ts', 'absolute\n');
   write('src/database/databaseCoordination.ts', 'relative dot\n');
   write('src/modules/accounts/repositories/AccountRepository.ts', 'not named\n');
+  write('src/modules/accounts/repositories/BashNamed.ts', 'git bash path\n');
   // The native realpath expands Windows 8.3 short names (C:\Users\RUNNER~1 on CI), as Git does in --show-toplevel.
-  const absolute = path.join(fs.realpathSync.native(repo).toUpperCase(), 'src', 'modules', 'transactions', 'useCases', 'save.ts');
-  invoke('r8', 'financial-reviewer', `Revisa ${absolute} y ./src/database/databaseCoordination.ts (estado M).`);
+  const real = fs.realpathSync.native(repo);
+  const absolute = path.join(real.toUpperCase(), 'src', 'modules', 'transactions', 'useCases', 'save.ts').replaceAll('\\', '\\\\');
+  // Git Bash form of the same checkout: C:\x → /c/x (only meaningful on Windows, where the root has a drive letter).
+  const bash = /^[a-z]:/i.test(real) ? `/${real[0].toLowerCase()}${real.slice(2).replaceAll('\\', '/')}` : real;
+  invoke('r8', 'financial-reviewer',
+    `Revisa ${absolute}, ./src/database/databaseCoordination.ts y ${bash}/src/modules/accounts/repositories/BashNamed.ts (estado M).`);
   const due = stop('r8').reason.split('\n').find(line => line.startsWith('- financial-reviewer'));
   assert.ok(due && /AccountRepository\.ts/.test(due), 'the file the prompt did not name is still due');
-  assert.doesNotMatch(due, /save\.ts|databaseCoordination\.ts/, 'the absolute and ./ paths are discounted');
+  assert.doesNotMatch(due, /save\.ts|databaseCoordination\.ts|BashNamed\.ts/, 'absolute (doubled separators), ./ and Git Bash paths are discounted');
   fs.rmSync(path.join(repo, 'src/modules/accounts'), {recursive: true});
   git('checkout', '--', '.');
 });

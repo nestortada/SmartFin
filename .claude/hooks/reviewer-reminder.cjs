@@ -196,7 +196,10 @@ function run(mode, event) {
     const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // Paths relative to the repository: the absolute prefix of this checkout (any case, as Windows paths are) and a
     // leading ./ are removed, so C:\...\repo\src\x.ts and ./src/x.ts name src/x.ts.
+    // Doubled separators inside a path (C:\\Users\\…) collapse, but not a leading // (a UNC share is another machine),
+    // and Git Bash drive paths (/c/Users/…) become C:/Users/….
     const prompt = (typeof event.tool_input?.prompt === 'string' ? event.tool_input.prompt : '').replaceAll('\\', '/')
+      .replace(/([^\s`'"(=/])\/{2,}/g, '$1/').replace(/(^|[\s`'"(=])\/([a-z])\//gi, (_, before, drive) => `${before}${drive}:/`)
       .replace(new RegExp(escape(root.replaceAll('\\', '/').replace(/\/*$/, '/')), 'gi'), ' ')
       .replace(/(^|[^\w./-])\.\//g, '$1');
     // A path or file name counts only between delimiters (autosave.ts never names save.ts), and a file name only when no
