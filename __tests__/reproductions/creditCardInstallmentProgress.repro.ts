@@ -65,6 +65,40 @@ test('characterization (1b.1B): a full payment in cycle 1 still blocks the closu
   } finally { f.native.close(); }
 });
 
+/** 600.000 in 6 installments paid in full in cycle 1; then each later cycle is reconciled (as the screen does). */
+async function payInFullInCycleOne() {
+  const f = await creditCardFixture();
+  await f.purchase(600000, 6, CYCLE_DATES[0]!, 'Televisor');
+  await f.reconcile(CYCLE_DATES[0]!);
+  await f.pay(600000, CYCLE_DATES[0]!, 'fullDebt');
+  for (const date of CYCLE_DATES.slice(1, 6)) await f.reconcile(date);
+  return f;
+}
+
+test('characterization (1b.1B): after a full payment in cycle 1, cycles 2–6 still bill the plan as pending statements with debt 0', async () => {
+  const f = await payInFullInCycleOne();
+  try {
+    expect((await f.card())?.debtBalance?.amount).toBe(0);
+    const statements = await f.statements();
+    expect(statements.map(s => [s.statementStartDate, s.totalAmount, s.status])).toEqual([
+      ['2026-09-21', 0, 'paid'],
+      ['2026-10-21', 100000, 'pending'], ['2026-11-21', 100000, 'pending'], ['2026-12-21', 100000, 'pending'],
+      ['2027-01-21', 100000, 'pending'], ['2027-02-21', 100000, 'pending'],
+    ]);
+    evidence.earlySettlementStatements = { status: 'confirmed', observed: statements,
+      expected: '1b.1B (D4 → B): a plan settled in cycle 1 carries no installment charge in cycles 2–6' };
+  } finally { f.native.close(); }
+});
+
+test.failing('acceptance (1b.1B): after a full payment in cycle 1, cycles 2–6 carry no charge of that plan', async () => {
+  const f = await payInFullInCycleOne();
+  try {
+    const later = (await f.statements()).slice(1);
+    expect(later).toHaveLength(5);
+    expect(later.every(s => s.totalAmount === 0 && s.status !== 'pending')).toBe(true);
+  } finally { f.native.close(); }
+});
+
 test.failing('acceptance (1b.1B): after a full payment in cycle 1 the card can be closed in cycle 2', async () => {
   const f = await creditCardFixture();
   try {
