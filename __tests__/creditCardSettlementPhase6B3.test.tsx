@@ -138,8 +138,9 @@ describe('6B-C1 probes: before (frozen pre-6B.3) and after', () => {
     expect(installments.next.result).toMatchObject({ paid: '30000.3', remainingDebt: '0' });
     expect(installments.next.after).toMatchObject({ debt: '0', bank: '969999.7', statement: { status: 'paid' } });
     expect(installments.next.oracle.ok).toBe(true);
-    // Payments do not advance installment progress (unchanged rule); closure keeps its guard.
-    expect(installments.next.closure).toBe('rejected: No puedes eliminar la tarjeta porque tiene compras a cuotas vigentes.');
+    // Payments do not advance installment progress (unchanged rule). Since 1b.1 (D-B) the closure depends on the
+    // reconciled debt and the used credit, so the settled card closes even with pending installments.
+    expect(installments.next.closure).toBe('closed');
   });
 
   test('every probe was compared', () => {

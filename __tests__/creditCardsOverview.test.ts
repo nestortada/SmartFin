@@ -226,7 +226,9 @@ test('filters and summarizes installment purchases by credit card', () => {
   );
 });
 
-test('blocks deleting a credit card with active installment purchases', async () => {
+// 1b.1 (D-B) replaced the former rule «blocks deleting a credit card with active installment purchases»: the gate is
+// the reconciled debt and the used credit; pending installments of a fully paid card stay as history.
+test('closes a credit card with active installment purchases once debt and used credit are zero', async () => {
   const repository = createCreditCardRepository({
     accounts: [
       {
@@ -237,9 +239,22 @@ test('blocks deleting a credit card with active installment purchases', async ()
     installments: [installment()],
   });
 
-  await expect(deleteCreditCard(repository, 'card-nu')).rejects.toThrow(
-    'compras a cuotas vigentes',
-  );
+  await expect(deleteCreditCard(repository, 'card-nu')).resolves.toBeUndefined();
+  expect(repository.closedAccountIds).toEqual(['card-nu']);
+});
+
+test('active installment purchases with debt still block the closure through the used credit', async () => {
+  const repository = createCreditCardRepository({
+    accounts: [
+      {
+        ...cardAccount,
+        debtBalance: { amount: 0.01, currency: 'COP' },
+      },
+    ],
+    installments: [installment()],
+  });
+
+  await expect(deleteCreditCard(repository, 'card-nu')).rejects.toThrow('uso del cupo este en 0%');
   expect(repository.closedAccountIds).toHaveLength(0);
 });
 

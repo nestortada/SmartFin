@@ -176,14 +176,9 @@ async function deleteCreditCardInScope(
     statements,
   });
   const card = overview.cards[0];
-  const activeInstallments = card?.installments.filter(
-    installment => installment.status === 'active' && installment.pendingInstallments > 0,
-  ) ?? [];
 
-  if (activeInstallments.length > 0) {
-    throw new Error('No puedes eliminar la tarjeta porque tiene compras a cuotas vigentes.');
-  }
-
+  // 1b.1 (D-B): the closure gate is the reconciled debt (Σ purchases − Σ payments, exact cents) and the
+  // used credit, not the installment calendar. Pending installments of a fully paid card stay as history.
   if ((card?.usedCredit ?? 0) > 0 || (card?.utilizationRatio ?? 0) > 0) {
     throw new Error('No puedes eliminar la tarjeta hasta que el uso del cupo este en 0%.');
   }

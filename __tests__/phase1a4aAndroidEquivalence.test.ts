@@ -573,6 +573,16 @@ describe('phase1a2-statements on the current code (r2)', () => {
 describe('6B.3 probes on the current code', () => {
   test('previous and current implementations equal the 6B.3 reference read by the APK exactly', async () => {
     const reference = (historical('phase6b3') as { probes: Record<string, unknown> }).probes;
+    // 1b.1 (D-B, approved by the owner on 2026-11-29): closure depends on the reconciled debt and the used credit, no
+    // longer on pending installments. The recorded 6B.3 evidence is not rewritten; only these two closure outcomes
+    // are replaced here, explicitly, and every other recorded field is still required as recorded.
+    const recordedClosure = 'rejected: No puedes eliminar la tarjeta porque tiene compras a cuotas vigentes.';
+    const settled = reference.settleAfterInstallments as Record<'previous' | 'next', { closure: string }>;
+    expect([settled.previous.closure, settled.next.closure]).toEqual([recordedClosure, recordedClosure]);
+    reference.settleAfterInstallments = {
+      previous: { ...settled.previous, closure: 'rejected: No puedes eliminar la tarjeta hasta que el uso del cupo este en 0%.' },
+      next: { ...settled.next, closure: 'closed' },
+    };
     const run = async (name: (typeof PHASE6B3_PROBES)[number], previous: boolean) => {
       const sql = realSQLite({ fixedSqlDate: PHASE6B3_DATE });
       try {
