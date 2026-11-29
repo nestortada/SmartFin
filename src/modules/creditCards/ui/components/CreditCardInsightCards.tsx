@@ -241,7 +241,9 @@ function InstallmentRow({
             {installment.merchantName ?? 'Compra a cuotas'}
           </Text>
           <Text style={[styles.installmentCount, { color: palette.muted }]}>
-            {installment.paidInstallments} / {installment.installmentCount} cuotas
+            {installment.settlement?.early
+              ? 'Pagada anticipadamente'
+              : `${installment.paidInstallments} / ${installment.installmentCount} cuotas`}
           </Text>
         </View>
         <View style={styles.progressTrackSmall}>

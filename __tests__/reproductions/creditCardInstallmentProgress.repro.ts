@@ -2,7 +2,6 @@
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 import { creditCardFixture, CYCLE_DATES, installFixedClock } from './creditCardFixture';
 import { phase0Evidence } from './phase0Evidence';
-import { deleteCreditCard } from '../../src/modules/creditCards/useCases/manageCreditCards';
 
 installFixedClock();
 const evidence = phase0Evidence('creditCardInstallmentProgress');
@@ -23,15 +22,6 @@ async function payInstallmentByInstallment() {
   return { f, steps };
 }
 
-async function closeResult(f: Awaited<ReturnType<typeof creditCardFixture>>) {
-  try {
-    await deleteCreditCard(f.creditCardRepository, 'card');
-    return { closed: true, status: (await f.card())?.status };
-  } catch (error) {
-    return { closed: false, message: (error as Error).message };
-  }
-}
-
 test('ambiguous: billed installments, paid installments and stored progress are three different numbers', async () => {
   const { f, steps } = await payInstallmentByInstallment();
   try {
@@ -44,76 +34,6 @@ test('ambiguous: billed installments, paid installments and stored progress are 
   } finally { f.native.close(); }
 });
 
-// 1b.1 (D-B) moved the closure acceptance to `__tests__/creditCardClosurePhase1b.test.ts` and removed its two
-// closure characterizations. Still open for 1b.1B (D4 → B): an early full payment leaves the next cycle's scheduled
-// installment as a pending statement, which keeps blocking the closure although the reconciled debt is 0.
-test('characterization (1b.1B): a full payment in cycle 1 still blocks the closure in cycle 2 through the scheduled statement', async () => {
-  const f = await creditCardFixture();
-  try {
-    await f.purchase(600000, 6, CYCLE_DATES[0]!, 'Televisor');
-    await f.reconcile(CYCLE_DATES[0]!);
-    const payment = await f.pay(600000, CYCLE_DATES[0]!, 'fullDebt');
-    expect(payment).toMatchObject({ paidAmount: 600000, remainingDebt: 0 });
-    await f.reconcile(CYCLE_DATES[1]!);
-    expect((await f.card())?.debtBalance?.amount).toBe(0);
-    expect((await f.installments())[0]).toMatchObject({ paidInstallments: 0, status: 'active' });
-    expect((await f.statements())[1]).toMatchObject({ statementStartDate: '2026-10-21', totalAmount: 100000, status: 'pending' });
-    const close = await closeResult(f);
-    expect(close).toEqual({ closed: false, message: 'No puedes eliminar la tarjeta hasta subsanar todos los movimientos del periodo.' });
-    evidence.earlySettlementClosure = { status: 'confirmed', observed: { close, statements: await f.statements() },
-      expected: '1b.1B: a plan settled early carries no installment charge in later cycles, so the card can be closed' };
-  } finally { f.native.close(); }
-});
-
-/** 600.000 in 6 installments paid in full in cycle 1; then each later cycle is reconciled (as the screen does). */
-async function payInFullInCycleOne() {
-  const f = await creditCardFixture();
-  await f.purchase(600000, 6, CYCLE_DATES[0]!, 'Televisor');
-  await f.reconcile(CYCLE_DATES[0]!);
-  await f.pay(600000, CYCLE_DATES[0]!, 'fullDebt');
-  for (const date of CYCLE_DATES.slice(1, 6)) await f.reconcile(date);
-  return f;
-}
-
-test('characterization (1b.1B): after a full payment in cycle 1, cycles 2–6 still bill the plan as pending statements with debt 0', async () => {
-  const f = await payInFullInCycleOne();
-  try {
-    expect((await f.card())?.debtBalance?.amount).toBe(0);
-    const statements = await f.statements();
-    expect(statements.map(s => [s.statementStartDate, s.totalAmount, s.status])).toEqual([
-      ['2026-09-21', 0, 'paid'],
-      ['2026-10-21', 100000, 'pending'], ['2026-11-21', 100000, 'pending'], ['2026-12-21', 100000, 'pending'],
-      ['2027-01-21', 100000, 'pending'], ['2027-02-21', 100000, 'pending'],
-    ]);
-    evidence.earlySettlementStatements = { status: 'confirmed', observed: statements,
-      expected: '1b.1B (D4 → B): a plan settled in cycle 1 carries no installment charge in cycles 2–6' };
-  } finally { f.native.close(); }
-});
-
-test.failing('acceptance (1b.1B): after a full payment in cycle 1, cycles 2–6 carry no charge of that plan', async () => {
-  const f = await payInFullInCycleOne();
-  try {
-    const later = (await f.statements()).slice(1);
-    expect(later).toHaveLength(5);
-    expect(later.every(s => s.totalAmount === 0 && s.status !== 'pending')).toBe(true);
-  } finally { f.native.close(); }
-});
-
-test.failing('acceptance (1b.1B): after a full payment in cycle 1 the card can be closed in cycle 2', async () => {
-  const f = await creditCardFixture();
-  try {
-    await f.purchase(600000, 6, CYCLE_DATES[0]!, 'Televisor');
-    await f.reconcile(CYCLE_DATES[0]!);
-    await f.pay(600000, CYCLE_DATES[0]!, 'fullDebt');
-    await f.reconcile(CYCLE_DATES[1]!);
-    expect(await closeResult(f)).toEqual({ closed: true, status: 'closed' });
-  } finally { f.native.close(); }
-});
-
-test.failing('acceptance: a fully paid six-installment plan no longer reports pending installments', async () => {
-  const { f } = await payInstallmentByInstallment();
-  try {
-    const [plan] = await f.installments();
-    expect(plan?.status !== 'active' || plan.paidInstallments === plan.installmentCount).toBe(true);
-  } finally { f.native.close(); }
-});
+// 1b.1 (D-B) moved the closure acceptance to `__tests__/creditCardClosurePhase1b.test.ts`. 1b.1B (D4 → B) promoted
+// the early-settlement acceptances (no charges in cycles 2–6, closure in cycle 2) and the old `:82` acceptance, read
+// from the derived progress, to `__tests__/installmentSettlementPhase1b.test.ts`, and removed their characterizations.

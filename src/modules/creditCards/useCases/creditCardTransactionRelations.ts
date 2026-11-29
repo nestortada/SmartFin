@@ -10,10 +10,11 @@ import { isSQLiteParticipant } from '../../../database/managedSQLite';
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
 import { withCreditCardPaymentScope } from './creditCardPaymentScope';
 import { readUnclassifiedCreditTransactions } from '../repositories/readUnclassifiedCreditTransactions';
-import { readCreditCardReconciliationTransactions, type CreditCardReconciliationTransaction } from '../repositories/readCreditCardReconciliationTransactions';
+import { readCreditCardReconciliationTransactions } from '../repositories/readCreditCardReconciliationTransactions';
 import type { CreditCardRepository } from '../repositories';
 import type { CreditCardStatement } from '../types';
 import { statementChargesForCycle, type StatementCharge, type StatementPlanNotice } from './creditCardStatementCharges';
+import { installmentSettlementDates, isCardDebtPayment, isCardDebtPurchase } from './installmentSettlement';
 import { requireNoActiveInstallmentAllocations } from './installmentAllocationReversal';
 import {
   parseCreditCardVisualMetadata,
@@ -156,22 +157,6 @@ function getCurrentStatementRange(
     key: `${start}-${end}`,
     start,
   };
-}
-
-function isPostedExpense(transaction: CreditCardReconciliationTransaction): boolean {
-  return (
-    transaction.status !== 'cancelled' &&
-    transaction.direction === 'outflow' &&
-    transaction.type === 'expense'
-  );
-}
-
-function isPostedCreditCardPayment(transaction: CreditCardReconciliationTransaction, accountId: string): boolean {
-  return (
-    transaction.status !== 'cancelled' &&
-    transaction.type === 'creditCardPayment' &&
-    (transaction.targetAccountId === accountId || transaction.accountId === accountId)
-  );
 }
 
 function isDateInRange(value: string, start: string, end: string): boolean {
@@ -386,10 +371,10 @@ async function reconcileCreditCardTransactionsInScope({
   for (const card of creditCards) {
     const statementRange = getCurrentStatementRange(card, bogotaCalendarDate(currentDate));
     const cardTransactions = transactions.filter(
-      transaction => transaction.accountId === card.id && isPostedExpense(transaction),
+      transaction => isCardDebtPurchase(transaction, card.id),
     );
     const paymentTransactions = transactions.filter(transaction =>
-      isPostedCreditCardPayment(transaction, card.id),
+      isCardDebtPayment(transaction, card.id),
     );
     // 6B.1: Σ purchases − Σ payments in exact cents when every amount has at most two decimals;
     // otherwise the previous binary sums in the same order. Derived from movements, never stored history.
@@ -406,6 +391,8 @@ async function reconcileCreditCardTransactionsInScope({
       cycleStart: statementRange.start,
       installmentsByTransactionId: installmentByTransactionId,
       purchases: cardTransactions,
+      // 1b.1B (D4 → B): derived from the same purchases and payments as the debt; nothing is stored.
+      settledOnByTransactionId: installmentSettlementDates(cardTransactions, paymentTransactions),
     });
     const statementChargeAmounts = amountsOf(charges);
     const statementCharges = differenceOfCopSums(statementChargeAmounts, [], 'creditCard.statementCharges').amount;

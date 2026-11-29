@@ -12,6 +12,9 @@ import type {
   CreditCardsOverview,
   InstallmentPurchase,
 } from '../types';
+import { buildInstallmentPlan, INSTALLMENT_PLAN_TIME_ZONE } from './installmentPlan';
+import { cardInstallmentSettlementDates } from './installmentSettlement';
+import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
 
 export const DEFAULT_MONTHLY_INTEREST_RATE = 0.028;
 /** Share of the statement balance used as minimum payment; single source for statements and the overview. */
@@ -102,7 +105,46 @@ function simulateMinimumPayment(
   };
 }
 
-function summarizeInstallment(purchase: InstallmentPurchase): CreditCardInstallmentSummary {
+type InstallmentSettlementContext = {
+  closingDay?: number;
+  purchaseById: ReadonlyMap<string, Transaction>;
+  settledOnByTransactionId: ReadonlyMap<string, string>;
+};
+
+/**
+ * 1b.1B (D4 → B): a plan whose card debt reached ≤ 0 on or after its purchase date shows as complete. It was
+ * settled early when that happened before the cycle of its last installment started. Derived, never stored (D7).
+ */
+function settledInstallment(
+  purchase: InstallmentPurchase,
+  context: InstallmentSettlementContext,
+): CreditCardInstallmentSummary | undefined {
+  const settledOn = context.settledOnByTransactionId.get(purchase.transactionId);
+  const movement = context.purchaseById.get(purchase.transactionId);
+  if (!settledOn || !movement || purchase.status !== 'active') return undefined;
+  const installmentCount = Math.max(purchase.installmentCount, 1);
+  const plan = buildInstallmentPlan({
+    purchaseId: movement.id,
+    principal: { kind: 'storedAmount', amount: movement.amount },
+    installmentCount,
+    purchaseDate: transactionDateKey(movement),
+    timeZone: INSTALLMENT_PLAN_TIME_ZONE,
+    billing: { closingDay: context.closingDay },
+  });
+  // The last installment's cycle starts the day after the previous installment's cycle end.
+  const previousCycleEnd = plan.isComplete && installmentCount > 1 ? plan.schedule[installmentCount - 2]?.cycleEnd : null;
+  return {
+    ...purchase,
+    paidInstallments: installmentCount,
+    pendingInstallments: 0,
+    progressRatio: 1,
+    settlement: { settledOn, early: previousCycleEnd != null && settledOn <= previousCycleEnd },
+  };
+}
+
+function summarizeInstallment(purchase: InstallmentPurchase, context?: InstallmentSettlementContext): CreditCardInstallmentSummary {
+  const settled = context ? settledInstallment(purchase, context) : undefined;
+  if (settled) return settled;
   const paidInstallments = Math.min(
     Math.max(purchase.paidInstallments, 0),
     purchase.installmentCount,
@@ -164,10 +206,17 @@ export function buildCreditCardsOverview({
         statement => statement.accountId === account.id,
       );
       const currentStatement = selectCurrentStatement(accountStatements, currentDate);
+      // Without the movements (e.g. the closure gate) progress stays as stored; nothing is settled.
+      const settlementContext: InstallmentSettlementContext | undefined = transactions.length > 0 ? {
+        closingDay: parseCreditCardVisualMetadata(account.description).closingDay,
+        purchaseById: new Map(transactions.filter(transaction => transaction.accountId === account.id)
+          .map(transaction => [transaction.id, transaction])),
+        settledOnByTransactionId: cardInstallmentSettlementDates(account.id, transactions),
+      } : undefined;
       const accountInstallments = installments
         .filter(purchase => purchase.accountId === account.id)
         .filter(purchase => purchase.status !== 'cancelled')
-        .map(summarizeInstallment);
+        .map(purchase => summarizeInstallment(purchase, settlementContext));
       const profile = profiles.find(candidate => candidate.accountId === account.id);
       const balance = currentStatement?.totalAmount ?? usedCredit;
       const minimumPayment =

@@ -74,6 +74,8 @@ export type CreditCardMinimumPaymentSimulation = {
 export type CreditCardInstallmentSummary = InstallmentPurchase & {
   pendingInstallments: number;
   progressRatio: number;
+  /** 1b.1B (D4 → B): derived settlement; `early` when it happened before the last installment's cycle. */
+  settlement?: { settledOn: ISODateString; early: boolean };
 };
 
 export type CreditCardSummary = {

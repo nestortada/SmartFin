@@ -50,6 +50,8 @@ export type StatementChargesParams = {
   installmentsByTransactionId: ReadonlyMap<string, InstallmentPurchase>;
   /** Posted card purchases (expense/outflow, not cancelled), the same candidates as the debt. */
   purchases: readonly StatementChargePurchase[];
+  /** 1b.1B (D4 → B): civil date on which each purchase was settled (`installmentSettlement.ts`). */
+  settledOnByTransactionId?: ReadonlyMap<string, string>;
 };
 
 export type StatementCharges = {
@@ -69,6 +71,7 @@ export function statementChargesForCycle({
   cycleStart,
   installmentsByTransactionId,
   purchases,
+  settledOnByTransactionId,
 }: StatementChargesParams): StatementCharges {
   const charges: StatementCharge[] = [];
   const notices: StatementPlanNotice[] = [];
@@ -93,7 +96,9 @@ export function statementChargesForCycle({
     });
     if (plan.isComplete) {
       const item = installmentBilledInCycle(plan, cycleEnd);
-      if (item) {
+      // 1b.1B (D4 → B): a plan settled before this cycle starts bills nothing more; earlier cycles are unchanged.
+      const settledOn = settledOnByTransactionId?.get(purchase.id);
+      if (item && !(settledOn !== undefined && settledOn < cycleStart)) {
         charges.push({
           transactionId: purchase.id,
           amount: item.amountCents! / 100 + 0,
