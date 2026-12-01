@@ -108,7 +108,7 @@ Con una instalación de prueba, nunca con datos reales:
 |-|-|-|-|
 |1b.0 Preparación|Terminada (2026-11-29)|`fase-1b`: base `3696168d`, plan `7a3e2ff6`, skill `8d3f0c71`|Estado inicial abajo. `skills:check` idéntico. Sin cambios en `src/` ni `android/`.|
 |1b.1 Tarjetas|Terminada (2026-11-29)|`fase-1b`: cierre `293148e2`, constante `43c5fe77`|Aceptación `:75` promovida a `creditCardClosurePhase1b.test.ts` (8/8). Detalle abajo.|
-|1b.1B Liquidación anticipada|Pendiente (requiere confirmar la regla D4 → B)|—|—|
+|1b.1B Liquidación anticipada|Terminada (2026-11-30)|`fase-1b`: D4 → B confirmada `1b84ae18`, M1 `78b20003`, mantenimiento `d46a0219`, reproducción `b9a24948`, regla `d3e10a8b`|Aceptaciones 1b.1B y `:82` promovidas a `installmentSettlementPhase1b.test.ts` (16/16; render 2/2). Detalle abajo.|
 |1b.2 Importes y cuotas|Pendiente|—|—|
 |1b.3 Saldo débito|Pendiente|—|—|
 |1b.4 Cierre|Pendiente|—|—|
@@ -160,13 +160,35 @@ Tras `npm ci` (2026-11-29), la línea base en `fa95803b` queda en verde: 121 sui
   - Constante: aprobada como refactorización equivalente.
 
 **Pendientes de 1b.1:**
-- **M1** (`financial-reviewer`, medio, potencial): el cierre por la IA (`executeAiCommandPlan.ts:183`) no concilia antes y depende del `debt_balance` guardado. Con D-B ya no queda la defensa del bloqueo por cuotas. No se encontró un camino de producción que deje la deuda desactualizada. Corrección propuesta: conciliar dentro del mismo ámbito. Añade escrituras a la transacción de la IA, así que requiere decisión.
+- **M1:** resuelto en `78b20003` (ver abajo).
 - **B1** (bajo): ahora puede existir una tarjeta `closed` con planes `active`, que se ven en `compras-cuotas.csv`. Se documentará en `docs/cierre-fase1b.md`; 1b.1B puede derivar la liquidación.
-- **Caso de 1b.1B:** pago total en el ciclo 1 y cierre en el ciclo 2, que sigue bloqueado por el extracto programado. Tiene caracterización y `test.failing` en `creditCardInstallmentProgress.repro.ts`.
+- **Caso de 1b.1B:** resuelto en `d3e10a8b` (ver abajo).
 - **Comentario obsoleto** en `scripts/phase6b3/probes.ts:210-211`. No se cambia porque está fijado por hash en `docs/validacion-fase1a2/android/*/source-fingerprints.json`.
-- **Entorno:** `jest.config.js` no excluye `.claude/worktrees/`, y con rutas Windows hay que usar `--testPathIgnorePatterns=…` (con `=`) o poner las rutas antes.
+- **Entorno:** resuelto en `d46a0219` (`jest.config.js` excluye `.claude/worktrees/`).
 
-**Decisiones pendientes del propietario:** confirmar la regla D4 → B (§2) antes de 1b.1B, y decidir M1 (conciliar en el cierre por la IA).
+**Resultado de 1b.1B, M1 y mantenimiento (HEAD `d3e10a8b`, TZ America/Bogota, `/verificar` completo):**
+
+|Comprobación|Antes (`179fb7d4`, 1b.1)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / `git diff --check`|idénticas / limpio|igual|
+|Hooks|357/357|357/357 en dos ejecuciones; una primera dio 354/357 sin reproducirse después (no se tocó `.claude/hooks/`)|
+|Jest estable|121 suites aprobadas, 1 fallida, 7 omitidas (129); 2057 pruebas aprobadas, 1 fallida, 14 omitidas (2072)|125 suites aprobadas, 0 fallidas, 7 omitidas (132); 2081 pruebas aprobadas, 0 fallidas, 14 omitidas (2095)|
+|Reproducciones|6 suites, 28 pruebas|6 suites, 25 pruebas (+2 de la reproducción `b9a24948`, −5 promovidas o retiradas en `d3e10a8b`)|
+
+- **M1** (`78b20003`): el cierre por la IA usa `closeCreditCardWithReconciliation` dentro de la transacción del plan. `aiCreditCardClosurePhase1b.test.ts` (5/5): deuda o extractos desactualizados ⇒ rechazo y cero escrituras; tarjeta pagada ⇒ cerrada; planes con varias acciones ⇒ reversión completa. Revisores: `financial-reviewer` y `test-reviewer`, aprobados con condiciones cumplidas.
+- **Mantenimiento** (`d46a0219`): exclusión de `.claude/worktrees/` en Jest; timeout de 20 s solo en `creditCardSettlementPhase6B3.test.tsx:361` (render en frío). `test-reviewer`: aprobado.
+- **1b.1B** (`b9a24948` + `d3e10a8b`): la reproducción confirmó que, tras pagar 600.000 en el ciclo 1, los ciclos 2–6 facturaban 100.000 «pending» con deuda 0. La regla D4 → B se deriva en `installmentSettlement.ts` y se aplica en los cargos del extracto y en el progreso, sin escrituras ni migración. Cuota a cuota y pagos parciales dan deuda y extractos idénticos a los anteriores. Se retiraron las caracterizaciones 1b.1B; las aceptaciones 1b.1B y la `:82` (adaptada al progreso derivado) están en la suite estable. Revisores: `financial-reviewer` (con delta), `test-reviewer` y `code-quality-reviewer`, aprobados con condiciones cumplidas o documentadas abajo.
+
+**Pendientes de 1b.1B y M1 (para `docs/cierre-fase1b.md`):**
+- La conciliación del cierre (pantalla e IA) recalcula todas las tarjetas, no solo la que se cierra.
+- Un pago con fecha anterior que liquida en un ciclo ya guardado no reescribe ese extracto (regla vigente de `statementWrite`, aceptada en §2): el extracto puede seguir `pending` mientras el progreso se ve completo.
+- Saldo a favor anterior a la compra: la compra queda liquidada el mismo día; la cuota 1 del ciclo de compra puede quedar `pending` porque el extracto solo resta los pagos del ciclo.
+- Un importe no exacto al centavo en una tarjeta anula la liquidación de todas sus compras (comportamiento anterior).
+- Sin cobertura: pago futuro `pending`, compra asociada desde «Crédito por clasificar» con fecha anterior a *t*, cambio de fecha del pago que liquidó. Volumen del overview con 100.000 movimientos sin medir.
+- B1 sigue vigente para el CSV (`compras-cuotas.csv` muestra el estado guardado).
+
+**Decisiones pendientes del propietario:** ninguna para 1b.1B.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 
