@@ -13,7 +13,12 @@ import { readUnclassifiedCreditTransactions } from '../repositories/readUnclassi
 import { readCreditCardReconciliationTransactions } from '../repositories/readCreditCardReconciliationTransactions';
 import type { CreditCardRepository } from '../repositories';
 import type { CreditCardStatement } from '../types';
-import { statementChargesForCycle, type StatementCharge, type StatementPlanNotice } from './creditCardStatementCharges';
+import {
+  capStatementTotalAtDebt,
+  statementChargesForCycle,
+  type StatementCharge,
+  type StatementPlanNotice,
+} from './creditCardStatementCharges';
 import { installmentSettlementDates, isCardDebtPayment, isCardDebtPurchase } from './installmentSettlement';
 import { requireNoActiveInstallmentAllocations } from './installmentAllocationReversal';
 import {
@@ -396,9 +401,10 @@ async function reconcileCreditCardTransactionsInScope({
     });
     const statementChargeAmounts = amountsOf(charges);
     const statementCharges = differenceOfCopSums(statementChargeAmounts, [], 'creditCard.statementCharges').amount;
-    const statementTotal = Math.max(
-      0,
+    // 1b.1C (C-1): the pending total never exceeds the reconciled debt; the minimum payment and the status use it.
+    const statementTotal = capStatementTotalAtDebt(
       differenceOfCopSums(statementChargeAmounts, amountsOf(statementPayments), 'creditCard.statementTotal').amount,
+      debtBalance,
     );
     const statementStatus = statementCharges > 0
       ? statementTotal > 0 ? 'pending' : 'paid'

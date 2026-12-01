@@ -34,8 +34,11 @@ test('a plan paid in full in cycle 1 shows «Pagada anticipadamente» instead of
   expect(texts.some(text => /^\d+ \/ \d+ cuotas$/.test(text))).toBe(false);
 });
 
-test('a plan in progress keeps the stored counter; paid in its last cycle it shows 6 / 6, not «anticipadamente»', async () => {
-  expect(await sectionTexts([[0, 100000], [1, 100000]], 1)).toContain('0 / 6 cuotas');
+test('a plan in progress shows the billed installments (1b.1C, C-2); paid in its last cycle it shows 6 / 6, not «anticipadamente»', async () => {
+  // Viewed in cycle 2: one cycle closed. Before 1b.1C it showed the stored counter, «0 / 6 cuotas».
+  const inProgress = await sectionTexts([[0, 100000], [1, 100000]], 1);
+  expect(inProgress).toContain('1 de 6 cuotas facturadas');
+  expect(inProgress).not.toContain('0 / 6 cuotas');
   const paid = await sectionTexts([0, 1, 2, 3, 4, 5].map(cycle => [cycle, 100000] as [number, number]), 6);
   expect(paid).toContain('6 / 6 cuotas');
   expect(paid).not.toContain('Pagada anticipadamente');

@@ -1,4 +1,5 @@
 import type { ISODateString } from '../../../shared/types';
+import { toExactCopCents } from '../../../shared/utils/exactCopCents';
 import { transactionDateKey } from '../../../shared/utils/transactionDate';
 import type { InstallmentPurchase } from '../types';
 import {
@@ -59,6 +60,19 @@ export type StatementCharges = {
   /** Plans that cannot be scheduled (purchases up to the cycle end); diagnostic, never a charge. */
   notices: StatementPlanNotice[];
 };
+
+/**
+ * 1b.1C, decisión C-1: the pending total of a statement never exceeds the card's reconciled debt.
+ * total = max(0, min(charges − payments of the cycle, debt)), in exact cents. If either amount is not exact
+ * to the cent the previous total (max(0, charges − payments)) is kept, as 1b.1B does for the settlement.
+ */
+export function capStatementTotalAtDebt(cycleTotal: number, debt: number): number {
+  const uncapped = Math.max(0, cycleTotal);
+  const totalCents = toExactCopCents(uncapped);
+  const debtCents = toExactCopCents(debt);
+  if (totalCents === undefined || debtCents === undefined) return uncapped;
+  return Math.max(0, Math.min(totalCents, debtCents)) / 100 + 0;
+}
 
 function isDateInRange(value: string, start: string, end: string): boolean {
   const date = value.slice(0, 10);

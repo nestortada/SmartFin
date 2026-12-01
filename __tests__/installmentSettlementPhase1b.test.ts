@@ -128,9 +128,10 @@ test('installment by installment: debt and statements equal the pre-1b.1B values
       await f.pay(100000, date);
       debts.push((await f.card())?.debtBalance?.amount);
       if (index === 4) {
-        // Before the last payment nothing is settled: the stored progress is shown, as before 1b.1B.
-        expect(await progress(f, date)).toEqual([{ merchantName: 'Televisor', paidInstallments: 0,
-          pendingInstallments: 6, progressRatio: 0, settlement: undefined }]);
+        // Before the last payment nothing is settled. 1b.1C (C-2): the progress counts the 4 installments whose cycle
+        // closed before 2027-02-11 (it used to show the stored column, 0).
+        expect(await progress(f, date)).toEqual([{ merchantName: 'Televisor', paidInstallments: 4,
+          pendingInstallments: 2, progressRatio: 4 / 6, settlement: undefined }]);
       }
     }
     await f.reconcile(CYCLE_DATES[6]!);
@@ -198,8 +199,10 @@ test('deleting the settling payment reactivates the charges from the open cycle;
     // Cycles 1 and 2 were stored before the deletion and are kept as they were; only cycle 3 is new.
     expect(statements.slice(0, 2)).toEqual(pastBefore);
     expect(statements[2]).toMatchObject({ statementStartDate: '2026-11-21', totalAmount: 100000, status: 'pending' });
-    expect(await progress(f, CYCLE_DATES[2]!)).toEqual([{ merchantName: 'Televisor', paidInstallments: 0,
-      pendingInstallments: 6, progressRatio: 0, settlement: undefined }]);
+    // No longer settled. 1b.1C (C-2): 2 installments billed (cycles closed on 2026-10-20 and 2026-11-20); it used to
+    // show the stored column, 0.
+    expect(await progress(f, CYCLE_DATES[2]!)).toEqual([{ merchantName: 'Televisor', paidInstallments: 2,
+      pendingInstallments: 4, progressRatio: 2 / 6, settlement: undefined }]);
     // The remaining cycles bill installments 4–6; with cycle 1 (already billed) Σ billed stays ≤ the purchase total.
     const later: number[] = [];
     for (const date of CYCLE_DATES.slice(3, 6)) later.push(...(await billedCharges(f, date)).map(c => c.amount));

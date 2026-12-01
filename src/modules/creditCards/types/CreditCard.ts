@@ -76,6 +76,8 @@ export type CreditCardInstallmentSummary = InstallmentPurchase & {
   progressRatio: number;
   /** 1b.1B (D4 → B): derived settlement; `early` when it happened before the last installment's cycle. */
   settlement?: { settledOn: ISODateString; early: boolean };
+  /** 1b.1C (C-2): `paidInstallments` counts the installments whose cycle already closed, not the stored column. */
+  progressSource?: 'billedCycles';
 };
 
 export type CreditCardSummary = {

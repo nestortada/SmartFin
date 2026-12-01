@@ -13,7 +13,7 @@ import type {
   InstallmentPurchase,
 } from '../types';
 import { buildInstallmentPlan, INSTALLMENT_PLAN_TIME_ZONE } from './installmentPlan';
-import { cardInstallmentSettlementDates } from './installmentSettlement';
+import { cardInstallmentSettlementDates, isCardDebtPurchase } from './installmentSettlement';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
 
 export const DEFAULT_MONTHLY_INTEREST_RATE = 0.028;
@@ -109,7 +109,26 @@ type InstallmentSettlementContext = {
   closingDay?: number;
   purchaseById: ReadonlyMap<string, Transaction>;
   settledOnByTransactionId: ReadonlyMap<string, string>;
+  /** Civil date of the evaluation (America/Bogota). */
+  today: ISODateString;
 };
+
+/**
+ * Engine schedule (D1/D2) of an active plan whose movement is a debt purchase of the card (the same candidates as the
+ * debt and the statement charges); undefined otherwise, e.g. a cancelled movement.
+ */
+function installmentSchedule(purchase: InstallmentPurchase, context: InstallmentSettlementContext) {
+  const movement = context.purchaseById.get(purchase.transactionId);
+  if (!movement || purchase.status !== 'active' || !isCardDebtPurchase(movement, purchase.accountId)) return undefined;
+  return buildInstallmentPlan({
+    purchaseId: movement.id,
+    principal: { kind: 'storedAmount', amount: movement.amount },
+    installmentCount: Math.max(purchase.installmentCount, 1),
+    purchaseDate: transactionDateKey(movement),
+    timeZone: INSTALLMENT_PLAN_TIME_ZONE,
+    billing: { closingDay: context.closingDay },
+  });
+}
 
 /**
  * 1b.1B (D4 → B): a plan whose card debt reached ≤ 0 on or after its purchase date shows as complete. It was
@@ -120,17 +139,9 @@ function settledInstallment(
   context: InstallmentSettlementContext,
 ): CreditCardInstallmentSummary | undefined {
   const settledOn = context.settledOnByTransactionId.get(purchase.transactionId);
-  const movement = context.purchaseById.get(purchase.transactionId);
-  if (!settledOn || !movement || purchase.status !== 'active') return undefined;
+  const plan = settledOn ? installmentSchedule(purchase, context) : undefined;
+  if (!settledOn || !plan) return undefined;
   const installmentCount = Math.max(purchase.installmentCount, 1);
-  const plan = buildInstallmentPlan({
-    purchaseId: movement.id,
-    principal: { kind: 'storedAmount', amount: movement.amount },
-    installmentCount,
-    purchaseDate: transactionDateKey(movement),
-    timeZone: INSTALLMENT_PLAN_TIME_ZONE,
-    billing: { closingDay: context.closingDay },
-  });
   // The last installment's cycle starts the day after the previous installment's cycle end.
   const previousCycleEnd = plan.isComplete && installmentCount > 1 ? plan.schedule[installmentCount - 2]?.cycleEnd : null;
   return {
@@ -142,9 +153,31 @@ function settledInstallment(
   };
 }
 
+/**
+ * 1b.1C (C-2): an active plan not settled shows how many installments were billed, i.e. those whose cycle already
+ * closed (cycle end before today) in the engine calendar. `paid_installments` is neither read nor written (D7).
+ * Undefined when the engine cannot schedule the plan (e.g. no closing day): the previous behaviour is kept.
+ */
+function billedInstallment(
+  purchase: InstallmentPurchase,
+  context: InstallmentSettlementContext,
+): CreditCardInstallmentSummary | undefined {
+  if (purchase.installmentCount <= 1) return undefined;
+  const plan = installmentSchedule(purchase, context);
+  if (!plan?.isComplete) return undefined;
+  const billed = plan.schedule.filter(item => item.cycleEnd! < context.today).length;
+  return {
+    ...purchase,
+    paidInstallments: billed,
+    pendingInstallments: plan.installmentCount - billed,
+    progressRatio: billed / plan.installmentCount,
+    progressSource: 'billedCycles',
+  };
+}
+
 function summarizeInstallment(purchase: InstallmentPurchase, context?: InstallmentSettlementContext): CreditCardInstallmentSummary {
-  const settled = context ? settledInstallment(purchase, context) : undefined;
-  if (settled) return settled;
+  const derived = context ? settledInstallment(purchase, context) ?? billedInstallment(purchase, context) : undefined;
+  if (derived) return derived;
   const paidInstallments = Math.min(
     Math.max(purchase.paidInstallments, 0),
     purchase.installmentCount,
@@ -206,12 +239,13 @@ export function buildCreditCardsOverview({
         statement => statement.accountId === account.id,
       );
       const currentStatement = selectCurrentStatement(accountStatements, currentDate);
-      // Without the movements (e.g. the closure gate) progress stays as stored; nothing is settled.
+      // Without the movements (e.g. the closure gate) progress stays as stored; nothing is settled or derived.
       const settlementContext: InstallmentSettlementContext | undefined = transactions.length > 0 ? {
         closingDay: parseCreditCardVisualMetadata(account.description).closingDay,
         purchaseById: new Map(transactions.filter(transaction => transaction.accountId === account.id)
           .map(transaction => [transaction.id, transaction])),
         settledOnByTransactionId: cardInstallmentSettlementDates(account.id, transactions),
+        today: toDateOnly(currentDate),
       } : undefined;
       const accountInstallments = installments
         .filter(purchase => purchase.accountId === account.id)
