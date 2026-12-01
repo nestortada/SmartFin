@@ -19,6 +19,13 @@ import { isSQLiteParticipant } from '../../../database/managedSQLite';
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
 import { encodeTransactionDate, transactionDateKey, type TransactionDate } from '../../../shared/utils/transactionDate';
 import { addCopAmounts } from '../../../shared/utils/exactCopCents';
+import {
+  CopAmountValidationError, INVALID_COP_AMOUNT_MESSAGE, requireInstallmentCountWithinCents, requireValidCopAmountCents,
+  validCopAmountCents,
+} from '../../../shared/utils/copAmountValidation';
+
+const LEGACY_AMOUNT_INSTALLMENTS_MESSAGE =
+  'El importe guardado tiene más de dos decimales: corrígelo antes de cambiar las cuotas.';
 
 export type ManualTransactionOperationType = 'Débito' | 'Crédito';
 
@@ -271,6 +278,28 @@ export function getNextMonthDueDate(fromDate: string): string {
   return dueDate.toISOString();
 }
 
+/**
+ * D-Z (fase 1b), before any write: a plan whose terms are created or changed needs at least one cent per installment.
+ * A stored plan whose total and count do not change is kept as it is (existing plans are never rewritten).
+ */
+export async function requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction, amount, installmentCount }: {
+  creditCardRepository: CreditCardRepository;
+  previousTransaction?: Pick<Transaction, 'id' | 'accountId' | 'amount' | 'paymentMethod'> | null;
+  amount: number;
+  installmentCount: number;
+}): Promise<void> {
+  if (installmentCount <= 1) return;
+  const existing = previousTransaction?.paymentMethod === 'credit'
+    ? (await creditCardRepository.getInstallmentPurchases([previousTransaction.accountId]))
+      .find(purchase => purchase.transactionId === previousTransaction.id)
+    : undefined;
+  if (existing && existing.installmentCount === installmentCount && existing.totalAmount === amount) return;
+  // A stored amount outside the contract cannot get new installment terms; say why instead of blaming the user's input.
+  if (previousTransaction?.amount === amount && validCopAmountCents(amount) === undefined)
+    throw new CopAmountValidationError(LEGACY_AMOUNT_INSTALLMENTS_MESSAGE);
+  requireInstallmentCountWithinCents(amount, installmentCount);
+}
+
 export async function saveTransactionInstallments({
   creditCardRepository,
   transactionRepository,
@@ -427,8 +456,11 @@ async function saveManualTransactionInScope(
     isCreditOperation(operationType);
 
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error('Monto invÃ¡lido.');
+    throw new CopAmountValidationError(INVALID_COP_AMOUNT_MESSAGE);
   }
+  // D5 (fase 1b): a new or changed amount must be exact to the cent. An edit that keeps the stored amount keeps it as
+  // it is, even outside the contract: existing data is never rewritten and stays editable.
+  if (editingTransaction?.amount !== amount) requireValidCopAmountCents(amount);
 
   const nowDate = requestedNow ?? currentDate;
   const now = nowDate.toISOString();
@@ -449,6 +481,9 @@ async function saveManualTransactionInScope(
   });
   if (!Number.isFinite(installmentCount) || !Number.isFinite(interestFreeInstallmentCount)) {
     throw new Error('Cuotas inválidas.');
+  }
+  if (isCreditCardExpense) {
+    await requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction: editingTransaction, amount, installmentCount });
   }
   const selectedAccount = accounts.find(account => account.id === accountId);
   const creditCardTarget = await resolveCreditCardTransactionTarget({

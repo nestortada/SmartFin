@@ -5,6 +5,7 @@
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 import { creditCardFixture, CYCLE_DATES, installFixedClock } from './reproductions/creditCardFixture';
 import { cents } from './reproductions/phase0Evidence';
+import * as amountValidation from '../src/shared/utils/copAmountValidation';
 import {
   BOUNDARY_CASES, bogotaNoon, observe, purchaseOn, reconcileOn, scenarioA, scenarioB, scenarioC, scenarioD,
   scenarioFixture, statementRows,
@@ -22,6 +23,18 @@ const fs = require('node:fs') as {
 };
 
 installFixedClock();
+afterEach(() => jest.restoreAllMocks());
+
+/**
+ * 1b.2: HISTORICAL REPRODUCIBILITY, only in the two tests that create 0,01 in 2 installments through the use case (a
+ * zero-cent plan that D-Z now rejects before any write). Neutralized there (owner decision 2026-11-30) so they still
+ * prove the 1a.2 statements for plans stored before 1b.2 and keep matching before.json. The current rule is covered by
+ * __tests__/amountValidationPhase1b.test.ts; every other test of this file runs the real validator.
+ */
+function neutralizeAmountValidation() {
+  jest.spyOn(amountValidation, 'requireValidCopAmountCents').mockReturnValue(0);
+  jest.spyOn(amountValidation, 'requireInstallmentCountWithinCents').mockReturnValue(undefined);
+}
 type Step = Awaited<ReturnType<typeof observe>>;
 const BEFORE = JSON.parse(fs.readFileSync('docs/correccion-fase1a2/node/before.json', 'utf8')) as {
   A: Step[]; B: Step[]; C: { october: Step; november: Step; payment: unknown }; D: { name: string; steps: Step[] }[];
@@ -113,7 +126,8 @@ describe('scenario D: boundary dates', () => {
     'single installment': [123456.78, 0],
   };
 
-  test('each cycle bills the engine installment; unschedulable plans keep the previous charge', async () => {
+  test('each cycle bills the engine installment; unschedulable plans keep the previous charge (D-Z neutralized for 0,01 in 2)', async () => {
+    neutralizeAmountValidation();
     const results = await scenarioD();
     after.D = results;
     for (const [index, result] of results.entries()) {
@@ -137,6 +151,7 @@ describe('scenario D: boundary dates', () => {
     ['card without closingDay', undefined, '2026-10-11', 300000, 3, 'pendingVerification', ['missingClosingDay']],
     ['zero-cent installments', 20, '2026-10-11', 0.01, 2, 'requiresDecision', ['zeroCentInstallments']],
   ] as const)('%s: legacy charge kept and flagged, never presented as scheduled', async (_name, closingDay, date, amount, count, status, reasons) => {
+    if (amount === 0.01) neutralizeAmountValidation(); // 1b.2: D-Z rejects a new 0,01 in 2; this is a stored plan.
     const f = await scenarioFixture(closingDay);
     try {
       await purchaseOn(f, date, amount, count);

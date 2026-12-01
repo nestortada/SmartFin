@@ -3,8 +3,8 @@ import type { SubscriptionInput, SubscriptionRecurrence } from '../types';
 import {
   parseCivilDate,
   recurrenceInterval,
-  roundSubscriptionMoney,
 } from './recurrence';
+import { INVALID_COP_AMOUNT_MESSAGE, validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 
 /** Translate the reviewed AI draft; never infer account, category, dates or financial movements. */
 export function subscriptionFromAiFields(
@@ -21,8 +21,9 @@ export function subscriptionFromAiFields(
   };
   if (!fields.name?.trim())
     throw new Error('Falta el nombre de la suscripción.');
-  if (fields.amount == null || roundSubscriptionMoney(fields.amount) <= 0)
-    throw new Error('Falta un importe válido de suscripción.');
+  // D5 (fase 1b): positive and exact to the cent; 0,005 is rejected, never rounded to 0,01.
+  if (fields.amount == null) throw new Error('Falta un importe válido de suscripción.');
+  if (validCopAmountCents(fields.amount) === undefined) throw new Error(INVALID_COP_AMOUNT_MESSAGE);
   if (!fields.anchorDate) throw new Error('Falta la fecha contractual.');
   parseCivilDate(fields.anchorDate);
   if (!fields.periodicity) throw new Error('Falta la periodicidad.');

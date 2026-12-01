@@ -7,6 +7,17 @@
 // plan is created) is neutralized here only, so the code reproduces the conditions of the reference. The current
 // behaviour is compared with docs/validacion-fase1a4a/r2/node/results.json by __tests__/phase1a4aAndroidEquivalence.test.ts.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+// 1b.2: HISTORICAL REPRODUCIBILITY. D5 and D-Z (src/shared/utils/copAmountValidation.ts) reject, before any write, the
+// out-of-contract amounts these probes create through the use cases (inexact or sub-cent amounts, zero-cent
+// installments). They are neutralized here so the code must still reproduce the recorded references exactly (owner
+// decision 2026-11-30). The current rule is covered by __tests__/amountValidationPhase1b.test.ts. Not an exact copy of
+// the code before 1b.2: `validCopAmountCents` (AI subscriptions) stays real and subscription amounts are no longer
+// rounded; no probe of this suite creates subscriptions. The APK runs these probes without this mock (see PLAN.md §8).
+jest.mock('../src/shared/utils/copAmountValidation', () => ({
+  ...jest.requireActual('../src/shared/utils/copAmountValidation'),
+  requireValidCopAmountCents: () => 0,
+  requireInstallmentCountWithinCents: () => undefined,
+}));
 jest.mock('../src/modules/creditCards/useCases/initialInstallmentRevision', () => ({
   ...jest.requireActual('../src/modules/creditCards/useCases/initialInstallmentRevision'),
   recordInitialInstallmentRevision: async () => undefined,

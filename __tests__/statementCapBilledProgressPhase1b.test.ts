@@ -155,7 +155,11 @@ describe('C-1: statement capped at the reconciled debt', () => {
     try {
       await f.purchase(300000, 6, CYCLE_DATES[0]!, 'Televisor');
       await f.purchase(300000, 6, CYCLE_DATES[0]!, 'Nevera');
-      await f.purchase(0.005, 1, CYCLE_DATES[0]!, 'Fracción');
+      // 1b.2: D5 rejects a new 0,005 purchase, so it is mounted as the row and debt an older version left (SQL).
+      f.native.prepare(`INSERT INTO transactions (id,amount,currency,description,merchant_name,date,civil_date,date_precision,
+        account_id,type,direction,status,payment_method,created_at,updated_at) VALUES ('legacy-fraction',0.005,'COP','Fracción',
+        'Fracción','2026-10-11','2026-10-11','date','card','expense','outflow','posted','credit','2026-10-11','2026-10-11')`).run();
+      f.native.prepare("UPDATE accounts SET debt_balance_amount = debt_balance_amount + 0.005 WHERE id = 'card'").run();
       await f.reconcile(CYCLE_DATES[0]!);
       await f.pay(550000, CYCLE_DATES[0]!);
       const observed = await reconcileAndRead(f, CYCLE_DATES[1]!);

@@ -18,7 +18,12 @@ import {
   roundSubscriptionMoney,
   daysBetween,
 } from './recurrence';
+import { requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
 
+function requireValidCopAmount(amount: number): number {
+  requireValidCopAmountCents(amount);
+  return amount;
+}
 export const DEFAULT_SUBSCRIPTION_REMINDERS = {
   enabled: true,
   offsets: [3, 1, 0],
@@ -106,7 +111,8 @@ export function buildSubscription(
     id,
     name: input.name.trim(),
     merchantName: input.merchantName?.trim() || undefined,
-    amount: roundSubscriptionMoney(input.amount),
+    // D5 (fase 1b): a new amount must be exact to the cent; it is rejected, never rounded.
+    amount: requireValidCopAmount(input.amount),
     currency: input.currency ?? 'COP',
     accountId: input.accountId,
     categoryId: input.categoryId,
@@ -175,7 +181,8 @@ export function updateSubscriptionState(
     ),
     currency: input.currency ?? value.currency,
     name: (input.name ?? value.name).trim(),
-    amount: roundSubscriptionMoney(input.amount ?? value.amount),
+    // D5: a new amount is validated, never rounded; the stored one is kept as it was read.
+    amount: input.amount === undefined ? roundSubscriptionMoney(value.amount) : requireValidCopAmount(input.amount),
     reminders: { ...value.reminders, ...input.reminders },
   };
   candidate.reminders.offsets = [...new Set(candidate.reminders.offsets)].sort(
@@ -432,8 +439,7 @@ export function updateOccurrenceAmount(
   if (!value) throw new Error('Cobro inexistente.');
   if (value.status === 'skipped')
     throw new Error('No se puede editar un cobro saltado.');
-  const rounded = roundSubscriptionMoney(amount);
-  if (rounded <= 0) throw new Error('El importe debe ser mayor que cero.');
+  const rounded = requireValidCopAmount(amount); // D5: rejected, never rounded.
   if (value.expectedAmount !== rounded) {
     value.expectedAmount = rounded;
     value.updatedAt = now;

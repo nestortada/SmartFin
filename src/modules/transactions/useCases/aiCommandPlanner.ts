@@ -1,6 +1,7 @@
 import type { Account } from '../../accounts';
 import type { Category, Subcategory } from '../../categories';
-import { parseCivilDate, roundSubscriptionMoney } from '../../subscriptions/useCases/recurrence';
+import { parseCivilDate } from '../../subscriptions/useCases/recurrence';
+import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 import { parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
 import type {
   AiActionEntity,
@@ -444,7 +445,7 @@ export function normalizeAiCommandPlan(
       fields.categoryId = category?.id ?? subcategory?.categoryId ?? (fields.categoryId === null ? null : undefined);
       fields.subcategoryId = subcategory?.id ?? (fields.subcategoryId === null ? null : undefined);
       try { if (fields.anchorDate) parseCivilDate(fields.anchorDate); } catch { fields.anchorDate = undefined; }
-      try { if (fields.amount != null && roundSubscriptionMoney(fields.amount) <= 0) fields.amount = undefined; } catch { fields.amount = undefined; }
+      if (fields.amount != null && validCopAmountCents(fields.amount) === undefined) fields.amount = undefined; // D5 (fase 1b)
       if (fields.customInterval != null && (!Number.isSafeInteger(fields.customInterval) || fields.customInterval <= 0)) fields.customInterval = undefined;
       if (fields.billingDay != null && (!Number.isInteger(fields.billingDay) || fields.billingDay < 1 || fields.billingDay > 31)) fields.billingDay = undefined;
       if (fields.reminderHour != null && (!Number.isInteger(fields.reminderHour) || fields.reminderHour < 0 || fields.reminderHour > 23)) fields.reminderHour = undefined;

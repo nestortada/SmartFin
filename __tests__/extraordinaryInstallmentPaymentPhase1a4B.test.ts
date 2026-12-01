@@ -5,7 +5,7 @@ import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financ
 import { financialState, requireIntegralRollback, type FinancialState } from './helpers/financialState';
 import { realSQLite, type SQLiteFault } from './helpers/realSQLite';
 import { applyVersionedMigrations } from '../src/database/migrations';
-import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
+import { SQLiteCommandFailure, runSharedSQLiteTransaction } from '../src/database/atomicSQLite';
 import { manageSQLiteDatabase } from '../src/database/managedSQLite';
 import { createSqliteAccountRepository } from '../src/modules/accounts/repositories/sqliteAccountRepository';
 import { createSqliteTransactionRepository } from '../src/modules/transactions/repositories/sqliteTransactionRepository';
@@ -78,6 +78,32 @@ async function purchase(f: Fixture, amount = 600000, installments = 6, changes: 
   const saved = await f.save({ accountId: 'card', operationType: 'Crédito', installmentCountInput: String(installments), amount,
     merchantName: `Compra ${amount}`, ...changes });
   return { transaction: saved.transaction, id: `installment-${saved.transaction.id}` };
+}
+
+/**
+ * 1b.2: D5 rejects 1.000,005 at registration, so the inexact purchase is mounted as the rows a version before D5 left:
+ * the movement, the plan (whole-peso monthly amount) and the card debt. With `revisionZero` (versions 1a.4A to 1b.1) its
+ * revision 0 with a NULL principal is recorded by the same function the use case called, in its own transaction;
+ * without it, the plan predates revision 0 (written lazily when the payment arrives).
+ */
+async function legacyInexactPurchase(f: Fixture, id: string, { revisionZero }: { revisionZero: boolean }, amount = 1000.005, installments = 3) {
+  f.native.prepare(`INSERT INTO transactions (id,amount,currency,description,merchant_name,date,civil_date,date_precision,account_id,
+    type,direction,status,payment_method,created_at,updated_at) VALUES (?,?,'COP',?,?,'2026-10-11','2026-10-11','date','card',
+    'expense','outflow','posted','credit','2026-10-11','2026-10-11')`).run(id, amount, `Compra ${amount}`, `Compra ${amount}`);
+  f.native.prepare(`INSERT INTO installment_purchases (id,transaction_id,account_id,total_amount,currency,installment_count,
+    paid_installments,monthly_amount,status,created_at,updated_at) VALUES (?,?,'card',?,'COP',?,0,?,'active','2026-10-11','2026-10-11')`)
+    .run(`installment-${id}`, id, amount, installments, Math.round(amount / installments));
+  f.native.prepare("UPDATE accounts SET debt_balance_amount = debt_balance_amount + ? WHERE id = 'card'").run(amount);
+  if (revisionZero) {
+    const plan = (await f.creditCardRepository.getInstallmentPurchases(['card'])).find(row => row.transactionId === id)!;
+    const result = await runSharedSQLiteTransaction(f.database, participant => initialRevisionModule.recordInitialInstallmentRevision({
+      creditCardRepository: createSqliteCreditCardRepository(participant), purchase: plan, purchaseDate: '2026-10-11', createdAt: '2026-10-11',
+    }));
+    expect(result.status).toBe('confirmed');
+    expect(f.query('SELECT remaining_principal_cents FROM installment_plan_revisions WHERE installment_purchase_id = ?',
+      [plan.id]).rows.raw()).toEqual([{ remaining_principal_cents: null }]);
+  }
+  return { id: `installment-${id}` };
 }
 
 const deps = (f: Fixture) => ({ accountRepository: f.accountRepository, creditCardRepository: f.creditCardRepository,
@@ -481,7 +507,7 @@ describe('scenario H: cents', () => {
     const f = await fixture();
     try {
       // 1,000.005 has no exact two-decimal value: revision 0 keeps a NULL principal.
-      const { id } = await purchase(f, 1000.005, 3);
+      const { id } = await legacyInexactPurchase(f, 'legacy-inexact', { revisionZero: true });
       const before = await financialState(f);
       await expect(pay(f, id, { paymentAmount: 100, allocatedAmount: 10 })).rejects.toThrow('no se conoce con exactitud');
       expect(await financialState(f)).toEqual(before);
@@ -881,7 +907,8 @@ describe('final review: approved decisions', () => {
     try {
       const small = await purchase(f, 80000, 2);
       await purchase(f, 200000, 4);
-      const inexact = await purchase(f, 1000.005, 3);
+      // Without revision 0 (plan stored before 1a.4A): the other rejection branch of the same rule.
+      const inexact = await legacyInexactPurchase(f, 'legacy-inexact', { revisionZero: false });
       await pay(f, small.id, { paymentAmount: 80000, allocatedAmount: 80000 });
       for (const [purchaseId, message] of [[small.id, 'no tiene capital pendiente'], [inexact.id, 'no se conoce con exactitud']] as const) {
         f.resetTrace();

@@ -68,6 +68,24 @@ test('editing the date and optional hour through form inputs preserves the amoun
   } finally { f.close(); }
 });
 
+// 1b.2 (D5): the form shows a stored amount outside the two-decimal contract rounded (10,005 → «10,01»). Saving with the
+// amount field untouched must keep the stored 10,005 and the balance, never rewrite it to 10,01.
+test('editing only the description of a stored 10,005 movement keeps its amount and the bank balance', async () => {
+  const f = await setup([movement('legacy', '2026-10-06T00:00:00.000Z', { amount: 10.005 })]);
+  try {
+    const card = f.view.root.findAllByType(TransactionCard)[0]!;
+    await act(async () => card.props.onPress(card.props.tx));
+    await act(async () => f.view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
+    const modal = () => f.view.root.findByType(AddTransactionModal);
+    expect(modal().props.newAmount).toBe('10,01');
+    await act(async () => modal().props.setNewMerchant('Renombrado'));
+    await act(async () => modal().props.onSave());
+    expect(f.sqlite.query("SELECT amount, description FROM transactions WHERE id='legacy'").rows.item(0))
+      .toEqual({ amount: 10.005, description: 'Renombrado' });
+    expect(f.sqlite.query("SELECT balance_amount FROM accounts WHERE id='bank-a'").rows.item(0)!.balance_amount).toBe(50000);
+  } finally { f.close(); }
+});
+
 test('a nonexistent date cannot save or change the bank balance from the editor', async () => {
   const f = await setup([movement('invalidDate', '2026-10-06T00:00:00.000Z')]);
   const alert = jest.spyOn(Alert, 'alert');

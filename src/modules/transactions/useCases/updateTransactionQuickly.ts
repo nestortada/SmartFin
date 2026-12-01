@@ -1,6 +1,6 @@
 import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID, reconcileCreditCardTransactions } from '../../creditCards/useCases/creditCardTransactionRelations';
 import {
-  saveManualTransaction, saveTransactionInstallments,
+  requireInstallmentTermsWithinCents, saveManualTransaction, saveTransactionInstallments,
   type SaveManualTransactionParams, type ManualTransactionOperationType,
 } from './saveManualTransaction';
 import { withManualTransactionScope } from './manualTransactionScope';
@@ -39,6 +39,7 @@ async function updateTransactionQuicklyInScope(
         installmentCount < 1 || !Number.isFinite(interestFreeCount) || interestFreeCount < 0) {
       throw new Error('Cuotas inválidas.');
     }
+    await requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction: transaction, amount: transaction.amount, installmentCount });
     const notes = (transaction.notes || 'Crédito • Registro manual')
       .replace(/\s*\|\s*Cuotas:\s*\d+(\s*\|\s*Sin intereses:\s*\d+)?/i, '').trim();
     const updated = {

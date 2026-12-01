@@ -21,6 +21,7 @@ import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsLi
 import { deleteManualTransactionSafely, getManualTransactionFormOptions, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
+import { CopAmountValidationError } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
 import { bogotaToday, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
@@ -220,7 +221,7 @@ export function TransactionsScreen({
       console.error('Error updating transaction operation type:', err);
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
-        : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict
+        : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
           ? err.message : 'No se pudo actualizar el movimiento.');
     }
   };
@@ -251,7 +252,7 @@ export function TransactionsScreen({
       onForceRefresh();
     } catch (err) {
       console.error('Error updating installments:', err);
-      Alert.alert('Error', err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict
+      Alert.alert('Error', err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
         ? err.message : 'No se pudieron guardar las cuotas.');
     }
   };
@@ -673,7 +674,10 @@ export function TransactionsScreen({
     savingTransaction.current = true;
     let confirmed = false;
     try {
-      const cleanAmount = parseAmountInput(newAmount);
+      // D5 (fase 1b): an untouched amount field sends the stored amount as it is. The field shows it rounded to two
+      // decimals, so re-parsing it would silently rewrite a stored amount outside the contract (10,005 → 10,01).
+      const cleanAmount = editingTransaction && newAmount === formatAmountInputForForm(editingTransaction.amount)
+        ? editingTransaction.amount : parseAmountInput(newAmount);
       if (!cleanAmount) {
         Alert.alert('Error', 'Monto inválido.');
         return;
@@ -747,7 +751,7 @@ export function TransactionsScreen({
       console.error(err);
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
-        : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict
+        : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
           ? err.message : 'Error guardando la transacción.');
     } finally {
       savingTransaction.current = false;

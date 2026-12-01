@@ -10,6 +10,8 @@ import { createSqliteCreditCardRepository } from '../src/modules/creditCards/rep
 import { SQLiteCommandFailure, runSharedSQLiteTransaction } from '../src/database/atomicSQLite';
 import type { CreditCardFormInput } from '../src/modules/creditCards/types';
 import type { SQLiteFault } from './helpers/realSQLite';
+import { MAX_EXACT_COP_CENTS_AMOUNT } from '../src/shared/utils/exactCopCents';
+import { INVALID_COP_AMOUNT_MESSAGE } from '../src/shared/utils/copAmountValidation';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn() }));
 beforeEach(() => {
@@ -160,13 +162,44 @@ test.each([[0.5, 1], [1, 1], [100000, 90000], [1000.6, 1001]])('payment %s prese
     expect(await f.snapshot()).toMatchObject({ wealth: before.wealth, expense: before.expense, balances: { bank: 1000000 - paidAmount } });
   } finally { f.native.close(); }
 });
-test.each([0.01, 0.4, 0.49, 0.5, 1.4, 90000.5, Number.MAX_SAFE_INTEGER + 1])('capped invalid effective amount/debt %s rolls back initial reconciliation', async debt => {
+// 1b.2: the requested amount was Number.MAX_SAFE_INTEGER + 2, which D5 now rejects before the scope opens (no exact cents
+// beyond 2^46). The largest valid whole amount keeps the same path: the effective amount is capped at the invalid debt.
+// With a 2^53 debt the cap no longer applies (2^46 - 1 < debt): that case moved to the two tests below.
+const LARGEST_VALID_WHOLE_AMOUNT = MAX_EXACT_COP_CENTS_AMOUNT - 1;
+test.each([0.01, 0.4, 0.49, 0.5, 1.4, 90000.5])('capped invalid effective amount/debt %s rolls back initial reconciliation', async debt => {
   const f = await setup();
   try {
     f.native.prepare("UPDATE transactions SET amount=? WHERE account_id='card'").run(debt);
     f.native.exec("UPDATE credit_card_statements SET total_amount=777; UPDATE accounts SET debt_balance_amount=888 WHERE id='card'");
     const before = await financialState(f); f.resetTrace();
-    await expect(registerCreditCardPayment({ ...f, accountId: 'card', sourceAccountId: 'bank', amount: Number.MAX_SAFE_INTEGER + 2 })).rejects.toThrow('pesos enteros');
+    await expect(registerCreditCardPayment({ ...f, accountId: 'card', sourceAccountId: 'bank', amount: LARGEST_VALID_WHOLE_AMOUNT })).rejects.toThrow('pesos enteros');
+    expect(f.trace.filter(entry => entry.sql.startsWith('ROLLBACK') && entry.outcome === 'ok')).toHaveLength(1);
+    requireIntegralRollback(before, await financialState(f));
+  } finally { f.native.close(); }
+});
+
+test('1b.2: an amount beyond the exact range (2^53 + 2) against a 2^53 debt is rejected by D5 before any SQL', async () => {
+  const f = await setup();
+  try {
+    f.native.prepare("UPDATE transactions SET amount=? WHERE account_id='card'").run(Number.MAX_SAFE_INTEGER + 1);
+    f.native.exec("UPDATE credit_card_statements SET total_amount=777; UPDATE accounts SET debt_balance_amount=888 WHERE id='card'");
+    const before = await financialState(f); f.resetTrace();
+    await expect(registerCreditCardPayment({ ...f, accountId: 'card', sourceAccountId: 'bank', amount: Number.MAX_SAFE_INTEGER + 2 }))
+      .rejects.toThrow(INVALID_COP_AMOUNT_MESSAGE);
+    expect(f.trace).toEqual([]);
+    requireIntegralRollback(before, await financialState(f));
+  } finally { f.native.close(); }
+});
+
+test('1b.2: a valid amount against a 2^53 debt reconciles, is rejected after the cap and rolls back everything', async () => {
+  const f = await setup();
+  try {
+    f.native.prepare("UPDATE transactions SET amount=? WHERE account_id='card'").run(Number.MAX_SAFE_INTEGER + 1);
+    f.native.exec("UPDATE credit_card_statements SET total_amount=777; UPDATE accounts SET debt_balance_amount=888 WHERE id='card'");
+    const before = await financialState(f); f.resetTrace();
+    // Effective amount min(2^46 - 1, 2^53) = 2^46 - 1 is a valid whole amount, above the source balance.
+    await expect(registerCreditCardPayment({ ...f, accountId: 'card', sourceAccountId: 'bank', amount: LARGEST_VALID_WHOLE_AMOUNT }))
+      .rejects.toThrow('saldo suficiente');
     expect(f.trace.filter(entry => entry.sql.startsWith('ROLLBACK') && entry.outcome === 'ok')).toHaveLength(1);
     requireIntegralRollback(before, await financialState(f));
   } finally { f.native.close(); }

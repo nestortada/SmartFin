@@ -57,6 +57,24 @@ const purchaseOf = async (f: Fixture, transactionId: string) =>
 const shape = (row: Record<string, SQLitePrimitive>) => [row.revision_number, row.source, row.verification, row.pending_reasons,
   row.remaining_principal_cents, row.remaining_installments, row.installment_amount_cents, row.effective_cycle_end];
 
+/**
+ * 1b.2: a credit purchase stored by a version before D5/D-Z (SQL rows), then its revision 0 as the use case records it.
+ * Faithful only for what this file asserts (revision rows): the card debt, first_due_date and merchant_name are not set.
+ */
+async function legacyPurchaseWithRevisionZero(f: Fixture, id: string, amount: number, installmentCount: number) {
+  f.native.prepare(`INSERT INTO transactions (id,amount,currency,description,date,civil_date,date_precision,account_id,type,direction,
+    status,payment_method,created_at,updated_at) VALUES (?,?,'COP',?,'2026-10-11','2026-10-11','date','card','expense','outflow',
+    'posted','credit',?,?)`).run(id, amount, id, NOW, NOW);
+  f.native.prepare(`INSERT INTO installment_purchases (id,transaction_id,account_id,total_amount,currency,installment_count,
+    paid_installments,monthly_amount,status,created_at,updated_at) VALUES (?,?,'card',?,'COP',?,0,?,'active',?,?)`)
+    .run(`installment-${id}`, id, amount, installmentCount, Math.round(amount / installmentCount), NOW, NOW);
+  const purchase = await purchaseOf(f, id);
+  const result = await runSharedSQLiteTransaction(f.database, participant => recordInitialInstallmentRevision({
+    creditCardRepository: createSqliteCreditCardRepository(participant), purchase: purchase!, purchaseDate: '2026-10-11', createdAt: NOW,
+  }));
+  expect(result.status).toBe('confirmed');
+}
+
 /** Drops every migration 5 object, as on an installation that still runs version 4 (same helper as 1a.3B). */
 function downgradeToVersion4(f: Fixture) {
   const triggers = rows(f, `SELECT name FROM sqlite_master WHERE type = 'trigger'
@@ -122,8 +140,10 @@ describe('revision 0 of a new purchase', () => {
     const f = await financialIntegrityFixture({ managed: true });
     try {
       setClosingDay(f, 20);
-      await f.save(credit({ amount: 0.1 + 0.2, merchantName: 'Inexacta' }));
-      await f.save(credit({ amount: 0.02, merchantName: 'Cero' }));
+      // 1b.2: D5 and D-Z reject 0,1 + 0,2 and 0,02 in 3 at registration, so both are mounted as rows an older version
+      // left (SQL) and revision 0 is recorded by the same function the use case calls, in its own transaction.
+      await legacyPurchaseWithRevisionZero(f, 'inexacta', 0.1 + 0.2, 3);
+      await legacyPurchaseWithRevisionZero(f, 'cero', 0.02, 3);
       await f.save(credit({ amount: 400000, installmentCountInput: '400', merchantName: 'Larga' }));
       const byBasis = Object.fromEntries(revisionRows(f).map(row => [String(row.basis_total_amount), shape(row)]));
       expect(byBasis[String(0.1 + 0.2)]).toEqual([0, 'original', 'pendingVerification', 'inexactHistoricalAmount', null, 3, null, '2026-10-20']);

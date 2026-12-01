@@ -26,6 +26,7 @@ import {
   serializeCreditCardVisualMetadata,
 } from './manageCreditCards';
 import { DEFAULT_MINIMUM_PAYMENT_RATIO } from './getCreditCardsOverview';
+import { requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
 
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID = 'account-credit-card-unclassified';
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME = 'Tarjeta por clasificar';
@@ -558,8 +559,10 @@ export async function registerCreditCardPayment(
     if (toExactCopCents(params.amount) === undefined) {
       throw new Error('El total de la deuda debe expresarse con un maximo de dos decimales.');
     }
-  } else if (Math.round(params.amount) < 1) {
-    throw new Error('El importe del pago debe ser de al menos $1 COP.');
+  } else {
+    // D5 (fase 1b): an amount with more than two decimals is rejected, never rounded (fullDebt already requires cents).
+    requireValidCopAmountCents(params.amount);
+    if (Math.round(params.amount) < 1) throw new Error('El importe del pago debe ser de al menos $1 COP.');
   }
   // Capture the intention before waiting for the connection; never cache a mutable caller object.
   const intention = { ...params, currentDate: new Date(params.currentDate?.getTime() ?? Date.now()) };

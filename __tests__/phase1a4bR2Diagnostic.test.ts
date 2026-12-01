@@ -11,6 +11,17 @@
 // - "freshStaged": the staged reproduction on a fresh database.
 // Evidence: docs/validacion-fase1a4b/r2/node/diagnostic.json (explicit SMARTFIN_WRITE_EVIDENCE=1, never overwritten).
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+// 1b.2: HISTORICAL REPRODUCIBILITY. D5 and D-Z (src/shared/utils/copAmountValidation.ts) reject, before any write, the
+// out-of-contract amounts these probes create through the use cases (inexact or sub-cent amounts, zero-cent
+// installments). They are neutralized here so the code must still reproduce the recorded references exactly (owner
+// decision 2026-11-30). The current rule is covered by __tests__/amountValidationPhase1b.test.ts. Not an exact copy of
+// the code before 1b.2: `validCopAmountCents` (AI subscriptions) stays real and subscription amounts are no longer
+// rounded; no probe of this suite creates subscriptions. The APK runs these probes without this mock (see PLAN.md §8).
+jest.mock('../src/shared/utils/copAmountValidation', () => ({
+  ...jest.requireActual('../src/shared/utils/copAmountValidation'),
+  requireValidCopAmountCents: () => 0,
+  requireInstallmentCountWithinCents: () => undefined,
+}));
 import { realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';

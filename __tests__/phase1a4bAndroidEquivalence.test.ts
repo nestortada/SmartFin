@@ -1,5 +1,5 @@
-// Phase 1a.4B Node reference for the Android validation of the CURRENT code, with the REAL 1a.4B logic (no jest.mock,
-// no neutralization anywhere in this suite):
+// Phase 1a.4B Node reference for the Android validation of the CURRENT code, with the REAL 1a.4B logic (no 1a.4B step is
+// mocked or neutralized in this suite; since 1b.2 only the later D5/D-Z amount validator is, see below):
 // - the new campaigns phase1a4b-* (scripts/phase1a4b/probes.ts);
 // - the regressions the APK runs on the same code: 1a.4A (probes unchanged), 1a.3A (unchanged), 1a.3B (probes derived by
 //   scripts/phase1a4b/derive-probes.cjs: D6 guard outcome and version 4 flows) and 1a.2 statements.
@@ -7,6 +7,17 @@
 // checked by explicit comparators. The run must equal docs/validacion-fase1a4b/node/results.json; regenerating it is an
 // explicit operation (SMARTFIN_WRITE_EVIDENCE=1) that refuses to overwrite an existing file. Historical references are read only.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+// 1b.2: HISTORICAL REPRODUCIBILITY. D5 and D-Z (src/shared/utils/copAmountValidation.ts) reject, before any write, the
+// out-of-contract amounts these probes create through the use cases (inexact or sub-cent amounts, zero-cent
+// installments). They are neutralized here so the code must still reproduce the recorded references exactly (owner
+// decision 2026-11-30). The current rule is covered by __tests__/amountValidationPhase1b.test.ts. Not an exact copy of
+// the code before 1b.2: `validCopAmountCents` (AI subscriptions) stays real and subscription amounts are no longer
+// rounded; no probe of this suite creates subscriptions. The APK runs these probes without this mock (see PLAN.md §8).
+jest.mock('../src/shared/utils/copAmountValidation', () => ({
+  ...jest.requireActual('../src/shared/utils/copAmountValidation'),
+  requireValidCopAmountCents: () => 0,
+  requireInstallmentCountWithinCents: () => undefined,
+}));
 import { InjectedSQLiteFailure, realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';

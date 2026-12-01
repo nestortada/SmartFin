@@ -9,6 +9,7 @@ import {
   addCopAmounts, differenceOfCopSums, getCopArithmeticFallbacks, resetCopArithmeticFallbacks, toExactCopCents,
 } from '../src/shared/utils/exactCopCents';
 import { formatCurrency } from '../src/shared/utils/formatCurrency';
+import * as amountValidation from '../src/shared/utils/copAmountValidation';
 import {
   NEXT_IMPLEMENTATION, PHASE6B1_DATE, PHASE6B1_PROBES, runPhase6B1Probe, type Phase6B1Implementation, type Phase6B1Probe,
 } from '../scripts/phase6b1/probes';
@@ -44,7 +45,19 @@ beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });
   jest.setSystemTime(PHASE6B1_DATE);
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
+
+/**
+ * 1b.2: HISTORICAL REPRODUCIBILITY, only in the three tests that call it. D5 and D-Z
+ * (src/shared/utils/copAmountValidation.ts) reject, before any write, the sub-cent amounts (0,005) and the zero-cent
+ * plan (0,01 in 3) these 6B.1 cases create through the use cases; neutralized here (owner decision 2026-11-30) so they
+ * still prove the 6B.1 arithmetic for data stored before 1b.2. The current rule is covered by
+ * __tests__/amountValidationPhase1b.test.ts; every other test of this file runs the real validator.
+ */
+function neutralizeAmountValidation() {
+  jest.spyOn(amountValidation, 'requireValidCopAmountCents').mockReturnValue(0);
+  jest.spyOn(amountValidation, 'requireInstallmentCountWithinCents').mockReturnValue(undefined);
+}
 
 const evidence: Record<string, unknown> = {};
 afterAll(() => {
@@ -261,7 +274,8 @@ describe('6B probes P1, P2, P3, P5, P6 and 6B.1 scenarios: before (frozen) and a
     expect(next.fallbacks).toEqual({ 'manualTransaction.balance': 1, 'creditCardPayment.source': 1 });
   });
 
-  test('out-of-contract amounts and limits keep the previous result', async () => {
+  test('out-of-contract amounts and limits keep the previous result (D5 neutralized: data stored before 1b.2)', async () => {
+    neutralizeAmountValidation();
     const { previous, next } = await both('outOfContract');
     expect(next.results.map((r: any) => [r.label, r.stored, r.equalsPreviousBinary]))
       .toEqual(previous.results.map((r: any) => [r.label, r.stored, true]));
@@ -305,7 +319,7 @@ describe('integration paths', () => {
     } finally { f.native.close(); }
   });
 
-  test('AI plan with two-decimal amounts is exact; sub-cent AI amounts keep the previous arithmetic', async () => {
+  test('AI plan with two-decimal amounts is exact; sub-cent AI amounts keep the previous arithmetic (D5 neutralized for 0,005)', async () => {
     jest.setSystemTime(FINANCIAL_TEST_DATE);
     const f = await financialIntegrityFixture();
     try {
@@ -326,6 +340,7 @@ describe('integration paths', () => {
       await executeAiCommandPlan(f.database, 'ai-2', plan('b', 19556.65));
       expect(await f.snapshot()).toEqual(snapshot);
       resetCopArithmeticFallbacks();
+      neutralizeAmountValidation(); // 1b.2: a new 0,005 is rejected today; this proves the arithmetic of stored data.
       const before = snapshot.balances.bank!;
       await executeAiCommandPlan(f.database, 'ai-4', plan('d', 0.005));
       snapshot = await f.snapshot();
@@ -398,7 +413,8 @@ describe('atomicity with cents is preserved', () => {
     expect(points).toBe(writes * 2);
   });
 
-  test('two-decimal credit purchase: fault before/after every write rolls back everything', async () => {
+  test('two-decimal credit purchase: fault before/after every write rolls back everything (D-Z neutralized for 0,01 in 3)', async () => {
+    neutralizeAmountValidation();
     const run = async (fault?: { write: number; phase: 'before' | 'after' }) => {
       const f = await centsCard();
       try {
