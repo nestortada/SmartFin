@@ -37,6 +37,8 @@ Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo info
 | **D-Z** | Se rechaza una compra a cuotas si su total en centavos es menor que el número de cuotas. El mensaje sugiere el máximo válido. Aplica a movimientos manuales e IA. Los planes existentes no se reescriben. | Aprobada |
 | **D-S** | Editar una cuenta débito nunca cambia su saldo (positivo, negativo o con centavos). En esta fase el saldo se muestra en solo lectura y con los centavos exactos. No se crean ajustes sin aprobación. | Aprobada |
 | **D4 → B** (liquidación anticipada) | Sustituye a D4. Un plan de cuotas queda **liquidado** desde la primera fecha *t* ≥ fecha de compra en la que la deuda conciliada de la tarjeta (Σ compras − Σ pagos hasta *t*, en centavos) es ≤ 0. Un plan liquidado: (1) muestra su progreso como completo («pagada anticipadamente» si fue antes de la última cuota); (2) no aporta cargos de cuota a los extractos de ciclos posteriores a *t*. La liquidación se **deriva** del historial, no se guarda: no se escriben `status` ni `paid_installments` (D7 se mantiene) y no hay migración. Una compra nueva posterior a *t* no anula la liquidación. Editar o borrar un pago anterior la recalcula. Los extractos cerrados o ya guardados no se reescriben (regla vigente de `statementWrite`). La aceptación `creditCardInstallmentProgress.repro.ts:82` se adapta para leer el progreso derivado y no la columna congelada: aprobado, con revisión de `test-reviewer`. | **Confirmada (2026-11-29)** |
+| **C-1** (tope del extracto) | El total pendiente de un extracto nunca supera la deuda conciliada de la tarjeta: total = max(0, min(cargos del ciclo − pagos del ciclo, deuda conciliada)), en centavos exactos. El pago mínimo se calcula sobre ese total. Si hay cargos y el total con tope es 0, el estado es «pagado». Los extractos ya guardados o cerrados no se reescriben. | **Aprobada (2026-11-30)** |
+| **C-2** (progreso) | Una compra a cuotas no liquidada muestra «k de N cuotas facturadas», donde k son las cuotas cuyo ciclo ya cerró según el calendario del motor (D1/D2). Una liquidada sigue la regla D4 → B («Pagada anticipadamente» o «N de N»). No se lee ni se escribe `paid_installments` (D7). Si el motor no puede programar el plan (p. ej. tarjeta sin día de corte), se conserva el comportamiento actual. | **Aprobada (2026-11-30)** |
 
 ## 3. Invariantes
 
@@ -77,6 +79,7 @@ SmartFin acumuló 25 fases, ~14.000 archivos de evidencia y hasta 11 rondas de v
 | **1b.0 Preparación** | (a) Versionar este plan. (b) Añadir una sección «Rigor proporcional» a `.claude/skills/smartfin-phase-delivery/SKILL.md` con la tabla de §4 como regla general del proyecto y ejecutar `npm run skills:sync`. (c) Estado inicial en solo lectura: commit, `/verificar`, `npm run test:reproductions` y lista de las `test.failing` vigentes de los defectos 1–4 con sus consumidores (incluidas las pantallas que muestran el estado de cuotas). No se cambia código de producto. | El tablero queda con el estado inicial y las cifras reales. `skills:check` pasa. No hay cambios en `src/` ni en `android/`. |
 | **1b.1 Tarjetas** | Regla de cierre según D-B. Constante de pago mínimo en un único lugar del dominio (commit aparte). No incluye la liquidación anticipada. | La aceptación `:75` (cierre con deuda 0) pasa a la suite estable y su caracterización se elimina. Sigue rechazándose el cierre con deuda > 0 o con cupo usado. Los planes no se modifican. El pago mínimo calcula los mismos valores que antes. |
 | **1b.1B Liquidación anticipada (D4 → B)** | Primero, una reproducción que demuestre el problema actual: compra a 6 cuotas pagada completa en el ciclo 1 ⇒ ¿los ciclos 2–6 siguen generando extractos «pendientes» con deuda 0? Después, aplicar la regla D4 → B en el progreso (`getCreditCardsOverview`) y en los cargos del extracto (`statementChargesForCycle`), sin escrituras nuevas ni migración. Adaptar la aceptación `:82`. | Con pago anticipado total, los ciclos posteriores no tienen cargos de ese plan y el progreso queda completo. Con pago cuota a cuota no cambia nada respecto a hoy. La deuda es idéntica antes y después en todos los escenarios. Σ cuotas facturadas ≤ total de la compra. Una compra nueva tras la liquidación solo factura sus propias cuotas. Editar o borrar el pago que liquidó reactiva los cargos desde el ciclo abierto. Los extractos cerrados no cambian. |
+| **1b.1C Tope del extracto y progreso (C-1, C-2)** | Primero, reproducciones que fallen hoy: (a) dos compras de 300.000 a 6 cuotas y un abono de 550.000 en el ciclo 1 ⇒ en el ciclo 2 la deuda es 50.000 y el extracto pide 100.000; (b) 600.000 a 6 cuotas con 5 pagos de 100.000 ⇒ el progreso muestra «0 / 6». Después, aplicar C-1 y C-2 sin escrituras nuevas ni migración. Revisar si C-1 resuelve el pendiente «un crédito a favor deja la cuota 1 pendiente». | Pasan las aceptaciones (a) y (b). Cuota a cuota y pagos parciales sin abonos anticipados producen los mismos extractos y la misma deuda que el código anterior. Con deuda 0, ningún extracto con tope impide el cierre (D-B). La deuda no cambia en ningún escenario. El pago mínimo nunca supera el total con tope. |
 | **1b.2 Importes y cuotas** | D5 en IA, movimientos manuales y suscripciones, reutilizando `exactCopCents` y `copAmountInput`. D-Z al guardar compras a cuotas (manual e IA), con el máximo de cuotas válido indicado en la interfaz. | Pasan las aceptaciones de `aiAmountValidation`: 0,004 · 0,005 · 10,005 · 1e-7 se rechazan sin escrituras, y una compra positiva nunca genera una cuota de 0. Siguen siendo válidos 0,01 · 0,30 · 1.234,56 · 600.000 en 6 cuotas · 100.000 en 3. Suscripciones rechaza 0,005. Los mensajes se ven sin mojibake. |
 | **1b.3 Saldo débito** | D-S en `manageDebitCards.ts` y `DebitCardFormModal.tsx`. | Pasa la aceptación de `debitAccountEdit`: renombrar no cambia ni −50.000,25 ni 123.456,78. No se crea ningún movimiento y el patrimonio no cambia. |
 | **1b.4 Cierre** | Prueba manual del propietario (§7). Documento `docs/cierre-fase1b.md`, fila en `INDICE.md`, actualización de `ROADMAP.md` y `PRUEBAS_Y_CALIDAD.md`. Pendientes aplazados: 1a.5, decisión A, D-E y las reproducciones de otras fases. | Documentación coherente con el código. La revisión final no tiene hallazgos críticos ni altos abiertos. Merge a `main` autorizado. |
@@ -109,6 +112,7 @@ Con una instalación de prueba, nunca con datos reales:
 |1b.0 Preparación|Terminada (2026-11-29)|`fase-1b`: base `3696168d`, plan `7a3e2ff6`, skill `8d3f0c71`|Estado inicial abajo. `skills:check` idéntico. Sin cambios en `src/` ni `android/`.|
 |1b.1 Tarjetas|Terminada (2026-11-29)|`fase-1b`: cierre `293148e2`, constante `43c5fe77`|Aceptación `:75` promovida a `creditCardClosurePhase1b.test.ts` (8/8). Detalle abajo.|
 |1b.1B Liquidación anticipada|Terminada (2026-11-30)|`fase-1b`: D4 → B confirmada `1b84ae18`, M1 `78b20003`, mantenimiento `d46a0219`, reproducción `b9a24948`, regla `d3e10a8b`|Aceptaciones 1b.1B y `:82` promovidas a `installmentSettlementPhase1b.test.ts` (16/16; render 2/2). Detalle abajo.|
+|1b.1C Tope del extracto y progreso|Terminada (2026-11-30)|`fase-1b`: reproducción `286eda18`, regla `1d92e794`|Aceptaciones C-1 y C-2 promovidas a `statementCapBilledProgressPhase1b.test.ts` (15/15). Detalle abajo.|
 |1b.2 Importes y cuotas|Pendiente|—|—|
 |1b.3 Saldo débito|Pendiente|—|—|
 |1b.4 Cierre|Pendiente|—|—|
@@ -183,12 +187,35 @@ Tras `npm ci` (2026-11-29), la línea base en `fa95803b` queda en verde: 121 sui
 **Pendientes de 1b.1B y M1 (para `docs/cierre-fase1b.md`):**
 - La conciliación del cierre (pantalla e IA) recalcula todas las tarjetas, no solo la que se cierra.
 - Un pago con fecha anterior que liquida en un ciclo ya guardado no reescribe ese extracto (regla vigente de `statementWrite`, aceptada en §2): el extracto puede seguir `pending` mientras el progreso se ve completo.
-- Saldo a favor anterior a la compra: la compra queda liquidada el mismo día; la cuota 1 del ciclo de compra puede quedar `pending` porque el extracto solo resta los pagos del ciclo.
+- ~~Saldo a favor anterior a la compra: la cuota 1 del ciclo de compra puede quedar `pending`.~~ Resuelto por C-1 en `1d92e794` para el extracto del ciclo abierto (ver 1b.1C).
 - Un importe no exacto al centavo en una tarjeta anula la liquidación de todas sus compras (comportamiento anterior).
 - Sin cobertura: pago futuro `pending`, compra asociada desde «Crédito por clasificar» con fecha anterior a *t*, cambio de fecha del pago que liquidó. Volumen del overview con 100.000 movimientos sin medir.
 - B1 sigue vigente para el CSV (`compras-cuotas.csv` muestra el estado guardado).
 
 **Decisiones pendientes del propietario:** ninguna para 1b.1B.
+
+**Resultado de 1b.1C (HEAD `1d92e794`, TZ America/Bogota):**
+
+|Comprobación|Antes (`d3e10a8b`, 1b.1B)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|igual|
+|Jest estable|125 suites aprobadas, 7 omitidas (132); 2081 pruebas aprobadas, 14 omitidas (2095)|126 suites aprobadas, 0 fallidas, 7 omitidas (133); 2096 pruebas aprobadas, 0 fallidas, 14 omitidas (2110)|
+|Reproducciones|6 suites, 25 pruebas|6 suites, 25 pruebas (+4 en `286eda18`, −4 promovidas en `1d92e794`)|
+
+- **Reproducción** (`286eda18`): (a) deuda 50.000 y extracto del ciclo 2 de 100.000 (mínimo 10.000) «pending»; (b) progreso «0 / 6» tras 5 pagos de 100.000. Verificadas en verde con el código anterior.
+- **Regla** (`1d92e794`): C-1 en `capStatementTotalAtDebt` (conciliación); C-2 en `billedInstallment` (overview) y la etiqueta «k de N cuotas facturadas». Sin escrituras nuevas, sin migración, sin SQL ni transacciones nuevas.
+- **Equivalencia:** cuota a cuota (dos planes desfasados) y pagos parciales con centavos dan la misma deuda y los mismos extractos (total, mínimo, estado) que `286eda18`; la suite nueva se ejecutó sobre `286eda18` y esas pruebas pasaron allí. La deuda no cambia en ningún escenario; el mínimo nunca supera el total con tope.
+- **D-B:** con deuda 0, el extracto del ciclo abierto queda en 0/«paid» y la tarjeta se puede cerrar, también si estaba guardado sin tope antes de 1b.1C (la conciliación lo reescribe).
+- **Pruebas adaptadas a C-2** (sustituyen exactamente el «0 / 6» guardado): `installmentSettlementPhase1b.test.ts` (4/6 y 2/6) e `installmentSettlementSectionPhase1b.test.tsx` («1 de 6 cuotas facturadas»). Revisadas por `test-reviewer`.
+- **Revisores:** `financial-reviewer` (aprobado con condiciones; corregido: un movimiento cancelado ya no cuenta cuotas facturadas; delta aprobado), `test-reviewer` (aprobado con condiciones; casos añadidos; delta aprobado), `code-quality-reviewer` (aprobado).
+
+**Pendientes de 1b.1C (para `docs/cierre-fase1b.md`):**
+- **Por confirmar:** si algún importe de la tarjeta no es exacto al centavo (fuera del contrato de dos decimales), no se aplica el tope y el extracto puede pedir más que la deuda (misma reserva que 1b.1B). D5 (1b.2) rechazará esos importes nuevos.
+- Un extracto de un ciclo anterior guardado como «pending» antes de liquidar no se reescribe (`statementWrite`): el overview lo muestra y bloquea el cierre hasta su vencimiento aunque la deuda sea 0. Es previo a 1b.1C; corregirlo sería un cambio funcional nuevo.
+- Saldo a favor parcial: el extracto pide min(cargos, deuda); el crédito no se descuenta del extracto más allá del tope.
+- La etiqueta de un plan liquidado no anticipado sigue siendo «N / N cuotas» (D4 → B sin cambios).
+- Sin cobertura: tope con pagos futuros o `pending`; compra a cuotas registrada con fecha en un ciclo ya cerrado (el progreso cuenta sus ciclos cerrados y los extractos guardados no la incluyen).
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 
