@@ -113,7 +113,7 @@ Con una instalación de prueba, nunca con datos reales:
 |1b.1 Tarjetas|Terminada (2026-11-29)|`fase-1b`: cierre `293148e2`, constante `43c5fe77`|Aceptación `:75` promovida a `creditCardClosurePhase1b.test.ts` (8/8). Detalle abajo.|
 |1b.1B Liquidación anticipada|Terminada (2026-11-30)|`fase-1b`: D4 → B confirmada `1b84ae18`, M1 `78b20003`, mantenimiento `d46a0219`, reproducción `b9a24948`, regla `d3e10a8b`|Aceptaciones 1b.1B y `:82` promovidas a `installmentSettlementPhase1b.test.ts` (16/16; render 2/2). Detalle abajo.|
 |1b.1C Tope del extracto y progreso|Terminada (2026-11-30)|`fase-1b`: reproducción `286eda18`, regla `1d92e794`|Aceptaciones C-1 y C-2 promovidas a `statementCapBilledProgressPhase1b.test.ts` (15/15). Detalle abajo.|
-|1b.2 Importes y cuotas|Pendiente|—|—|
+|1b.2 Importes y cuotas|Terminada (2026-11-30)|`fase-1b`: decisiones `e7aba12d`, regla `7372e3f7`|Aceptaciones de `aiAmountValidation` promovidas a `amountValidationPhase1b.test.ts` (23/23). Detalle abajo.|
 |1b.3 Saldo débito|Pendiente|—|—|
 |1b.4 Cierre|Pendiente|—|—|
 
@@ -216,6 +216,58 @@ Tras `npm ci` (2026-11-29), la línea base en `fa95803b` queda en verde: 121 sui
 - Saldo a favor parcial: el extracto pide min(cargos, deuda); el crédito no se descuenta del extracto más allá del tope.
 - La etiqueta de un plan liquidado no anticipado sigue siendo «N / N cuotas» (D4 → B sin cambios).
 - Sin cobertura: tope con pagos futuros o `pending`; compra a cuotas registrada con fecha en un ciclo ya cerrado (el progreso cuenta sus ciclos cerrados y los extractos guardados no la incluyen).
+
+**Resultado de 1b.2 (HEAD `7372e3f7`, TZ America/Bogota):**
+
+|Comprobación|Antes (`1d92e794`, 1b.1C)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|igual|
+|Jest estable|126 suites aprobadas, 7 omitidas (133); 2096 pruebas aprobadas, 14 omitidas (2110)|127 suites aprobadas, 0 fallidas, 7 omitidas (134); 2121 pruebas aprobadas, 0 fallidas, 14 omitidas (2135)|
+|Reproducciones|6 suites, 25 pruebas|6 suites, 18 pruebas (−5 `test.failing` promovidas, −2 caracterizaciones de defectos corregidos)|
+
+`/verificar` no se ejecutó en esta sesión: Claude no puede invocarlo. Las cifras salen de los comandos de CLAUDE.md ejecutados por separado; el propietario debe lanzarlo antes de dar la etapa por cerrada.
+
+- **Inventario de puntos de entrada que escriben importes:**
+  - Validados con D5:
+    - `saveManualTransaction`: movimientos al crear y al editar, transferencias, pago de tarjeta registrado como movimiento, IA de movimientos y gastos compartidos.
+    - `registerCreditCardPayment`, en su rama parcial; la rama `fullDebt` ya exigía centavos exactos.
+    - `updateTransactionQuickly`: la acción rápida de cuotas, que aplica D-Z.
+    - Suscripciones: `buildSubscription`, `updateSubscriptionState`, `updateOccurrenceAmount` y `subscriptionFromAiFields`, además del borrador del planificador IA.
+  - **No validados, se reportan sin cambios:**
+    - Desde la IA: el saldo inicial de cuenta (`executeAiCommandPlan.ts:171`), el cupo de tarjeta (`:194`) y el ingreso recurrente (`:84`).
+    - El abono extraordinario, que ya exigía pesos enteros.
+    - `actualAmount` de los cobros, que se deriva del movimiento.
+- **Regla:** un único validador, `src/shared/utils/copAmountValidation.ts`, con `CopAmountValidationError`. La pantalla de movimientos muestra su mensaje tal cual, sin mojibake.
+- **D-Z:** se aplica la regla literal (decisión del propietario). El mensaje da el máximo de cuotas, por ejemplo «Una compra de $0,05 admite como máximo 5 cuotas». `monthly_amount` sigue siendo `Math.round(total / n)` (D7).
+- **Datos existentes fuera de contrato:** no se reescriben y se siguen leyendo.
+  - Una edición que conserva el importe guardado, o el total y el número de cuotas del plan, no se valida.
+  - El formulario envía el importe guardado si el campo no se tocó. Antes, 10,005 se reenviaba como 10,01.
+  - Un importe guardado inexacto no admite cuotas nuevas y lo dice con un mensaje propio.
+- **Rechazo ⇒ cero escrituras:** se comparan todas las tablas antes y después en cada punto de entrada.
+- **Casos válidos intactos:** 0,01 · 0,30 · 1.234,56 · 600.000 en 6 (100.000) · 100.000 en 3 (33.333) · 0,40 en 2 (0,20 + 0,20) · límite D-Z 0,05 en 5 y 0,02 en 2.
+- **Pruebas existentes adaptadas** (decisiones del propietario del 2026-11-30, revisadas por `test-reviewer`). Montaban datos fuera de contrato a través del caso de uso:
+  - **Neutralizadas** con `jest.mock` («HISTORICAL REPRODUCIBILITY», patrón de 1a.4B), sin tocar sondas, hashes ni referencias: `phase1a4aAndroidEquivalence`, `phase1a4bAndroidEquivalence`, `phase1a2StatementsProbes`, `phase1a4bR2Diagnostic` y `phase1a4bCampaignIsolation`.
+  - **Con spies limitados a las pruebas afectadas:** `financialCorrectionPhase6B1` (3 pruebas) y `creditCardStatementsPhase1a2` (2 pruebas).
+  - **Legado montado por SQL:** `initialInstallmentRevisionPhase1a4A`, `extraordinaryInstallmentPaymentPhase1a4B` (con revisión 0 y sin ella), `financialAtomicityPhase3B` (importe 2^46−1; dos pruebas nuevas para la deuda de 2^53) y `statementCapBilledProgressPhase1b`.
+  - **Reproducciones:**
+    - Mensaje D5 en lugar de «Monto invÃ¡lido.».
+    - Se retiran las caracterizaciones de más de dos decimales y la de suscripciones.
+    - `installmentRounding`: la fila 0,01 en 2 pasa a 0,02 en 2.
+- **Revisores:**
+  - `financial-reviewer`: rechazó la primera versión (suite en rojo, H2 a H6) y después aprobó con condiciones. H2 y H4 están corregidos y H3, H5 y H6 pasan a pendientes.
+  - `test-reviewer`: rechazó dos veces (suites sin adaptar, montaje de 1a.4B sin revisión 0, mock de archivo entero en 6B.1) y después aprobó. Las condiciones están cumplidas, salvo la entrada del APK, que es este tablero.
+  - `code-quality-reviewer`: encontró un conteo erróneo en una aserción (corregido con `toStrictEqual`) y después aprobó.
+
+**Pendientes de 1b.2 (para `docs/cierre-fase1b.md`):**
+- **Android (riesgo registrado):** el APK ejecuta las sondas de 1a.2, 1a.4A, 1a.4B y 6B.1 con el código real, sin el mock. Con 1b.2 rechazaría los importes fuera de contrato que las referencias Node aceptan. La evidencia Node neutralizada acredita solo la reproducibilidad histórica, no el comportamiento del APK actual. Cualquier campaña futura que repita esas regresiones tendrá que derivar las sondas (patrón `derive-probes.cjs`) o neutralizar D5/D-Z en el harness. La 1b sigue sin campaña.
+- **H3, decisión del propietario:** la exención solo compara el importe. Un 10,005 heredado puede cambiar de cuenta, de tipo o de medio de pago sin tocar el importe, y deja binario el saldo de la cuenta destino.
+- **H6, decisión del propietario:** el saldo inicial, el cupo y el ingreso recurrente creados por la IA no pasan por D5, aunque el plan dice «Aplica a IA». Se dejaron fuera porque la instrucción de la etapa lo pedía así.
+- **H5:** D5 rechaza los importes desde 2^46 (unos 7,04e13), porque no son exactos al centavo. Antes, suscripciones y `parseCopAmountDraft` admitían hasta `MAX_SAFE_INTEGER/100`. En el pago parcial, la rama `!Number.isSafeInteger(paidAmount)` solo es alcanzable con deudas inválidas.
+- **Pago parcial de tarjeta:** un importe de dos decimales sigue redondeándose a pesos (10,40 → 10, regla 6B.3). D5 solo rechaza los importes con más de dos decimales.
+- **Tarjeta sin día de corte:** el respaldo `legacyUnverified` factura el `monthly_amount` guardado. 0,40 en 2 cuotas factura 0 + 0 en ese modo, igual que antes.
+- **Editor:** si el usuario reescribe exactamente el texto redondeado («10,01») de un importe heredado, se conserva 10,005 sin aviso. Un 1e-7 heredado se muestra como «0» y se conserva si no se toca.
+- Mojibake previo en la nota del 4x1000 (`saveManualTransaction.ts`, «DÃ©bito â€¢ …»). No es de 1b.2 y queda sin tocar.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 
