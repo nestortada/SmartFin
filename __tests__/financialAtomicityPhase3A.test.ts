@@ -1,4 +1,4 @@
-import { registerCreditCardPayment, reconcileCreditCardTransactions, type RegisterCreditCardPaymentParams } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
+import { PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE, registerCreditCardPayment, reconcileCreditCardTransactions, type RegisterCreditCardPaymentParams } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { registerCreditCardPayment as historicalPayment } from './helpers/phase0CreditCardPayment';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { financialState, requireIntegralRollback, type FinancialState } from './helpers/financialState';
@@ -117,7 +117,18 @@ test.each(['missing card', 'closed card', 'missing source', 'closed source', 'so
     requireIntegralRollback(before, await financialState(f));
   } finally { f.native.close(); }
 });
-test.each([[100000.6, 100001], [900000, 250000]])('amount %s preserves round/cap rule (%s)', async (amount, paidAmount) => {
+// 1b.2B, decision P (owner, 2026-12-02): the partial payment no longer rounds. 100000,6 (was paid as 100001) is rejected
+// before any SQL; its whole-peso equivalent 100001 keeps the same paid amount, balances, debt, expense and wealth.
+test('1b.2B: a partial payment of 100000,6 is rejected with complete state unchanged and no SQL', async () => {
+  const f = await setup();
+  try {
+    const before = await financialState(f); f.resetTrace();
+    await expect(registerCreditCardPayment(request(f, { amount: 100000.6 }))).rejects.toThrow(PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE);
+    expect(f.trace).toEqual([]);
+    requireIntegralRollback(before, await financialState(f));
+  } finally { f.native.close(); }
+});
+test.each([[100001, 100001], [900000, 250000]])('amount %s preserves whole-peso amount/cap rule (%s)', async (amount, paidAmount) => {
   const f = await setup();
   try {
     const result = await registerCreditCardPayment(request(f, { amount }));

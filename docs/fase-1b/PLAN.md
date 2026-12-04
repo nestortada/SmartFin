@@ -39,6 +39,9 @@ Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo info
 | **D4 → B** (liquidación anticipada) | Sustituye a D4. Un plan de cuotas queda **liquidado** desde la primera fecha *t* ≥ fecha de compra en la que la deuda conciliada de la tarjeta (Σ compras − Σ pagos hasta *t*, en centavos) es ≤ 0. Un plan liquidado: (1) muestra su progreso como completo («pagada anticipadamente» si fue antes de la última cuota); (2) no aporta cargos de cuota a los extractos de ciclos posteriores a *t*. La liquidación se **deriva** del historial, no se guarda: no se escriben `status` ni `paid_installments` (D7 se mantiene) y no hay migración. Una compra nueva posterior a *t* no anula la liquidación. Editar o borrar un pago anterior la recalcula. Los extractos cerrados o ya guardados no se reescriben (regla vigente de `statementWrite`). La aceptación `creditCardInstallmentProgress.repro.ts:82` se adapta para leer el progreso derivado y no la columna congelada: aprobado, con revisión de `test-reviewer`. | **Confirmada (2026-11-29)** |
 | **C-1** (tope del extracto) | El total pendiente de un extracto nunca supera la deuda conciliada de la tarjeta: total = max(0, min(cargos del ciclo − pagos del ciclo, deuda conciliada)), en centavos exactos. El pago mínimo se calcula sobre ese total. Si hay cargos y el total con tope es 0, el estado es «pagado». Los extractos ya guardados o cerrados no se reescriben. **Reserva (confirmada 2026-11-30):** si algún importe de la tarjeta no es exacto al centavo, se conserva el total anterior sin tope (misma política que 1b.1B); la detección de esos importes queda para el diagnóstico D-E. | **Aprobada (2026-11-30)** |
 | **C-2** (progreso) | Una compra a cuotas no liquidada muestra «k de N cuotas facturadas», donde k son las cuotas cuyo ciclo ya cerró según el calendario del motor (D1/D2). Una liquidada sigue la regla D4 → B («Pagada anticipadamente» o «N de N»). No se lee ni se escribe `paid_installments` (D7). Si el motor no puede programar el plan (p. ej. tarjeta sin día de corte), se conserva el comportamiento actual. | **Aprobada (2026-11-30)** |
+| **P** (pago parcial) | Un pago parcial de tarjeta con centavos se rechaza con el mensaje «Los pagos parciales se hacen en pesos enteros». Se elimina el `Math.round` del importe parcial. «Pagar deuda total» sigue aceptando centavos. La prueba de `financialAtomicityPhase3B` que fija 1000,6 → 1001 se adapta, con revisión de `test-reviewer`; los pagos parciales en pesos enteros siguen idénticos. | **Aprobada (2026-12-02)** |
+| **H3** (edición de importes heredados) | Al editar un movimiento cuyo importe guardado está fuera de contrato, el importe solo se conserva si tampoco cambian la cuenta, el tipo ni la forma de pago. Si cambia algo que mueve saldos, el importe debe ser válido (D5). Las ediciones de nota, categoría o comercio siguen permitidas. | **Aprobada (2026-12-02)** |
+| **H6** (cuentas creadas por la IA) | Los importes de cuentas creados por la IA pasan por D5: el saldo inicial es exacto al centavo (puede ser 0 o negativo); el cupo de tarjeta y el ingreso recurrente son exactos y > 0. Si los formularios manuales equivalentes no validan igual, se reporta sin cambiarlos. | **Aprobada (2026-12-02)** |
 
 ## 3. Invariantes
 
@@ -81,6 +84,7 @@ SmartFin acumuló 25 fases, ~14.000 archivos de evidencia y hasta 11 rondas de v
 | **1b.1B Liquidación anticipada (D4 → B)** | Primero, una reproducción que demuestre el problema actual: compra a 6 cuotas pagada completa en el ciclo 1 ⇒ ¿los ciclos 2–6 siguen generando extractos «pendientes» con deuda 0? Después, aplicar la regla D4 → B en el progreso (`getCreditCardsOverview`) y en los cargos del extracto (`statementChargesForCycle`), sin escrituras nuevas ni migración. Adaptar la aceptación `:82`. | Con pago anticipado total, los ciclos posteriores no tienen cargos de ese plan y el progreso queda completo. Con pago cuota a cuota no cambia nada respecto a hoy. La deuda es idéntica antes y después en todos los escenarios. Σ cuotas facturadas ≤ total de la compra. Una compra nueva tras la liquidación solo factura sus propias cuotas. Editar o borrar el pago que liquidó reactiva los cargos desde el ciclo abierto. Los extractos cerrados no cambian. |
 | **1b.1C Tope del extracto y progreso (C-1, C-2)** | Primero, reproducciones que fallen hoy: (a) dos compras de 300.000 a 6 cuotas y un abono de 550.000 en el ciclo 1 ⇒ en el ciclo 2 la deuda es 50.000 y el extracto pide 100.000; (b) 600.000 a 6 cuotas con 5 pagos de 100.000 ⇒ el progreso muestra «0 / 6». Después, aplicar C-1 y C-2 sin escrituras nuevas ni migración. Revisar si C-1 resuelve el pendiente «un crédito a favor deja la cuota 1 pendiente». | Pasan las aceptaciones (a) y (b). Cuota a cuota y pagos parciales sin abonos anticipados producen los mismos extractos y la misma deuda que el código anterior. Con deuda 0, ningún extracto con tope impide el cierre (D-B). La deuda no cambia en ningún escenario. El pago mínimo nunca supera el total con tope. |
 | **1b.2 Importes y cuotas** | D5 en IA, movimientos manuales y suscripciones, reutilizando `exactCopCents` y `copAmountInput`. D-Z al guardar compras a cuotas (manual e IA), con el máximo de cuotas válido indicado en la interfaz. | Pasan las aceptaciones de `aiAmountValidation`: 0,004 · 0,005 · 10,005 · 1e-7 se rechazan sin escrituras, y una compra positiva nunca genera una cuota de 0. Siguen siendo válidos 0,01 · 0,30 · 1.234,56 · 600.000 en 6 cuotas · 100.000 en 3. Suscripciones rechaza 0,005. Los mensajes se ven sin mojibake. |
+| **1b.2B Pago parcial, ediciones heredadas e IA de cuentas (P, H3, H6)** | Primero, pruebas que fallen hoy: un pago parcial de 1.000,60 descuenta 1.001; mover un 10,005 heredado a otra cuenta deja el saldo destino fuera de centavos; la IA crea una cuenta con saldo inicial 10,005. Después, aplicar P, H3 y H6. | Cada rechazo deja cero escrituras. Los pagos parciales en pesos enteros, el tope a la deuda y «Pagar deuda total» con centavos quedan idénticos. Las ediciones de nota, categoría o comercio de un importe heredado siguen permitidas. Se reporta si los formularios manuales de cuentas validan distinto. |
 | **1b.3 Saldo débito** | D-S en `manageDebitCards.ts` y `DebitCardFormModal.tsx`. | Pasa la aceptación de `debitAccountEdit`: renombrar no cambia ni −50.000,25 ni 123.456,78. No se crea ningún movimiento y el patrimonio no cambia. |
 | **1b.4 Cierre** | Prueba manual del propietario (§7). Documento `docs/cierre-fase1b.md`, fila en `INDICE.md`, actualización de `ROADMAP.md` y `PRUEBAS_Y_CALIDAD.md`. Pendientes aplazados: 1a.5, decisión A, D-E y las reproducciones de otras fases. | Documentación coherente con el código. La revisión final no tiene hallazgos críticos ni altos abiertos. Merge a `main` autorizado. |
 
@@ -114,6 +118,7 @@ Con una instalación de prueba, nunca con datos reales:
 |1b.1B Liquidación anticipada|Terminada (2026-11-30)|`fase-1b`: D4 → B confirmada `1b84ae18`, M1 `78b20003`, mantenimiento `d46a0219`, reproducción `b9a24948`, regla `d3e10a8b`|Aceptaciones 1b.1B y `:82` promovidas a `installmentSettlementPhase1b.test.ts` (16/16; render 2/2). Detalle abajo.|
 |1b.1C Tope del extracto y progreso|Terminada (2026-11-30)|`fase-1b`: reproducción `286eda18`, regla `1d92e794`|Aceptaciones C-1 y C-2 promovidas a `statementCapBilledProgressPhase1b.test.ts` (15/15). Detalle abajo.|
 |1b.2 Importes y cuotas|Terminada (2026-11-30)|`fase-1b`: decisiones `e7aba12d`, regla `7372e3f7`|Aceptaciones de `aiAmountValidation` promovidas a `amountValidationPhase1b.test.ts` (23/23). Detalle abajo.|
+|1b.2B Pago parcial, ediciones heredadas e IA de cuentas|Terminada (2026-12-02)|`fase-1b`: commit de la etapa (este tablero)|Decisiones P, H3 y H6. Aceptaciones en `amountValidationPhase1b2B.test.ts` (36/36). Detalle abajo.|
 |1b.3 Saldo débito|Pendiente|—|—|
 |1b.4 Cierre|Pendiente|—|—|
 
@@ -261,13 +266,69 @@ Tras `npm ci` (2026-11-29), la línea base en `fa95803b` queda en verde: 121 sui
 
 **Pendientes de 1b.2 (para `docs/cierre-fase1b.md`):**
 - **Android (riesgo registrado):** el APK ejecuta las sondas de 1a.2, 1a.4A, 1a.4B y 6B.1 con el código real, sin el mock. Con 1b.2 rechazaría los importes fuera de contrato que las referencias Node aceptan. La evidencia Node neutralizada acredita solo la reproducibilidad histórica, no el comportamiento del APK actual. Cualquier campaña futura que repita esas regresiones tendrá que derivar las sondas (patrón `derive-probes.cjs`) o neutralizar D5/D-Z en el harness. La 1b sigue sin campaña.
-- **H3, decisión del propietario:** la exención solo compara el importe. Un 10,005 heredado puede cambiar de cuenta, de tipo o de medio de pago sin tocar el importe, y deja binario el saldo de la cuenta destino.
-- **H6, decisión del propietario:** el saldo inicial, el cupo y el ingreso recurrente creados por la IA no pasan por D5, aunque el plan dice «Aplica a IA». Se dejaron fuera porque la instrucción de la etapa lo pedía así.
+- **H3 — resuelto en 1b.2B.** La exención solo compara el importe. Un 10,005 heredado puede cambiar de cuenta, de tipo o de medio de pago sin tocar el importe, y deja binario el saldo de la cuenta destino.
+- **H6 — resuelto en 1b.2B.** El saldo inicial, el cupo y el ingreso recurrente creados por la IA no pasan por D5, aunque el plan dice «Aplica a IA». Se dejaron fuera porque la instrucción de la etapa lo pedía así.
 - **H5:** D5 rechaza los importes desde 2^46 (unos 7,04e13), porque no son exactos al centavo. Antes, suscripciones y `parseCopAmountDraft` admitían hasta `MAX_SAFE_INTEGER/100`. En el pago parcial, la rama `!Number.isSafeInteger(paidAmount)` solo es alcanzable con deudas inválidas.
-- **Pago parcial de tarjeta:** un importe de dos decimales sigue redondeándose a pesos (10,40 → 10, regla 6B.3). D5 solo rechaza los importes con más de dos decimales.
+- **Pago parcial de tarjeta — resuelto en 1b.2B (P).** Un importe de dos decimales seguía redondeándose a pesos (10,40 → 10, regla 6B.3). D5 solo rechaza los importes con más de dos decimales.
 - **Tarjeta sin día de corte:** el respaldo `legacyUnverified` factura el `monthly_amount` guardado. 0,40 en 2 cuotas factura 0 + 0 en ese modo, igual que antes.
 - **Editor:** si el usuario reescribe exactamente el texto redondeado («10,01») de un importe heredado, se conserva 10,005 sin aviso. Un 1e-7 heredado se muestra como «0» y se conserva si no se toca.
 - Mojibake previo en la nota del 4x1000 (`saveManualTransaction.ts`, «DÃ©bito â€¢ …»). No es de 1b.2 y queda sin tocar.
+
+**Resultado de 1b.2B (decisiones P, H3 y H6 del 2026-12-02; TZ America/Bogota):**
+
+El propietario confirma que `creditCardStatementsPhase1a2` y `phase1a2StatementsProbes` pertenecen al grupo histórico.
+
+|Comprobación|Antes (`3d605b70`, 1b.2)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|igual|
+|Jest estable|127 suites aprobadas, 7 omitidas (134); 2121 pruebas aprobadas, 14 omitidas (2135)|128 suites aprobadas, 0 fallidas, 7 omitidas (135); 2159 pruebas aprobadas, 0 fallidas, 14 omitidas (2173)|
+|Reproducciones|6 suites, 18 pruebas|igual|
+
+Igual que en 1b.2, Claude no invocó `/verificar`: ejecutó sus comandos por separado.
+
+- **Pruebas que fallaban antes del arreglo** (`amountValidationPhase1b2B.test.ts`, SQLite real en Node, sin mocks): de las 26 primeras, 17 fallaban y 9 pasaban.
+  - Un pago parcial de 1.000,60 descontaba 1.001.
+  - Mover un 10,005 heredado a otra cuenta dejaba el saldo destino fuera de centavos.
+  - La IA creaba una cuenta con saldo inicial de 10,005.
+  - Después del arreglo pasan las 36.
+- **P** (`creditCardTransactionRelations.ts`):
+  - El pago parcial pasa D5 y, si tiene centavos, se rechaza con «Los pagos parciales se hacen en pesos enteros.».
+  - Se quitó el `Math.round` del importe parcial y del tope (`min(importe, deuda)`).
+  - «Pagar deuda total» sigue aceptando centavos: con una deuda de 1.000,60 la paga completa.
+  - Los pagos parciales en pesos enteros no cambian: 1 · 1.000 · 100.000 con tope de 90.000 · 10.000 con tope de 3.999.
+- **H3** (`saveManualTransaction.ts`):
+  - Un importe guardado fuera de contrato solo se conserva si tampoco cambian la cuenta, el tipo, la forma de pago (crédito o no) ni el destino de una transferencia o de un pago de tarjeta.
+  - Se comprueba en dos momentos: antes de cualquier escritura con la cuenta solicitada, y después de resolver la tarjeta de destino, también antes de escribir. Por eso un rechazo no crea «Tarjeta por clasificar».
+  - Siguen permitidas las ediciones de nota, categoría, comercio y fecha, y el interruptor del 4x1000.
+- **H6** (`executeAiCommandPlan.ts`, validador `copAmountValidation.ts`):
+  - El saldo inicial creado por la IA debe ser exacto al centavo; admite 0 y negativos.
+  - El cupo de tarjeta y el ingreso recurrente deben ser exactos al centavo y mayores que 0. Una tarjeta nueva sin cupo se rechaza.
+  - Una actualización de la IA que no trae valores nuevos conserva los guardados.
+- **Rechazo ⇒ cero escrituras:** en cada caso se comparan todas las tablas antes y después, o se usa la traza SQL vacía junto con `requireIntegralRollback`.
+- **Pruebas existentes adaptadas a P** (opción A del propietario, revisada por `test-reviewer`):
+  - **Grupo vigente:** las filas con centavos pasan a ser rechazos con el mensaje exacto de P, sin escrituras y con el estado íntegro, y se añade una fila equivalente en pesos enteros. Son `financialAtomicityPhase3B` (1000,6 → 1001 pasa a rechazo), `financialAtomicityPhase3A`, `creditCardPaymentScreen`, `extraordinaryInstallmentPaymentPhase1a4B`, `financialCorrectionPhase6B1`, `financialAuditPhase6B` y `creditCardSettlementPhase6B3`.
+  - En la prueba aleatoria de 6B.3, los importes enteros siguen idénticos a la copia congelada y los que tienen centavos se rechazan sin cambios.
+  - **Grupo histórico:** diferencias aprobadas y enumeradas, sin regenerar referencias, sondas ni hashes.
+    - `phase1a4aAndroidEquivalence`: 25 hojas de 6B.3, comprobando el valor registrado antes de sustituirlo.
+    - En 1a.4B (`phase1a4bAndroidEquivalence`, `phase1a4bCampaignIsolation` y `phase1a4bR2Diagnostic`), el caso `rejections` usa el helper `__tests__/helpers/phase1b2BPartialPayment.ts`. Ese caso se detiene en el pago ordinario de 1,60 con el mensaje de P y no deja ningún pago de tarjeta. Las escrituras de sus 9 rechazos de abono extraordinario se siguen comparando con la referencia.
+    - Ya no se comparan los mensajes exactos de esos 9 rechazos, ni `observation` ni `paidOnPurpose` de ese caso.
+- **Revisores:**
+  - `financial-reviewer`: el primer veredicto fue de rechazo, solo porque la suite estaba en rojo. Aprobó los dos deltas siguientes y la equivalencia de `Number.isInteger` con «múltiplo de 100 centavos».
+  - `test-reviewer`: aprobó las pruebas nuevas y la adaptación. Después aprobó también el delta que acota el helper, renombra `cardPaymentsWritten` y compara completos los pasos pequeños de 6B.3.
+  - `code-quality-reviewer`: aprobó.
+
+**Pendientes de 1b.2B (para `docs/cierre-fase1b.md`):**
+- **Android (riesgo registrado):** el APK ejecuta `scripts/phase1a4b/probes.ts` sin el helper. Sobre el código actual, la sonda `rejections` lanzaría el error de P en la línea 362, cuyo comentario («rounded to whole pesos») ya no es cierto. Las sondas y las referencias no se tocaron. Una campaña nueva tendría que derivar la sonda, con autorización.
+- **Formularios manuales de cuentas (reportado, sin cambios):** no validan igual que la IA.
+  - Solo admiten dígitos, porque `parseMoneyInput` y `parseCreditLimitInput` quitan todo lo demás: «1234,56» se convierte en 123456.
+  - No admiten negativos.
+  - Un cupo vacío queda en 0 (`Math.max(0)` en `saveCreditCardFromForm`).
+  - Además, `saveDebitCardFromForm` sigue convirtiendo en 0 un saldo negativo de la IA (defecto 4, etapa 1b.3).
+- **Deuda con centavos y pago parcial mayor:** con una deuda de 100,50, un pago parcial de 200 se topa a 100,50 y se rechaza con el mensaje genérico de «pesos enteros válidos». Ya era así antes de P. El usuario debe usar «Pagar deuda total»; el mensaje podría decirlo.
+- **H3, permitido por la decisión:** cambiar la fecha de una compra a crédito heredada la puede mover de un extracto a otro.
+- **Sin prueba específica:** `updateTransactionQuickly` con importes heredados, y la aserción de saldos del 4x1000 (se omitió por el riesgo de deriva de coma flotante).
+- **Prueba existente:** el rechazo de `financialAtomicityPhase3B.test.ts:147` usa `toThrow` genérico (hallazgo menor de `test-reviewer`). El escenario C de 6B.3 compara `after` de forma parcial.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 

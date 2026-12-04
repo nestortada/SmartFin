@@ -26,7 +26,7 @@ import {
   serializeCreditCardVisualMetadata,
 } from './manageCreditCards';
 import { DEFAULT_MINIMUM_PAYMENT_RATIO } from './getCreditCardsOverview';
-import { requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
+import { CopAmountValidationError, requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
 
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID = 'account-credit-card-unclassified';
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME = 'Tarjeta por clasificar';
@@ -537,6 +537,9 @@ function fullDebtSettlementAmount(expectedDebt: number, currentDebt: number, sou
   return currentDebt;
 }
 
+/** P (fase 1b, 2026-12-02): a partial payment is never rounded; only «Pagar deuda total» accepts cents. */
+export const PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE = 'Los pagos parciales se hacen en pesos enteros.';
+
 const paymentRequests = new WeakMap<RegisterCreditCardPaymentParams, Promise<RegisterCreditCardPaymentResult>>();
 let paymentIdSequence = 0;
 
@@ -561,8 +564,11 @@ export async function registerCreditCardPayment(
     }
   } else {
     // D5 (fase 1b): an amount with more than two decimals is rejected, never rounded (fullDebt already requires cents).
+    // P (2026-12-02): a partial payment is whole pesos; cents are rejected, not rounded (so it is always >= $1). For an
+    // amount exact to the cent, being an integer is the same as a multiple of 100 cents; the check does not depend on
+    // the value D5 returns (the historical suites neutralize D5 but must still see P).
     requireValidCopAmountCents(params.amount);
-    if (Math.round(params.amount) < 1) throw new Error('El importe del pago debe ser de al menos $1 COP.');
+    if (!Number.isInteger(params.amount)) throw new CopAmountValidationError(PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE);
   }
   // Capture the intention before waiting for the connection; never cache a mutable caller object.
   const intention = { ...params, currentDate: new Date(params.currentDate?.getTime() ?? Date.now()) };
@@ -619,7 +625,7 @@ export async function registerCreditCardPaymentInScope({
 
   const paidAmount = settlement === 'fullDebt'
     ? fullDebtSettlementAmount(amount, previousDebt, sourceAccount)
-    : Math.min(Math.round(amount), previousDebt);
+    : Math.min(amount, previousDebt);
   if (settlement === 'partial' && (!Number.isSafeInteger(paidAmount) || paidAmount < 1)) {
     throw new Error('El importe efectivo del pago debe ser de al menos $1 COP y expresarse en pesos enteros válidos.');
   }

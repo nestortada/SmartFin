@@ -27,10 +27,11 @@ import {
 } from '../src/modules/transactions/database/sharedExpenseSchema';
 import { INSTALLMENT_HISTORY_SCHEMA } from '../src/modules/creditCards/database/installmentHistorySchema';
 import {
-  PHASE1A4B_GUARD_CASES, PHASE1A4B_REGISTER_CASES, PHASE1A4B_REVERSAL_CASES, runPhase1A4BGuard, runPhase1A4BRegister,
+  PHASE1A4B_GUARD_CASES, PHASE1A4B_REGISTER_CASES, PHASE1A4B_REVERSAL_CASES, runPhase1A4BGuard,
   runPhase1A4BReversal, type Phase1A4BWriteCounter,
 } from '../scripts/phase1a4b/probes';
 import { allDifferences, runEditAmountStaged, type R2Tracer } from '../scripts/phase1a4b/r2/editAmountDiagnostic';
+import { referenceWithP, runPhase1A4BRegisterWithP } from './helpers/phase1b2BPartialPayment';
 
 const fs = require('node:fs') as {
   readFileSync: (path: string, encoding?: 'utf8') => string & Uint8Array;
@@ -67,7 +68,8 @@ async function runPart(part: Part, { sql, database }: Session) {
     sql.resetTrace(); await run(); return sql.trace.filter(entry => entry.write !== undefined).length;
   };
   const results: Row = {};
-  if (part === 'register') for (const name of PHASE1A4B_REGISTER_CASES) results[name] = await runPhase1A4BRegister(database, name, countWrites);
+  // 1b.2B (P): the `rejections` case stops at the ordinary payment of 1,60 (see helpers/phase1b2BPartialPayment.ts).
+  if (part === 'register') for (const name of PHASE1A4B_REGISTER_CASES) results[name] = await runPhase1A4BRegisterWithP(database, name, countWrites, sql.native);
   if (part === 'reversal') for (const name of PHASE1A4B_REVERSAL_CASES) results[name] = await runPhase1A4BReversal(database, name, countWrites);
   if (part === 'guards') for (const name of PHASE1A4B_GUARD_CASES) results[name] = await runPhase1A4BGuard(database, name);
   return json(results);
@@ -99,7 +101,8 @@ beforeAll(async () => { normal = await isolated(ORDER); }, 600000);
 describe('phase 1a.4B r3 — one new database per Node campaign', () => {
   test('the isolated campaigns equal the promoted reference exactly', () => {
     const reference = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: Record<Part, Row> };
-    for (const part of ORDER) expect([part, normal[part]]).toEqual([part, reference.phase1a4b[part]]);
+    // 1b.2B (P): the only approved difference is the `rejections` register case; everything else is exact.
+    for (const part of ORDER) expect([part, normal[part]]).toEqual([part, part === 'register' ? referenceWithP(reference.phase1a4b.register) : reference.phase1a4b[part]]);
   });
 
   test('A. reversal after register equals reversal alone on a new database', async () => {
@@ -146,7 +149,8 @@ describe('phase 1a.4B r3 — one new database per Node campaign', () => {
     ]);
     // The shared layout reproduces the archived original reference exactly.
     const original = JSON.parse(fs.readFileSync(ORIGINAL, 'utf8')) as { phase1a4b: Record<Part, Row> };
-    for (const part of ORDER) expect([part, before[part]]).toEqual([part, original.phase1a4b[part]]);
+    const originalWithP = { ...original.phase1a4b, register: referenceWithP(original.phase1a4b.register) };
+    for (const part of ORDER) expect([part, before[part]]).toEqual([part, originalWithP[part]]);
   }, 300000);
 
   test('F. an ordinary run never rewrites the reference; an unauthorized regeneration fails without changes', () => {

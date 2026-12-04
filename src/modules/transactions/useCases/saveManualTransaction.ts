@@ -6,6 +6,7 @@ import {
   reconcileCreditCardTransactions,
   resolveCreditCardTransactionTarget,
   type ResolveCreditCardTransactionTargetResult,
+  UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID,
 } from '../../creditCards/useCases';
 import { recordInitialInstallmentRevision } from '../../creditCards/useCases/initialInstallmentRevision';
 import {
@@ -405,6 +406,21 @@ function paymentChangesFinancially(previous: Transaction, next: Transaction): bo
   return PAYMENT_FINANCIAL_FIELDS.some(field => previous[field] !== next[field]);
 }
 
+/**
+ * H3 (fase 1b): fields that decide which balances an edit moves (accounts, kind and whether it is paid on credit). A
+ * stored payment method of null moves balances as debit (`shouldApplyBalanceImpact`), so it matches 'debit'. The target
+ * account only moves money for transfers (destination balance) and card payments (card debt).
+ */
+function keepsBalanceIdentity(
+  previous: Transaction,
+  next: Pick<Transaction, 'targetAccountId' | 'type' | 'paymentMethod'> & { accountId?: string },
+): boolean {
+  const targetMovesMoney = next.type === 'internalTransfer' || next.type === 'creditCardPayment';
+  return previous.accountId === next.accountId && previous.type === next.type &&
+    (previous.paymentMethod === 'credit') === (next.paymentMethod === 'credit') &&
+    (!targetMovesMoney || (previous.targetAccountId ?? undefined) === (next.targetAccountId ?? undefined));
+}
+
 function requirePrincipalTransaction(transaction?: Transaction) {
   if (transaction?.type === 'internalTransfer' && transaction.direction === 'inflow') {
     throw new Error('Edita o elimina la transferencia desde su movimiento de origen.');
@@ -459,8 +475,22 @@ async function saveManualTransactionInScope(
     throw new CopAmountValidationError(INVALID_COP_AMOUNT_MESSAGE);
   }
   // D5 (fase 1b): a new or changed amount must be exact to the cent. An edit that keeps the stored amount keeps it as
-  // it is, even outside the contract: existing data is never rewritten and stays editable.
-  if (editingTransaction?.amount !== amount) requireValidCopAmountCents(amount);
+  // it is, even outside the contract: existing data is never rewritten and stays editable. H3 (2026-12-02): only while
+  // nothing that moves balances changes. This first check covers what is known before resolving the card target, so a
+  // rejection never follows the creation of the unclassified card account: a credit purchase keeps its account only if
+  // the selected one resolves to itself without writes (an active card, or the unclassified account that already
+  // exists). The full check runs once the movement is built (a hint may still resolve to another card, without writes).
+  const isTransfer = transactionType === 'internalTransfer';
+  const selectedAccount = accounts.find(account => account.id === accountId);
+  const resolvesWithoutWrites = selectedAccount !== undefined && (selectedAccount.id === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID ||
+    (selectedAccount.type === 'creditCard' && selectedAccount.status === 'active'));
+  if (!editingTransaction || editingTransaction.amount !== amount || !keepsBalanceIdentity(editingTransaction, {
+    accountId: isCreditCardExpense && !resolvesWithoutWrites ? undefined : accountId,
+    targetAccountId: isTransfer ? requestedTargetAccountId : transactionType === 'creditCardPayment'
+      ? requestedTargetAccountId ?? editingTransaction.targetAccountId : undefined,
+    paymentMethod: isCreditCardExpense ? 'credit' : 'debit',
+    type: transactionType,
+  })) requireValidCopAmountCents(amount);
 
   const nowDate = requestedNow ?? currentDate;
   const now = nowDate.toISOString();
@@ -485,7 +515,6 @@ async function saveManualTransactionInScope(
   if (isCreditCardExpense) {
     await requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction: editingTransaction, amount, installmentCount });
   }
-  const selectedAccount = accounts.find(account => account.id === accountId);
   const creditCardTarget = await resolveCreditCardTransactionTarget({
     accountRepository,
     accounts,
@@ -559,6 +588,8 @@ async function saveManualTransactionInScope(
     type: transactionType,
     updatedAt: now,
   };
+  // H3, full check before any write: the resolved card target may differ from the stored account.
+  if (editingTransaction && !keepsBalanceIdentity(editingTransaction, transaction)) requireValidCopAmountCents(amount);
 
   if (persisted && !editingTransaction) {
     for (const id of [transaction.id, `${transaction.id}-in`, `${transaction.id}-4x1000`]) {

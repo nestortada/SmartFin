@@ -35,6 +35,10 @@ import { createSqliteTransactionRepository } from '../repositories';
 import type { AiCommandAction, AiCommandPlan, Transaction } from '../types';
 import { deleteManualTransactionSafely, saveManualTransaction } from './saveManualTransaction';
 import { bogotaToday, parseTransactionDate } from '../../../shared/utils/transactionDate';
+import {
+  INVALID_CREDIT_LIMIT_MESSAGE, INVALID_INITIAL_BALANCE_MESSAGE, INVALID_RECURRING_INCOME_MESSAGE,
+  requireExactCopAmountCents, requireValidCopAmountCents,
+} from '../../../shared/utils/copAmountValidation';
 import { aiPlanIdentity, readAiCommandReceipt, confirmAiCommandReceipt } from '../repositories/aiCommandReceipt';
 
 export type ExecuteAiCommandPlanResult = {
@@ -83,6 +87,8 @@ function buildRecurringIncome(
   const incomeType = action.fields.recurringIncomeType ?? existing?.incomeType;
   const amount = action.fields.recurringIncomeAmount ?? existing?.amount;
   if (!frequency || frequency === 'none' || !incomeType || amount === undefined) return undefined;
+  // H6 (fase 1b, 2026-12-02): an amount given by the AI goes through D5; a stored one is kept as it is.
+  if (action.fields.recurringIncomeAmount != null) requireValidCopAmountCents(amount, INVALID_RECURRING_INCOME_MESSAGE);
   return {
     amount,
     dayOfMonth: action.fields.recurringIncomeDay ?? existing?.dayOfMonth,
@@ -165,6 +171,8 @@ async function executeAction(
       ? await resolveTarget(action, allAccounts.filter(account => account.type !== 'creditCard'))
       : undefined;
     const metadata = existing ? parseDebitCardMetadata(existing) : undefined;
+    // H6 (fase 1b): an initial balance given by the AI is exact to the cent (it may be 0 or negative).
+    if (action.fields.initialBalance != null) requireExactCopAmountCents(action.fields.initialBalance, INVALID_INITIAL_BALANCE_MESSAGE);
     const saved = await saveDebitCardFromForm(accountRepository, {
       accountId: existing?.id,
       bankName: action.fields.institutionName ?? metadata?.bankName,
@@ -186,6 +194,9 @@ async function executeAction(
     }
     const existing = action.operation === 'update' ? await resolveTarget(action, cards) : undefined;
     const metadata = parseCreditCardVisualMetadata(existing?.description);
+    // H6 (fase 1b): a limit given by the AI, or the one of a card it creates, is exact to the cent and > 0.
+    if (!existing || action.fields.creditLimit != null)
+      requireValidCopAmountCents(action.fields.creditLimit ?? 0, INVALID_CREDIT_LIMIT_MESSAGE);
     const saved = await saveCreditCardFromForm(creditCardRepository, {
       accountId: existing?.id,
       annualEffectiveInterestRate: action.fields.annualEffectiveInterestRate ?? undefined,

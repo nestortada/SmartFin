@@ -9,7 +9,7 @@ import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { financialState, requireIntegralRollback } from './helpers/financialState';
 import * as previousCards from './helpers/pre6B3CreditCardRelations';
-import { registerCreditCardPayment } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
+import { PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE, registerCreditCardPayment } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
 import { deleteCreditCard } from '../src/modules/creditCards/useCases/manageCreditCards';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
@@ -66,6 +66,10 @@ async function probe(name: Phase6B3Probe, impl: Phase6B3Implementation): Promise
 
 const outcome = (step: any) => step.rejected ? 'rejected' : step.paid;
 
+// 1b.2B, decision P (owner, 2026-12-02): a partial payment with cents is rejected with the P message instead of being
+// rounded (10.000,40 paid 10.000; 0,50 rounded to 1) or rejected with «al menos $1 COP» (0,01, 0,40). The frozen
+// pre-6B.3 copy keeps the 3B contract; each probe below pins exactly the steps that P changes and compares the rest.
+
 describe('6B-C1 probes: before (frozen pre-6B.3) and after', () => {
   const results: Record<string, { previous: any; next: any }> = {};
   afterAll(() => { evidence.probes = results; });
@@ -77,7 +81,8 @@ describe('6B-C1 probes: before (frozen pre-6B.3) and after', () => {
     expect(previous.closure).toMatch(/^rejected/);
     expect(previous.final.display.debt).toBe(cop('$ 0,40')); // 6B.3 display of the unpaid 0,40 debt
     expect(next.steps.map(outcome)).toEqual(['10000', 'rejected', '0.4', 'rejected']);
-    expect(next.steps[1].rejected).toBe(previous.steps[1].rejected);
+    expect(previous.steps[1].rejected).toBe('El importe del pago debe ser de al menos $1 COP.');
+    expect(next.steps[1].rejected).toBe(PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE); // 1b.2B (P): same rejection, new message
     expect(next.steps[2]).toMatchObject({ remainingDebt: '0', after: { debt: '0', bank: '989999.6', netWorth: '989999.6', monthlyExpenses: '10000.4', statement: { total_amount: 0, status: 'paid' }, payments: ['10000', '0.4'] } });
     expect(next.steps[3].rejected).toBe('La tarjeta no tiene saldo pendiente por pagar.');
     expect(next.steps.every((step: any) => step.oracle.ok)).toBe(true);
@@ -88,16 +93,18 @@ describe('6B-C1 probes: before (frozen pre-6B.3) and after', () => {
     const { previous, next } = await both('scenarioB');
     expect(previous.steps.map(outcome)).toEqual(['rejected', 'rejected']);
     expect(next.steps.map(outcome)).toEqual(['rejected', '0.4']);
-    expect(next.steps[0].rejected).toBe('El importe del pago debe ser de al menos $1 COP.');
+    expect(next.steps[0].rejected).toBe(PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE); // 1b.2B (P); it said «al menos $1 COP»
+    expect(next.steps[0].after).toEqual(previous.steps[0].after);
     expect(next.steps[1].after).toMatchObject({ debt: '0', bank: '999999.6', netWorth: '999999.6', payments: ['0.4'] });
     expect(next.initial.display.debt).toBe(cop('$ 0,40'));
     expect(next.steps.every((step: any) => step.oracle.ok) && next.closure === 'closed').toBe(true);
   });
 
-  test('C: 10.000,40 in one operation: partial keeps paying 10.000 (3B); settlement pays 10.000,40', async () => {
+  test('C: 10.000,40 in one operation: partial is rejected (1b.2B, P; 3B paid 10.000); settlement pays 10.000,40', async () => {
     const { previous, next } = await both('scenarioC');
-    expect(next.partial.steps).toEqual(previous.partial.steps);
-    expect(next.partial.steps[0]).toMatchObject({ paid: '10000', remainingDebt: '0.4' });
+    expect(previous.partial.steps[0]).toMatchObject({ paid: '10000', remainingDebt: '0.4' });
+    expect(next.partial.steps[0]).toMatchObject({ rejected: PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE,
+      after: { debt: '10000.4', bank: '1000000', payments: [] } });
     expect(next.partial.closure).toMatch(/^rejected/);
     expect(next.fullDebt.steps[0]).toMatchObject({ paid: '10000.4', remainingDebt: '0', after: { debt: '0', bank: '989999.6', netWorth: '989999.6' } });
     expect(next.fullDebt.steps[0].oracle.ok && next.fullDebt.closure === 'closed').toBe(true);
@@ -115,7 +122,11 @@ describe('6B-C1 probes: before (frozen pre-6B.3) and after', () => {
     expect(whole.steps[0]).toMatchObject({ paid: '250000', oracle: { ok: true } });
 
     const small = await both('partialSmallRejected');
-    expect(small.next.steps.slice(0, 2)).toEqual(small.previous.steps.slice(0, 2));
+    // 1b.2B (P): 0,01 and 0,50 stay rejected with the same persisted state; only the message changes.
+    expect(small.next.steps.slice(0, 2).map((step: any) => step.rejected)).toEqual([PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE, PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE]);
+    expect(small.previous.steps.slice(0, 2).every((step: any) => step.rejected)).toBe(true);
+    const withoutMessage = (step: any) => ({ ...step, rejected: undefined });
+    expect(small.next.steps.slice(0, 2).map(withoutMessage)).toEqual(small.previous.steps.slice(0, 2).map(withoutMessage));
     expect(small.next.steps[2]).toMatchObject({ paid: '0.5', after: { debt: '0', bank: '999999.5' } });
 
     const insufficient = await both('insufficientBalance');
@@ -149,7 +160,9 @@ describe('6B-C1 probes: before (frozen pre-6B.3) and after', () => {
 });
 
 describe('partial payments keep the phase 3B contract against the frozen copy', () => {
-  test('random debts (pesos and cents) and requested amounts: identical outcome, message and persisted state', async () => {
+  // 1b.2B (P): whole-peso requests stay identical to the frozen copy; requests with cents are rejected with the P message
+  // and leave the persisted state exactly as before the request (the frozen copy rounded them). Same cases as before.
+  test('random debts (pesos and cents) and requested amounts: whole pesos identical; cents rejected without effects', async () => {
     let state = 6203;
     const next = () => (state = (state * 1103515245 + 12345) % 2147483648) / 2147483648;
     const cases: Array<{ purchase: string; amount: string }> = [];
@@ -165,20 +178,32 @@ describe('partial payments keep the phase 3B contract against the frozen copy', 
       const f = await financialIntegrityFixture({ managed: true });
       try {
         await f.save({ accountId: 'card', operationType: 'Crédito', amount: Number(c.purchase) });
+        const before = await f.snapshot();
         let result: unknown;
         try {
           const r = await pay({ ...f, accountId: 'card', sourceAccountId: 'bank', amount: Number(c.amount), currentDate: FINANCIAL_TEST_DATE });
           result = { paid: r.paidAmount, remaining: r.remainingDebt, amount: r.transaction.amount };
         } catch (error) { result = { rejected: (error as Error).message }; }
-        return { result, snapshot: await f.snapshot() };
+        return { result, snapshot: await f.snapshot(), before };
       } finally { f.native.close(); }
     };
     let compared = 0;
+    let rejectedWithCents = 0;
     for (const c of cases) {
-      expect(await run(registerCreditCardPayment, c)).toEqual(await run(previousCards.registerCreditCardPayment, c));
-      compared++;
+      const current = await run(registerCreditCardPayment, c);
+      if (textCents(c.amount) % 100n === 0n) {
+        expect(current).toEqual(await run(previousCards.registerCreditCardPayment, c));
+        compared++;
+      } else {
+        expect(current.result).toEqual({ rejected: PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE });
+        expect(current.snapshot).toEqual(current.before);
+        rejectedWithCents++;
+      }
     }
-    evidence.partialEquivalence = { compared, cases };
+    expect(compared + rejectedWithCents).toBe(cases.length);
+    expect(compared).toBeGreaterThan(0);
+    expect(rejectedWithCents).toBeGreaterThan(0);
+    evidence.partialEquivalence = { compared, rejectedWithCents, cases };
   });
 });
 
@@ -369,7 +394,7 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
       expect(f.modal().props).toMatchObject({ amount: '', fullDebtSelected: false });
       await act(async () => f.modal().props.onAmountChange('0,40'));
       await act(async () => f.modal().props.onSave());
-      expect(f.alert).toHaveBeenLastCalledWith('SmartFin', 'El importe del pago debe ser de al menos $1 COP.');
+      expect(f.alert).toHaveBeenLastCalledWith('SmartFin', PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE); // 1b.2B (P)
       await act(async () => f.modal().props.onSelectFullDebt());
       expect(f.modal().props).toMatchObject({ amount: '0,40', fullDebtSelected: true });
       await act(async () => f.modal().props.onSave());
@@ -388,6 +413,11 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
       expect(f.modal().props).toMatchObject({ amount: '10.000,40', fullDebtSelected: true });
       await act(async () => f.modal().props.onAmountChange('10.000,40'));
       expect(f.modal().props.fullDebtSelected).toBe(false);
+      // 1b.2B (P): as a partial payment, 10.000,40 is rejected without effects (it used to pay 10.000 and leave 0,40).
+      await act(async () => f.modal().props.onSave());
+      expect(f.alert).toHaveBeenLastCalledWith('SmartFin', PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE);
+      expect(await f.snapshot()).toMatchObject({ balances: { bank: 1000000 }, debt: 10000.4 });
+      await act(async () => f.modal().props.onAmountChange('10.000'));
       await act(async () => f.modal().props.onSave());
       expect(await f.snapshot()).toMatchObject({ balances: { bank: 990000 }, debt: 0.4 });
     } finally { await f.close(); }

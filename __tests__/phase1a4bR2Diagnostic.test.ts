@@ -33,7 +33,8 @@ import {
   SHARED_EXPENSE_TRIGGERS,
 } from '../src/modules/transactions/database/sharedExpenseSchema';
 import { INSTALLMENT_HISTORY_SCHEMA } from '../src/modules/creditCards/database/installmentHistorySchema';
-import { PHASE1A4B_REGISTER_CASES, runPhase1A4BRegister, runPhase1A4BReversal, type Phase1A4BWriteCounter } from '../scripts/phase1a4b/probes';
+import { PHASE1A4B_REGISTER_CASES, runPhase1A4BReversal, type Phase1A4BWriteCounter } from '../scripts/phase1a4b/probes';
+import { referenceWithP, runPhase1A4BRegisterWithP } from './helpers/phase1b2BPartialPayment';
 import {
   allDifferences, describeEvents, r2SchemaFacts, runEditAmountStaged, summarizeTrace, type R2RawEvent, type R2Tracer,
 } from '../scripts/phase1a4b/r2/editAmountDiagnostic';
@@ -55,7 +56,7 @@ const DEFERRED = [...SHARED_LOSS_SCHEMA, ...SHARED_EXPENSE_SCHEMA, ...SHARED_EXP
 type Row = Record<string, unknown>;
 type Sql = ReturnType<typeof realSQLite>;
 
-const reference = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: { reversal: Record<string, Row> } };
+const reference = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: { register: Record<string, Row>; reversal: Record<string, Row> } };
 const referenceEditAmount = reference.phase1a4b.reversal.editAmount!;
 
 /** Same start as __tests__/phase1a4bAndroidEquivalence.test.ts. */
@@ -149,11 +150,16 @@ async function apkOrder() {
 async function referenceSession(traced: boolean) {
   return session(async ({ sql, database, tracer }) => {
     const countWrites = countWritesOf(sql);
-    for (const name of PHASE1A4B_REGISTER_CASES) await runPhase1A4BRegister(database, name, countWrites);
+    // 1b.2B (P): the `rejections` case stops at the ordinary payment of 1,60 (helpers/phase1b2BPartialPayment.ts).
+    let registerRejections: unknown;
+    for (const name of PHASE1A4B_REGISTER_CASES) {
+      const registered = await runPhase1A4BRegisterWithP(database, name, countWrites, sql.native);
+      if (name === 'rejections') registerRejections = registered;
+    }
     if (traced) tracer.start('referenceSession:originalProbe');
     const result = await runPhase1A4BReversal(database, 'editAmount', countWrites);
     const trace = traced ? describeEvents(tracer.stop()) : [];
-    return { result, ...(traced ? { trace, traceSummary: summarizeTrace(trace) } : {}),
+    return { result, registerRejections, ...(traced ? { trace, traceSummary: summarizeTrace(trace) } : {}),
       differencesFromReference: allDifferences(result, referenceEditAmount) };
   });
 }
@@ -186,6 +192,8 @@ describe('phase 1a.4B r2 — editAmount backup counter diagnostic (Node)', () =>
 
   test('the oracle layout reproduces the reference exactly (31)', () => {
     expect(first.referenceSession.differencesFromReference).toEqual([]);
+    // 1b.2B (P): the register case that precedes editAmount records the approved rejection, and editAmount is unchanged.
+    expect(first.referenceSession.registerRejections).toEqual(referenceWithP(reference.phase1a4b.register).rejections);
     expect(first.referenceSession.result).toEqual(referenceEditAmount);
   });
 

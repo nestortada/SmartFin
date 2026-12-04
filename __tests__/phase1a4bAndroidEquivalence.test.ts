@@ -31,7 +31,7 @@ import {
 import { INSTALLMENT_HISTORY_SCHEMA } from '../src/modules/creditCards/database/installmentHistorySchema';
 import {
   checkPhase1A4BAfterRestart, PHASE1A4B_GUARD_CASES, PHASE1A4B_MATRICES, PHASE1A4B_REGISTER_CASES, PHASE1A4B_REVERSAL_CASES,
-  runPhase1A4BGuard, runPhase1A4BIdempotency, runPhase1A4BMatrix, runPhase1A4BRegister, runPhase1A4BReversal, runPhase1A4BUnknown,
+  runPhase1A4BGuard, runPhase1A4BIdempotency, runPhase1A4BMatrix, runPhase1A4BReversal, runPhase1A4BUnknown,
   type Phase1A4BFaults,
 } from '../scripts/phase1a4b/probes';
 import {
@@ -46,6 +46,7 @@ import {
   runPhase1A3BFlows, runPhase1A3BIntegrityProbe, runPhase1A3BMigrationFault, runPhase1A3BUpgrade, seedPhase1A3BStartupUpgrade,
 } from '../scripts/phase1a4b/phase1a3bProbes';
 import { PHASE1A2_PROBES, runPhase1A2Probe } from '../scripts/phase1a2/probes';
+import { referenceWithP, runPhase1A4BRegisterWithP } from './helpers/phase1b2BPartialPayment';
 
 const fs = require('node:fs') as {
   readFileSync: (path: string, encoding?: 'utf8') => string & Uint8Array;
@@ -108,7 +109,8 @@ async function campaigns1a4b() {
   const guards: Row = {};
   await session(async ({ sql, database }) => {
     const { countWrites } = nodeFaults(sql);
-    for (const name of PHASE1A4B_REGISTER_CASES) register[name] = await runPhase1A4BRegister(database, name, countWrites);
+    // 1b.2B (P): the `rejections` case stops at the ordinary payment of 1,60 (helpers/phase1b2BPartialPayment.ts).
+    for (const name of PHASE1A4B_REGISTER_CASES) register[name] = await runPhase1A4BRegisterWithP(database, name, countWrites, sql.native);
   });
   await session(async ({ sql, database }) => {
     const { countWrites } = nodeFaults(sql);
@@ -357,7 +359,10 @@ describe('evidence reference', () => {
       fs.writeFileSync(REFERENCE, JSON.stringify({ runtime: nodeProcess.version, ...first }, null, 2) + '\n');
     }
     const recorded = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as Record<string, unknown>;
-    expect({ ...recorded, runtime: undefined }).toEqual({ ...first, runtime: undefined });
+    // 1b.2B (P): the only approved difference is the `rejections` register case; the recorded file is never rewritten.
+    const recorded1a4b = recorded.phase1a4b as Record<string, unknown>;
+    const recordedWithP = { ...recorded, phase1a4b: { ...recorded1a4b, register: referenceWithP(recorded1a4b.register) } };
+    expect({ ...recordedWithP, runtime: undefined }).toEqual({ ...first, runtime: undefined });
   }, 900000);
 
   test('the 1a.4B probes do not depend on the key order of the rows returned by the driver', async () => {

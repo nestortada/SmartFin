@@ -1,4 +1,5 @@
 import React from 'react';
+import { PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { Alert } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import Toast from 'react-native-toast-message';
@@ -76,7 +77,9 @@ test('unknown payment displays uncertainty and a second press sends no SQL', asy
   } finally { await act(async () => f.view.unmount()); }
 });
 
-test.each(['0,01', '0,40', '0,49'])('payment UI preserves decimal %s and explains minimum without financial effects', async draft => {
+// 1b.2B, decision P (owner, 2026-12-02): a partial payment with cents is rejected with the P message (it used to say
+// «al menos $1 COP» below $1 and to round from $0,50). The draft is still preserved and nothing is written.
+test.each(['0,01', '0,40', '0,49', '10,40'])('payment UI preserves decimal %s and explains whole pesos without financial effects', async draft => {
   const f = await setup();
   try {
     const before = await financialState(f);
@@ -84,7 +87,7 @@ test.each(['0,01', '0,40', '0,49'])('payment UI preserves decimal %s and explain
     expect(f.view.root.findByType(CreditCardPaymentModal).props.amount).toBe(draft);
     f.resetTrace();
     await act(async () => f.view.root.findByType(CreditCardPaymentModal).props.onSave());
-    expect(f.alert).toHaveBeenLastCalledWith('SmartFin', 'El importe del pago debe ser de al menos $1 COP.');
+    expect(f.alert).toHaveBeenLastCalledWith('SmartFin', PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE);
     expect(f.trace.some(entry => entry.write !== undefined)).toBe(false);
     requireIntegralRollback(before, await financialState(f));
   } finally { await f.close(); }

@@ -20,7 +20,7 @@ import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financ
 import { financialState, requireIntegralRollback } from './helpers/financialState';
 import { sharedExpenseFixture, SHARED_TEST_DATE } from './helpers/sharedExpenseFixture';
 import { representativeSeedStatements, REPRESENTATIVE_REFERENCE_DAY } from './helpers/representativeHistory';
-import { registerCreditCardPayment } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
+import { PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE, registerCreditCardPayment } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 import { updateTransactionQuickly } from '../src/modules/transactions/useCases/updateTransactionQuickly';
 import { getDashboardSummaryFromDb } from '../src/modules/dashboard/useCases/getDashboardSummary';
@@ -220,10 +220,14 @@ describe('6B probes P1, P2, P3, P5, P6 and 6B.1 scenarios: before (frozen) and a
     const { previous, next } = await both('cardCentavosDebt');
     const shape = (r: any) => r.attempts.map((a: any) => a.paid ?? 'rejected');
     expect(shape(previous)).toEqual(['rejected', 10000, 'rejected', 'rejected', 'rejected']);
-    expect(shape(next)).toEqual(shape(previous));
-    expect(next.attempts.map((a: any) => a.rejected)).toEqual(previous.attempts.map((a: any) => a.rejected));
+    // 1b.2B, decision P (owner, 2026-12-02), the only approved differences: the partial 10.000,40 (attempt 2) is rejected
+    // instead of rounded to 10.000, so the 10.000 of attempt 3 is the one paid; the partial 0,40 (attempt 5) keeps being
+    // rejected, now with the P message. Attempts 1 and 4 are identical to the frozen pre-6B.1 code.
+    expect(shape(next)).toEqual(['rejected', 'rejected', 10000, 'rejected', 'rejected']);
+    expect([0, 3].map(i => next.attempts[i].rejected)).toEqual([0, 3].map(i => previous.attempts[i].rejected));
+    expect([1, 4].map(i => next.attempts[i].rejected)).toEqual([PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE, PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE]);
     expect(previous.attempts[1].debtAfter).toBe('0.3999999999996362');
-    expect(next.attempts.slice(1).map((a: any) => a.debtAfter)).toEqual(['0.4', '0.4', '0.4', '0.4']);
+    expect(next.attempts.slice(1).map((a: any) => a.debtAfter)).toEqual(['10000.4', '0.4', '0.4', '0.4']);
     expect(next.bank).toBe('990000');
     expect(next.closure).toMatch(/^rejected/);
   });

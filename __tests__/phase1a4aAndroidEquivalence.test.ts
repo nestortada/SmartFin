@@ -594,6 +594,36 @@ describe('6B.3 probes on the current code', () => {
       previous: { ...settled.previous, closure: 'rejected: No puedes eliminar la tarjeta hasta que el uso del cupo este en 0%.' },
       next: { ...settled.next, closure: 'closed' },
     };
+    // 1b.2B (P, approved by the owner on 2026-12-02): a partial payment with cents is rejected with the P message instead
+    // of being rounded (10.000,40 paid 10.000) or rejected with the previous messages. Only the current implementation
+    // ("next") of these partial steps changes; each recorded leaf is listed with its recorded and its new value, and every
+    // other field (all "previous" results, every settlement, every oracle) is still required as recorded.
+    const P_MESSAGE = 'Los pagos parciales se hacen en pesos enteros.';
+    const P_STATE_C = { available: ['990000', '1000000'], bank: ['990000', '1000000'], debt: ['0.4', '10000.4'],
+      // Intl separates the COP symbol from the digits with a no-break space (U+00A0).
+      'display.bank': ['$ 990.000', '$ 1.000.000'], 'display.debt': ['$ 0,40', '$ 10.000'], 'payments.0': ['10000', undefined],
+      'statement.minimum_payment_amount': [0, 1000], 'statement.total_amount': [0.4, 10000.4], totalDebt: ['0.4', '10000.4'] };
+    const P_APPROVED: Array<[string, unknown, unknown]> = [
+      ['scenarioA.next.steps.1.rejected', 'El importe del pago debe ser de al menos $1 COP.', P_MESSAGE],
+      ['scenarioB.next.steps.0.rejected', 'El importe del pago debe ser de al menos $1 COP.', P_MESSAGE],
+      ...Object.entries(P_STATE_C).flatMap(([leaf, [recorded, now]]) => [
+        [`scenarioC.next.partial.final.${leaf}`, recorded, now], [`scenarioC.next.partial.steps.0.after.${leaf}`, recorded, now],
+      ] as Array<[string, unknown, unknown]>),
+      ['scenarioC.next.partial.steps.0.paid', '10000', undefined],
+      ['scenarioC.next.partial.steps.0.remainingDebt', '0.4', undefined],
+      ['scenarioC.next.partial.steps.0.rejected', undefined, P_MESSAGE],
+      ['partialSmallRejected.next.steps.0.rejected', 'El importe del pago debe ser de al menos $1 COP.', P_MESSAGE],
+      ['partialSmallRejected.next.steps.1.rejected', 'El importe efectivo del pago debe ser de al menos $1 COP y expresarse en pesos enteros válidos.', P_MESSAGE],
+    ];
+    for (const [path, recorded, now] of P_APPROVED) {
+      const keys = path.split('.');
+      const parent = keys.slice(0, -1).reduce((node: any, key) => node[key], reference as any);
+      const leaf = keys.at(-1)!;
+      expect([path, parent[leaf]]).toEqual([path, recorded]);
+      if (now !== undefined) parent[leaf] = now;
+      else if (Array.isArray(parent)) parent.splice(Number(leaf), 1);
+      else delete parent[leaf];
+    }
     const run = async (name: (typeof PHASE6B3_PROBES)[number], previous: boolean) => {
       const sql = realSQLite({ fixedSqlDate: PHASE6B3_DATE });
       try {

@@ -17,10 +17,17 @@ export function validCopAmountCents(amount: unknown): number | undefined {
   return cents !== undefined && cents > 0 ? cents : undefined;
 }
 
-/** Throws the D5 message unless the amount is positive and exact to the cent; returns its cents. */
-export function requireValidCopAmountCents(amount: unknown): number {
+/** Throws the D5 message (or the given one) unless the amount is positive and exact to the cent; returns its cents. */
+export function requireValidCopAmountCents(amount: unknown, message = INVALID_COP_AMOUNT_MESSAGE): number {
   const cents = validCopAmountCents(amount);
-  if (cents === undefined) throw new CopAmountValidationError(INVALID_COP_AMOUNT_MESSAGE);
+  if (cents === undefined) throw new CopAmountValidationError(message);
+  return cents;
+}
+
+/** Throws the given message unless the amount is exact to the cent; zero and negative amounts are valid (a balance). */
+export function requireExactCopAmountCents(amount: unknown, message: string): number {
+  const cents = typeof amount === 'number' ? toExactCopCents(amount) : undefined;
+  if (cents === undefined) throw new CopAmountValidationError(message);
   return cents;
 }
 
@@ -36,3 +43,9 @@ export function requireInstallmentCountWithinCents(amount: unknown, installmentC
     ? `Una compra de $${total} no se puede diferir a cuotas: regístrala en 1 cuota.`
     : `Una compra de $${total} admite como máximo ${cents} cuotas (cada cuota debe ser de al menos $0,01).`);
 }
+
+/** H6 (fase 1b): messages for the account amounts written by the AI. */
+export const INVALID_INITIAL_BALANCE_MESSAGE = 'El saldo inicial debe tener como máximo dos decimales.';
+export const INVALID_CREDIT_LIMIT_MESSAGE = 'El cupo debe ser mayor que cero y tener como máximo dos decimales.';
+export const INVALID_RECURRING_INCOME_MESSAGE =
+  'El ingreso recurrente debe ser mayor que cero y tener como máximo dos decimales.';

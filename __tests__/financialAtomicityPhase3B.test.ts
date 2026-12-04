@@ -2,7 +2,7 @@ import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financ
 import { financialState, requireIntegralRollback } from './helpers/financialState';
 import { saveCreditCardFromForm, deleteCreditCard } from '../src/modules/creditCards/useCases/manageCreditCards';
 import { saveCreditCardWithAssociations, closeCreditCardWithReconciliation } from '../src/modules/creditCards/useCases/creditCardManagementCommands';
-import { associatePendingTransactionsForCreditCard, reconcileCreditCardTransactions, registerCreditCardPayment, ensureUnclassifiedCreditCardAccount } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
+import { associatePendingTransactionsForCreditCard, reconcileCreditCardTransactions, registerCreditCardPayment, ensureUnclassifiedCreditCardAccount, PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import * as oldManagement from './helpers/phase3BManageCreditCards';
 import * as oldRelations from './helpers/phase3BCreditCardRelations';
 import { createSqliteCreditCardAlertRepository } from '../src/modules/creditCards/repositories/sqliteCreditCardAlertRepository';
@@ -153,7 +153,19 @@ test.each([0.01, 0.40, 0.49, -1, 0, NaN, Infinity, -Infinity])('payment %s rejec
     requireIntegralRollback(before, await financialState(f));
   } finally { f.native.close(); }
 });
-test.each([[0.5, 1], [1, 1], [100000, 90000], [1000.6, 1001]])('payment %s preserves valid round/cap: %s', async (amount, paidAmount) => {
+// 1b.2B, decision P (owner, 2026-12-02): a partial payment with cents is rejected instead of rounded. The former rows
+// [0.5, 1] and [1000.6, 1001] (rounding) move to the rejection test below; whole-peso rows keep the same result and cap.
+test.each([0.5, 1000.6])('1b.2B: partial payment %s with cents is rejected, not rounded, with complete state unchanged', async amount => {
+  const f = await setup();
+  try {
+    const before = await financialState(f); f.resetTrace();
+    await expect(registerCreditCardPayment({ ...f, accountId: 'card', sourceAccountId: 'bank', amount }))
+      .rejects.toThrow(PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE);
+    expect(f.trace).toEqual([]);
+    requireIntegralRollback(before, await financialState(f));
+  } finally { f.native.close(); }
+});
+test.each([[1, 1], [100000, 90000]])('payment %s preserves valid whole-peso amount/cap: %s', async (amount, paidAmount) => {
   const f = await setup();
   try {
     const before = await f.snapshot();

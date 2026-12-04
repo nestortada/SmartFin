@@ -107,7 +107,9 @@ describe('defects characterized by the audit (current results, not accepted beha
 
   test('defect 6B-D2 (contract): a legitimate cents debt can never be settled or closed', async () => {
     const r = await probe('cardCentavosDebt');
-    expect(r.attempts.map((a: any) => a.paid ?? 'rejected')).toEqual(['rejected', 10000, 'rejected', 'rejected', 'rejected']);
+    // 1b.2B, decision P (2026-12-02): the partial 10.000,40 is rejected instead of rounded, so the next attempt (10.000)
+    // pays; the 0,40 left still cannot be paid partially (it was ['rejected', 10000, 'rejected', 'rejected', 'rejected']).
+    expect(r.attempts.map((a: any) => a.paid ?? 'rejected')).toEqual(['rejected', 'rejected', 10000, 'rejected', 'rejected']);
     expect(r.closure).toMatch(/^rejected/);
     // These attempts are all partial payments, whose contract 6B.3 keeps. Since 6B.3 the 0,40 debt is
     // visible (it read $ 0) and is settled only by the explicit whole-debt mode (creditCardSettlementPhase6B3).

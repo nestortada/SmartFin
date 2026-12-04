@@ -191,8 +191,9 @@ describe('current behaviour reproduced before the change (synthetic data)', () =
     const f = await fixture();
     try {
       const { id } = await purchase(f);
+      // 1b.2B, decision P (2026-12-02): the ordinary partial payment of 0,40 is still rejected, now with the P message.
       await expect(registerCreditCardPayment({ ...deps(f), accountId: 'card', sourceAccountId: 'bank', amount: 0.4 }))
-        .rejects.toThrow('al menos $1');
+        .rejects.toThrow('Los pagos parciales se hacen en pesos enteros.');
       const before = await financialState(f);
       for (const paymentAmount of [0.4, 1.6, 0, -5, Number.NaN])
         await expect(pay(f, id, { paymentAmount, allocatedAmount: 0.4, commandId: `small-${paymentAmount}` })).rejects.toThrow('pesos enteros');
