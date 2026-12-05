@@ -140,6 +140,11 @@ afterEach(() => {
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
 });
 
+// Test 11 builds two file-backed SmartFin bases (schema, migrations and a 3-installment purchase each) and opens them
+// three times: 2,1–2,5 s alone on Windows (2026-12-05), and it exceeded Jest's 5 s default once in a full `--runInBand`
+// run (fase 1b, etapa 1b.3). 20 s keeps an ~8x margin without hiding a hang. Only this test gets it.
+const SLOW_TWO_BASES_TIMEOUT_MS = 20_000;
+
 /** Synthetic SmartFin database (real schema, real financial fixture) at `name`, registered with a new identity. */
 async function smartfinBase(name = LEGACY) {
   const file = join(directory, name);
@@ -308,7 +313,7 @@ describe('C3A r2 — D-1: nunca abrir ni inicializar una base incorrecta', () =>
     // Límite: sin identidad persistente de dataset dentro de la base, esta sustitución con reutilización de inodo se acepta.
     await expect(lifecycle.openSmartFinDatabase()).resolves.toBeDefined();
     await lifecycle.closeSmartFinDatabase();
-  });
+  }, SLOW_TWO_BASES_TIMEOUT_MS);
 
   test('12-13. escritura legítima, cierre y reapertura: misma generación e identidad, sin falsos bloqueos', async () => {
     await smartfinBase();
