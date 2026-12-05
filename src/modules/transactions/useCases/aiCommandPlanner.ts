@@ -1,6 +1,7 @@
 import type { Account } from '../../accounts';
 import type { Category, Subcategory } from '../../categories';
 import { parseCivilDate } from '../../subscriptions/useCases/recurrence';
+import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 import { parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
 import type {
@@ -371,7 +372,7 @@ function resolveTarget(action: AiCommandAction, context: AiPlanningContext): str
   }
   if (action.entity === 'debitAccount') {
     return findUnique(
-      context.accounts.filter(account => account.type !== 'creditCard' && account.status === 'active'),
+      context.accounts.filter(account => isAiDebitAccountTarget(account) && account.status === 'active'),
       action.targetId,
       action.targetName,
       account => account.name,
@@ -581,7 +582,7 @@ function addQuestion(
 
 function targetOptions(action: AiCommandAction, context: AiPlanningContext): AiClarificationOption[] {
   if (action.entity === 'transaction') return transactionOptions(context.transactions);
-  if (action.entity === 'debitAccount') return accountOptions(context.accounts.filter(item => item.type !== 'creditCard'));
+  if (action.entity === 'debitAccount') return accountOptions(context.accounts.filter(isAiDebitAccountTarget));
   if (action.entity === 'creditCard') return accountOptions(context.accounts.filter(item => item.type === 'creditCard'));
   if (action.entity === 'category') return categoryOptions(context.categories);
   return subcategoryOptions(context.subcategories);

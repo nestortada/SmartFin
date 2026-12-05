@@ -34,6 +34,9 @@ export const DEBIT_BALANCE_NOT_EDITABLE_MESSAGE =
 /** A1 (fase 1b, 2026-12-05): creating a debit account never overwrites another. */
 export const DUPLICATE_DEBIT_ACCOUNT_MESSAGE = 'Ya existe una cuenta con ese banco y nombre.';
 
+/** E3 (fase 1b, 2026-12-05): only a debit account (checking or savings) is edited here. */
+export const NOT_A_DEBIT_ACCOUNT_MESSAGE = 'La cuenta seleccionada no es una cuenta débito.';
+
 type DebitAccountRepository = Pick<SqliteAccountRepository, 'getAccounts' | 'saveAccounts'>;
 
 const DEBIT_CARD_META_PREFIX = 'SMARTFIN_DEBIT_CARD_META:';
@@ -92,6 +95,8 @@ export async function saveDebitCardFromForm(
   const existingAccount = input.accountId
     ? accounts.find(account => account.id === input.accountId)
     : undefined;
+  // E3: an edit never turns another kind of account (loan, investment, cash, card) into a debit account.
+  if (existingAccount && !isDebitAccount(existingAccount)) throw new Error(NOT_A_DEBIT_ACCOUNT_MESSAGE);
   // D-S: an edit keeps the stored balance exactly (negative, with cents or outside the contract); a different one is
   // rejected. F2: a new account takes its initial balance as given, exact to the cent (0 and negative are valid).
   if (existingAccount && input.currentBalance !== undefined && input.currentBalance !== existingAccount.balance.amount) {
@@ -127,7 +132,7 @@ export async function saveDebitCardFromForm(
     name,
     // E1: an update keeps the stored status; it never reactivates a closed account.
     status: existingAccount?.status ?? 'active',
-    type: existingAccount?.type === 'savingsAccount' ? 'savingsAccount' : 'bankAccount',
+    type: existingAccount?.type ?? 'bankAccount',
     updatedAt: now,
   };
 
@@ -138,13 +143,18 @@ export async function saveDebitCardFromForm(
 
 const DEBIT_ACCOUNT_TYPES: Account['type'][] = ['bankAccount', 'savingsAccount'];
 
+/** A debit account is a checking (`bankAccount`) or savings (`savingsAccount`) account, whatever its status. */
+export function isDebitAccount(account: Pick<Account, 'type'>): boolean {
+  return DEBIT_ACCOUNT_TYPES.includes(account.type);
+}
+
 /** Identity text for A1: Unicode composition, case and surrounding or repeated spaces do not make two accounts different. */
 function identityText(value: string): string {
   return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function isActiveDebitAccountNamed(account: Account, bankName: string, name: string): boolean {
-  return account.status === 'active' && DEBIT_ACCOUNT_TYPES.includes(account.type) && hasIdentity(account, bankName, name);
+  return account.status === 'active' && isDebitAccount(account) && hasIdentity(account, bankName, name);
 }
 
 /** A1 identity of any account row: the same bank and name. */

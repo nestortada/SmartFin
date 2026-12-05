@@ -49,6 +49,7 @@ Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo info
 | **Carrera en el alta** (formulario/IA) | Se acepta el riesgo bajo de 1b.3B: el formulario lee y guarda fuera de una transacción única, y un plan de IA que cree la misma cuenta entre la lectura y la escritura podría ser sobrescrito. No se corrige en esta fase; queda como pendiente del cierre (`docs/cierre-fase1b.md`). | **Aceptada (2026-12-05)** |
 | **E1** (estado al actualizar) | Actualizar una cuenta débito (formulario o IA) conserva su estado; nunca reactiva una cuenta cerrada. | **Aprobada (2026-12-05)** |
 | **E2** (renombrado duplicado) | Renombrar una cuenta débito (formulario o IA) para que quede igual a otra activa, con la misma regla de identidad de A1 y sin contar la propia cuenta, se rechaza con «Ya existe una cuenta con ese banco y nombre.». **Precisión (propietario, 2026-12-05):** también se rechaza renombrar una cuenta cerrada para que quede igual a otra activa. | **Aprobada (2026-12-05)** |
+| **E3** (destino de la IA en cuentas débito) | Las acciones de la IA sobre «cuenta débito» (actualizar y cerrar) solo pueden apuntar a cuentas de tipo `bankAccount` o `savingsAccount`, y nunca a `account-credit-card-unclassified`. Otra cuenta no es un destino válido: se responde como cuenta no encontrada, sin escrituras. Además, `saveDebitCardFromForm` rechaza editar una cuenta que no sea débito. No se cambia ningún tipo ni saldo guardado. | **Aprobada (2026-12-05)** |
 
 ## 3. Invariantes
 
@@ -95,6 +96,7 @@ SmartFin acumuló 25 fases, ~14.000 archivos de evidencia y hasta 11 rondas de v
 | **1b.3 Formularios de cuentas** | D-S en `manageDebitCards.ts` y `DebitCardFormModal.tsx`, y F1–F3 en los formularios de cuenta débito y de tarjeta (y en la IA para F2). Primero se confirma que fallan: la aceptación de `debitAccountEdit`, «1234,56» en el saldo inicial, un saldo inicial de −50.000 (formulario e IA) y un cupo vacío. | Pasa la aceptación de `debitAccountEdit`: renombrar no cambia ni −50.000,25 ni 123.456,78. No se crea ningún movimiento y el patrimonio no cambia. «1234,56» se guarda como 1.234,56; −50.000 se guarda como −50.000; un cupo vacío o 0 se rechaza. Cada rechazo deja cero escrituras y los datos existentes no se reescriben. Pruebas de render de ambos formularios (creación y edición). |
 | **1b.3B Alta duplicada (A1)** | Primero, una prueba que falle hoy: crear «Banco X / Ahorros» cuando ya existe con saldo 500.000 la deja con el saldo nuevo; con una cerrada, la reactiva. Después, aplicar A1 en `saveDebitCardFromForm` (formulario e IA). | Con una cuenta activa del mismo banco y nombre, el alta se rechaza con el mensaje de A1 y cero escrituras; la cuenta existente queda idéntica. Con solo una cerrada, se crea otra cuenta con otro ID y la cerrada no cambia. Las altas y ediciones que hoy funcionan quedan iguales. |
 | **1b.3C Actualizar y renombrar cuentas débito (E1, E2)** | Primero, pruebas que fallen hoy: la IA renombra una cuenta cerrada con saldo 300.000 ⇒ queda activa y el patrimonio sube 300.000; renombrar «Banco X / Corriente» a «Banco X / Ahorros» cuando esta ya existe activa ⇒ se acepta. Después, aplicar E1 y E2 en `saveDebitCardFromForm` (formulario e IA). | Una actualización conserva el estado (cerrada o inactiva) y el patrimonio no cambia. Un renombrado sobre otra cuenta activa se rechaza con el mensaje de A1 y cero escrituras. Renombrar sobre una cerrada o inactiva, o editar sin cambiar la identidad, sigue permitido. |
+| **1b.3D Destino de la IA en cuentas débito (E3)** | Primero, pruebas que fallen hoy: la IA actualiza un préstamo ⇒ pasa a `bankAccount` y el patrimonio cambia; la IA cierra una cuenta de inversión; la IA renombra o cierra «Tarjeta por clasificar». Después, aplicar E3 en `executeAiCommandPlan` (y en el planificador, que no debe ofrecer esos destinos) y en `saveDebitCardFromForm`. | Un destino que no sea `bankAccount` o `savingsAccount`, o que sea «Tarjeta por clasificar», se responde como cuenta no encontrada con cero escrituras y patrimonio idéntico. Editar una cuenta que no sea débito en el caso de uso se rechaza sin escrituras. Las acciones sobre cuentas corrientes y de ahorros siguen igual. |
 | **1b.4 Cierre** | Prueba manual del propietario (§7). Documento `docs/cierre-fase1b.md`, fila en `INDICE.md`, actualización de `ROADMAP.md` y `PRUEBAS_Y_CALIDAD.md`. Pendientes aplazados: 1a.5, decisión A, D-E y las reproducciones de otras fases. | Documentación coherente con el código. La revisión final no tiene hallazgos críticos ni altos abiertos. Merge a `main` autorizado. |
 
 ## 6. Informe de etapa (máximo una página)
@@ -134,6 +136,7 @@ Con una instalación de prueba, nunca con datos reales:
 |1b.3 Formularios de cuentas|Terminada (2026-12-05)|`fase-1b`: commit de la etapa (este tablero)|Decisiones F1–F3 y precisiones de D-S y F1. Aceptación de `debitAccountEdit` promovida a `accountFormsPhase1b3.test.tsx` (33/33). Detalle abajo.|
 |1b.3B Alta duplicada (A1)|Terminada (2026-12-05)|`fase-1b`: timeout A5 en commit aparte; commit de la etapa (este tablero)|Decisión A1. Aceptación en `debitAccountDuplicatePhase1b3B.test.tsx` (12/12). Detalle abajo.|
 |1b.3C Actualizar y renombrar cuentas débito (E1, E2)|Terminada (2026-12-05)|`fase-1b`: commit de la etapa (este tablero)|Decisiones E1 y E2; carrera del alta aceptada. Aceptación en `debitAccountUpdatePhase1b3C.test.tsx` (18/18). Detalle abajo.|
+|1b.3D Destino de la IA en cuentas débito (E3)|Terminada (2026-12-05)|`fase-1b`: commit de la etapa (este tablero)|Decisión E3. Aceptación en `debitAccountTargetPhase1b3D.test.ts` (28/28). Detalle abajo.|
 |1b.4 Cierre|Pendiente|—|—|
 
 **Estado inicial (1b.0, commit `3696168d` = `origin/main`, TZ America/Bogota):**
@@ -427,8 +430,35 @@ Claude ejecutó por separado los comandos de `/verificar` (no invocó la skill, 
 
 **Pendientes de 1b.3C (para `docs/cierre-fase1b.md`):**
 - **E2 con cuentas cerradas (bajo):** confirmado por el propietario (2026-12-05): renombrar una cuenta cerrada para que coincida con otra activa se rechaza. Es lo implementado; precisión añadida a E2 en §2.
-- **Decisión del propietario — tipo forzado por la IA (medio, anterior a 1b.3C):** `executeAiCommandPlan` acepta como destino de `debitAccount update` cualquier cuenta que no sea tarjeta, y `saveDebitCardFromForm` fuerza `type` a `bankAccount` salvo `savingsAccount`. Una actualización de la IA sobre una cuenta `investment`, `cash` o `loan` cambia su tipo y puede cambiar el disponible o el patrimonio (en `loan`, la deuda deja de restar). Una opción es limitar el destino a `bankAccount` y `savingsAccount`, o rechazar en el caso de uso una cuenta que no sea débito. Es un cambio financiero funcional y necesita aprobación.
+- **Resuelto en 1b.3D (decisión E3, 2026-12-05) — tipo forzado por la IA (medio, anterior a 1b.3C):** `executeAiCommandPlan` acepta como destino de `debitAccount update` cualquier cuenta que no sea tarjeta, y `saveDebitCardFromForm` fuerza `type` a `bankAccount` salvo `savingsAccount`. Una actualización de la IA sobre una cuenta `investment`, `cash` o `loan` cambia su tipo y puede cambiar el disponible o el patrimonio (en `loan`, la deuda deja de restar). Una opción es limitar el destino a `bankAccount` y `savingsAccount`, o rechazar en el caso de uso una cuenta que no sea débito. Es un cambio financiero funcional y necesita aprobación.
 - **Anterior, sin cambios:** un `accountId` que ya no existe convierte la edición en un alta con un ID libre (A1 impide duplicar una activa).
+
+**Resultado de 1b.3D (decisión E3 del 2026-12-05; TZ America/Bogota):**
+
+|Comprobación|Antes (`3a0ae7cb`, 1b.3C)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|igual|
+|Jest estable|131 suites aprobadas, 7 omitidas (138); 2222 pruebas aprobadas, 14 omitidas (2236): cifra de 1b.3C, no medida de nuevo|132 suites aprobadas, 7 omitidas (139); 2252 pruebas aprobadas, 14 omitidas (2266), 0 fallidas|
+|Reproducciones|5 suites, 14 pruebas|igual (sin cambios)|
+
+Claude ejecutó por separado los comandos de `/verificar` (no invocó la skill, que es de invocación manual).
+
+- **Fallo confirmado antes del cambio** (suite nueva sobre `3a0ae7cb`, SQLite real; `test-reviewer` lo repitió por su cuenta en una copia de `HEAD`): fallaban 22 de las 28 pruebas iniciales. La IA convertía un préstamo con deuda de 2.000.000 en `bankAccount`, así que la deuda dejaba de restar y el patrimonio subía 2.000.000. También cerraba una inversión de 400.000 y renombraba o cerraba «Tarjeta por clasificar». Las 6 que pasaban son regresiones.
+- **E3, IA** (`aiDebitAccountTarget.ts`, nuevo): solo es destino una cuenta `bankAccount` o `savingsAccount` distinta de `account-credit-card-unclassified`. `executeAiCommandPlan` filtra con ese predicado los destinos de actualizar y cerrar. Otra cuenta recibe «El registro seleccionado ya no existe.» antes de cualquier escritura, y el plan entero se revierte. El planificador (`aiCommandPlanner.ts`) usa el mismo predicado al resolver por nombre y al ofrecer opciones de aclaración. **Efecto observable:** si una cuenta débito y un préstamo se llaman igual, el nombre se resuelve a la débito sin preguntar.
+- **E3, caso de uso** (`manageDebitCards.ts`): `saveDebitCardFromForm` rechaza editar una cuenta que no sea `bankAccount` o `savingsAccount` con «La cuenta seleccionada no es una cuenta débito.», antes de `saveAccounts`. El tipo que se guarda pasa a ser `existingAccount?.type ?? 'bankAccount'`, que bajo la guardia equivale a la expresión anterior. «Tarjeta por clasificar» es `bankAccount`: E3 solo la excluye para la IA, y la pantalla débito puede seguir editándola (prueba de caracterización).
+- **Pruebas** (`debitAccountTargetPhase1b3D.test.ts`, 30): los tres escenarios del propietario, la matriz de 4 destinos no débito × actualizar/cerrar, un plan con una acción válida seguida de una rechazada, el caso de uso con 4 tipos, 5 regresiones sobre cuentas corrientes y de ahorros, y 7 casos del planificador. En cada rechazo se comparan todas las tablas y el patrimonio y el disponible del dashboard.
+- **Tamaño:** 36 líneas de producción añadidas y 7 eliminadas. No cambian SQL, transacciones, esquema, importes ni código nativo.
+- **Revisores:**
+  - `financial-reviewer`: aprobado con condiciones (bajos). B1 (aserción negativa en el planificador): reforzada. B2 (homónimo débito/préstamo sin prueba): añadida. P1 y P2: anteriores, pasan a pendientes.
+  - `test-reviewer`: aprobado con condiciones. (1) La aserción de la línea 210 se reforzó (destino sin resolver y opciones exactas). (2) El título de la prueba del plan se cambió a «no write survives», porque no distingue entre revertir y no llegar a escribir. (4) Se añadió la caracterización de «Tarjeta por clasificar» en el formulario. (3) y (5) pasan a pendientes.
+  - `code-quality-reviewer`: aprobado. Ciclo de importación (bajo): el predicado importa los archivos concretos y no los índices de `accounts` y `creditCards`.
+
+**Pendientes de 1b.3D (para `docs/cierre-fase1b.md`):**
+- **Decisión del propietario — «Tarjeta por clasificar» en la pantalla débito (bajo, anterior):** la pantalla la lista (es `bankAccount`) y permite editarla y cerrarla. Editarla sustituye sus metadatos de tarjeta por metadatos débito. Si se cierra, `ensureUnclassifiedCreditCardAccount` devuelve la fila cerrada y los gastos a crédito posteriores irían a una cuenta cerrada. E3 lo permite en el formulario.
+- **`deleteDebitCard` sin guardia de tipo (bajo):** cierra cualquier `accountId`. Hoy solo lo llaman la pantalla débito (cuentas débito activas) y la IA (ya filtrada por E3).
+- **Asimetría anterior (bajo):** la resolución por nombre del planificador exige una cuenta `active`, pero las opciones de aclaración y el ejecutor admiten cuentas débito cerradas. Es coherente con E1/E2.
+- **Prueba (bajo, opcional):** las regresiones de renombrar y cerrar no comparan las demás tablas.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 

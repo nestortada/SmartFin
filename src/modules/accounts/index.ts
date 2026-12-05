@@ -9,6 +9,8 @@ export {
   DEBIT_BALANCE_NOT_EDITABLE_MESSAGE,
   DUPLICATE_DEBIT_ACCOUNT_MESSAGE,
   deleteDebitCard,
+  isDebitAccount,
+  NOT_A_DEBIT_ACCOUNT_MESSAGE,
   getDebitCardsOverview,
   parseDebitCardMetadata,
   saveDebitCardFromForm,

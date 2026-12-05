@@ -39,6 +39,7 @@ import {
   INVALID_CREDIT_LIMIT_MESSAGE, INVALID_INITIAL_BALANCE_MESSAGE, INVALID_RECURRING_INCOME_MESSAGE,
   requireExactCopAmountCents, requireValidCopAmountCents,
 } from '../../../shared/utils/copAmountValidation';
+import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { aiPlanIdentity, readAiCommandReceipt, confirmAiCommandReceipt } from '../repositories/aiCommandReceipt';
 
 export type ExecuteAiCommandPlanResult = {
@@ -161,14 +162,15 @@ async function executeAction(
   }
 
   if (action.entity === 'debitAccount') {
-    const allAccounts = await accountRepository.getAccounts();
+    // E3: only a checking or savings account is a target; any other account is answered as not found.
+    const debitAccounts = (await accountRepository.getAccounts()).filter(isAiDebitAccountTarget);
     if (action.operation === 'delete') {
-      const target = await resolveTarget(action, allAccounts.filter(account => account.type !== 'creditCard'));
+      const target = await resolveTarget(action, debitAccounts);
       await deleteDebitCard(accountRepository, target.id);
       return `Cuenta cerrada: ${target.name}`;
     }
     const existing = action.operation === 'update'
-      ? await resolveTarget(action, allAccounts.filter(account => account.type !== 'creditCard'))
+      ? await resolveTarget(action, debitAccounts)
       : undefined;
     const metadata = existing ? parseDebitCardMetadata(existing) : undefined;
     // H6 (fase 1b): an initial balance given by the AI is exact to the cent (it may be 0 or negative).
