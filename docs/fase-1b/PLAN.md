@@ -48,7 +48,7 @@ Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo info
 | **A1** (alta duplicada) | Dar de alta una cuenta débito nunca sobrescribe otra. Si existe una cuenta activa con el mismo banco y nombre, se rechaza con «Ya existe una cuenta con ese banco y nombre.»; si solo existe una cerrada, se crea una cuenta nueva con otro ID, sin reactivar ni modificar la cerrada. Aplica al formulario y a la IA. | **Aprobada (2026-12-05)** |
 | **Carrera en el alta** (formulario/IA) | Se acepta el riesgo bajo de 1b.3B: el formulario lee y guarda fuera de una transacción única, y un plan de IA que cree la misma cuenta entre la lectura y la escritura podría ser sobrescrito. No se corrige en esta fase; queda como pendiente del cierre (`docs/cierre-fase1b.md`). | **Aceptada (2026-12-05)** |
 | **E1** (estado al actualizar) | Actualizar una cuenta débito (formulario o IA) conserva su estado; nunca reactiva una cuenta cerrada. | **Aprobada (2026-12-05)** |
-| **E2** (renombrado duplicado) | Renombrar una cuenta débito (formulario o IA) para que quede igual a otra activa, con la misma regla de identidad de A1 y sin contar la propia cuenta, se rechaza con «Ya existe una cuenta con ese banco y nombre.». | **Aprobada (2026-12-05)** |
+| **E2** (renombrado duplicado) | Renombrar una cuenta débito (formulario o IA) para que quede igual a otra activa, con la misma regla de identidad de A1 y sin contar la propia cuenta, se rechaza con «Ya existe una cuenta con ese banco y nombre.». **Precisión (propietario, 2026-12-05):** también se rechaza renombrar una cuenta cerrada para que quede igual a otra activa. | **Aprobada (2026-12-05)** |
 
 ## 3. Invariantes
 
@@ -426,7 +426,7 @@ Claude ejecutó por separado los comandos de `/verificar` (no invocó la skill, 
   - `code-quality-reviewer`: aprobado. La cadena Unicode descompuesta se escribe ahora con `String.fromCharCode(0x301)`, para que un editor no pueda normalizarla.
 
 **Pendientes de 1b.3C (para `docs/cierre-fase1b.md`):**
-- **Decisión del propietario — E2 con cuentas cerradas (bajo):** confirmar que renombrar una cuenta cerrada para que coincida con otra activa debe rechazarse (lectura literal, implementada).
+- **E2 con cuentas cerradas (bajo):** confirmado por el propietario (2026-12-05): renombrar una cuenta cerrada para que coincida con otra activa se rechaza. Es lo implementado; precisión añadida a E2 en §2.
 - **Decisión del propietario — tipo forzado por la IA (medio, anterior a 1b.3C):** `executeAiCommandPlan` acepta como destino de `debitAccount update` cualquier cuenta que no sea tarjeta, y `saveDebitCardFromForm` fuerza `type` a `bankAccount` salvo `savingsAccount`. Una actualización de la IA sobre una cuenta `investment`, `cash` o `loan` cambia su tipo y puede cambiar el disponible o el patrimonio (en `loan`, la deuda deja de restar). Una opción es limitar el destino a `bankAccount` y `savingsAccount`, o rechazar en el caso de uso una cuenta que no sea débito. Es un cambio financiero funcional y necesita aprobación.
 - **Anterior, sin cambios:** un `accountId` que ya no existe convierte la edición en un alta con un ID libre (A1 impide duplicar una activa).
 
