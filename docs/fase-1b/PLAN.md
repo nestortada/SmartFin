@@ -45,6 +45,7 @@ Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo info
 | **F1** (importes de los formularios de cuentas) | Los formularios de cuenta débito y de tarjeta usan la entrada de importes compartida (`copAmountInput` + `copAmountValidation`): coma decimal y máximo dos decimales. Nunca se quitan caracteres en silencio («1234,56» no puede convertirse en 123456). Aplica a todos sus campos de dinero: saldo inicial, ingreso recurrente, cupo y cuota de manejo. **Precisiones (propietario, 2026-12-03):** (a) con una frecuencia distinta de «No», el ingreso recurrente del formulario debe ser exacto y > 0, como H6 (vacío o 0 se rechazan); (b) un cupo o una cuota de manejo guardados con más de dos decimales no se muestran redondeados: el campo aparece vacío con un aviso y el formulario exige un valor válido antes de guardar (en la cuota, «0» para quitarla). | **Aprobada (2026-12-03)** |
 | **F2** (saldo inicial) | Al crear una cuenta débito, el saldo inicial puede ser 0 o negativo. `saveDebitCardFromForm` deja de convertir negativos en 0, tanto en el formulario como en la IA. | **Aprobada (2026-12-03)** |
 | **F3** (cupo) | El cupo de una tarjeta es obligatorio, exacto y > 0. Una tarjeta guardada con cupo 0 no se reescribe, pero al editarla el formulario pide un cupo válido. | **Aprobada (2026-12-03)** |
+| **A1** (alta duplicada) | Dar de alta una cuenta débito nunca sobrescribe otra. Si existe una cuenta activa con el mismo banco y nombre, se rechaza con «Ya existe una cuenta con ese banco y nombre.»; si solo existe una cerrada, se crea una cuenta nueva con otro ID, sin reactivar ni modificar la cerrada. Aplica al formulario y a la IA. | **Aprobada (2026-12-05)** |
 
 ## 3. Invariantes
 
@@ -89,6 +90,7 @@ SmartFin acumuló 25 fases, ~14.000 archivos de evidencia y hasta 11 rondas de v
 | **1b.2 Importes y cuotas** | D5 en IA, movimientos manuales y suscripciones, reutilizando `exactCopCents` y `copAmountInput`. D-Z al guardar compras a cuotas (manual e IA), con el máximo de cuotas válido indicado en la interfaz. | Pasan las aceptaciones de `aiAmountValidation`: 0,004 · 0,005 · 10,005 · 1e-7 se rechazan sin escrituras, y una compra positiva nunca genera una cuota de 0. Siguen siendo válidos 0,01 · 0,30 · 1.234,56 · 600.000 en 6 cuotas · 100.000 en 3. Suscripciones rechaza 0,005. Los mensajes se ven sin mojibake. |
 | **1b.2B Pago parcial, ediciones heredadas e IA de cuentas (P, H3, H6)** | Primero, pruebas que fallen hoy: un pago parcial de 1.000,60 descuenta 1.001; mover un 10,005 heredado a otra cuenta deja el saldo destino fuera de centavos; la IA crea una cuenta con saldo inicial 10,005. Después, aplicar P, H3 y H6. | Cada rechazo deja cero escrituras. Los pagos parciales en pesos enteros, el tope a la deuda y «Pagar deuda total» con centavos quedan idénticos. Las ediciones de nota, categoría o comercio de un importe heredado siguen permitidas. Se reporta si los formularios manuales de cuentas validan distinto. |
 | **1b.3 Formularios de cuentas** | D-S en `manageDebitCards.ts` y `DebitCardFormModal.tsx`, y F1–F3 en los formularios de cuenta débito y de tarjeta (y en la IA para F2). Primero se confirma que fallan: la aceptación de `debitAccountEdit`, «1234,56» en el saldo inicial, un saldo inicial de −50.000 (formulario e IA) y un cupo vacío. | Pasa la aceptación de `debitAccountEdit`: renombrar no cambia ni −50.000,25 ni 123.456,78. No se crea ningún movimiento y el patrimonio no cambia. «1234,56» se guarda como 1.234,56; −50.000 se guarda como −50.000; un cupo vacío o 0 se rechaza. Cada rechazo deja cero escrituras y los datos existentes no se reescriben. Pruebas de render de ambos formularios (creación y edición). |
+| **1b.3B Alta duplicada (A1)** | Primero, una prueba que falle hoy: crear «Banco X / Ahorros» cuando ya existe con saldo 500.000 la deja con el saldo nuevo; con una cerrada, la reactiva. Después, aplicar A1 en `saveDebitCardFromForm` (formulario e IA). | Con una cuenta activa del mismo banco y nombre, el alta se rechaza con el mensaje de A1 y cero escrituras; la cuenta existente queda idéntica. Con solo una cerrada, se crea otra cuenta con otro ID y la cerrada no cambia. Las altas y ediciones que hoy funcionan quedan iguales. |
 | **1b.4 Cierre** | Prueba manual del propietario (§7). Documento `docs/cierre-fase1b.md`, fila en `INDICE.md`, actualización de `ROADMAP.md` y `PRUEBAS_Y_CALIDAD.md`. Pendientes aplazados: 1a.5, decisión A, D-E y las reproducciones de otras fases. | Documentación coherente con el código. La revisión final no tiene hallazgos críticos ni altos abiertos. Merge a `main` autorizado. |
 
 ## 6. Informe de etapa (máximo una página)
@@ -111,6 +113,8 @@ Con una instalación de prueba, nunca con datos reales:
 4. Pedir a la IA un gasto de 10,005. **Debe rechazarlo con un mensaje legible.**
 5. Crear una cuenta débito, dejarla en negativo con un gasto y renombrarla. **El saldo negativo no debe cambiar.**
 6. Registrar una compra de 600.000 a 6 cuotas y pagar los 600.000 en el mismo mes. En los meses siguientes, **no debe aparecer ningún extracto pendiente de esa compra** y el progreso debe mostrarla como pagada.
+7. En el teclado del formulario de saldo inicial, ¿hay coma decimal? Escribir 1234,56 y comprobar que se guarda 1.234,56. Si solo hay punto, anotarlo.
+8. Crear dos veces una cuenta con el mismo banco y nombre: **la segunda debe rechazarse sin cambiar el saldo de la primera.**
 
 ## 8. Tablero
 
@@ -123,6 +127,7 @@ Con una instalación de prueba, nunca con datos reales:
 |1b.2 Importes y cuotas|Terminada (2026-11-30)|`fase-1b`: decisiones `e7aba12d`, regla `7372e3f7`|Aceptaciones de `aiAmountValidation` promovidas a `amountValidationPhase1b.test.ts` (23/23). Detalle abajo.|
 |1b.2B Pago parcial, ediciones heredadas e IA de cuentas|Terminada (2026-12-02)|`fase-1b`: commit de la etapa (este tablero)|Decisiones P, H3 y H6. Aceptaciones en `amountValidationPhase1b2B.test.ts` (36/36). Detalle abajo.|
 |1b.3 Formularios de cuentas|Terminada (2026-12-05)|`fase-1b`: commit de la etapa (este tablero)|Decisiones F1–F3 y precisiones de D-S y F1. Aceptación de `debitAccountEdit` promovida a `accountFormsPhase1b3.test.tsx` (33/33). Detalle abajo.|
+|1b.3B Alta duplicada (A1)|Terminada (2026-12-05)|`fase-1b`: timeout A5 en commit aparte; commit de la etapa (este tablero)|Decisión A1. Aceptación en `debitAccountDuplicatePhase1b3B.test.tsx` (12/12). Detalle abajo.|
 |1b.4 Cierre|Pendiente|—|—|
 
 **Estado inicial (1b.0, commit `3696168d` = `origin/main`, TZ America/Bogota):**
@@ -359,12 +364,39 @@ Como en 1b.2 y 1b.2B, Claude no invocó `/verificar`: ejecutó sus comandos por 
   - `code-quality-reviewer`: aprobado con condiciones, cumplidas; delta aprobado.
 
 **Pendientes de 1b.3 (para `docs/cierre-fase1b.md`):**
-- **Decisión del propietario — alta duplicada (medio, anterior a 1b.3):** el alta de una cuenta débito sin `accountId` hace upsert sobre `debit-card-<slug(banco-nombre)>`; si ya existe una cuenta con el mismo banco y nombre, reescribe su saldo y la reactiva si estaba cerrada. Las tarjetas sí rechazan una identidad existente.
-- **Decisión del propietario — cupo NULL (bajo):** una edición de la IA sin cupo sobre una tarjeta con cupo NULL lo guarda como 0, igual que antes. Fijado como paridad en la suite.
+- **Alta duplicada (medio, anterior a 1b.3):** resuelto en 1b.3B con la decisión A1 (2026-12-05).
+- **Aceptado por el propietario (A2, 2026-12-05) — cupo NULL (bajo):** una edición de la IA sin cupo sobre una tarjeta con cupo NULL lo guarda como 0, igual que antes. Fijado como paridad en la suite. Se registra en `docs/cierre-fase1b.md`.
 - **Aceptado:** la IA que envía el mismo saldo guardado fuera de contrato (10,005) se rechaza por H6 antes de comparar con D-S. Sin escritura incorrecta.
 - **Teclado:** `formatCopAmountInput` trata «.» como separador de miles; con un teclado que solo ofrezca «.», «1500.50» se ve como «150.050» antes de guardar (mismo patrón que `AddTransactionModal`). Comprobarlo en el teléfono (§7).
 - **Anterior a 1b.3, sin cambios:** `saveDebitCardFromForm` fuerza `type` (`bankAccount` salvo ahorro) y `status: 'active'`; la pantalla de débito no bloquea un reintento tras un resultado `unknown` (sin riesgo de saldo por D-S).
-- **Memoria de agentes (propuesta, requiere aprobación):** `.claude/agent-memory/financial-reviewer/defectos-conocidos.md:16` cita la reproducción retirada; el defecto 4 queda corregido en 1b.3.
+- **Memoria de agentes (A4, aprobada el 2026-12-05):** D2 sale de `defectos-conocidos.md` y pasa a la decisión F4 de `decisiones-y-falsos-positivos.md` (D-S y A1). El diff queda sin confirmar hasta que lo revise el propietario (control del hook).
+- **Timeout (A5, aprobado el 2026-12-05):** `databaseResolverC3AR2.test.ts`, prueba 11: 20 s solo para esa prueba (2,1–2,5 s sola), en commit aparte.
+
+**Resultado de 1b.3B (decisión A1 del 2026-12-05; TZ America/Bogota):**
+
+|Comprobación|Antes (`917fdc19`, 1b.3)|Después|
+|-|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|igual|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|igual|
+|Jest estable|128 suites aprobadas, 1 fallida (timeout de `databaseResolverC3AR2`), 7 omitidas (136); 2191 aprobadas, 1 fallida, 14 omitidas (2206)|130 suites aprobadas, 7 omitidas (137); 2202 aprobadas, 14 omitidas (2216), con 10 de las 12 pruebas nuevas. Después se añadieron 2 (NFC y doble alta en un plan de IA) y un espía: la suite nueva pasa 12/12 y las de cuentas 47/47|
+|Reproducciones|5 suites, 14 pruebas|igual (sin cambios)|
+
+Como en las etapas anteriores, Claude no invocó `/verificar`: ejecutó sus comandos por separado.
+
+- **Fallo confirmado antes del cambio** (sonda temporal sobre `917fdc19`, SQLite real): con «Banco X / Ahorros» activa con 500.000, una segunda alta la dejaba en 0 con el mismo ID; con la cuenta cerrada, la reactivaba con saldo 0. Sobre el código anterior fallaban 8 de las 10 pruebas iniciales (las 2 restantes son regresiones).
+- **A1** (`manageDebitCards.ts`): antes de escribir, el alta busca una cuenta `active` de tipo `bankAccount` o `savingsAccount` con el mismo banco y nombre (NFC, sin mayúsculas, espacios recortados y colapsados; los acentos cuentan; sin banco, el banco es el nombre, como al guardar). Si existe, lanza «Ya existe una cuenta con ese banco y nombre.» sin llamar a `saveAccounts`. El ID nuevo es el primero libre entre todas las filas (`base`, `base-2`, …), así que una cuenta cerrada o una identidad distinta con el mismo slug («A B / C» y «A / B C») ya no se sobrescriben. No cambian SQL, transacciones, esquema ni importes; formulario e IA usan el mismo caso de uso.
+- **Pruebas:** caso de uso, pantalla real e IA (activa, cerrada y dos altas en un mismo plan). En cada rechazo se comparan todas las tablas antes y después. Regresiones: otro banco, una tarjeta de crédito homónima y una edición conservan su comportamiento.
+- **Tamaño:** 33 líneas de producción.
+- **Revisores:**
+  - `financial-reviewer`: aprobado con condiciones (bajos; NFC aplicado, el resto pasa a pendientes).
+  - `test-reviewer`: aprobado (atendidos el espía sobre `saveAccounts` y la posición del JSDoc).
+  - `code-quality-reviewer`: aprobado con condiciones (bajos, pendientes).
+  - `security-privacy-reviewer` (memoria, por el hook): aprobado con condiciones (hash de F4 y commit de memoria aparte; redacción `-N` aplicada).
+
+**Pendientes de 1b.3B (para `docs/cierre-fase1b.md`):**
+- **Decisión del propietario — carrera en el formulario (bajo):** el formulario lee y guarda fuera de una transacción única. Si un plan de IA crea la misma cuenta entre la lectura y la escritura, el upsert del formulario la sobrescribiría. La IA corre dentro de la transacción del plan y la pantalla bloquea el doble envío. Para cerrarlo hay que hacer la lectura y el alta en un único dueño de transacción, o usar un INSERT que falle ante un conflicto. Las dos opciones tocan transacciones o SQL (§4.5).
+- **Decisión del propietario — edición (bajo, anterior):** A1 regula el alta. Una edición puede renombrar una cuenta para que coincida con otra activa, y una actualización de la IA sobre una cuenta cerrada la reactiva (`status: 'active'` fijo).
+- **Informativo:** «Tarjeta por clasificar» (`account-credit-card-unclassified`, `bankAccount` activa) bloquea un alta débito con ese nombre y sin banco.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 

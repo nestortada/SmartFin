@@ -31,6 +31,9 @@ export type DebitCardFormInput = {
 export const DEBIT_BALANCE_NOT_EDITABLE_MESSAGE =
   'El saldo de una cuenta existente no se edita. Registra un movimiento para cambiarlo.';
 
+/** A1 (fase 1b, 2026-12-05): creating a debit account never overwrites another. */
+export const DUPLICATE_DEBIT_ACCOUNT_MESSAGE = 'Ya existe una cuenta con ese banco y nombre.';
+
 type DebitAccountRepository = Pick<SqliteAccountRepository, 'getAccounts' | 'saveAccounts'>;
 
 const DEBIT_CARD_META_PREFIX = 'SMARTFIN_DEBIT_CARD_META:';
@@ -101,9 +104,14 @@ export async function saveDebitCardFromForm(
   if (recurringIncome && !sameRecurringIncome(recurringIncome, existingAccount && parseDebitCardMetadata(existingAccount).recurringIncome)) {
     requireValidCopAmountCents(recurringIncome.amount, INVALID_RECURRING_INCOME_MESSAGE);
   }
+  // A1: a new account never reuses another account's row. An active debit account with the same bank and name is a
+  // duplicate (rejected before any write); a closed one is left as it is and the new account takes a free ID.
+  if (!existingAccount && accounts.some(account => isActiveDebitAccountNamed(account, bankName, name))) {
+    throw new Error(DUPLICATE_DEBIT_ACCOUNT_MESSAGE);
+  }
   const now = new Date().toISOString();
   const account: Account = {
-    id: existingAccount?.id ?? `debit-card-${normalizeSlug(`${bankName}-${name}`) || Date.now()}`,
+    id: existingAccount?.id ?? freeDebitAccountId(accounts, `debit-card-${normalizeSlug(`${bankName}-${name}`) || Date.now()}`),
     balance: existingAccount?.balance ?? {
       amount: initialBalance ?? 0,
       currency: 'COP',
@@ -121,6 +129,28 @@ export async function saveDebitCardFromForm(
   await repository.saveAccounts([account]);
 
   return account;
+}
+
+const DEBIT_ACCOUNT_TYPES: Account['type'][] = ['bankAccount', 'savingsAccount'];
+
+/** Identity text for A1: Unicode composition, case and surrounding or repeated spaces do not make two accounts different. */
+function identityText(value: string): string {
+  return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function isActiveDebitAccountNamed(account: Account, bankName: string, name: string): boolean {
+  if (account.status !== 'active' || !DEBIT_ACCOUNT_TYPES.includes(account.type)) return false;
+  // Same default as a save: an account without a bank uses its name as the bank.
+  const storedBank = parseDebitCardMetadata(account).bankName?.trim() || account.name.trim();
+  return identityText(account.name) === identityText(name) && identityText(storedBank) === identityText(bankName);
+}
+
+/** `baseId` if no account row uses it; otherwise the first free `baseId-2`, `baseId-3`… (closed rows included). */
+function freeDebitAccountId(accounts: Account[], baseId: string): string {
+  const taken = new Set(accounts.map(account => account.id));
+  let id = baseId;
+  for (let suffix = 2; taken.has(id); suffix += 1) id = `${baseId}-${suffix}`;
+  return id;
 }
 
 function sameRecurringIncome(income: DebitCardRecurringIncome, stored?: DebitCardRecurringIncome): boolean {
