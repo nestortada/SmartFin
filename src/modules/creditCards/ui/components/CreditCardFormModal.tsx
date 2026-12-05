@@ -11,11 +11,8 @@ import {
   View,
 } from 'react-native';
 
-import {
-  formatCreditLimitInput,
-  formatMoneyInput,
-  formatPercentageInput,
-} from '../creditCardFormatters';
+import { formatPercentageInput } from '../creditCardFormatters';
+import { formatCopAmountInput } from '../../../../shared/utils/copAmountInput';
 import type {
   CreditCardFormMode,
   CreditCardFormState,
@@ -74,7 +71,7 @@ export function CreditCardFormModal({
                   Configura tu medio de pago localmente.
                 </Text>
               </View>
-              <Pressable onPress={onClose} style={[styles.closeButton, { borderColor: palette.border }]}>
+              <Pressable accessibilityLabel="Cerrar" accessibilityRole="button" onPress={onClose} style={[styles.closeButton, { borderColor: palette.border }]}>
                 <Text style={[styles.closeButtonText, { color: palette.muted }]}>x</Text>
               </Pressable>
             </View>
@@ -116,9 +113,9 @@ export function CreditCardFormModal({
                     value={form.lastFourDigits}
                   />
                   <LiquidInput
-                    keyboardType="number-pad"
+                    keyboardType="decimal-pad"
                     label="Cupo Total"
-                    onChangeText={value => update('creditLimit', formatCreditLimitInput(value))}
+                    onChangeText={value => update('creditLimit', formatCopAmountInput(value))}
                     palette={palette}
                     placeholder="0"
                     prefix="$"
@@ -158,20 +155,27 @@ export function CreditCardFormModal({
                     value={form.annualEffectiveInterestRate}
                   />
                   <LiquidInput
-                    keyboardType="number-pad"
+                    keyboardType="decimal-pad"
                     label="Cuota de manejo"
-                    onChangeText={value => update('managementFee', formatMoneyInput(value))}
+                    onChangeText={value => update('managementFee', formatCopAmountInput(value))}
                     palette={palette}
                     placeholder="0"
                     prefix="$"
                     value={form.managementFee}
                   />
                 </View>
+                {storedAmountNotice(form) ? (
+                  <Text accessibilityLiveRegion="polite" style={[styles.modalSubtitle, { color: palette.danger }]}>
+                    {storedAmountNotice(form)}
+                  </Text>
+                ) : null}
               </View>
             </ScrollView>
 
             <View style={styles.formActions}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ busy: saving, disabled: saving }}
                 disabled={saving}
                 onPress={onSave}
                 style={[styles.saveButton, { backgroundColor: palette.primaryStrong, opacity: saving ? 0.6 : 1 }]}>
@@ -182,6 +186,8 @@ export function CreditCardFormModal({
               </Pressable>
               {mode === 'edit' ? (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: saving }}
                   disabled={saving}
                   onPress={onDelete}
                   style={[styles.deleteButton, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
@@ -195,6 +201,22 @@ export function CreditCardFormModal({
       </KeyboardAvoidingView>
     </Modal>
   );
+}
+
+/** F3 and F1 (precision b): stored amounts that cannot be shown exactly are asked for again, never rounded. */
+export const STORED_AMOUNT_NOTICES = {
+  both: 'El cupo y la cuota de manejo guardados no son válidos (cupo 0 o más de dos decimales). Escríbelos de nuevo; para quitar la cuota, escribe 0.',
+  fee: 'La cuota de manejo guardada tiene más de dos decimales. Escríbela de nuevo; para quitarla, escribe 0.',
+  limit: 'El cupo guardado no es válido (0 o más de dos decimales). Escribe un cupo mayor que cero.',
+} as const;
+
+function storedAmountNotice(form: CreditCardFormState): string | undefined {
+  const limit = form.invalidStoredLimit && !form.creditLimit.trim();
+  const fee = form.invalidStoredManagementFee && !form.managementFee.trim();
+  if (limit && fee) return STORED_AMOUNT_NOTICES.both;
+  if (limit) return STORED_AMOUNT_NOTICES.limit;
+  if (fee) return STORED_AMOUNT_NOTICES.fee;
+  return undefined;
 }
 
 function LiquidInput({
@@ -226,6 +248,7 @@ function LiquidInput({
       <View style={[styles.inputShell, { borderBottomColor: palette.border }]}>
         {prefix ? <Text style={[styles.inputPrefix, { color: palette.muted }]}>{prefix}</Text> : null}
         <TextInput
+          accessibilityLabel={label}
           keyboardType={keyboardType}
           maxLength={maxLength}
           onChangeText={onChangeText}

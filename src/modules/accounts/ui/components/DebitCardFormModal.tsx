@@ -8,17 +8,19 @@ import {
   View,
 } from 'react-native';
 
-import {
-  type DebitCardFormInput,
-  type DebitCardIncomeFrequency,
-  type DebitCardIncomeType,
-} from '../../useCases';
+import type { DebitCardIncomeFrequency, DebitCardIncomeType } from '../../useCases';
+import type { DebitCardFormState } from '../debitCardForm';
+import { formatCopAmountInput, formatStoredCopBalance } from '../../../../shared/utils/copAmountInput';
 import { debitCardsStyles as styles } from '../debitCardsStyles';
 import type { DebitCardsPalette } from '../debitCardsPalette';
 
+/** F1 (precision a): shown while the stored income (0 or more than two decimals) has not been typed again. */
+export const INVALID_STORED_INCOME_NOTICE =
+  'El monto guardado no es válido (0 o más de dos decimales). Escribe el monto esperado.';
+
 type DebitCardFormModalProps = {
-  input: DebitCardFormInput;
-  onChange: (input: DebitCardFormInput) => void;
+  input: DebitCardFormState;
+  onChange: (input: DebitCardFormState) => void;
   onClose: () => void;
   onSave: () => void;
   palette: DebitCardsPalette;
@@ -35,21 +37,7 @@ export function DebitCardFormModal({
   saving,
   visible,
 }: DebitCardFormModalProps) {
-  const recurringIncome = input.recurringIncome ?? {
-    amount: 0,
-    frequency: 'none' as DebitCardIncomeFrequency,
-    incomeType: 'salary' as DebitCardIncomeType,
-  };
-  const updateRecurringIncome = (nextIncome: Partial<NonNullable<DebitCardFormInput['recurringIncome']>>) => {
-    onChange({
-      ...input,
-      recurringIncome: {
-        ...recurringIncome,
-        ...nextIncome,
-      },
-    });
-  };
-
+  const isEdit = input.accountId !== undefined;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -58,7 +46,7 @@ export function DebitCardFormModal({
             <Text style={[styles.formTitle, { color: palette.text }]}>
               {input.accountId ? 'Modificar tarjeta debito' : 'Agregar tarjeta debito'}
             </Text>
-            <Pressable accessibilityRole="button" onPress={onClose}>
+            <Pressable accessibilityLabel="Cerrar" accessibilityRole="button" onPress={onClose}>
               <Text style={[styles.formClose, { color: palette.muted }]}>x</Text>
             </Pressable>
           </View>
@@ -77,14 +65,29 @@ export function DebitCardFormModal({
               placeholder="Ej: Bancolombia"
               value={input.bankName ?? ''}
             />
-            <FormField
-              keyboardType="number-pad"
-              label="Saldo actual"
-              onChangeText={value => onChange({ ...input, currentBalance: parseMoneyInput(value) })}
-              palette={palette}
-              placeholder="0"
-              value={input.currentBalance ? String(Math.round(input.currentBalance)) : ''}
-            />
+            {isEdit ? (
+              <>
+                <FormField
+                  editable={false}
+                  label="Saldo actual"
+                  palette={palette}
+                  placeholder="0"
+                  value={formatStoredCopBalance(input.storedBalance ?? 0)}
+                />
+                <Text style={[styles.metricLabel, { color: palette.muted }]}>
+                  El saldo no se edita aquí. Registra un movimiento para cambiarlo.
+                </Text>
+              </>
+            ) : (
+              <FormField
+                keyboardType="numeric"
+                label="Saldo actual"
+                onChangeText={value => onChange({ ...input, balanceText: formatCopAmountInput(value) })}
+                palette={palette}
+                placeholder="0"
+                value={input.balanceText}
+              />
+            )}
 
             <Text style={[styles.formSectionTitle, { color: palette.text }]}>Ingreso programado</Text>
             <SegmentedOptions
@@ -94,11 +97,11 @@ export function DebitCardFormModal({
                 { label: 'Mensual', value: 'monthly' },
                 { label: 'Dia fijo', value: 'specificDay' },
               ]}
-              onSelect={value => updateRecurringIncome({ frequency: value as DebitCardIncomeFrequency })}
+              onSelect={value => onChange({ ...input, incomeFrequency: value as DebitCardIncomeFrequency })}
               palette={palette}
-              selected={recurringIncome.frequency}
+              selected={input.incomeFrequency}
             />
-            {recurringIncome.frequency !== 'none' ? (
+            {input.incomeFrequency !== 'none' ? (
               <>
                 <SegmentedOptions
                   options={[
@@ -107,26 +110,31 @@ export function DebitCardFormModal({
                     { label: 'Negocio', value: 'business' },
                     { label: 'Otro', value: 'other' },
                   ]}
-                  onSelect={value => updateRecurringIncome({ incomeType: value as DebitCardIncomeType })}
+                  onSelect={value => onChange({ ...input, incomeType: value as DebitCardIncomeType })}
                   palette={palette}
-                  selected={recurringIncome.incomeType}
+                  selected={input.incomeType}
                 />
                 <FormField
-                  keyboardType="number-pad"
+                  keyboardType="decimal-pad"
                   label="Monto esperado"
-                  onChangeText={value => updateRecurringIncome({ amount: parseMoneyInput(value) })}
+                  onChangeText={value => onChange({ ...input, incomeAmountText: formatCopAmountInput(value) })}
                   palette={palette}
                   placeholder="0"
-                  value={recurringIncome.amount ? String(Math.round(recurringIncome.amount)) : ''}
+                  value={input.incomeAmountText}
                 />
-                {recurringIncome.frequency === 'specificDay' ? (
+                {input.invalidStoredIncome && !input.incomeAmountText ? (
+                  <Text accessibilityLiveRegion="polite" style={[styles.metricLabel, { color: palette.muted }]}>
+                    {INVALID_STORED_INCOME_NOTICE}
+                  </Text>
+                ) : null}
+                {input.incomeFrequency === 'specificDay' ? (
                   <FormField
                     keyboardType="number-pad"
                     label="Dia del mes"
-                    onChangeText={value => updateRecurringIncome({ dayOfMonth: clampDay(Number(value) || 1) })}
+                    onChangeText={value => onChange({ ...input, incomeDayOfMonth: clampDay(Number(value) || 1) })}
                     palette={palette}
                     placeholder="1"
-                    value={String(recurringIncome.dayOfMonth ?? 1)}
+                    value={String(input.incomeDayOfMonth ?? 1)}
                   />
                 ) : null}
               </>
@@ -134,6 +142,7 @@ export function DebitCardFormModal({
           </ScrollView>
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ busy: saving, disabled: saving }}
             disabled={saving}
             onPress={onSave}
             style={[styles.saveButton, { backgroundColor: palette.primary }]}>
@@ -148,6 +157,7 @@ export function DebitCardFormModal({
 }
 
 function FormField({
+  editable = true,
   keyboardType,
   label,
   onChangeText,
@@ -155,9 +165,10 @@ function FormField({
   placeholder,
   value,
 }: {
-  keyboardType?: 'default' | 'number-pad';
+  editable?: boolean;
+  keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'numeric';
   label: string;
-  onChangeText: (value: string) => void;
+  onChangeText?: (value: string) => void;
   palette: DebitCardsPalette;
   placeholder: string;
   value: string;
@@ -166,6 +177,9 @@ function FormField({
     <View style={[styles.formField, { borderColor: palette.border }]}>
       <Text style={[styles.metricLabel, { color: palette.muted }]}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: !editable }}
+        editable={editable}
         keyboardType={keyboardType ?? 'default'}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -215,10 +229,6 @@ function SegmentedOptions({
       ))}
     </View>
   );
-}
-
-function parseMoneyInput(value: string): number {
-  return Number(value.replace(/\D/g, '')) || 0;
 }
 
 function clampDay(day: number): number {

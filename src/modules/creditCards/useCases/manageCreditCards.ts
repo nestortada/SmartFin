@@ -3,10 +3,21 @@ import type { Account } from '../../accounts';
 import type { CreditCardRepository } from '../repositories';
 import type { CreditCardFormInput } from '../types';
 import { buildCreditCardsOverview } from './getCreditCardsOverview';
-import { serializeCreditCardVisualMetadata } from './creditCardVisualMetadata';
+import { parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata } from './creditCardVisualMetadata';
+import {
+  INVALID_CREDIT_LIMIT_MESSAGE,
+  requireManagementFeeCents,
+  requireValidCopAmountCents,
+} from '../../../shared/utils/copAmountValidation';
 import { withCreditCardManagementScope } from './creditCardManagementScope';
 
 export { parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata } from './creditCardVisualMetadata';
+
+/**
+ * What saveCreditCardFromForm accepts: the form input, whose limit is required, or an AI update that leaves the limit
+ * out to keep the stored one (F3, fase 1b).
+ */
+export type CreditCardSaveInput = Omit<CreditCardFormInput, 'creditLimit'> & { creditLimit?: number };
 
 function createCreditCardId(): string {
   return `credit-card-${Date.now().toString(36)}-${Math.round(Math.random() * 10000).toString(36)}`;
@@ -18,7 +29,7 @@ function annualEffectiveRateToMonthly(annualEffectiveInterestRate: number): numb
 
 export async function saveCreditCardFromForm(
   repository: CreditCardRepository,
-  input: CreditCardFormInput,
+  input: CreditCardSaveInput,
   existingAccount?: Account,
 ): Promise<Account> {
   const intention = { ...input, accountId: existingAccount?.id ?? input.accountId ?? createCreditCardId() };
@@ -49,11 +60,22 @@ export function requireCurrentCreditCard(expected: Account, current?: Account): 
 
 async function saveCreditCardFromFormInScope(
   repository: CreditCardRepository,
-  input: CreditCardFormInput,
+  input: CreditCardSaveInput,
   existingAccount?: Account,
 ): Promise<Account> {
+  // F3: the limit is required, exact and > 0; an edit that gives none keeps the stored one (also 0, never rewritten).
+  // F1: a changed management fee is exact to the cent and >= 0; an unchanged stored fee is kept as it is.
+  // Both checks run before any write, so a rejection writes nothing.
+  const limit = input.creditLimit === undefined && existingAccount
+    ? existingAccount.creditLimit?.amount ?? 0
+    : input.creditLimit;
+  if (input.creditLimit !== undefined || !existingAccount) requireValidCopAmountCents(limit, INVALID_CREDIT_LIMIT_MESSAGE);
+  if (input.managementFee !== undefined &&
+      input.managementFee !== parseCreditCardVisualMetadata(existingAccount?.description).managementFee) {
+    requireManagementFeeCents(input.managementFee);
+  }
   const now = new Date().toISOString();
-  const normalizedLimit = Math.max(0, input.creditLimit);
+  const normalizedLimit = limit as number;
   const account: Account = {
     id: existingAccount?.id ?? input.accountId ?? createCreditCardId(),
     balance: existingAccount?.balance ?? {

@@ -4,7 +4,7 @@
 
 El proyecto auditado tiene React 19.2.3 y `react-test-renderer` 19.2.3; las pruebas de componentes usan `act/create`, mocks nativos y props. No se encontró `@testing-library/react-native` en `package.json`, ni debe instalarse por usar esta skill. Reutiliza el entorno existente. Si un encargo autoriza adoptar RNTL, lee la skill especializada y comprueba su versión/compatibilidad primero.
 
-Puntos de partida: `__tests__/transactionsScreen.test.tsx`, `creditCardPaymentScreen.test.tsx`, `creditCardSettlementPhase6B3.test.tsx`, `subscriptionInterface.test.tsx`, `aiConfirmationPhase4.test.tsx`, `backupControls.test.tsx`, `useTransactionsPagination.test.tsx` y la reproducción `__tests__/reproductions/debitAccountEdit.repro.tsx`.
+Puntos de partida: `__tests__/transactionsScreen.test.tsx`, `creditCardPaymentScreen.test.tsx`, `creditCardSettlementPhase6B3.test.tsx`, `subscriptionInterface.test.tsx`, `aiConfirmationPhase4.test.tsx`, `backupControls.test.tsx`, `useTransactionsPagination.test.tsx` y `accountFormsPhase1b3.test.tsx` (formularios de cuenta débito y de tarjeta con SQLite real; sustituye a la reproducción retirada `debitAccountEdit.repro.tsx`).
 
 La navegación actual es propia en `src/navigation/AppNavigator.tsx`; no presupongas React Navigation ni APIs de otra librería. Sigue callbacks y actualización entre pantallas.
 

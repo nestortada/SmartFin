@@ -229,7 +229,7 @@ describe('H6: amounts of accounts created by the AI go through D5', () => {
   test('an initial balance exact to the cent is accepted, including 0 and negative values', () => withFixture(async f => {
     await debit(f, { name: 'Cero', initialBalance: 0 }, 'd-0')();
     await debit(f, { name: 'Centavos', initialBalance: 1234.56 }, 'd-cents')();
-    // Accepted by H6. The stored value is still clamped to 0 by saveDebitCardFromForm (defect 4, stage 1b.3, D-S): not asserted here.
+    // Accepted by H6. Since 1b.3 (F2) the stored value is −50.000,25; asserted in accountFormsPhase1b3.test.tsx.
     await expect(debit(f, { name: 'Negativa', initialBalance: -50000.25 }, 'd-negative')()).resolves.toBeDefined();
     const created = f.native.prepare("SELECT name, balance_amount FROM accounts WHERE name IN ('Cero', 'Centavos') ORDER BY name").all();
     expect(created).toEqual([{ name: 'Centavos', balance_amount: 1234.56 }, { name: 'Cero', balance_amount: 0 }]);

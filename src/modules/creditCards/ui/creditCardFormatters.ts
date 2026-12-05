@@ -1,4 +1,6 @@
 import type { CreditCardFormInput, CreditCardSummary } from '../types';
+import { formatExactCopAmountInput, parseCopAmountText } from '../../../shared/utils/copAmountInput';
+import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 import { parseCreditCardVisualMetadata } from '../useCases';
 import {
   EMPTY_FORM_STATE,
@@ -58,16 +60,6 @@ export function formatCreditLimitInput(value: string): string {
   return Number(digits).toLocaleString('es-CO');
 }
 
-export function parseCreditLimitInput(value: string): number {
-  return Number(value.replace(/\D/g, '')) || 0;
-}
-
-export const formatMoneyInput = formatCreditLimitInput;
-
-export function parseMoneyInput(value: string): number {
-  return parseCreditLimitInput(value);
-}
-
 export function formatPercentageInput(value: string): string {
   const normalized = value
     .replace(/\./g, ',')
@@ -124,6 +116,12 @@ export function formStateFromCard(card?: CreditCardSummary): CreditCardFormState
   }
 
   const metadata = parseCreditCardVisualMetadata(card.account.description);
+  // F1/F3: stored amounts are shown with their exact cents, never rounded. A limit of 0 or one that is not exact, and
+  // a fee that is not exact, start empty: the form asks for a valid value and nothing is rewritten until it is typed.
+  const limit = card.account.creditLimit?.amount ?? 0;
+  const limitText = validCopAmountCents(limit) !== undefined ? formatExactCopAmountInput(limit) ?? '' : '';
+  const fee = metadata.managementFee;
+  const feeText = fee ? formatExactCopAmountInput(fee) : '';
 
   return {
     annualEffectiveInterestRate: monthlyInterestRateToAnnualEffective(
@@ -131,9 +129,11 @@ export function formStateFromCard(card?: CreditCardSummary): CreditCardFormState
     ),
     bankName: card.account.institutionName ?? '',
     closingDay: formatDay(metadata.closingDay),
-    creditLimit: formatCreditLimitInput(String(card.totalLimit || '')),
+    creditLimit: limitText,
+    invalidStoredLimit: !limitText,
+    invalidStoredManagementFee: feeText === undefined,
     lastFourDigits: metadata.lastFourDigits ?? getCardLastDigits(card.account.id),
-    managementFee: metadata.managementFee ? formatMoneyInput(String(metadata.managementFee)) : '',
+    managementFee: feeText ?? '',
     name: card.account.name,
     paymentDay: formatDay(metadata.paymentDay),
   };
@@ -158,9 +158,13 @@ export function toFormInput(form: CreditCardFormState, accountId?: string): Cred
     annualEffectiveInterestRate: parsePercentageInput(form.annualEffectiveInterestRate),
     bankName: form.bankName.trim() || undefined,
     closingDay: parseOptionalDay(form.closingDay),
-    creditLimit: parseCreditLimitInput(form.creditLimit),
+    // F1: the text is converted without dropping characters; anything that is not an amount becomes NaN, which the
+    // use case rejects. An empty limit is not a limit (F3); an empty fee is no fee, unless the stored one was invalid.
+    creditLimit: parseCopAmountText(form.creditLimit) ?? Number.NaN,
     lastFourDigits: form.lastFourDigits.replace(/\D/g, '').slice(0, 4) || undefined,
-    managementFee: form.managementFee ? parseMoneyInput(form.managementFee) : undefined,
+    managementFee: form.managementFee.trim()
+      ? parseCopAmountText(form.managementFee) ?? Number.NaN
+      : form.invalidStoredManagementFee ? Number.NaN : undefined,
     name: form.name.trim(),
     paymentDay: parseOptionalDay(form.paymentDay),
   };

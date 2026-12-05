@@ -22,6 +22,10 @@ export type CreditCardFormState = {
   bankName: string;
   closingDay: string;
   creditLimit: string;
+  /** F1 (precision b): the stored fee had more than two decimals; an empty field is not accepted until one is typed. */
+  invalidStoredManagementFee?: boolean;
+  /** F3: the stored limit is 0 or not exact; the field starts empty and asks for a valid limit. */
+  invalidStoredLimit?: boolean;
   lastFourDigits: string;
   managementFee: string;
   name: string;

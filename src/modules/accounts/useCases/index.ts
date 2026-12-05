@@ -9,6 +9,7 @@ export {
   type DebitCardWeeklyTrendPoint,
 } from './getDebitCardsOverview';
 export {
+  DEBIT_BALANCE_NOT_EDITABLE_MESSAGE,
   deleteDebitCard,
   parseDebitCardMetadata,
   saveDebitCardFromForm,

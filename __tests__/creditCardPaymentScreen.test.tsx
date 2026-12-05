@@ -93,11 +93,18 @@ test.each(['0,01', '0,40', '0,49', '10,40'])('payment UI preserves decimal %s an
   } finally { await f.close(); }
 });
 
+/** F3 (fase 1b, 2026-12-03): the fixture card has no stored limit and the edit form now asks for a valid one. */
+function giveValidLimit(view: ReactTestRenderer) {
+  const form = view.root.findByType(CreditCardFormModal);
+  form.props.onChange({ ...form.props.form, creditLimit: '3.000.000' });
+}
+
 test('card edit double press shares one commit and the confirmed old handler cannot repeat writes', async () => {
   const f = await setup();
   try {
     const card = jest.mocked(hooks.useCreditCardsOverview).mock.results[0]!.value.overview.cards[0];
     await act(async () => f.view.root.findByType(CreditCardCarousel).props.onCardPress(card));
+    await act(async () => giveValidLimit(f.view));
     const save = f.view.root.findByType(CreditCardFormModal).props.onSave as () => Promise<void>;
     f.resetTrace();
     const barrier = f.pauseNextExecuteSql('UPDATE accounts', 'after');
@@ -115,6 +122,7 @@ test('card edit unknown blocks another save even through the old rendered handle
   try {
     const card = jest.mocked(hooks.useCreditCardsOverview).mock.results[0]!.value.overview.cards[0];
     await act(async () => f.view.root.findByType(CreditCardCarousel).props.onCardPress(card));
+    await act(async () => giveValidLimit(f.view));
     const save = f.view.root.findByType(CreditCardFormModal).props.onSave as () => Promise<void>;
     f.injectFault({ sql: 'COMMIT', phase: 'after' });
     await act(async () => save());

@@ -49,3 +49,14 @@ export const INVALID_INITIAL_BALANCE_MESSAGE = 'El saldo inicial debe tener como
 export const INVALID_CREDIT_LIMIT_MESSAGE = 'El cupo debe ser mayor que cero y tener como máximo dos decimales.';
 export const INVALID_RECURRING_INCOME_MESSAGE =
   'El ingreso recurrente debe ser mayor que cero y tener como máximo dos decimales.';
+
+/** F1 (fase 1b): the management fee of a card is exact to the cent and not negative (0 = no fee). */
+export const INVALID_MANAGEMENT_FEE_MESSAGE =
+  'La cuota de manejo debe tener como máximo dos decimales y no puede ser negativa.';
+
+/** Throws the fee message unless the fee is exact to the cent and >= 0; returns its cents. */
+export function requireManagementFeeCents(amount: unknown): number {
+  const cents = requireExactCopAmountCents(amount, INVALID_MANAGEMENT_FEE_MESSAGE);
+  if (cents < 0) throw new CopAmountValidationError(INVALID_MANAGEMENT_FEE_MESSAGE);
+  return cents;
+}

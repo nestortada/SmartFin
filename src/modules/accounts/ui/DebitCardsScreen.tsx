@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -17,15 +17,19 @@ import { useDebitCardsOverview } from '../hooks';
 import { createSqliteAccountRepository } from '../repositories';
 import {
   deleteDebitCard,
-  parseDebitCardMetadata,
   saveDebitCardFromForm,
-  type DebitCardFormInput,
 } from '../useCases';
 import {
   DebitCardManageActions,
   DebitCardQuickActions,
 } from './components/DebitCardActions';
 import { DebitCardFormModal } from './components/DebitCardFormModal';
+import {
+  debitCardFormFromAccount,
+  EMPTY_DEBIT_CARD_FORM,
+  toDebitCardFormInput,
+  type DebitCardFormState,
+} from './debitCardForm';
 import {
   MonthlyAnalysis,
   MovementList,
@@ -54,16 +58,6 @@ type DebitCardsScreenProps = {
   refreshKey?: number;
 };
 
-const EMPTY_FORM_INPUT: DebitCardFormInput = {
-  currentBalance: 0,
-  name: '',
-  recurringIncome: {
-    amount: 0,
-    frequency: 'none',
-    incomeType: 'salary',
-  },
-};
-
 export function DebitCardsScreen({
   activeTheme,
   database,
@@ -82,7 +76,8 @@ export function DebitCardsScreen({
   const [selectedCardId, setSelectedCardId] = useState<string>();
   const [formVisible, setFormVisible] = useState(false);
   const [formSaving, setFormSaving] = useState(false);
-  const [formInput, setFormInput] = useState<DebitCardFormInput>(EMPTY_FORM_INPUT);
+  const savingRef = useRef(false);
+  const [formInput, setFormInput] = useState<DebitCardFormState>(EMPTY_DEBIT_CARD_FORM);
 
   useEffect(() => {
     if (overview.cards.length === 0) {
@@ -122,7 +117,7 @@ export function DebitCardsScreen({
   };
 
   const openCreateForm = () => {
-    setFormInput(EMPTY_FORM_INPUT);
+    setFormInput(EMPTY_DEBIT_CARD_FORM);
     setFormVisible(true);
   };
 
@@ -131,28 +126,26 @@ export function DebitCardsScreen({
       return;
     }
 
-    const metadata = parseDebitCardMetadata(selectedCard.account);
-    setFormInput({
-      accountId: selectedCard.account.id,
-      bankName: selectedCard.account.institutionName ?? metadata.bankName,
-      currentBalance: selectedCard.account.balance.amount,
-      name: selectedCard.account.name,
-      recurringIncome: metadata.recurringIncome ?? EMPTY_FORM_INPUT.recurringIncome,
-    });
+    setFormInput(debitCardFormFromAccount(selectedCard.account));
     setFormVisible(true);
   };
 
   const handleSaveDebitCard = async () => {
+    // A ref, not the state: two presses before the next render must not start two saves.
+    if (savingRef.current) {
+      return;
+    }
     if (!database) {
       Alert.alert('SmartFin', 'La base de datos local no esta disponible.');
       return;
     }
 
+    savingRef.current = true;
     setFormSaving(true);
     try {
       const savedAccount = await saveDebitCardFromForm(
         createSqliteAccountRepository(database),
-        formInput,
+        toDebitCardFormInput(formInput),
       );
       setSelectedCardId(savedAccount.id);
       setFormVisible(false);
@@ -163,6 +156,7 @@ export function DebitCardsScreen({
         saveError instanceof Error ? saveError.message : 'No se pudo guardar la tarjeta debito.',
       );
     } finally {
+      savingRef.current = false;
       setFormSaving(false);
     }
   };
@@ -275,6 +269,7 @@ export function DebitCardsScreen({
       />
 
       <Pressable
+        accessibilityLabel="Agregar tarjeta debito"
         accessibilityRole="button"
         onPress={openCreateForm}
         style={[styles.fab, { backgroundColor: palette.primary }]}>

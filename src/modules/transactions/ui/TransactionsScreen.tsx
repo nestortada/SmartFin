@@ -624,7 +624,8 @@ export function TransactionsScreen({
         Toast.show({
           type: 'success',
           text1: 'Tarjeta creada',
-          text2: `${savedAccount.name} se creo con cupo pendiente por completar.`,
+          // F3 (fase 1b): the limit is required, so the card is no longer created with a pending limit.
+          text2: `${savedAccount.name} se creó y la alerta quedó resuelta.`,
         });
       }
     } catch (saveError) {

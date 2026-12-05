@@ -6,6 +6,7 @@ export {
 } from './repositories';
 export {
   buildDebitCardsOverview,
+  DEBIT_BALANCE_NOT_EDITABLE_MESSAGE,
   deleteDebitCard,
   getDebitCardsOverview,
   parseDebitCardMetadata,

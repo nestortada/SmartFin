@@ -176,7 +176,9 @@ async function executeAction(
     const saved = await saveDebitCardFromForm(accountRepository, {
       accountId: existing?.id,
       bankName: action.fields.institutionName ?? metadata?.bankName,
-      currentBalance: action.fields.initialBalance ?? existing?.balance.amount ?? 0,
+      // F2: a new account keeps a negative balance. D-S: an edit sends a balance only when the AI gives one, and the
+      // use case rejects it unless it equals the stored balance.
+      currentBalance: action.fields.initialBalance ?? (existing ? undefined : 0),
       name: requiredString(action.fields.name ?? existing?.name, 'Falta el nombre de la cuenta.'),
       recurringIncome: buildRecurringIncome(action, metadata?.recurringIncome),
     });
@@ -202,7 +204,8 @@ async function executeAction(
       annualEffectiveInterestRate: action.fields.annualEffectiveInterestRate ?? undefined,
       bankName: action.fields.bankName ?? existing?.institutionName,
       closingDay: action.fields.closingDay ?? metadata.closingDay,
-      creditLimit: action.fields.creditLimit ?? existing?.creditLimit?.amount ?? 0,
+      // F3: the use case keeps the stored limit only when no new one is given (a new card always gives one, above).
+      creditLimit: action.fields.creditLimit ?? undefined,
       lastFourDigits: action.fields.lastFourDigits ?? metadata.lastFourDigits,
       managementFee: action.fields.managementFee ?? metadata.managementFee,
       name: requiredString(action.fields.name ?? existing?.name, 'Falta el nombre de la tarjeta.'),

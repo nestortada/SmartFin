@@ -3,11 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { CreditCardSummary } from '../../types';
 import { parseCreditCardVisualMetadata } from '../../useCases';
-import {
-  getDisplayLastDigits,
-  parseMoneyInput,
-  parseCreditLimitInput,
-} from '../creditCardFormatters';
+import { getDisplayLastDigits } from '../creditCardFormatters';
+import { parseCopAmountText } from '../../../../shared/utils/copAmountInput';
 import type {
   CreditCardFormState,
   CreditCardsPalette,
@@ -67,19 +64,24 @@ export function CreditCardPreview({
   );
 }
 
+/** Display only: the preview shows 0 while the typed text is not an amount yet. */
+function previewAmount(text: string): number {
+  return parseCopAmountText(text) ?? 0;
+}
+
 export function buildPreviewCardFromForm(form: CreditCardFormState): CreditCardSummary {
   return {
     account: {
       id: 'form-preview',
       balance: { amount: 0, currency: 'COP' },
       createdAt: '',
-      creditLimit: { amount: parseCreditLimitInput(form.creditLimit), currency: 'COP' },
+      creditLimit: { amount: previewAmount(form.creditLimit), currency: 'COP' },
       currency: 'COP',
       debtBalance: { amount: 0, currency: 'COP' },
       description: `smartfin:credit-card:${JSON.stringify({
         closingDay: Number(form.closingDay) || undefined,
         lastFourDigits: form.lastFourDigits,
-        managementFee: parseMoneyInput(form.managementFee) || undefined,
+        managementFee: previewAmount(form.managementFee) || undefined,
         paymentDay: Number(form.paymentDay) || undefined,
       })}`,
       institutionName: form.bankName,
@@ -88,7 +90,7 @@ export function buildPreviewCardFromForm(form: CreditCardFormState): CreditCardS
       type: 'creditCard',
       updatedAt: '',
     },
-    availableCredit: parseCreditLimitInput(form.creditLimit),
+    availableCredit: previewAmount(form.creditLimit),
     installments: [],
     minimumPaymentSimulation: {
       additionalInterest: 0,
@@ -99,7 +101,7 @@ export function buildPreviewCardFromForm(form: CreditCardFormState): CreditCardS
     },
     nextPaymentAmount: 0,
     recentTransactions: [],
-    totalLimit: parseCreditLimitInput(form.creditLimit),
+    totalLimit: previewAmount(form.creditLimit),
     usedCredit: 0,
     utilizationRatio: 0,
   };
