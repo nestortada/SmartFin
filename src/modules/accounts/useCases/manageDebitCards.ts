@@ -106,7 +106,11 @@ export async function saveDebitCardFromForm(
   }
   // A1: a new account never reuses another account's row. An active debit account with the same bank and name is a
   // duplicate (rejected before any write); a closed one is left as it is and the new account takes a free ID.
-  if (!existingAccount && accounts.some(account => isActiveDebitAccountNamed(account, bankName, name))) {
+  // E2: a rename (a change of identity) onto another active account is rejected by the same rule, the account itself
+  // excluded. An edit that keeps its identity is not a rename, so it is accepted even beside a legacy duplicate.
+  const renamed = existingAccount !== undefined && !hasIdentity(existingAccount, bankName, name);
+  if ((!existingAccount || renamed) && accounts.some(account =>
+    account.id !== existingAccount?.id && isActiveDebitAccountNamed(account, bankName, name))) {
     throw new Error(DUPLICATE_DEBIT_ACCOUNT_MESSAGE);
   }
   const now = new Date().toISOString();
@@ -121,7 +125,8 @@ export async function saveDebitCardFromForm(
     description: serializeDescription({ bankName, recurringIncome }),
     institutionName: bankName,
     name,
-    status: 'active',
+    // E1: an update keeps the stored status; it never reactivates a closed account.
+    status: existingAccount?.status ?? 'active',
     type: existingAccount?.type === 'savingsAccount' ? 'savingsAccount' : 'bankAccount',
     updatedAt: now,
   };
@@ -139,7 +144,11 @@ function identityText(value: string): string {
 }
 
 function isActiveDebitAccountNamed(account: Account, bankName: string, name: string): boolean {
-  if (account.status !== 'active' || !DEBIT_ACCOUNT_TYPES.includes(account.type)) return false;
+  return account.status === 'active' && DEBIT_ACCOUNT_TYPES.includes(account.type) && hasIdentity(account, bankName, name);
+}
+
+/** A1 identity of any account row: the same bank and name. */
+function hasIdentity(account: Account, bankName: string, name: string): boolean {
   // Same default as a save: an account without a bank uses its name as the bank.
   const storedBank = parseDebitCardMetadata(account).bankName?.trim() || account.name.trim();
   return identityText(account.name) === identityText(name) && identityText(storedBank) === identityText(bankName);
