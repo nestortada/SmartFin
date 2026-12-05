@@ -10,14 +10,6 @@ Defectos confirmados con una reproducción `test.failing` versionada. Mientras l
 - Aplicable mientras: las dos aceptaciones sigan en `test.failing` y nadie escriba `paid_installments` fuera de la siembra.
 - Última validación: 2026-11-28 en a40a33b.
 
-## D2: editar una cuenta débito con saldo negativo lo pone a 0 sin movimiento
-- Estado: confirmado
-- Problema o decisión: `saveDebitCardFromForm` guarda `Math.max(0, input.currentBalance)`, así que renombrar una cuenta con saldo negativo cambia saldo y patrimonio sin ningún movimiento. Caso ambiguo aparte: el campo «Saldo actual» muestra el saldo redondeado a pesos y confirmarlo reescribe los centavos. No es defecto: un renombrado con saldo positivo conserva el `REAL` exacto. Si una cuenta débito puede quedar en negativo es una decisión de producto abierta.
-- Evidencia: `__tests__/reproductions/debitAccountEdit.repro.tsx:85` (`test.failing`); caracterización en `:76`; redondeo en `:63`; renombrado positivo en `:52`; `docs/linea-base-fase0.md:79`.
-- Archivos y pruebas: `src/modules/accounts/useCases/manageDebitCards.ts:84`.
-- Aplicable mientras: exista el `Math.max(0, …)` y la aceptación siga en `test.failing`.
-- Última validación: 2026-11-28 en a40a33b.
-
 ## D3: «Otros» (`category-other`) no existe en una instalación nueva ni tras el borrado financiero
 - Estado: confirmado
 - Problema o decisión: una base nueva (`applySchema` y migraciones) no tiene categorías, así que borrar una categoría personalizada falla con «No existe la categoria Otros para reasignar movimientos.» (las FK quedan íntegras). El borrado financiero total también elimina «Otros» y el fallo vuelve. Con «Otros» presente, la reasignación funciona.

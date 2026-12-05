@@ -25,3 +25,11 @@ Comportamientos que parecen defectos u optimizaciones pendientes y no lo son. An
 - Archivos y pruebas: `src/shared/utils/exactCopCents.ts` (`copAggregate`), `src/modules/dashboard/useCases/getDashboardSummary.ts`, `scripts/phase6a/androidHarness.js`.
 - Aplicable mientras: el arnés 6A atestado compare con el dashboard anterior a 6A y los agregados usen `copAggregate`. Solo cubre la subida de +$1 cuando el decimal exacto termina en ,50 (disponible, deuda y patrimonio) y el fallo «shared: netWorth changed» de `phase6a-precision`; cualquier otra diferencia o fallo de esa campaña se revisa como hallazgo.
 - Última validación: 2026-11-28 en a40a33b.
+
+## F4: el saldo de una cuenta débito existente no se edita (D-S) y el alta no reutiliza filas (A1)
+- Estado: confirmado
+- Problema o decisión: sustituye al antiguo defecto D2 (saldo negativo recortado a 0 al renombrar), corregido en la etapa 1b.3 y con su reproducción retirada. Editar una cuenta débito conserva el `REAL` guardado tal cual (negativo, con centavos o fuera de contrato); la pantalla lo muestra en solo lectura y un saldo distinto, también de la IA, se rechaza con cero escrituras. El alta (1b.3B, decisión A1 del 2026-12-05) rechaza un banco y nombre iguales a los de una cuenta débito activa y, si solo hay una cerrada, crea otra fila con un ID libre. No reportes como defecto que el saldo no sea editable ni que el ID nuevo lleve un sufijo `-N` cuando el ID base ya está ocupado; sí reporta cualquier escritura en un rechazo, un cambio de saldo o un cambio en la fila cerrada.
+- Evidencia: `__tests__/accountFormsPhase1b3.test.tsx` (bloque «D-S»); `__tests__/debitAccountDuplicatePhase1b3B.test.tsx`; `docs/fase-1b/PLAN.md` §2 (D-S, A1).
+- Archivos y pruebas: `src/modules/accounts/useCases/manageDebitCards.ts` (`saveDebitCardFromForm`), `src/modules/accounts/ui/components/DebitCardFormModal.tsx`, `src/modules/transactions/useCases/executeAiCommandPlan.ts`.
+- Aplicable mientras: el propietario no apruebe ajustes de saldo desde la edición ni cambie A1.
+- Última validación: 2026-12-05 en 1df53ccf.
