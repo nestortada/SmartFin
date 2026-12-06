@@ -154,6 +154,9 @@ test('permissions.allow holds only read-only or local verification commands; wri
     'git fetch', 'git fetch origin', 'git fetch origin main', 'git rev-list --left-right --count HEAD...origin/main',
     'git rev-list --left-right --count main...origin/main', 'git rev-list --count HEAD..origin/main', 'git branch',
     'git branch -a', 'git branch -r', 'git branch -vv', 'git stash list', 'node -p "Intl.DateTimeFormat().resolvedOptions().timeZone"',
+    // Read-only adb queries, exact: `adb -s <serial> shell <anything>` runs a shell on the device and `adb shell getprop`
+    // still passes the rest of the line to the device shell, so no wildcard.
+    'adb devices', 'adb devices -l', 'adb -s emulator-5554 shell getprop ro.build.version.sdk',
     // The junction the SessionStart hook suggests, with its exact target: a wildcard would admit -Force on an existing
     // node_modules (which may itself be a junction to the main checkout's).
     'New-Item -ItemType Junction -Path node_modules -Target "C:\\Users\\nesto\\Proyectos\\SmartFin\\node_modules"']);
