@@ -50,6 +50,7 @@ Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo info
 | **E1** (estado al actualizar) | Actualizar una cuenta débito (formulario o IA) conserva su estado; nunca reactiva una cuenta cerrada. | **Aprobada (2026-12-05)** |
 | **E2** (renombrado duplicado) | Renombrar una cuenta débito (formulario o IA) para que quede igual a otra activa, con la misma regla de identidad de A1 y sin contar la propia cuenta, se rechaza con «Ya existe una cuenta con ese banco y nombre.». **Precisión (propietario, 2026-12-05):** también se rechaza renombrar una cuenta cerrada para que quede igual a otra activa. | **Aprobada (2026-12-05)** |
 | **E3** (destino de la IA en cuentas débito) | Las acciones de la IA sobre «cuenta débito» (actualizar y cerrar) solo pueden apuntar a cuentas de tipo `bankAccount` o `savingsAccount`, y nunca a `account-credit-card-unclassified`. Otra cuenta no es un destino válido: se responde como cuenta no encontrada, sin escrituras. Además, `saveDebitCardFromForm` rechaza editar una cuenta que no sea débito. No se cambia ningún tipo ni saldo guardado. | **Aprobada (2026-12-05)** |
+| **D-F** («Tarjeta por clasificar» en la pantalla débito) | Que «Tarjeta por clasificar» se pueda editar y cerrar desde la pantalla de cuentas débito se traslada a la Fase 2 (cuentas y categorías base). No se cambia en 1b. | **Aplazada a la Fase 2 (2026-12-05)** |
 
 ## 3. Invariantes
 
@@ -137,7 +138,7 @@ Con una instalación de prueba, nunca con datos reales:
 |1b.3B Alta duplicada (A1)|Terminada (2026-12-05)|`fase-1b`: timeout A5 en commit aparte; commit de la etapa (este tablero)|Decisión A1. Aceptación en `debitAccountDuplicatePhase1b3B.test.tsx` (12/12). Detalle abajo.|
 |1b.3C Actualizar y renombrar cuentas débito (E1, E2)|Terminada (2026-12-05)|`fase-1b`: commit de la etapa (este tablero)|Decisiones E1 y E2; carrera del alta aceptada. Aceptación en `debitAccountUpdatePhase1b3C.test.tsx` (18/18). Detalle abajo.|
 |1b.3D Destino de la IA en cuentas débito (E3)|Terminada (2026-12-05)|`fase-1b`: commit de la etapa (este tablero)|Decisión E3. Aceptación en `debitAccountTargetPhase1b3D.test.ts` (28/28). Detalle abajo.|
-|1b.4 Cierre|Pendiente|—|—|
+|1b.4 Cierre|Terminada (2026-12-05); merge a `main` pendiente de la revisión final|`fase-1b`: commit de la etapa (este tablero), sobre `7a2c2b40`|Prueba manual §7: 8 OK y el caso 4 pendiente (decisión del propietario). [`docs/cierre-fase1b.md`](../cierre-fase1b.md). Detalle abajo.|
 
 **Estado inicial (1b.0, commit `3696168d` = `origin/main`, TZ America/Bogota):**
 
@@ -459,6 +460,35 @@ Claude ejecutó por separado los comandos de `/verificar` (no invocó la skill, 
 - **`deleteDebitCard` sin guardia de tipo (bajo):** cierra cualquier `accountId`. Hoy solo lo llaman la pantalla débito (cuentas débito activas) y la IA (ya filtrada por E3).
 - **Asimetría anterior (bajo):** la resolución por nombre del planificador exige una cuenta `active`, pero las opciones de aclaración y el ejecutor admiten cuentas débito cerradas. Es coherente con E1/E2.
 - **Prueba (bajo, opcional):** las regresiones de renombrar y cerrar no comparan las demás tablas.
+
+**Resultado de 1b.4 (cierre, 2026-12-05; TZ America/Bogota; sin cambios de producto):**
+
+|Comprobación (`7a2c2b40`)|Resultado|
+|-|-|
+|TypeScript / ESLint|0 errores / 0 errores, 9 advertencias|
+|Skills / hooks / `git diff --check`|idénticas / 357/357 / limpio|
+|Jest estable|132 suites aprobadas, 7 omitidas (139); 2252 pruebas aprobadas, 14 omitidas (2266); 0 fallidas (721,7 s)|
+|Reproducciones|5 suites, 14 pruebas|
+
+Claude ejecutó por separado los comandos de `/verificar` (no invocó la skill, que es de invocación manual).
+
+- **Prueba manual §7:** la ejecutó Claude a petición del propietario. Emulador `SmartFin_Integrity_Synthetic_API35` (Android 15, API 35), build de prueba `com.smartfin.prueba` (release; `applicationIdSuffix` mediante un script de Gradle fuera del repositorio), `pm clear`, datos sintéticos, interacción por adb; la base se leyó solo para confirmar.
+
+|Caso|Resultado|Observado|
+|-|-|-|
+|1. Cerrar tarjeta pagada (600.000 a 6 cuotas)|OK|«Pagar deuda total» desde Banco X / Ahorros (de 2.000.000 a 1.400.000); eliminación permitida (`closed`)|
+|2. Cerrar tarjeta con deuda|OK|«No puedes eliminar la tarjeta hasta que el uso del cupo este en 0%.»; sigue activa con 100.000|
+|3. 0,05 a 6 cuotas|OK|«Una compra de $0,05 admite como máximo 5 cuotas (cada cuota debe ser de al menos $0,01).»; sin escrituras|
+|4. IA con 10,005|**Pendiente** (decisión del propietario)|Gemini devolvió 10005 (coma de miles): borrador «$10.005 COP» sin rechazo; D5 no llegó a ejecutarse (está cubierta por las aceptaciones automáticas). Pasa a la Fase 3 como primer punto|
+|5. Renombrar cuenta en −50.000|OK|Saldo en solo lectura; tras renombrar sigue en −50.000|
+|6. 600.000 a 6 cuotas pagada el mismo mes|OK|«Pagada anticipadamente» el 5 dic, el 5 ene y el 5 feb de 2027 (America/Bogota); sin extractos pendientes de esa compra|
+|7. Teclado del saldo inicial|OK, con coma|Al escribir 1234,56 se ve «1.234,56» y se guarda 1234.56; la tarjeta muestra «$ 1.235»|
+|8. Alta duplicada|OK|«Banco X / Ahorros» y «banco x / ahorros» rechazadas; saldo de la primera intacto|
+|9. Renombrado duplicado|OK|Renombrar «Banco X / Corriente» a «Ahorros» se rechaza sin cambios|
+
+- **Decisión D-F (§2):** «Tarjeta por clasificar» en la pantalla débito pasa a la Fase 2.
+- **Pendientes anteriores a la fase, vistos en §7:** quedan registrados en `docs/cierre-fase1b.md` §6. Para la Fase 4: «Registrar pago» tapado (prioridad alta), carrusel, tasa por defecto, «Movimientos del periodo», saldo redondeado, últimos 4 dígitos y cuentas de origen sin banco. Para la Fase 3: formato numérico del prompt y descartar un borrador.
+- **Merge a `main`:** no realizado; lo autoriza el propietario tras la revisión final.
 
 **Fuera de la fase, para después:** archivar la evidencia histórica de `docs/`. Primero hay que revisar qué pruebas leen esa evidencia.
 

@@ -79,6 +79,12 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 | [C3A r9](validacion-resolvedor-smartfin-c3a-r9.md) | Diagnóstico físico (no validación): en API 35 la apertura nativa reinsertaba `android_metadata` vaciada por el fixture sintético; sin defecto de producción |
 | [C3A r10](validacion-resolvedor-smartfin-c3a-r10.md) | **Validación automática completada en API 24 y API 35** (61/61 cada una, 0 diferencias; cerrada); reinicio real validado en el emulador API 24; HONOR: intento único con veredicto v1 no aprobado; reevaluación v2 suplementaria: recuperación aprobada, receptor no demostrado; pendientes: Jest (`transactionsScreen`), riesgos C3B; restauración real deshabilitada |
 
+### Tarjetas, cuotas e importes (fase 1b)
+
+| Documento | Estado declarado |
+|---|---|
+| [Cierre de la Fase 1b](cierre-fase1b.md) ([plan y tablero](fase-1b/PLAN.md)) | 5 dic 2026. Implementada y validada en Node (2252 pruebas aprobadas, 0 fallidas; reproducciones 14/14); Android no requerida. Prueba manual en el emulador API 35: 8 casos OK y la IA con 10,005 pendiente (Fase 3). Merge a `main` pendiente de la revisión final |
+
 ### Gastos compartidos y condonaciones
 
 | Documento | Estado declarado |

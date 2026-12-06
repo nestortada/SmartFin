@@ -50,7 +50,9 @@ Las siguientes invariantes requieren prueba ante cualquier refactor:
 - el 4x1000 es un gasto separado y reversible;
 - una compra a crédito aumenta deuda por el total, pero una cuota activa aporta el mensual al extracto;
 - un pago de tarjeta reduce la deuda y la cuenta de origen, sin crear gasto;
-- no se cierra una tarjeta con deuda, cuotas o movimientos sin liquidar;
+- no se cierra una tarjeta con deuda conciliada o cupo usado mayor que 0, ni con un extracto pendiente; las cuotas futuras de una compra ya pagada no impiden el cierre (D-B, fase 1b);
+- un importe con más de dos decimales o ≤ 0 se rechaza sin escrituras y nunca se redondea en silencio (D5); una compra a cuotas no genera cuotas de 0 (D-Z);
+- editar una cuenta débito no cambia su saldo, su estado ni la convierte en un duplicado de otra activa (D-S, E1, E2);
 - eliminar una categoría reasigna referencias a `Otros`;
 - borrar datos financieros no borra preferencias;
 - un fallo biométrico puede caer a PIN sin conceder acceso;
@@ -119,6 +121,8 @@ Evidencias: una ejecución ordinaria de Jest no reescribe `docs/`. Las escritura
 Motor de cuotas (`__tests__/installmentPlan.test.ts`, suite estable): redondeo D2 frente a un oráculo BigInt (1–3.000 centavos × 2–24 cuotas), ciclos D1 (día del corte, cortes 28–31, febrero normal y bisiesto, cambio de año, tarjeta sin corte), estados pendientes y determinismo con distintas zonas horarias y relojes del entorno. Ver [motor-cuotas-fase1a1.md](motor-cuotas-fase1a1.md).
 
 Extractos multiciclo (`__tests__/creditCardStatementsPhase1a2.test.ts`, suite estable): escenarios A–D comparados con `docs/correccion-fase1a2/node/before.json` (magnitudes financieras idénticas, solo cambia el extracto), protección de históricos, edición/eliminación, pagos, fallos inyectados y regresiones promovidas de la Fase 0 (`creditCardStatements.repro.ts` retirada). Ver [correccion-fase1a2.md](correccion-fase1a2.md).
+
+Cierre de la Fase 1 (fase 1b, suite estable; [cierre-fase1b.md](cierre-fase1b.md)): `creditCardClosurePhase1b` (cierre con deuda 0, D-B), `aiCreditCardClosurePhase1b` (cierre por la IA con conciliación), `installmentSettlementPhase1b` e `installmentSettlementSectionPhase1b` (liquidación anticipada D4 → B), `statementCapBilledProgressPhase1b` (tope del extracto C-1 y progreso C-2), `amountValidationPhase1b` y `amountValidationPhase1b2B` (D5, D-Z, P, H3, H6; cada rechazo compara todas las tablas antes y después), `accountFormsPhase1b3` (D-S, F1–F3), `debitAccountDuplicatePhase1b3B` (A1), `debitAccountUpdatePhase1b3C` (E1, E2) y `debitAccountTargetPhase1b3D` (E3). Al cierre (5 dic 2026, `7a2c2b40`): 132 suites aprobadas y 7 omitidas; 2252 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 14/14. La prueba manual de la fase (`docs/fase-1b/PLAN.md` §7) se ejecutó en el emulador API 35 con una build de prueba (`com.smartfin.prueba`), no en un teléfono real.
 
 Reproducciones de defectos (`__tests__/reproductions/*.repro.ts[x]`, `jest.reproductions.config.js`): fuera de la suite estable. Cada defecto confirmado tiene una prueba de caracterización (comportamiento actual) y una prueba `test.failing` de aceptación. La suite está en verde mientras los defectos se reproducen exactamente; cuando una corrección los cambia, se vuelve roja y la prueba de aceptación se traslada a la suite estable como regresión.
 
