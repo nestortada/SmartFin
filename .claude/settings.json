@@ -37,6 +37,9 @@
       "Bash(git branch -vv)",
       "Bash(git stash list)",
       "Bash(node -p \"Intl.DateTimeFormat().resolvedOptions().timeZone\")",
+      "Bash(adb devices)",
+      "Bash(adb devices -l)",
+      "Bash(adb -s emulator-5554 shell getprop ro.build.version.sdk)",
       "PowerShell(git status *)",
       "PowerShell(git diff *)",
       "PowerShell(git log *)",
@@ -70,6 +73,9 @@
       "PowerShell(git branch -vv)",
       "PowerShell(git stash list)",
       "PowerShell(node -p \"Intl.DateTimeFormat().resolvedOptions().timeZone\")",
+      "PowerShell(adb devices)",
+      "PowerShell(adb devices -l)",
+      "PowerShell(adb -s emulator-5554 shell getprop ro.build.version.sdk)",
       "PowerShell(New-Item -ItemType Junction -Path node_modules -Target \"C:\\Users\\nesto\\Proyectos\\SmartFin\\node_modules\")"
     ],
     "ask": [
