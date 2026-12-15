@@ -113,7 +113,7 @@ Con una build de prueba (`com.smartfin.prueba` o equivalente), nunca con datos r
 
 |Etapa|Estado|Rama / commit|Evidencia clave|
 |-|-|-|-|
-|2.0 Preparación|Pendiente|—|—|
+|2.0 Preparación|Hecha|`fase-2` desde `origin/main` `cd4b1664`; plan en `07fd4778`|tsc 0 errores; lint 0 errores y 9 avisos; skills idénticas; hooks 357/357; Jest estable 132 suites aprobadas y 7 omitidas, 2252 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 5/5 suites y 14/14 pruebas (3 `test.failing` en `firstInstallCategories.repro.ts`). D-F5: sin transacción. D-F6: `seedSmartFinDatabase` y `seedCreditCardDemoData` sin consumidores; los mocks se usan en `getDashboardSummary` y en la reproducción, así que pasan al backlog. Inventario completo en el informe del commit de 2.0.|
 |2.1 «Otros» y categorías base|Pendiente|—|—|
 |2.2 «Tarjeta por clasificar»|Pendiente|—|—|
 |2.3 Limpieza y documentación|Pendiente|—|—|
