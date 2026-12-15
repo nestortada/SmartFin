@@ -16,6 +16,7 @@ export {
   type CategoryManagementRepository,
   type ManageableCategoryType,
 } from './useCases';
+export { BASE_CATEGORIES, ensureBaseCategories, tryEnsureBaseCategories } from './useCases';
 export {
   createSubcategory,
   deactivateSubcategory,

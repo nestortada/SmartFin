@@ -47,7 +47,7 @@ import {
   type DriveBackupStatus,
 } from '../modules/settings';
 import { SettingsScreen } from '../modules/settings/ui/SettingsScreen';
-import { CategoriesScreen } from '../modules/categories';
+import { CategoriesScreen, createSqliteCategoryRepository, tryEnsureBaseCategories } from '../modules/categories';
 import { SubscriptionsScreen } from '../modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionCharge } from '../modules/subscriptions';
 import { CreditCardsScreen } from '../modules/creditCards/ui/CreditCardsScreen';
@@ -133,6 +133,11 @@ export function AppNavigator() {
             if (isMounted) presentDeletionRecovery(owner, recovery, 'open');
           });
         }
+
+        // D-F2 (a): never blocks opening; a failure is retried by deleteCategory and the next launch.
+        if (!isMounted) return;
+        await tryEnsureBaseCategories(createSqliteCategoryRepository(openedDatabase));
+        if (!isMounted) return;
 
         setDatabase(openedDatabase);
         setSettingsRepository(repository);
@@ -313,6 +318,8 @@ export function AppNavigator() {
       owner.confirmed(result.cleanup === 'completed'
         ? 'Datos financieros eliminados. Limpieza Android completada. Los respaldos externos se conservan como históricos.'
         : 'Datos financieros eliminados. Limpieza Android pendiente; se reanudará sin repetir el borrado. Los respaldos externos se conservan.');
+      // D-F2 (b): after the confirmation, so it never delays it; a failure is retried by deleteCategory and the next launch.
+      await tryEnsureBaseCategories(createSqliteCategoryRepository(database));
       backupStatusRequest.current++;
       setBackupStatus(undefined);
 

@@ -1,6 +1,7 @@
 import type { Category, CategoryType, MacroCategory } from '../types';
+import { ensureBaseCategories, FALLBACK_CATEGORY_ID } from './baseCategories';
 
-export const FALLBACK_CATEGORY_ID = 'category-other';
+export { FALLBACK_CATEGORY_ID };
 
 export type ManageableCategoryType = Extract<CategoryType, 'expense' | 'income'>;
 
@@ -149,15 +150,20 @@ export async function deleteCategory(
     throw new Error('No puedes eliminar la categoria Otros.');
   }
 
-  const categories = await repository.getCategories();
+  let categories = await repository.getCategories();
   const category = categories.find(item => item.id === categoryId);
-  const fallback = categories.find(item => item.id === FALLBACK_CATEGORY_ID);
 
   if (!category || !isManageableCategory(category)) {
     throw new Error('No se encontro la categoria para eliminar.');
   }
 
-  if (!fallback) {
+  // D-F2 (c): deletion must not depend on the startup having created «Otros»; validated first, so a rejection writes nothing.
+  if (!categories.some(item => item.id === FALLBACK_CATEGORY_ID)) {
+    await ensureBaseCategories(repository);
+    categories = await repository.getCategories();
+  }
+
+  if (!categories.some(item => item.id === FALLBACK_CATEGORY_ID)) {
     throw new Error('No existe la categoria Otros para reasignar movimientos.');
   }
 
