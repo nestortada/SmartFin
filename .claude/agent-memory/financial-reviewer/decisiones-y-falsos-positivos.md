@@ -33,3 +33,11 @@ Comportamientos que parecen defectos u optimizaciones pendientes y no lo son. An
 - Archivos y pruebas: `src/modules/accounts/useCases/manageDebitCards.ts` (`saveDebitCardFromForm`), `src/modules/accounts/ui/components/DebitCardFormModal.tsx`, `src/modules/transactions/useCases/executeAiCommandPlan.ts`.
 - Aplicable mientras: el propietario no apruebe ajustes de saldo desde la edición ni cambie A1.
 - Última validación: 2026-12-05 en 1df53ccf.
+
+## F5: «Otros» y las categorías base se aseguran sin migración y con `INSERT OR REPLACE` solo sobre IDs ausentes
+- Estado: confirmado
+- Problema o decisión: sustituye al antiguo defecto D3 («Otros» ausente en instalación nueva y tras el borrado financiero), corregido en la etapa 2.1 (D-F1 y D-F2, aprobadas el 2026-12-14) y con su reproducción retirada. `ensureBaseCategories` crea las 10 base si la tabla está vacía; si no, solo «Otros» si falta, y no recrea las que el usuario borró. Corre al abrir la app, después del borrado confirmado y en `deleteCategory` (solo si falta «Otros», después de validar: un rechazo no escribe). Pasa a `saveCategories` (`INSERT OR REPLACE`) solo los IDs ausentes en su lectura. La ventana entre esa lectura y la escritura se acepta porque ningún otro código inserta un ID base ausente (`updateCategory` solo reescribe filas existentes; `seedSmartFinDatabase` no tiene consumidores); cerrarla exige SQL nuevo (`INSERT OR IGNORE`). Que asegurar y reasignar no compartan transacción está en D-F5. No reportes como defecto la ausencia de migración ni que el aseguramiento suba `financial_data_revision`; sí reporta cualquier sobrescritura de una categoría existente o una escritura en un rechazo.
+- Evidencia: `__tests__/baseCategoriesPhase2.test.ts`; `docs/fase-2/PLAN.md` §2 (D-F1, D-F2, D-F5).
+- Archivos y pruebas: `src/modules/categories/useCases/baseCategories.ts`, `src/modules/categories/useCases/manageCategories.ts` (`deleteCategory`), `src/navigation/AppNavigator.tsx`.
+- Aplicable mientras: no haya SQL propio para el aseguramiento ni otro camino que inserte IDs base ausentes (incluido un consumidor nuevo de `seedSmartFinDatabase`).
+- Última validación: 2026-12-14 en 387fe96d.
