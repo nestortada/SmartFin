@@ -11,7 +11,8 @@ import { SHARED_LOSS_SCHEMA } from '../src/modules/transactions/database/sharedL
 import { SHARED_EXPENSE_INDEXES, SHARED_EXPENSE_SCHEMA, SHARED_EXPENSE_TRIGGERS } from '../src/modules/transactions/database/sharedExpenseSchema';
 import { createSqliteCategoryRepository } from '../src/modules/categories/repositories/sqliteCategoryRepository';
 import {
-  BASE_CATEGORIES, createCategory, deleteCategory, ensureBaseCategories, FALLBACK_CATEGORY_ID, tryEnsureBaseCategories,
+  BASE_CATEGORIES, createCategory, deleteCategory, ensureBaseCategories, ensureBaseCategoriesAfterDeletionRecovery,
+  FALLBACK_CATEGORY_ID, tryEnsureBaseCategories,
   updateCategory,
   type CategoryManagementRepository,
 } from '../src/modules/categories';
@@ -232,6 +233,24 @@ test('tryEnsureBaseCategories reports a failure instead of throwing, so opening 
   try {
     await expect(tryEnsureBaseCategories(f.categories)).resolves.toBe(true);
     expect(f.ids('categories')).toEqual(BASE_IDS);
+  } finally { f.native.close(); }
+});
+
+// AppNavigator calls this after an Android recovery (open while another owner recovers, and on returning to the app).
+test('after a recovery, only completed or cleanupPending ensure the base set again; other statuses write nothing', async () => {
+  const f = await freshInstall();
+  try {
+    await ensureBaseCategories(f.categories);
+    await deleteFinancialData(f, '44444444-4444-4444-8444-444444444444');
+    for (const status of ['none', 'unknown', 'running']) {
+      expect(await ensureBaseCategoriesAfterDeletionRecovery(status, f.categories)).toBe(false);
+    }
+    expect(f.ids('categories')).toEqual([]);
+    expect(await ensureBaseCategoriesAfterDeletionRecovery('cleanupPending', f.categories)).toBe(true);
+    expect(f.categoryRows()).toEqual(EXPECTED_BASE_ROWS);
+    expect(await ensureBaseCategoriesAfterDeletionRecovery('completed', f.categories)).toBe(true);
+    expect(f.categoryRows()).toEqual(EXPECTED_BASE_ROWS);
+    expect(f.integrity()).toEqual(CLEAN);
   } finally { f.native.close(); }
 });
 

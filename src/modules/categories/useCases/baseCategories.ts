@@ -48,3 +48,15 @@ export async function tryEnsureBaseCategories(
     return false;
   }
 }
+
+/**
+ * A financial deletion finished by a recovery (`completed` or `cleanupPending`) left `categories` empty after the
+ * startup ensure may already have run; any other status changes nothing. Never throws.
+ */
+export async function ensureBaseCategoriesAfterDeletionRecovery(
+  recoveryStatus: string,
+  repository: Pick<CategoryManagementRepository, 'getCategories' | 'saveCategories'>,
+): Promise<boolean> {
+  if (recoveryStatus !== 'completed' && recoveryStatus !== 'cleanupPending') return false;
+  return tryEnsureBaseCategories(repository);
+}

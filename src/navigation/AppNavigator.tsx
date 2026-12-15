@@ -47,7 +47,12 @@ import {
   type DriveBackupStatus,
 } from '../modules/settings';
 import { SettingsScreen } from '../modules/settings/ui/SettingsScreen';
-import { CategoriesScreen, createSqliteCategoryRepository, tryEnsureBaseCategories } from '../modules/categories';
+import {
+  CategoriesScreen,
+  createSqliteCategoryRepository,
+  ensureBaseCategoriesAfterDeletionRecovery,
+  tryEnsureBaseCategories,
+} from '../modules/categories';
 import { SubscriptionsScreen } from '../modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionCharge } from '../modules/subscriptions';
 import { CreditCardsScreen } from '../modules/creditCards/ui/CreditCardsScreen';
@@ -130,7 +135,10 @@ export function AppNavigator() {
         if (recoveryRunning && isMounted) {
           void settingsTaskRunner.current!(RECOVERY_RUNNING_MESSAGE, async owner => {
             const recovery = await awaitFinancialDeletionRecovery({ isCurrent: () => isMounted });
-            if (isMounted) presentDeletionRecovery(owner, recovery, 'open');
+            if (!isMounted) return;
+            presentDeletionRecovery(owner, recovery, 'open');
+            // The other owner's deletion may have emptied categories after the startup ensure below ran.
+            await ensureBaseCategoriesAfterDeletionRecovery(recovery.status, createSqliteCategoryRepository(openedDatabase));
           });
         }
 
@@ -412,7 +420,9 @@ export function AppNavigator() {
             isCurrent: () => listening,
             onRunning: () => owner.report(RECOVERY_RUNNING_MESSAGE),
           });
-          if (listening) presentDeletionRecovery(owner, recovery, 'foreground');
+          if (!listening) return;
+          presentDeletionRecovery(owner, recovery, 'foreground');
+          await ensureBaseCategoriesAfterDeletionRecovery(recovery.status, createSqliteCategoryRepository(database));
         });
         void refreshDriveBackupStatus(database).catch(() => {
           // The selected Drive provider can be unavailable while offline.
