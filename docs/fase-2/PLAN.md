@@ -1,0 +1,120 @@
+# Fase 2 — Cuentas y categorías base («Otros» y «Tarjeta por clasificar»)
+
+> Ruta en el repositorio: `docs/fase-2/PLAN.md`. Es la fuente de verdad de esta fase.
+> Claude Code lo lee al empezar cada sesión y actualiza el **tablero** (§8) al terminarla.
+> Solo el propietario modifica las secciones 1 a 4.
+
+## 1. Objetivo y alcance
+
+Que una instalación nueva, una actualización desde una base antigua y un borrado de datos financieros dejen la app con
+sus registros base y con todos los flujos de categorías y tarjetas funcionando.
+
+| # | Defecto | Reproducción |
+|---|---|---|
+| 1 | Una instalación nueva no tiene categorías: «Otros» (`category-other`) no existe. | `firstInstallCategories.repro.ts` (aceptación «Otros exists on a fresh installation») |
+| 2 | Sin «Otros», `deleteCategory` rechaza borrar cualquier categoría propia («No existe la categoria Otros para reasignar movimientos.»). | `firstInstallCategories.repro.ts` (aceptación «a custom category can be deleted…») |
+| 3 | El borrado de datos financieros elimina «Otros» y el borrado de categorías vuelve a fallar. | `firstInstallCategories.repro.ts` (aceptación «Otros survives…») |
+| 4 | «Tarjeta por clasificar» (`account-credit-card-unclassified`) es de tipo `bankAccount`, así que se trata como cuenta débito: aparece en la pantalla débito, se puede editar y cerrar desde allí, y bloquea un alta débito con su mismo banco y nombre. Si se cierra, `ensureUnclassifiedCreditCardAccount` la devuelve cerrada y los gastos a crédito posteriores van a una cuenta cerrada. Aplazado de 1b (D-F). | Se crea en 2.2 |
+| 5 | `seedSmartFinDatabase` (abre la base y escribe datos demo) sigue exportado en `src/database/index.ts`, aunque la app no lo llama. | — |
+
+**Hechos del código en `0d88084` (a confirmar en 2.0):**
+- `getDebitCardsOverview.isDebitCardAccount` y las cuentas de origen del pago de tarjeta (`CreditCardsScreen.tsx:274` y
+  `isPaymentSourceAccount` en `creditCardTransactionRelations.ts:188`) filtran por tipo (`bankAccount`/`savingsAccount`/`cash`), sin excluir el ID.
+- `deleteDebitCard` (`manageDebitCards.ts:180`) no tiene guardia de tipo ni de ID. `saveDebitCardFromForm` rechaza cuentas no débito (E3),
+  pero «Tarjeta por clasificar» es `bankAccount` y pasa la guardia.
+- `saveCategories` usa `INSERT OR REPLACE`: llamarlo sobre una categoría existente sobrescribe su nombre y color.
+- `deleteCategoryAndReassign` ejecuta 11 sentencias seguidas sin transacción explícita en el repositorio (ver D-F5).
+
+**Fuera de alcance:**
+- Fases 3 a 7: IA (incluido el formato numérico del prompt), UX general, teclado, mojibake, restauración y C3B, diseño, presupuestos.
+- Cambiar el tipo guardado de «Tarjeta por clasificar» o cualquier otro dato existente, salvo lo que apruebe D-F4.
+- Migraciones, esquema, dependencias, `.nvmrc`/`engines`, parches del driver y código nativo.
+- Retirar los repositorios mock y la versión síncrona de `getDashboardSummary`: los usan pruebas y helpers de referencia (backlog transversal).
+- 1a.5, decisión A, diagnóstico D-E y el backlog técnico de `docs/cierre-fase1b.md` §6.
+
+Si una etapa descubre que necesita algo fuera de alcance, **se detiene y lo informa**.
+
+## 2. Decisiones del propietario
+
+| Id | Decisión propuesta | Estado |
+|---|---|---|
+| **D-F1** (categorías iniciales) | Si la tabla `categories` está vacía (instalación nueva o tras el borrado financiero), se crea el **conjunto base de 10** con IDs fijos (Ingresos, Alimentación, Transporte, Vivienda, Entretenimiento, Salud, Servicios, Deudas, Inversiones y Otros). Si ya hay categorías, solo se asegura «Otros»; nunca se recrean las que el usuario borró. La lista vive en el dominio de `categories`, no en el mock. *Alternativa:* crear solo «Otros».| Propuesta |
+| **D-F2** (cuándo se asegura) | Un caso de uso idempotente, `ensureBaseCategories`, se ejecuta (a) al abrir la app, después de las migraciones; (b) después de un borrado financiero confirmado; y (c) dentro de `deleteCategory`, antes de reasignar, para que el borrado no dependa del arranque. Inserta solo los IDs que faltan y **nunca sobrescribe** el nombre ni el color de una categoría existente. Si falla al arrancar, la app abre igual y se reintenta en el siguiente arranque. Sin migración. *Alternativa descartada:* migración 6, que cambia el esquema y exige campaña Android. | Propuesta |
+| **D-F3** (protección de «Tarjeta por clasificar») | Es una cuenta del sistema. Se identifica por ID, no por tipo, y se excluye de: la pantalla y el resumen de cuentas débito, las cuentas de origen del pago de tarjeta, `deleteDebitCard`, `saveDebitCardFromForm` (edición) y la regla de identidad de A1/E2. Intentar cerrarla o editarla se rechaza con cero escrituras. Su tipo y sus datos guardados no cambian. La asignación de compras a crédito sin tarjeta no cambia. | Propuesta |
+| **D-F4** (instalaciones con la cuenta ya cerrada) | Si «Tarjeta por clasificar» está cerrada, `ensureUnclassifiedCreditCardAccount` la **reactiva** (solo `status` y `updated_at`; saldo y movimientos intactos) cuando una compra a crédito la necesita. Es una excepción explícita a E1, porque E1 trata de cuentas del usuario. *Alternativa:* no reactivarla y rechazar la compra con un mensaje. | Propuesta: **cambia un dato guardado, requiere aprobación** |
+| **D-F5** (atomicidad del borrado de categorías) | Si 2.0 confirma que `deleteCategoryAndReassign` no corre en una transacción, se **registra** como pendiente y se corrige junto con la campaña Android de la Fase 5. No se cambia en esta fase. Motivo: el fallo a mitad es improbable, no mueve saldos y corregirlo toca transacciones, lo que exige campaña. *Alternativa:* corregirlo aquí en una etapa 2.3B con una campaña API 24 y API 35 al final. | Propuesta |
+| **D-F6** (código muerto) | Se retira `seedSmartFinDatabase` y su export. `seedCreditCardDemoData` y los mocks se retiran solo si 2.0 confirma que nada fuera de las pruebas los usa; si no, pasan al backlog. | Propuesta |
+
+## 3. Invariantes
+
+- Deuda de cada tarjeta = Σ compras − Σ pagos, derivada de los movimientos y en centavos exactos.
+- Ningún movimiento cuenta dos veces como gasto o ingreso. Las transferencias y los pagos de tarjeta no son gasto.
+- Una operación rechazada no escribe nada. Un comando repetido no duplica nada: asegurar los registros base dos veces da las mismas filas.
+- Ningún saldo, movimiento ni extracto se reescribe. Las únicas escrituras nuevas son filas de categorías que faltan y, si se aprueba D-F4, el estado de «Tarjeta por clasificar».
+- Ninguna categoría existente cambia de nombre, color, tipo o macrocategoría por el aseguramiento.
+- Después de cualquier operación, `PRAGMA foreign_key_check` queda vacío: ningún movimiento, división, comercio, sobre o suscripción apunta a una categoría inexistente.
+- Solo datos sintéticos.
+- Ninguna prueba, reproducción u oráculo se debilita, omite o reescribe sin aprobación del propietario y revisión de `test-reviewer`.
+
+## 4. Proceso ligero (obligatorio en esta fase)
+
+Se mantiene la regla «Rigor proporcional» de `smartfin-phase-delivery`. Para esta fase:
+
+| Tipo de cambio | Lo que se exige | Lo que **no** se exige |
+|---|---|---|
+| Aseguramiento idempotente de filas base (2.1) | SQLite real en Node: instalación nueva, base antigua sin «Otros», base con «Otros» renombrado, borrado financiero, doble ejecución y ejecución concurrente; `foreign_key_check` vacío | Matriz de inyección de fallos, campaña Android |
+| Guardia o filtro sin escrituras nuevas (2.2) | Rechazo ⇒ **cero escrituras** (tablas antes y después) en cada punto de entrada; casos válidos intactos; prueba de render de las pantallas afectadas | Campaña Android |
+| Reactivación de D-F4 (2.2) | Solo cambian `status` y `updated_at`; saldo, movimientos y patrimonio idénticos | Inyección de fallos |
+| Retirar código sin consumidores (2.3) | `tsc`, lint y Jest completos sin cambios de cifras ajenas | Informe propio |
+
+**Reglas de entrega:**
+1. **Diffs pequeños.** Como guía, ≤ 300 líneas de código de producción por etapa.
+2. **Sin SQL nuevo.** El aseguramiento y las guardias reutilizan los métodos existentes de los repositorios. Si una etapa necesita SQL nuevo, transacciones, esquema o nativo, **se detiene y pregunta**: eso activaría la campaña Android.
+3. **Evidencia.** No se versionan archivos JSON nuevos en `docs/`. Las evidencias de Jest van a `artifacts/`.
+4. **Informe de etapa de una página** en la descripción del commit o PR (formato en §6).
+5. **Un solo documento de fase:** `docs/cierre-fase2.md`, de máximo 2 páginas, con las secciones obligatorias de `smartfin-phase-delivery`.
+6. **Android.** Sin cambios de SQL, transacciones ni nativo no hay campaña de equivalencia: basta la prueba manual de §7.
+7. **Revisores** según `CLAUDE.md`, una pasada por etapa. Los hallazgos se resuelven en la misma etapa o pasan a pendientes.
+
+## 5. Etapas
+
+| Etapa | Contenido | Criterio de aceptación |
+|---|---|---|
+| **2.0 Preparación** | (a) Versionar este plan en la rama `fase-2`. (b) Estado inicial en solo lectura: commit, `/verificar`, `npm run test:reproductions`. (c) Inventario: punto de arranque donde la app abre la base (dónde llamar a `ensureBaseCategories`); todos los consumidores de `UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID` y de los filtros por tipo `bankAccount` (débito, origen de pagos, IA, A1/E2, dashboard y patrimonio); si `deleteCategoryAndReassign` corre dentro de alguna transacción del llamador (D-F5); consumidores de `seedSmartFinDatabase`, `seedCreditCardDemoData` y los mocks (D-F6). No se cambia código de producto. | Tablero con el estado inicial y las cifras reales. Inventario con archivo:línea. Respuesta explícita para D-F5 y D-F6. Sin cambios en `src/` ni `android/`. |
+| **2.1 «Otros» y categorías base (D-F1, D-F2)** | `BASE_CATEGORIES` en el dominio de `categories` y `ensureBaseCategories` (lee, inserta solo los IDs que faltan, nunca sobrescribe). Llamadas en el arranque, tras el borrado financiero confirmado y en `deleteCategory`. Promover las 3 `test.failing` de `firstInstallCategories.repro.ts` y retirar sus caracterizaciones, con revisión de `test-reviewer`. | Pasan las 3 aceptaciones. Instalación nueva ⇒ las 10 base (o solo «Otros», según D-F1). Base antigua con categorías propias y sin «Otros» ⇒ solo se añade «Otros» y las propias quedan idénticas. «Otros» renombrado o recoloreado no se sobrescribe. Dos ejecuciones seguidas o concurrentes ⇒ mismas filas. Borrado financiero ⇒ «Otros» vuelve y borrar una categoría reasigna a «Otros». `foreign_key_check` vacío en todos los escenarios. Un fallo del aseguramiento no impide abrir la app. |
+| **2.2 «Tarjeta por clasificar» (D-F3, D-F4)** | Primero, una reproducción que falle hoy (`unclassifiedCardProtection.repro.ts`): la cuenta aparece en el resumen débito y entre las cuentas de origen del pago; `deleteDebitCard` la cierra; `saveDebitCardFromForm` la renombra; un alta débito con su banco y nombre se rechaza por A1; cerrada, la siguiente compra a crédito sin tarjeta va a una cuenta cerrada. Después, un predicado único `isSystemAccount` (o equivalente) y aplicar D-F3 y D-F4. | No aparece en la pantalla débito ni como origen de pago. Cerrarla o editarla por cualquier flujo se rechaza con cero escrituras. Un alta débito con ese banco y nombre no choca con ella. Con D-F4: una cuenta cerrada se reactiva al necesitarla, con saldo, movimientos y patrimonio idénticos. Las compras a crédito con y sin tarjeta, los pagos y la deuda quedan iguales. E3 sigue pasando. Pruebas de render de la pantalla débito y del modal de pago. |
+| **2.3 Limpieza y documentación (D-F6)** | Retirar `seedSmartFinDatabase` (y lo que permita D-F6). Alinear la documentación con el código: ARQUITECTURA §4–5, BASE_DE_DATOS §3, §11 y §13, MODULOS_Y_FLUJOS y PRODUCTO_Y_ALCANCE (registros base, cuándo se aseguran, cuenta del sistema). | `tsc`, lint y Jest sin regresiones. Ninguna referencia a lo retirado fuera de las pruebas. La documentación describe «Otros», el conjunto base y «Tarjeta por clasificar» como el código. |
+| **2.4 Cierre** | Prueba manual del propietario (§7). `docs/cierre-fase2.md`, fila en `INDICE.md`, actualización de `ROADMAP.md` y `PRUEBAS_Y_CALIDAD.md`. Pendientes por destino (incluido D-F5 si quedó registrado). | Documentación coherente con el código. Sin `test.failing` de Fase 2. La revisión final no tiene hallazgos críticos ni altos abiertos. Merge a `main` autorizado, **sin squash**. |
+
+## 6. Informe de etapa (máximo una página)
+
+1. Rama, commit inicial y commit final.
+2. Archivos cambiados (A/M/D) y una línea de motivo por archivo.
+3. Decisión aplicada.
+4. Pruebas: suites y pruebas aprobadas, omitidas y fallidas, antes y después. Copiar las cifras reales de `/verificar` y `test:reproductions`.
+5. Qué `test.failing` pasó a la suite estable y qué caracterización se eliminó.
+6. Revisores invocados: hallazgos y cómo se resolvieron.
+7. Riesgos, pendientes y lo que no se hizo.
+
+## 7. Prueba manual (propietario, en 2.4)
+
+Con una build de prueba (`com.smartfin.prueba` o equivalente), nunca con datos reales:
+
+1. **Instalación nueva:** abrir Categorías. Deben aparecer «Otros» y, según D-F1, el resto del conjunto base.
+2. Crear la categoría «Mascotas», registrar un gasto con ella y borrarla. **El gasto debe quedar en «Otros».**
+3. Intentar borrar «Otros». **Debe rechazarse.**
+4. Ajustes → borrar datos financieros. Después, crear una categoría y borrarla. **Debe funcionar y «Otros» debe existir.**
+5. Registrar una compra a crédito sin tarjeta. **Debe ir a «Tarjeta por clasificar».** Comprobar que esa cuenta **no aparece** en Cuentas débito ni como cuenta de origen al pagar una tarjeta.
+6. Crear una cuenta débito con el mismo banco y nombre que «Tarjeta por clasificar». **No debe chocar con ella.**
+7. **Actualización:** instalar la build de `main` anterior a la fase, crear una categoría propia (sin «Otros») y luego instalar la build nueva encima. **Debe aparecer «Otros» y la categoría propia debe seguir igual.**
+8. Si se aprobó D-F4: en la build anterior, cerrar «Tarjeta por clasificar» desde Cuentas débito; actualizar y registrar una compra a crédito sin tarjeta. **La compra debe quedar en la cuenta reactivada, sin cambios de saldo.**
+
+## 8. Tablero
+
+|Etapa|Estado|Rama / commit|Evidencia clave|
+|-|-|-|-|
+|2.0 Preparación|Pendiente|—|—|
+|2.1 «Otros» y categorías base|Pendiente|—|—|
+|2.2 «Tarjeta por clasificar»|Pendiente|—|—|
+|2.3 Limpieza y documentación|Pendiente|—|—|
+|2.4 Cierre|Pendiente|—|—|
