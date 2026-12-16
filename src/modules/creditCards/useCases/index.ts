@@ -16,6 +16,7 @@ export {
   associatePendingTransactionsForCreditCard,
   ensureUnclassifiedCreditCardAccount,
   findMatchingCreditCardAccount,
+  isPaymentSourceAccount,
   reconcileCreditCardTransactions,
   registerCreditCardPayment,
   resolveCreditCardTransactionTarget,

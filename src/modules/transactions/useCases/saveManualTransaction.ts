@@ -479,7 +479,8 @@ async function saveManualTransactionInScope(
   // nothing that moves balances changes. This first check covers what is known before resolving the card target, so a
   // rejection never follows the creation of the unclassified card account: a credit purchase keeps its account only if
   // the selected one resolves to itself without writes (an active card, or the unclassified account that already
-  // exists). The full check runs once the movement is built (a hint may still resolve to another card, without writes).
+  // exists; D-F4 may reactivate a closed one, and in SQLite a later rejection rolls that write back). The full check runs
+  // once the movement is built (a hint may still resolve to another card, without writes).
   const isTransfer = transactionType === 'internalTransfer';
   const selectedAccount = accounts.find(account => account.id === accountId);
   const resolvesWithoutWrites = selectedAccount !== undefined && (selectedAccount.id === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID ||
@@ -541,8 +542,13 @@ async function saveManualTransactionInScope(
     }
   }
 
+  // Accounts the balance impacts start from. In SQLite, the rows read after resolving the card target: D-F4 may have
+  // just reactivated «Tarjeta por clasificar», and the earlier read would save it back as closed. That resolution is the
+  // only write between both reads, and a credit purchase moves no balance, so nothing else changes.
+  let impactAccounts = accounts;
   if (persisted) {
     const currentAccounts = await accountRepository.getAccounts();
+    impactAccounts = currentAccounts;
     const source = currentAccounts.find(account => account.id ===
       (transactionType === 'internalTransfer' ? accountId : targetAccountId));
     const target = currentAccounts.find(account => account.id === requestedTargetAccountId);
@@ -610,7 +616,7 @@ async function saveManualTransactionInScope(
 
   if (editingTransaction) {
     applyTransactionImpact({
-      accounts,
+      accounts: impactAccounts,
       accountUpdates,
       multiplier: -1,
       transaction: editingTransaction,
@@ -623,7 +629,7 @@ async function saveManualTransactionInScope(
       );
       if (existingTransferTax) {
         applyTransactionImpact({
-          accounts,
+          accounts: impactAccounts,
           accountUpdates,
           multiplier: -1,
           transaction: existingTransferTax,
@@ -633,7 +639,7 @@ async function saveManualTransactionInScope(
   }
 
   applyTransactionImpact({
-    accounts,
+    accounts: impactAccounts,
     accountUpdates,
     multiplier: 1,
     transaction,
@@ -650,7 +656,7 @@ async function saveManualTransactionInScope(
 
   if (transferTaxTransaction) {
     applyTransactionImpact({
-      accounts,
+      accounts: impactAccounts,
       accountUpdates,
       multiplier: 1,
       transaction: transferTaxTransaction,

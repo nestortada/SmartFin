@@ -7,6 +7,7 @@ import {
   requireExactCopAmountCents,
   requireValidCopAmountCents,
 } from '../../../shared/utils/copAmountValidation';
+import { isSystemAccount, SYSTEM_ACCOUNT_MESSAGE } from './systemAccounts';
 
 export type DebitCardIncomeFrequency = 'none' | 'biweekly' | 'monthly' | 'specificDay';
 export type DebitCardIncomeType = 'salary' | 'allowance' | 'business' | 'other';
@@ -90,6 +91,8 @@ export async function saveDebitCardFromForm(
   if (!name) {
     throw new Error('Ingresa el nombre de la tarjeta debito.');
   }
+  // D-F3 (b): a system account is never edited.
+  if (input.accountId !== undefined && isSystemAccount({ id: input.accountId })) throw new Error(SYSTEM_ACCOUNT_MESSAGE);
 
   const accounts = await repository.getAccounts();
   const existingAccount = input.accountId
@@ -154,7 +157,8 @@ function identityText(value: string): string {
 }
 
 function isActiveDebitAccountNamed(account: Account, bankName: string, name: string): boolean {
-  return account.status === 'active' && isDebitAccount(account) && hasIdentity(account, bankName, name);
+  // D-F3 (c): a system account takes no part in the A1/E2 identity.
+  return account.status === 'active' && isDebitAccount(account) && !isSystemAccount(account) && hasIdentity(account, bankName, name);
 }
 
 /** A1 identity of any account row: the same bank and name. */
@@ -181,6 +185,8 @@ export async function deleteDebitCard(
   repository: DebitAccountRepository,
   accountId: string,
 ): Promise<void> {
+  // D-F3 (b): a system account is never closed.
+  if (isSystemAccount({ id: accountId })) throw new Error(SYSTEM_ACCOUNT_MESSAGE);
   const accounts = await repository.getAccounts();
   const account = accounts.find(candidate => candidate.id === accountId);
 

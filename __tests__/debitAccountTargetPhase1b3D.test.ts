@@ -6,7 +6,7 @@
 // SQLite real en Node, en memoria, con datos sintéticos. En cada rechazo se comparan todas las tablas antes y después y el
 // patrimonio y el disponible del dashboard.
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
-import { NOT_A_DEBIT_ACCOUNT_MESSAGE, saveDebitCardFromForm } from '../src/modules/accounts';
+import { NOT_A_DEBIT_ACCOUNT_MESSAGE, saveDebitCardFromForm, SYSTEM_ACCOUNT_MESSAGE } from '../src/modules/accounts';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 import { buildClarificationQuestions, normalizeAiCommandPlan } from '../src/modules/transactions/useCases/aiCommandPlanner';
 import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../src/modules/creditCards';
@@ -147,13 +147,17 @@ describe('E3 in the use case: saveDebitCardFromForm rejects editing an account t
   });
 });
 
-describe('E3 applies to the AI only for «Tarjeta por clasificar» (it is a bankAccount)', () => {
-  test('characterization: the use case (form path) can still rename it, keeping its type, status and balance', async () => {
+describe('«Tarjeta por clasificar» (a bankAccount): E3 covers the AI, D-F3 the form', () => {
+  // Inverted in phase 2.2 (owner, 2026-12-15): D-F3(b) replaces the 1b characterization that the form could rename it.
+  test('regression: the use case (form path) rejects renaming it, with zero writes (D-F3 b)', async () => {
     const f = await withAccountTypes();
     try {
-      await saveDebitCardFromForm(f.accountRepository, { accountId: UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID, bankName: 'Pendiente', name: 'Por clasificar' });
+      const before = tables(f.native);
+      await expect(saveDebitCardFromForm(f.accountRepository, { accountId: UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID, bankName: 'Pendiente', name: 'Por clasificar' }))
+        .rejects.toThrow(SYSTEM_ACCOUNT_MESSAGE);
+      expect(tables(f.native)).toEqual(before);
       expect(row(f.native, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID))
-        .toMatchObject({ name: 'Por clasificar', type: 'bankAccount', status: 'active', balance_amount: 0 });
+        .toMatchObject({ name: 'Tarjeta por clasificar', type: 'bankAccount', status: 'active', balance_amount: 0 });
     } finally { f.native.close(); }
   });
 });
