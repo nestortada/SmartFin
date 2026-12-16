@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import type { Account } from '../../../accounts';
+import { isSelectableDebitAccount } from '../../../accounts/useCases/systemAccounts';
 import type { Category } from '../../../categories';
 import type { Transaction, TransactionType } from '../../types';
 import { formatCopAmountInput, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
@@ -157,12 +158,12 @@ export function AddTransactionModal({
         .filter(account => account.status === 'active')
         .filter(account => {
           if (isIncome || isTransfer) {
-            return isDebitAccount(account);
+            return isSelectableDebitAccount(account);
           }
 
           return isCreditOperation(newOperationType)
             ? account.type === 'creditCard'
-            : isDebitAccount(account);
+            : isSelectableDebitAccount(account);
         }),
     [accounts, isIncome, isTransfer, newOperationType],
   );
@@ -170,7 +171,7 @@ export function AddTransactionModal({
     () =>
       accounts
         .filter(account => account.status === 'active')
-        .filter(isDebitAccount)
+        .filter(isSelectableDebitAccount)
         .filter(account => account.id !== newAccount),
     [accounts, newAccount],
   );
@@ -951,10 +952,6 @@ function formatAmountInput(value: string): string {
 
 function isCreditOperation(operationType: AddTransactionModalProps['newOperationType']): boolean {
   return operationType.toLowerCase().includes('cr');
-}
-
-function isDebitAccount(account: Account): boolean {
-  return ['cash', 'bankAccount', 'savingsAccount'].includes(account.type);
 }
 
 export function parseAmountInput(value: string): number {

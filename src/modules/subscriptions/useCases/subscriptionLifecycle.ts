@@ -10,6 +10,7 @@ import type {
   SubscriptionAlert,
 } from '../repositories/SubscriptionRepository';
 import type { Transaction } from '../../transactions/types';
+import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import {
   addDays,
   nextContractDate,
@@ -79,7 +80,8 @@ export function validateSubscription(
       account.currency !== 'COP' ||
       !['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(
         account.type ?? '',
-      )
+      ) ||
+      isSystemAccount(account) // D-F3 (b)
     )
       throw new Error('La cuenta no es compatible o está inactiva.');
   }
@@ -188,7 +190,7 @@ export function updateSubscriptionState(
   candidate.reminders.offsets = [...new Set(candidate.reminders.offsets)].sort(
     (a, b) => b - a,
   );
-  // A pre-existing closed account may remain during unrelated descriptive edits.
+  // A pre-existing closed (or system, D-F3) account may remain during unrelated descriptive edits.
   validateSubscription(
     state,
     candidate,
@@ -196,7 +198,8 @@ export function updateSubscriptionState(
       candidate.accountId !== value.accountId ||
       state.accounts.some(
         account =>
-          account.id === value.accountId && account.status === 'active',
+          account.id === value.accountId && account.status === 'active' &&
+          !isSystemAccount(account),
       ),
   );
   if (
@@ -663,7 +666,8 @@ export function synchronizeSubscriptionState(
       !['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(
         account.type ?? '',
       ) ||
-      account.currency !== 'COP'
+      account.currency !== 'COP' ||
+      isSystemAccount(account) // D-F3: a legacy subscription on it needs another account
     ) {
       const id = `subscription-account-${subscription.id}`;
       wantedAlerts.add(id);

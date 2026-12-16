@@ -193,23 +193,22 @@ test('D-F4 (owner, 2026-12-15): closed with a non-zero balance, it is not reacti
   } finally { f.native.close(); }
 });
 
-test('D-F4 in an edit: moving a legacy debit expense on the closed account to credit leaves it active (stale read)', async () => {
+// Rewritten in 2.2B (owner, 2026-12-15): a legacy debit movement on the account can no longer be edited into credit
+// (unclassifiedCardGuardsPhase2.test.tsx). The edit path of D-F4 is now a debit expense on a real account turned into
+// a credit purchase without a card. With that guard no edit moves the account's balance, so the stale-read case fixed
+// in 2.2 (saveManualTransaction, impactAccounts) is no longer reachable; this checks the edit end to end.
+test('D-F4 in an edit: turning a debit expense into a credit purchase without a card reactivates the closed account', async () => {
   const f = await withUnclassified();
   try {
-    // Synthetic legacy state from before 2.2: a debit expense and an income on the account, balance back to 0, closed.
-    const { transaction } = await f.save({ accountId: UNCLASSIFIED, merchantName: 'Gasto heredado', operationType: 'Débito', amount: 10000 });
-    await f.save({ accountId: UNCLASSIFIED, merchantName: 'Ingreso heredado', transactionType: 'income', amount: 10000 });
-    expect(f.unclassified()).toMatchObject({ balance_amount: 0 });
+    const { transaction } = await f.save({ accountId: 'bank', merchantName: 'Compra en tienda', operationType: 'Débito', amount: 10000 });
     closeUnclassified(f);
-    const { wealth } = await wealthOf(f);
+    const before = f.unclassified();
     await updateTransactionQuickly(f, transaction.id, { kind: 'paymentMethod', operationType: 'Crédito' });
     expect(one(f, 'SELECT account_id, payment_method FROM transactions WHERE id = ?', transaction.id))
       .toEqual({ account_id: UNCLASSIFIED, payment_method: 'credit' });
-    // The debit impact is reversed once: the expense no longer reduces the balance.
-    expect(f.unclassified()).toMatchObject({ status: 'active', balance_amount: 10000 });
-    // Reported to the owner (2.2): the zero-balance check runs before the edit reverses its debit impact, so this
-    // reactivated account brings 10,000 back into net worth. Correct accounting, but it does enter net worth.
-    expect((await wealthOf(f)).wealth).toBe(wealth + 10000);
+    expect(f.unclassified()).toEqual({ ...before, status: 'active', updated_at: FINANCIAL_TEST_DATE.toISOString() });
+    // The debit impact on the bank is reversed once.
+    expect(one(f, "SELECT balance_amount FROM accounts WHERE id = 'bank'")).toEqual({ balance_amount: 1000000 });
   } finally { f.native.close(); }
 });
 

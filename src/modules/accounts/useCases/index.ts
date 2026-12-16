@@ -21,4 +21,7 @@ export {
   type DebitCardIncomeType,
   type DebitCardRecurringIncome,
 } from './manageDebitCards';
-export { isSystemAccount, SYSTEM_ACCOUNT_MESSAGE, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from './systemAccounts';
+export {
+  isSelectableDebitAccount, isSystemAccount, SYSTEM_ACCOUNT_BALANCE_MESSAGE, SYSTEM_ACCOUNT_LEGACY_MESSAGE,
+  SYSTEM_ACCOUNT_MESSAGE, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID,
+} from './systemAccounts';

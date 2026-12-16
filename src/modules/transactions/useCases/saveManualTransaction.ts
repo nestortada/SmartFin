@@ -17,6 +17,9 @@ import { readCurrentManualTransaction, type SqliteTransactionRepository } from '
 import type { Transaction, TransactionType } from '../types';
 import { requireCurrentTransaction, withManualTransactionScope } from './manualTransactionScope';
 import { isSQLiteParticipant } from '../../../database/managedSQLite';
+import {
+  isSystemAccount, SYSTEM_ACCOUNT_BALANCE_MESSAGE, SYSTEM_ACCOUNT_LEGACY_MESSAGE,
+} from '../../accounts/useCases/systemAccounts';
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
 import { encodeTransactionDate, transactionDateKey, type TransactionDate } from '../../../shared/utils/transactionDate';
 import { addCopAmounts } from '../../../shared/utils/exactCopCents';
@@ -421,6 +424,24 @@ function keepsBalanceIdentity(
     (!targetMovesMoney || (previous.targetAccountId ?? undefined) === (next.targetAccountId ?? undefined));
 }
 
+export const CLOSED_CARD_EDIT_MESSAGE = 'La tarjeta de esta compra está cerrada: elige una tarjeta activa para editarla.';
+
+/**
+ * D-F3 (b), owner 2026-12-15: a movement that moves money never touches a system account, and an edit of a legacy one
+ * is accepted only if nothing that moves balances changes (same amount and balance identity).
+ */
+function requireNoSystemAccountImpact(
+  next: Pick<Transaction, 'targetAccountId' | 'type' | 'paymentMethod' | 'amount'> & { accountId?: string },
+  previous?: Transaction,
+) {
+  const touches = (movement: typeof next) => movement.paymentMethod !== 'credit' &&
+    [movement.accountId, movement.type === 'internalTransfer' ? movement.targetAccountId : undefined]
+      .some(id => id !== undefined && isSystemAccount({ id }));
+  if (!touches(next) && !(previous && touches(previous))) return;
+  if (!previous || !touches(previous)) throw new Error(SYSTEM_ACCOUNT_BALANCE_MESSAGE);
+  if (previous.amount !== next.amount || !keepsBalanceIdentity(previous, next)) throw new Error(SYSTEM_ACCOUNT_LEGACY_MESSAGE);
+}
+
 function requirePrincipalTransaction(transaction?: Transaction) {
   if (transaction?.type === 'internalTransfer' && transaction.direction === 'inflow') {
     throw new Error('Edita o elimina la transferencia desde su movimiento de origen.');
@@ -493,6 +514,20 @@ async function saveManualTransactionInScope(
     type: transactionType,
   })) requireValidCopAmountCents(amount);
 
+  // 2.2B guards: after the amount checks (an invalid amount keeps its own message) and before any read or write that
+  // resolves the card target.
+  requireNoSystemAccountImpact({
+    accountId, amount, paymentMethod: isCreditCardExpense ? 'credit' : 'debit', type: transactionType,
+    targetAccountId: transactionType === 'internalTransfer' ? requestedTargetAccountId : undefined,
+  }, editingTransaction ?? undefined);
+  // Owner, 2026-12-15: an edit of a credit purchase never lands on a closed real card and never moves on its own
+  // from one (with no account chosen, the card it is on is the one that counts). Another active card can be chosen.
+  const editedCardId = accountId ?? editingTransaction?.accountId;
+  if (editingTransaction && isCreditCardExpense &&
+      accounts.some(account => account.id === editedCardId && account.type === 'creditCard' && account.status !== 'active')) {
+    throw new Error(CLOSED_CARD_EDIT_MESSAGE);
+  }
+
   const nowDate = requestedNow ?? currentDate;
   const now = nowDate.toISOString();
   const effectiveTransactionDate = transactionDate instanceof Date
@@ -545,6 +580,7 @@ async function saveManualTransactionInScope(
   // Accounts the balance impacts start from. In SQLite, the rows read after resolving the card target: D-F4 may have
   // just reactivated «Tarjeta por clasificar», and the earlier read would save it back as closed. That resolution is the
   // only write between both reads, and a credit purchase moves no balance, so nothing else changes.
+  // Since 2.2B no edit moves that account's balance (requireNoSystemAccountImpact): this stays as a defense.
   let impactAccounts = accounts;
   if (persisted) {
     const currentAccounts = await accountRepository.getAccounts();
