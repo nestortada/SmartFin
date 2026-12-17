@@ -1,4 +1,3 @@
-export { seedCreditCardDemoData } from './database';
 export { useCreditCardsOverview } from './hooks';
 export {
   createSqliteCreditCardAlertRepository,

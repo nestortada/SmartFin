@@ -62,7 +62,7 @@ src/modules/<feature>/
 ├── useCases/       # reglas de negocio
 ├── repositories/   # persistencia y contratos
 ├── services/       # límites de plataforma
-├── database/       # seed o soporte específico
+├── database/       # esquema o soporte específico
 ├── types/          # tipos de dominio
 └── index.ts         # API pública del módulo
 ```
@@ -84,14 +84,13 @@ sequenceDiagram
     DB->>DB: foreign_keys ON
     DB->>DB: aplicar esquema y migraciones
     Nav->>Repos: cargar ajustes
-    Nav->>Repos: comprobar cuentas y categorías
-    alt Base vacía
-        Nav->>Repos: sembrar categorías y cuentas demo
-        Nav->>Repos: sembrar demo de tarjetas
-    end
+    Nav->>Repos: recuperar un borrado financiero interrumpido
+    Nav->>Repos: asegurar categorías base (tryEnsureBaseCategories)
     Nav->>Nav: configurar bloqueo si aplica
     Nav->>UI: mostrar dashboard
 ```
+
+El arranque no siembra datos de demostración ni crea cuentas. `tryEnsureBaseCategories` inserta las 10 categorías base en una base sin categorías y, si ya hay categorías propias, solo «Otros» cuando falta; nunca sobrescribe una existente y un fallo no impide abrir la app (se reintenta al borrar una categoría y en el siguiente arranque). La cuenta del sistema «Tarjeta por clasificar» se crea, o se reactiva si está cerrada con saldo 0, solo cuando una compra a crédito sin tarjeta la necesita.
 
 La conexión se comparte mediante una promesa a nivel de módulo. Al desmontar el navegador se cierra. Después de exportar un respaldo, se reabre y se reconstruye el repositorio de ajustes.
 
@@ -112,7 +111,7 @@ La barra inferior comparte accesos a inicio, movimientos y el menú de más opci
 
 - el bloqueo global de acceso;
 - la actualización del dashboard tras mutaciones;
-- borrado y re-seed;
+- borrado de datos financieros y aseguramiento posterior de las categorías base;
 - estado de respaldo;
 - borradores de transferencia enviados desde cuentas débito.
 
@@ -201,7 +200,7 @@ La fase 3.1 mantiene pantalla, hook y cursores. El adaptador del historial conse
 | Números JS para dinero | Simplicidad | Riesgo de precisión; los flujos actuales redondean importes sensibles |
 | Metadatos en `description` | Evita migraciones tempranas | Menor consultabilidad y contrato implícito |
 | DDL idempotente y migraciones versionadas | Instalaciones anteriores conservadas | Versiones 1, 2, 3 y 4 aplicadas transaccionalmente |
-| Mocks como seed y fallback | Desarrollo rápido | Los datos demo pueden confundirse con datos reales si no se distinguen |
+| Mocks como fallback | Desarrollo rápido | Los datos demo pueden confundirse con datos reales si no se distinguen |
 
 ## 11. Límites para nuevas capacidades
 
