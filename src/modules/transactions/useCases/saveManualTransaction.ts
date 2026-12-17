@@ -434,8 +434,10 @@ function requireNoSystemAccountImpact(
   next: Pick<Transaction, 'targetAccountId' | 'type' | 'paymentMethod' | 'amount'> & { accountId?: string },
   previous?: Transaction,
 ) {
+  // 2.2C: the target counts for transfers and card payments, the two types whose target moves money.
   const touches = (movement: typeof next) => movement.paymentMethod !== 'credit' &&
-    [movement.accountId, movement.type === 'internalTransfer' ? movement.targetAccountId : undefined]
+    [movement.accountId, movement.type === 'internalTransfer' || movement.type === 'creditCardPayment'
+      ? movement.targetAccountId : undefined]
       .some(id => id !== undefined && isSystemAccount({ id }));
   if (!touches(next) && !(previous && touches(previous))) return;
   if (!previous || !touches(previous)) throw new Error(SYSTEM_ACCOUNT_BALANCE_MESSAGE);
@@ -518,7 +520,8 @@ async function saveManualTransactionInScope(
   // resolves the card target.
   requireNoSystemAccountImpact({
     accountId, amount, paymentMethod: isCreditCardExpense ? 'credit' : 'debit', type: transactionType,
-    targetAccountId: transactionType === 'internalTransfer' ? requestedTargetAccountId : undefined,
+    targetAccountId: transactionType === 'internalTransfer' ? requestedTargetAccountId
+      : transactionType === 'creditCardPayment' ? requestedTargetAccountId ?? editingTransaction?.targetAccountId : undefined,
   }, editingTransaction ?? undefined);
   // Owner, 2026-12-15: an edit of a credit purchase never lands on a closed real card and never moves on its own
   // from one (with no account chosen, the card it is on is the one that counts). Another active card can be chosen.

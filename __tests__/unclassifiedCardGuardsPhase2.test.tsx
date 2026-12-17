@@ -3,7 +3,8 @@
 // Real SQLite in Node with synthetic data; only the in-memory reminder service is a double. AddTransactionModal renders
 // with react-test-renderer and native modules mocked. Every rejection compares all tables.
 // Legacy movements on the account (possible before 2.2) are seeded with SQL, because the use case now rejects them.
-// Pending, by owner decision: deleting a legacy movement on the account (it moves its balance).
+// Owner, 2026-12-15: deleting a legacy movement on the account is allowed (it is how a legacy balance is cleaned).
+// 2.2C adds card payments whose target is the account.
 import React from 'react';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
@@ -12,7 +13,8 @@ import {
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID as UNCLASSIFIED,
 } from '../src/modules/accounts/useCases/systemAccounts';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
-import { CLOSED_CARD_EDIT_MESSAGE } from '../src/modules/transactions/useCases/saveManualTransaction';
+import { registerCreditCardPayment } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
+import { CLOSED_CARD_EDIT_MESSAGE, deleteManualTransactionSafely } from '../src/modules/transactions/useCases/saveManualTransaction';
 import { updateTransactionQuickly } from '../src/modules/transactions/useCases/updateTransactionQuickly';
 import { createSqliteSharedExpenseRepository } from '../src/modules/transactions/repositories/sqliteSharedExpenseRepository';
 import { createSharedExpenseApi } from '../src/modules/transactions/useCases/createSharedExpenseApi';
@@ -153,6 +155,26 @@ describe('saveManualTransaction never moves the balance of «Tarjeta por clasifi
     } finally { f.native.close(); }
   });
 
+  // Owner, 2026-12-15 (D-F3, pending a): deleting a legacy movement is allowed; it is how a legacy balance is cleaned.
+  test('deleting that legacy expense is allowed and reverses only that movement', async () => {
+    const { f, legacy } = await withLegacyDebit();
+    try {
+      const before = tables(f);
+      await deleteManualTransactionSafely({ ...f, accounts: await f.accountRepository.getAccounts(), transaction: legacy });
+      const after = tables(f);
+      expect(after.transactions).toEqual((before.transactions as Row[]).filter(row => row.id !== legacy.id));
+      // Only the system account changes: its balance goes back to 0 (and its updated_at stamp).
+      const withoutSystemStamp = (rows: unknown[] = []) => (rows as Row[])
+        .map(({ updated_at: stamp, ...row }) => row.id === UNCLASSIFIED ? row : { ...row, updated_at: stamp });
+      expect(withoutSystemStamp(after.accounts)).toEqual(withoutSystemStamp(before.accounts)
+        .map(row => row.id === UNCLASSIFIED ? { ...row, balance_amount: 0 } : row));
+      // financial_data_revision is the change counter every financial write bumps.
+      const unchanged = (tableSet: Record<string, unknown[]>) => Object.fromEntries(Object.entries(tableSet)
+        .filter(([name]) => !['transactions', 'accounts', 'financial_data_revision'].includes(name)));
+      expect(unchanged(after)).toEqual(unchanged(before));
+    } finally { f.native.close(); }
+  });
+
   test('a descriptive edit of that legacy expense is accepted and its balance stays as it is (D-F3 d)', async () => {
     const { f, legacy, edit } = await withLegacyDebit();
     try {
@@ -160,6 +182,79 @@ describe('saveManualTransaction never moves the balance of «Tarjeta por clasifi
       expect(one(f, 'SELECT account_id, amount, merchant_name, date FROM transactions WHERE id = ?', legacy.id))
         .toEqual({ account_id: UNCLASSIFIED, amount: 10000, merchant_name: 'Gasto heredado renombrado', date: '2026-10-05' });
       expect(balanceOf(f, UNCLASSIFIED)).toBe(-10000);
+    } finally { f.native.close(); }
+  });
+});
+
+// 2.2C (D-F3 b, owner 2026-12-15): a card payment never targets «Tarjeta por clasificar». Promoted from
+// __tests__/reproductions/unclassifiedCardPayment.repro.ts (cdf2f9a0).
+describe('a card payment to «Tarjeta por clasificar» is rejected; payments to real cards are unchanged', () => {
+  /** The Visa card owes 80,000 and a real payment of 10,000 was made to it from the bank. */
+  async function withPayment() {
+    const f = await withUnclassified();
+    await f.save({ accountId: 'card', merchantName: 'Compra Visa', operationType: 'Crédito', amount: 80000 });
+    const { transaction: payment } = await f.save({ accountId: 'bank', targetAccountId: 'card', transactionType: 'creditCardPayment',
+      merchantName: 'Pago Visa', amount: 10000 });
+    const edit = (base: Transaction, changes: Parameters<Fixture['save']>[0]) => f.save({ editingTransaction: base,
+      accountId: 'bank', targetAccountId: base.targetAccountId, transactionType: 'creditCardPayment', merchantName: base.merchantName,
+      amount: base.amount, ...changes });
+    return { f, payment, edit };
+  }
+  /**
+   * The same payment with the account as its target, as an installation from before 2.2C can have (synthetic, by SQL).
+   * Such a payment never lowered a card's debt, so the Visa owes the full 80,000.
+   */
+  async function withLegacyPayment() {
+    const context = await withPayment();
+    context.f.native.exec(`UPDATE transactions SET target_account_id = '${UNCLASSIFIED}' WHERE id = '${context.payment.id}';
+      UPDATE accounts SET debt_balance_amount = 80000 WHERE id = 'card';`);
+    return { ...context, legacy: { ...context.payment, targetAccountId: UNCLASSIFIED } as Transaction };
+  }
+  const debtOf = (f: Fixture, id: string) => one(f, 'SELECT debt_balance_amount FROM accounts WHERE id = ?', id)?.debt_balance_amount;
+
+  test('a payment to a real card is unchanged: the bank and the debt go down by the amount, on create and on edit', async () => {
+    const { f, payment, edit } = await withPayment();
+    try {
+      expect(balanceOf(f, 'bank')).toBe(990000);
+      expect(debtOf(f, 'card')).toBe(70000);
+      // An edit with no target keeps the stored one.
+      await edit(payment, { amount: 12000, targetAccountId: undefined });
+      expect(one(f, 'SELECT target_account_id, amount FROM transactions WHERE id = ?', payment.id))
+        .toEqual({ target_account_id: 'card', amount: 12000 });
+      expect(balanceOf(f, 'bank')).toBe(988000);
+      expect(debtOf(f, 'card')).toBe(68000);
+    } finally { f.native.close(); }
+  });
+
+  test('a new one is rejected with zero writes, by saveManualTransaction and by registerCreditCardPayment', async () => {
+    const { f } = await withPayment();
+    try {
+      expect(await rejectedWithoutWrites(f, () => f.save({ accountId: 'bank', targetAccountId: UNCLASSIFIED,
+        transactionType: 'creditCardPayment', merchantName: 'Pago', amount: 10000 }))).toBe(SYSTEM_ACCOUNT_BALANCE_MESSAGE);
+      expect(await rejectedWithoutWrites(f, () => registerCreditCardPayment({ ...f, accountId: UNCLASSIFIED, sourceAccountId: 'bank',
+        amount: 10000, currentDate: FINANCIAL_TEST_DATE }))).toBe('Selecciona una tarjeta de credito activa.');
+    } finally { f.native.close(); }
+  });
+
+  test('an edit that moves a real payment to it is rejected with zero writes', async () => {
+    const { f, payment, edit } = await withPayment();
+    try {
+      expect(await rejectedWithoutWrites(f, () => edit(payment, { targetAccountId: UNCLASSIFIED }))).toBe(SYSTEM_ACCOUNT_BALANCE_MESSAGE);
+    } finally { f.native.close(); }
+  });
+
+  test('a legacy payment to it takes descriptive edits only', async () => {
+    const { f, legacy, edit } = await withLegacyPayment();
+    try {
+      for (const changes of [{ amount: 12000 }, { targetAccountId: 'card' }, { accountId: 'target' },
+        { transactionType: 'internalTransfer' as const, targetAccountId: 'target' }])
+        expect(await rejectedWithoutWrites(f, () => edit(legacy, changes))).toBe(SYSTEM_ACCOUNT_LEGACY_MESSAGE);
+      // A date change also passes (it reverses the payment's allocations, and such a payment has none).
+      await edit(legacy, { merchantName: 'Pago renombrado', occurrence: { kind: 'date', date: '2026-10-05' } });
+      expect(one(f, 'SELECT merchant_name, amount, target_account_id, date FROM transactions WHERE id = ?', legacy.id))
+        .toEqual({ merchant_name: 'Pago renombrado', amount: 10000, target_account_id: UNCLASSIFIED, date: '2026-10-05' });
+      expect(balanceOf(f, 'bank')).toBe(990000);
+      expect(debtOf(f, 'card')).toBe(80000);
     } finally { f.native.close(); }
   });
 });
