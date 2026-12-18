@@ -136,6 +136,12 @@ Una capacidad pasa a “implementada” solo cuando incluye:
 5. recorrido visible o API pública utilizable;
 6. documentación y notas de privacidad actualizadas.
 
+## Avance: Fase 2 cerrada (cuentas y categorías base, 18 de diciembre de 2026)
+
+En el plan vigente, la Fase 2 queda **cerrada** en la rama `fase-2`, a falta de la revisión del propietario y del merge a `main`. Una instalación nueva, una actualización y un borrado financiero dejan las categorías base con «Otros», y borrar una categoría reasigna a «Otros». «Tarjeta por clasificar» pasa a ser una cuenta del sistema que solo recibe compras a crédito sin tarjeta. Sin cambios de esquema ni de código nativo. [Detalle y pendientes](cierre-fase2.md).
+
+Siguientes fases del plan vigente, todavía no iniciadas: Fase 3, IA; Fase 4, UX general, teclado y mojibake; Fase 5, restauración, C3B y la campaña Android (incluida D-F5). Fuera de ellas quedan 1a.5, la decisión A, el diagnóstico D-E y la decisión D-F7.
+
 ## Avance: Fase 1 cerrada (tarjetas, cuotas e importes, 5 de diciembre de 2026)
 
 Las fases del plan vigente no coinciden con las secciones 3 a 8 de este documento, que son la propuesta original. En el plan vigente, la Fase 1 (motor de cuotas 1a.1, extractos multiciclo 1a.2, persistencia 1a.3, revisiones y abonos 1a.4 y el cierre 1b) queda **cerrada**, a falta del merge a `main` tras la revisión final del propietario. La 1b corrigió el cierre de tarjetas con deuda 0, la liquidación anticipada, el tope del extracto, la validación única de importes (IA, manual y suscripciones), las cuotas de 0 y los formularios de cuentas. [Detalle y pendientes](cierre-fase1b.md).
