@@ -25,7 +25,7 @@ revisores y pendientes, está en [fase-2/PLAN.md](fase-2/PLAN.md) §8.
 
 Todas están en §2 del plan con su fecha. **D-F1** (conjunto base de 10) y **D-F2** (`ensureBaseCategories` al abrir, tras el borrado confirmado y en `deleteCategory`), 2.1.
 **D-F3** (cuenta del sistema, precisada el 2026-12-15) y **D-F4** (reactivar solo con saldo 0), 2.2, 2.2B y 2.2C. **D-F6** (seeds retirados; los mocks se quedan), 2.3.
-**D-F5** y **D-F7** quedan registradas sin cambios de código (§6). Las etapas 2.2C y 2.3 constan en el tablero como pendientes de revisión del propietario.
+**D-F5** y **D-F7** quedan registradas sin cambios de código (§6).
 
 ## 4. Resultados de verificación
 

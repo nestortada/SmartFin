@@ -146,7 +146,7 @@ Siguientes fases del plan vigente, todavía no iniciadas: Fase 3, IA; Fase 4, UX
 
 Las fases del plan vigente no coinciden con las secciones 3 a 8 de este documento, que son la propuesta original. En el plan vigente, la Fase 1 (motor de cuotas 1a.1, extractos multiciclo 1a.2, persistencia 1a.3, revisiones y abonos 1a.4 y el cierre 1b) queda **cerrada**, a falta del merge a `main` tras la revisión final del propietario. La 1b corrigió el cierre de tarjetas con deuda 0, la liquidación anticipada, el tope del extracto, la validación única de importes (IA, manual y suscripciones), las cuotas de 0 y los formularios de cuentas. [Detalle y pendientes](cierre-fase1b.md).
 
-Siguientes fases del plan vigente, todavía no iniciadas: Fase 2, cuentas y categorías base («Otros» y «Tarjeta por clasificar»); Fase 3, IA (primero, el formato numérico del prompt); Fase 4, UX general, teclado y mojibake; Fase 5, restauración y C3B. Fuera de ellas quedan 1a.5 (conciliación bancaria), la decisión A y el diagnóstico D-E.
+Siguientes fases del plan vigente, todavía no iniciadas: Fase 3, IA (primero, el formato numérico del prompt); Fase 4, UX general, teclado y mojibake; Fase 5, restauración y C3B. Fuera de ellas quedan 1a.5 (conciliación bancaria), la decisión A y el diagnóstico D-E.
 
 ## Avance: Suscripciones (3 de octubre de 2026)
 
