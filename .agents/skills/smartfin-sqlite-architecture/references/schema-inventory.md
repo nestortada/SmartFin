@@ -2,7 +2,7 @@
 
 Generado desde el DDL y el generador de migraciones vigentes con SQLite de Node, en memoria. No se abrió ninguna base real.
 
-39 tablas; 39 índices explícitos; 99 triggers.
+43 tablas; 41 índices explícitos; 120 triggers.
 
 El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado, índices explícitos/automáticos y SQL de cada trigger.
 
@@ -17,6 +17,7 @@ El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado
 | `budgets` | `id` | — |
 | `cash_flow_events` | `id` | `account_id → accounts.id` (NO ACTION) |
 | `categories` | `id` | — |
+| `credit_card_billing_rules` | `account_id` | `account_id → accounts.id` (CASCADE) |
 | `credit_card_profiles` | `account_id` | `account_id → accounts.id` (CASCADE) |
 | `credit_card_statements` | `id` | `account_id → accounts.id` (CASCADE) |
 | `envelope_movements` | `id` | `transaction_id → transactions.id` (NO ACTION); `envelope_id → envelopes.id` (CASCADE) |
@@ -24,6 +25,9 @@ El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado
 | `financial_data_revision` | `id` | — |
 | `financial_goals` | `id` | `linked_account_id → accounts.id` (NO ACTION) |
 | `financial_health_scores` | `id` | — |
+| `installment_allocations` | `id` | — |
+| `installment_first_cycles` | `installment_purchase_id` | `installment_purchase_id → installment_purchases.id` (CASCADE) |
+| `installment_plan_revisions` | `id` | `allocation_id → installment_allocations.id` (NO ACTION); `installment_purchase_id → installment_allocations.installment_purchase_id` (NO ACTION) |
 | `installment_purchases` | `id` | `account_id → accounts.id` (NO ACTION); `transaction_id → transactions.id` (CASCADE) |
 | `investment_assets` | `id` | `account_id → accounts.id` (NO ACTION) |
 | `loans` | `id` | `account_id → accounts.id` (NO ACTION) |
@@ -59,6 +63,8 @@ El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado
 - `CREATE INDEX idx_envelope_movements_envelope_id ON envelope_movements(envelope_id)`
 - `CREATE INDEX idx_financial_goals_status ON financial_goals(status)`
 - `CREATE INDEX idx_financial_health_scores_calculated_at ON financial_health_scores(calculated_at)`
+- `CREATE INDEX idx_installment_allocations_payment ON installment_allocations(payment_transaction_id, status)`
+- `CREATE INDEX idx_installment_allocations_purchase ON installment_allocations(installment_purchase_id, status)`
 - `CREATE INDEX idx_installment_purchases_account_id ON installment_purchases(account_id)`
 - `CREATE INDEX idx_investment_assets_account_id ON investment_assets(account_id)`
 - `CREATE INDEX idx_loans_account_id ON loans(account_id)`
@@ -110,6 +116,9 @@ El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado
 - `backup_revision_categories_delete` en `categories`.
 - `backup_revision_categories_insert` en `categories`.
 - `backup_revision_categories_update` en `categories`.
+- `backup_revision_credit_card_billing_rules_delete` en `credit_card_billing_rules`.
+- `backup_revision_credit_card_billing_rules_insert` en `credit_card_billing_rules`.
+- `backup_revision_credit_card_billing_rules_update` en `credit_card_billing_rules`.
 - `backup_revision_credit_card_profiles_delete` en `credit_card_profiles`.
 - `backup_revision_credit_card_profiles_insert` en `credit_card_profiles`.
 - `backup_revision_credit_card_profiles_update` en `credit_card_profiles`.
@@ -128,6 +137,14 @@ El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado
 - `backup_revision_financial_health_scores_delete` en `financial_health_scores`.
 - `backup_revision_financial_health_scores_insert` en `financial_health_scores`.
 - `backup_revision_financial_health_scores_update` en `financial_health_scores`.
+- `backup_revision_installment_allocations_delete` en `installment_allocations`.
+- `backup_revision_installment_allocations_insert` en `installment_allocations`.
+- `backup_revision_installment_allocations_update` en `installment_allocations`.
+- `backup_revision_installment_first_cycles_delete` en `installment_first_cycles`.
+- `backup_revision_installment_first_cycles_insert` en `installment_first_cycles`.
+- `backup_revision_installment_first_cycles_update` en `installment_first_cycles`.
+- `backup_revision_installment_plan_revisions_delete` en `installment_plan_revisions`.
+- `backup_revision_installment_plan_revisions_insert` en `installment_plan_revisions`.
 - `backup_revision_installment_purchases_delete` en `installment_purchases`.
 - `backup_revision_installment_purchases_insert` en `installment_purchases`.
 - `backup_revision_installment_purchases_update` en `installment_purchases`.
@@ -190,6 +207,16 @@ El JSON adjunto conserva columnas, restricciones en DDL, FK, acciones de borrado
 - `backup_revision_transactions_delete` en `transactions`.
 - `backup_revision_transactions_insert` en `transactions`.
 - `backup_revision_transactions_update` en `transactions`.
+- `installment_allocations_guard_payment_delete` en `transactions`.
+- `installment_allocations_guard_payment_update` en `transactions`.
+- `installment_allocations_guard_purchase_delete` en `installment_purchases`.
+- `installment_allocations_transition` en `installment_allocations`.
+- `installment_allocations_validate_insert` en `installment_allocations`.
+- `installment_history_guard_purchase_id` en `installment_purchases`.
+- `installment_plan_revisions_no_update` en `installment_plan_revisions`.
+- `installment_plan_revisions_purchase_edit` en `installment_purchases`.
+- `installment_plan_revisions_purchase_removal` en `installment_purchases`.
+- `installment_plan_revisions_validate_insert` en `installment_plan_revisions`.
 - `shared_loss_no_update` en `shared_loss_events`.
 
 Detalle completo: [schema-inventory.json](schema-inventory.json). Regenerar tras cambios de esquema; no usar este inventario como sustituto de introspección vigente.

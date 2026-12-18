@@ -1162,6 +1162,84 @@
       ]
     },
     {
+      "name": "credit_card_billing_rules",
+      "sql": "CREATE TABLE credit_card_billing_rules (\n    account_id TEXT PRIMARY KEY NOT NULL,\n    closing_day_purchase_policy TEXT CHECK(closing_day_purchase_policy IS NULL OR closing_day_purchase_policy IN ('closingCycle','nextCycle')),\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL,\n    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE)",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "account_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "closing_day_purchase_policy",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "foreignKeys": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "accounts",
+          "from": "account_id",
+          "to": "id",
+          "on_update": "NO ACTION",
+          "on_delete": "CASCADE",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_credit_card_billing_rules_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "account_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        }
+      ]
+    },
+    {
       "name": "credit_card_profiles",
       "sql": "CREATE TABLE credit_card_profiles (\n    account_id TEXT PRIMARY KEY NOT NULL,\n    monthly_interest_rate REAL NOT NULL,\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL,\n    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE\n  )",
       "columns": [
@@ -2029,6 +2107,545 @@
         {
           "seq": 1,
           "name": "sqlite_autoindex_financial_health_scores_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        }
+      ]
+    },
+    {
+      "name": "installment_allocations",
+      "sql": "CREATE TABLE installment_allocations (\n    id TEXT PRIMARY KEY NOT NULL CHECK(length(id) > 0),\n    payment_transaction_id TEXT NOT NULL CHECK(length(payment_transaction_id) > 0),\n    installment_purchase_id TEXT NOT NULL CHECK(length(installment_purchase_id) > 0),\n    amount_cents INTEGER NOT NULL CHECK(typeof(amount_cents) = 'integer' AND amount_cents > 0 AND amount_cents <= 9007199254740991),\n    mode TEXT NOT NULL CHECK(mode IN ('unspecified','reduceTerm','reduceInstallment')),\n    status TEXT NOT NULL CHECK(status IN ('active','reversed')),\n    command_id TEXT NOT NULL CHECK(length(command_id) > 0),\n    created_at TEXT NOT NULL,\n    reversed_at TEXT,\n    CHECK((status = 'active' AND reversed_at IS NULL) OR (status = 'reversed' AND reversed_at IS NOT NULL)),\n    UNIQUE(id, installment_purchase_id),\n    UNIQUE(command_id, installment_purchase_id))",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "payment_transaction_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "installment_purchase_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "amount_cents",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "mode",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "command_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "reversed_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "idx_installment_allocations_payment",
+          "unique": 0,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 1,
+              "name": "payment_transaction_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": 5,
+              "name": "status",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 2,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": "CREATE INDEX idx_installment_allocations_payment ON installment_allocations(payment_transaction_id, status)"
+        },
+        {
+          "seq": 1,
+          "name": "idx_installment_allocations_purchase",
+          "unique": 0,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 2,
+              "name": "installment_purchase_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": 5,
+              "name": "status",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 2,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": "CREATE INDEX idx_installment_allocations_purchase ON installment_allocations(installment_purchase_id, status)"
+        },
+        {
+          "seq": 2,
+          "name": "sqlite_autoindex_installment_allocations_3",
+          "unique": 1,
+          "origin": "u",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 6,
+              "name": "command_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": 2,
+              "name": "installment_purchase_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 2,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        },
+        {
+          "seq": 3,
+          "name": "sqlite_autoindex_installment_allocations_2",
+          "unique": 1,
+          "origin": "u",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": 2,
+              "name": "installment_purchase_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 2,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        },
+        {
+          "seq": 4,
+          "name": "sqlite_autoindex_installment_allocations_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        }
+      ]
+    },
+    {
+      "name": "installment_first_cycles",
+      "sql": "CREATE TABLE installment_first_cycles (\n    installment_purchase_id TEXT PRIMARY KEY NOT NULL,\n    cycle_end TEXT NOT NULL CHECK((CASE WHEN typeof(cycle_end) = 'text' AND length(cycle_end) = 10\n      AND cycle_end GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'\n      AND CAST(substr(cycle_end, 1, 4) AS INTEGER) >= 1 AND CAST(substr(cycle_end, 6, 2) AS INTEGER) BETWEEN 1 AND 12\n      AND CAST(substr(cycle_end, 9, 2) AS INTEGER) BETWEEN 1 AND (CASE CAST(substr(cycle_end, 6, 2) AS INTEGER)\n        WHEN 2 THEN (CASE WHEN (CAST(substr(cycle_end, 1, 4) AS INTEGER) % 4 = 0 AND CAST(substr(cycle_end, 1, 4) AS INTEGER) % 100 <> 0) OR CAST(substr(cycle_end, 1, 4) AS INTEGER) % 400 = 0 THEN 29 ELSE 28 END)\n        WHEN 4 THEN 30 WHEN 6 THEN 30 WHEN 9 THEN 30 WHEN 11 THEN 30 ELSE 31 END)\n    THEN 1 ELSE 0 END) = 1),\n    source TEXT NOT NULL CHECK(source IN ('user','statement')),\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL,\n    FOREIGN KEY (installment_purchase_id) REFERENCES installment_purchases(id) ON DELETE CASCADE)",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "installment_purchase_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "cycle_end",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "source",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "foreignKeys": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "installment_purchases",
+          "from": "installment_purchase_id",
+          "to": "id",
+          "on_update": "NO ACTION",
+          "on_delete": "CASCADE",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_installment_first_cycles_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "installment_purchase_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        }
+      ]
+    },
+    {
+      "name": "installment_plan_revisions",
+      "sql": "CREATE TABLE installment_plan_revisions (\n    id TEXT PRIMARY KEY NOT NULL,\n    installment_purchase_id TEXT NOT NULL CHECK(length(installment_purchase_id) > 0),\n    revision_number INTEGER NOT NULL CHECK(typeof(revision_number) = 'integer' AND revision_number >= 0),\n    source TEXT NOT NULL CHECK(source IN ('original','allocation','allocationReversal','statement','purchaseEdit','purchaseRemoval')),\n    allocation_id TEXT,\n    remaining_principal_cents INTEGER CHECK(remaining_principal_cents IS NULL OR (typeof(remaining_principal_cents) = 'integer' AND remaining_principal_cents >= 0 AND remaining_principal_cents <= 9007199254740991)),\n    remaining_installments INTEGER CHECK(remaining_installments IS NULL OR (typeof(remaining_installments) = 'integer' AND remaining_installments BETWEEN 0 AND 360)),\n    installment_amount_cents INTEGER CHECK(installment_amount_cents IS NULL OR (typeof(installment_amount_cents) = 'integer' AND installment_amount_cents >= 0 AND installment_amount_cents <= 9007199254740991)),\n    effective_cycle_end TEXT CHECK(effective_cycle_end IS NULL OR ((CASE WHEN typeof(effective_cycle_end) = 'text' AND length(effective_cycle_end) = 10\n      AND effective_cycle_end GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'\n      AND CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) >= 1 AND CAST(substr(effective_cycle_end, 6, 2) AS INTEGER) BETWEEN 1 AND 12\n      AND CAST(substr(effective_cycle_end, 9, 2) AS INTEGER) BETWEEN 1 AND (CASE CAST(substr(effective_cycle_end, 6, 2) AS INTEGER)\n        WHEN 2 THEN (CASE WHEN (CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) % 4 = 0 AND CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) % 100 <> 0) OR CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) % 400 = 0 THEN 29 ELSE 28 END)\n        WHEN 4 THEN 30 WHEN 6 THEN 30 WHEN 9 THEN 30 WHEN 11 THEN 30 ELSE 31 END)\n    THEN 1 ELSE 0 END) = 1)),\n    verification TEXT NOT NULL CHECK(verification IN ('confirmed','projected','pendingVerification','estimated')),\n    pending_reasons TEXT,\n    basis_total_amount REAL,\n    basis_monthly_amount REAL,\n    basis_installment_count INTEGER,\n    created_at TEXT NOT NULL,\n    UNIQUE(installment_purchase_id, revision_number),\n    FOREIGN KEY (allocation_id, installment_purchase_id) REFERENCES installment_allocations(id, installment_purchase_id),\n    CHECK(id = installment_purchase_id || ':revision:' || revision_number),\n    CHECK(revision_number > 0 OR source = 'original'),\n    CHECK((source IN ('allocation','allocationReversal')) = (allocation_id IS NOT NULL)),\n    CHECK((verification = 'pendingVerification') = (pending_reasons IS NOT NULL AND length(pending_reasons) > 0)),\n    CHECK(verification NOT IN ('confirmed','projected') OR (remaining_principal_cents IS NOT NULL\n      AND remaining_installments IS NOT NULL AND installment_amount_cents IS NOT NULL AND effective_cycle_end IS NOT NULL)),\n    CHECK(source <> 'statement' OR effective_cycle_end IS NOT NULL),\n    CHECK(source <> 'purchaseRemoval' OR (verification = 'pendingVerification' AND remaining_principal_cents IS NULL\n      AND remaining_installments IS NULL AND installment_amount_cents IS NULL AND effective_cycle_end IS NULL)),\n    CHECK(CASE WHEN source IN ('original','purchaseEdit')\n      THEN basis_total_amount IS NOT NULL AND basis_monthly_amount IS NOT NULL AND basis_installment_count IS NOT NULL\n      ELSE basis_total_amount IS NULL AND basis_monthly_amount IS NULL AND basis_installment_count IS NULL END))",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "installment_purchase_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "revision_number",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "source",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "allocation_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "remaining_principal_cents",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "remaining_installments",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "installment_amount_cents",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "effective_cycle_end",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "verification",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 10,
+          "name": "pending_reasons",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 11,
+          "name": "basis_total_amount",
+          "type": "REAL",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 12,
+          "name": "basis_monthly_amount",
+          "type": "REAL",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 13,
+          "name": "basis_installment_count",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 14,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "foreignKeys": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "installment_allocations",
+          "from": "allocation_id",
+          "to": "id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 1,
+          "table": "installment_allocations",
+          "from": "installment_purchase_id",
+          "to": "installment_purchase_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_installment_plan_revisions_2",
+          "unique": 1,
+          "origin": "u",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 1,
+              "name": "installment_purchase_id",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": 2,
+              "name": "revision_number",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 2,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": null
+        },
+        {
+          "seq": 1,
+          "name": "sqlite_autoindex_installment_plan_revisions_1",
           "unique": 1,
           "origin": "pk",
           "partial": 0,
@@ -5995,6 +6612,32 @@
       "indexes": [
         {
           "seq": 0,
+          "name": "idx_transactions_dedupe_key",
+          "unique": 1,
+          "origin": "c",
+          "partial": 1,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 20,
+              "name": "dedupe_key",
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 1
+            },
+            {
+              "seqno": 1,
+              "cid": -1,
+              "name": null,
+              "desc": 0,
+              "coll": "BINARY",
+              "key": 0
+            }
+          ],
+          "sql": "CREATE UNIQUE INDEX idx_transactions_dedupe_key ON transactions(dedupe_key) WHERE dedupe_key IS NOT NULL"
+        },
+        {
+          "seq": 1,
           "name": "idx_transactions_civil_day",
           "unique": 0,
           "origin": "c",
@@ -6028,7 +6671,7 @@
           "sql": "CREATE INDEX idx_transactions_civil_day ON transactions(COALESCE(civil_date, substr(date, 1, 10)), status)"
         },
         {
-          "seq": 1,
+          "seq": 2,
           "name": "idx_transactions_civil_sort",
           "unique": 0,
           "origin": "c",
@@ -6060,32 +6703,6 @@
             }
           ],
           "sql": "CREATE INDEX idx_transactions_civil_sort ON transactions(COALESCE(civil_date || 'T' || COALESCE(local_time, '00:00') || ':00.000Z', date), created_at DESC)"
-        },
-        {
-          "seq": 2,
-          "name": "idx_transactions_dedupe_key",
-          "unique": 1,
-          "origin": "c",
-          "partial": 1,
-          "columns": [
-            {
-              "seqno": 0,
-              "cid": 20,
-              "name": "dedupe_key",
-              "desc": 0,
-              "coll": "BINARY",
-              "key": 1
-            },
-            {
-              "seqno": 1,
-              "cid": -1,
-              "name": null,
-              "desc": 0,
-              "coll": "BINARY",
-              "key": 0
-            }
-          ],
-          "sql": "CREATE UNIQUE INDEX idx_transactions_dedupe_key ON transactions(dedupe_key) WHERE dedupe_key IS NOT NULL"
         },
         {
           "seq": 3,
@@ -6357,6 +6974,24 @@
     },
     {
       "type": "trigger",
+      "name": "backup_revision_credit_card_billing_rules_delete",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TRIGGER backup_revision_credit_card_billing_rules_delete AFTER DELETE ON credit_card_billing_rules\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_credit_card_billing_rules_insert",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TRIGGER backup_revision_credit_card_billing_rules_insert AFTER INSERT ON credit_card_billing_rules\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_credit_card_billing_rules_update",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TRIGGER backup_revision_credit_card_billing_rules_update AFTER UPDATE ON credit_card_billing_rules\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
       "name": "backup_revision_credit_card_profiles_delete",
       "tbl_name": "credit_card_profiles",
       "sql": "CREATE TRIGGER backup_revision_credit_card_profiles_delete\n    AFTER DELETE ON credit_card_profiles\n    BEGIN\n      UPDATE financial_data_revision\n      SET revision = revision + 1,\n          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n      WHERE id = 1;\n    END"
@@ -6462,6 +7097,54 @@
       "name": "backup_revision_financial_health_scores_update",
       "tbl_name": "financial_health_scores",
       "sql": "CREATE TRIGGER backup_revision_financial_health_scores_update\n    AFTER UPDATE ON financial_health_scores\n    BEGIN\n      UPDATE financial_data_revision\n      SET revision = revision + 1,\n          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n      WHERE id = 1;\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_allocations_delete",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER backup_revision_installment_allocations_delete AFTER DELETE ON installment_allocations\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_allocations_insert",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER backup_revision_installment_allocations_insert AFTER INSERT ON installment_allocations\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_allocations_update",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER backup_revision_installment_allocations_update AFTER UPDATE ON installment_allocations\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_first_cycles_delete",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TRIGGER backup_revision_installment_first_cycles_delete AFTER DELETE ON installment_first_cycles\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_first_cycles_insert",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TRIGGER backup_revision_installment_first_cycles_insert AFTER INSERT ON installment_first_cycles\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_first_cycles_update",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TRIGGER backup_revision_installment_first_cycles_update AFTER UPDATE ON installment_first_cycles\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_plan_revisions_delete",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER backup_revision_installment_plan_revisions_delete AFTER DELETE ON installment_plan_revisions\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_plan_revisions_insert",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER backup_revision_installment_plan_revisions_insert AFTER INSERT ON installment_plan_revisions\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
     },
     {
       "type": "trigger",
@@ -6837,6 +7520,66 @@
     },
     {
       "type": "trigger",
+      "name": "installment_allocations_guard_payment_delete",
+      "tbl_name": "transactions",
+      "sql": "CREATE TRIGGER installment_allocations_guard_payment_delete BEFORE DELETE ON transactions\n    WHEN EXISTS (SELECT 1 FROM installment_allocations WHERE payment_transaction_id = OLD.id AND status = 'active')\n    BEGIN SELECT RAISE(ABORT, 'El pago tiene imputaciones activas: reviértelas antes de eliminarlo'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_guard_payment_update",
+      "tbl_name": "transactions",
+      "sql": "CREATE TRIGGER installment_allocations_guard_payment_update BEFORE UPDATE ON transactions\n    WHEN ((OLD.amount IS NOT NEW.amount OR OLD.currency IS NOT NEW.currency OR OLD.type IS NOT NEW.type\n        OR OLD.direction IS NOT NEW.direction OR OLD.status IS NOT NEW.status OR OLD.account_id IS NOT NEW.account_id\n        OR OLD.target_account_id IS NOT NEW.target_account_id)\n      AND EXISTS (SELECT 1 FROM installment_allocations WHERE payment_transaction_id = OLD.id AND status = 'active'))\n      OR (OLD.id IS NOT NEW.id\n        AND EXISTS (SELECT 1 FROM installment_allocations WHERE payment_transaction_id = OLD.id))\n    BEGIN SELECT RAISE(ABORT, 'El pago tiene imputaciones activas: reviértelas antes de modificarlo'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_guard_purchase_delete",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_allocations_guard_purchase_delete BEFORE DELETE ON installment_purchases\n    WHEN EXISTS (SELECT 1 FROM installment_allocations WHERE installment_purchase_id = OLD.id AND status = 'active')\n    BEGIN SELECT RAISE(ABORT, 'La compra tiene imputaciones activas: reviértelas antes de eliminarla'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_transition",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER installment_allocations_transition BEFORE UPDATE ON installment_allocations\n    WHEN NOT (OLD.status = 'active' AND NEW.status = 'reversed' AND NEW.reversed_at IS NOT NULL\n      AND NEW.id IS OLD.id AND NEW.payment_transaction_id IS OLD.payment_transaction_id\n      AND NEW.installment_purchase_id IS OLD.installment_purchase_id AND NEW.amount_cents IS OLD.amount_cents\n      AND NEW.mode IS OLD.mode AND NEW.command_id IS OLD.command_id AND NEW.created_at IS OLD.created_at)\n    BEGIN SELECT RAISE(ABORT, 'Una imputación solo puede pasar de activa a revertida'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_validate_insert",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER installment_allocations_validate_insert BEFORE INSERT ON installment_allocations\n    BEGIN\n      SELECT RAISE(ABORT, 'Una imputación nueva debe estar activa') WHERE NEW.status <> 'active';\n      SELECT RAISE(ABORT, 'La compra a cuotas imputada no existe')\n        WHERE NOT EXISTS (SELECT 1 FROM installment_purchases WHERE id = NEW.installment_purchase_id);\n      SELECT RAISE(ABORT, 'El pago imputado no existe o no corresponde a la tarjeta de la compra')\n        WHERE NOT EXISTS (SELECT 1 FROM transactions t JOIN installment_purchases p ON p.id = NEW.installment_purchase_id\n          WHERE t.id = NEW.payment_transaction_id AND t.type = 'creditCardPayment'\n            AND t.target_account_id = p.account_id AND t.currency = p.currency);\n      SELECT RAISE(ABORT, 'El comando ya imputó otro pago')\n        WHERE EXISTS (SELECT 1 FROM installment_allocations\n          WHERE command_id = NEW.command_id AND payment_transaction_id <> NEW.payment_transaction_id);\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_history_guard_purchase_id",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_history_guard_purchase_id BEFORE UPDATE OF id ON installment_purchases\n    WHEN OLD.id IS NOT NEW.id\n      AND (EXISTS (SELECT 1 FROM installment_allocations WHERE installment_purchase_id = OLD.id)\n        OR EXISTS (SELECT 1 FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id))\n    BEGIN SELECT RAISE(ABORT, 'La compra tiene historial de cuotas y no puede cambiar de identificador'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_no_update",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER installment_plan_revisions_no_update BEFORE UPDATE ON installment_plan_revisions\n    BEGIN SELECT RAISE(ABORT, 'El historial de revisiones es de solo inserción'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_purchase_edit",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_plan_revisions_purchase_edit AFTER UPDATE ON installment_purchases\n    WHEN (OLD.total_amount IS NOT NEW.total_amount OR OLD.installment_count IS NOT NEW.installment_count\n        OR OLD.currency IS NOT NEW.currency OR OLD.account_id IS NOT NEW.account_id\n        OR OLD.transaction_id IS NOT NEW.transaction_id OR OLD.first_due_date IS NOT NEW.first_due_date)\n      AND EXISTS (SELECT 1 FROM installment_plan_revisions WHERE installment_purchase_id = NEW.id)\n    BEGIN INSERT INTO installment_plan_revisions (id, installment_purchase_id, revision_number, source, allocation_id,\n      remaining_principal_cents, remaining_installments, installment_amount_cents, effective_cycle_end, verification,\n      pending_reasons, basis_total_amount, basis_monthly_amount, basis_installment_count, created_at)\n    SELECT NEW.id || ':revision:' || (MAX(revision_number) + 1), NEW.id, MAX(revision_number) + 1,\n      'purchaseEdit', NULL, NULL, NULL, NULL, NULL, 'pendingVerification', 'termsChanged', NEW.total_amount, NEW.monthly_amount, NEW.installment_count, strftime('%Y-%m-%dT%H:%M:%fZ','now')\n    FROM installment_plan_revisions WHERE installment_purchase_id = NEW.id; END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_purchase_removal",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_plan_revisions_purchase_removal AFTER DELETE ON installment_purchases\n    WHEN (SELECT source FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id\n      ORDER BY revision_number DESC LIMIT 1) IS NOT NULL\n      AND (SELECT source FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id\n      ORDER BY revision_number DESC LIMIT 1) <> 'purchaseRemoval'\n    BEGIN INSERT INTO installment_plan_revisions (id, installment_purchase_id, revision_number, source, allocation_id,\n      remaining_principal_cents, remaining_installments, installment_amount_cents, effective_cycle_end, verification,\n      pending_reasons, basis_total_amount, basis_monthly_amount, basis_installment_count, created_at)\n    SELECT OLD.id || ':revision:' || (MAX(revision_number) + 1), OLD.id, MAX(revision_number) + 1,\n      'purchaseRemoval', NULL, NULL, NULL, NULL, NULL, 'pendingVerification', 'purchaseRemoved', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ','now')\n    FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id; END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_validate_insert",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER installment_plan_revisions_validate_insert BEFORE INSERT ON installment_plan_revisions\n    BEGIN\n      SELECT RAISE(ABORT, 'Número de revisión fuera de secuencia')\n        WHERE NEW.revision_number IS NOT COALESCE((SELECT MAX(revision_number) + 1 FROM installment_plan_revisions\n          WHERE installment_purchase_id = NEW.installment_purchase_id), 0);\n      SELECT RAISE(ABORT, 'La compra a cuotas de la revisión no existe')\n        WHERE NEW.source <> 'purchaseRemoval'\n          AND NOT EXISTS (SELECT 1 FROM installment_purchases WHERE id = NEW.installment_purchase_id);\n      SELECT RAISE(ABORT, 'Solo una compra eliminada admite una revisión de eliminación')\n        WHERE NEW.source = 'purchaseRemoval'\n          AND EXISTS (SELECT 1 FROM installment_purchases WHERE id = NEW.installment_purchase_id);\n      SELECT RAISE(ABORT, 'Tras una eliminación el historial debe reiniciarse con una revisión original')\n        WHERE NEW.source <> 'original' AND (SELECT source FROM installment_plan_revisions\n          WHERE installment_purchase_id = NEW.installment_purchase_id\n          ORDER BY revision_number DESC LIMIT 1) = 'purchaseRemoval';\n    END"
+    },
+    {
+      "type": "trigger",
       "name": "shared_loss_no_update",
       "tbl_name": "shared_loss_events",
       "sql": "CREATE TRIGGER shared_loss_no_update BEFORE UPDATE ON shared_loss_events\n    BEGIN SELECT RAISE(ABORT, 'Loss journal is append-only'); END"
@@ -6896,6 +7639,18 @@
       "name": "idx_financial_health_scores_calculated_at",
       "tbl_name": "financial_health_scores",
       "sql": "CREATE INDEX idx_financial_health_scores_calculated_at ON financial_health_scores(calculated_at)"
+    },
+    {
+      "type": "index",
+      "name": "idx_installment_allocations_payment",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE INDEX idx_installment_allocations_payment ON installment_allocations(payment_transaction_id, status)"
+    },
+    {
+      "type": "index",
+      "name": "idx_installment_allocations_purchase",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE INDEX idx_installment_allocations_purchase ON installment_allocations(installment_purchase_id, status)"
     },
     {
       "type": "index",
@@ -7133,6 +7888,12 @@
     },
     {
       "type": "index",
+      "name": "sqlite_autoindex_credit_card_billing_rules_1",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": null
+    },
+    {
+      "type": "index",
       "name": "sqlite_autoindex_credit_card_profiles_1",
       "tbl_name": "credit_card_profiles",
       "sql": null
@@ -7165,6 +7926,42 @@
       "type": "index",
       "name": "sqlite_autoindex_financial_health_scores_1",
       "tbl_name": "financial_health_scores",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_installment_allocations_1",
+      "tbl_name": "installment_allocations",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_installment_allocations_2",
+      "tbl_name": "installment_allocations",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_installment_allocations_3",
+      "tbl_name": "installment_allocations",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_installment_first_cycles_1",
+      "tbl_name": "installment_first_cycles",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_installment_plan_revisions_1",
+      "tbl_name": "installment_plan_revisions",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_installment_plan_revisions_2",
+      "tbl_name": "installment_plan_revisions",
       "sql": null
     },
     {
@@ -7385,6 +8182,12 @@
     },
     {
       "type": "table",
+      "name": "credit_card_billing_rules",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TABLE credit_card_billing_rules (\n    account_id TEXT PRIMARY KEY NOT NULL,\n    closing_day_purchase_policy TEXT CHECK(closing_day_purchase_policy IS NULL OR closing_day_purchase_policy IN ('closingCycle','nextCycle')),\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL,\n    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE)"
+    },
+    {
+      "type": "table",
       "name": "credit_card_profiles",
       "tbl_name": "credit_card_profiles",
       "sql": "CREATE TABLE credit_card_profiles (\n    account_id TEXT PRIMARY KEY NOT NULL,\n    monthly_interest_rate REAL NOT NULL,\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL,\n    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE\n  )"
@@ -7424,6 +8227,24 @@
       "name": "financial_health_scores",
       "tbl_name": "financial_health_scores",
       "sql": "CREATE TABLE financial_health_scores (\n    id TEXT PRIMARY KEY NOT NULL,\n    score INTEGER NOT NULL,\n    savings_component INTEGER NOT NULL,\n    debt_component INTEGER NOT NULL,\n    emergency_fund_component INTEGER NOT NULL,\n    credit_usage_component INTEGER NOT NULL,\n    goals_component INTEGER NOT NULL,\n    variable_spending_component INTEGER NOT NULL,\n    calculated_at TEXT NOT NULL,\n    notes TEXT,\n    created_at TEXT NOT NULL\n  )"
+    },
+    {
+      "type": "table",
+      "name": "installment_allocations",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TABLE installment_allocations (\n    id TEXT PRIMARY KEY NOT NULL CHECK(length(id) > 0),\n    payment_transaction_id TEXT NOT NULL CHECK(length(payment_transaction_id) > 0),\n    installment_purchase_id TEXT NOT NULL CHECK(length(installment_purchase_id) > 0),\n    amount_cents INTEGER NOT NULL CHECK(typeof(amount_cents) = 'integer' AND amount_cents > 0 AND amount_cents <= 9007199254740991),\n    mode TEXT NOT NULL CHECK(mode IN ('unspecified','reduceTerm','reduceInstallment')),\n    status TEXT NOT NULL CHECK(status IN ('active','reversed')),\n    command_id TEXT NOT NULL CHECK(length(command_id) > 0),\n    created_at TEXT NOT NULL,\n    reversed_at TEXT,\n    CHECK((status = 'active' AND reversed_at IS NULL) OR (status = 'reversed' AND reversed_at IS NOT NULL)),\n    UNIQUE(id, installment_purchase_id),\n    UNIQUE(command_id, installment_purchase_id))"
+    },
+    {
+      "type": "table",
+      "name": "installment_first_cycles",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TABLE installment_first_cycles (\n    installment_purchase_id TEXT PRIMARY KEY NOT NULL,\n    cycle_end TEXT NOT NULL CHECK((CASE WHEN typeof(cycle_end) = 'text' AND length(cycle_end) = 10\n      AND cycle_end GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'\n      AND CAST(substr(cycle_end, 1, 4) AS INTEGER) >= 1 AND CAST(substr(cycle_end, 6, 2) AS INTEGER) BETWEEN 1 AND 12\n      AND CAST(substr(cycle_end, 9, 2) AS INTEGER) BETWEEN 1 AND (CASE CAST(substr(cycle_end, 6, 2) AS INTEGER)\n        WHEN 2 THEN (CASE WHEN (CAST(substr(cycle_end, 1, 4) AS INTEGER) % 4 = 0 AND CAST(substr(cycle_end, 1, 4) AS INTEGER) % 100 <> 0) OR CAST(substr(cycle_end, 1, 4) AS INTEGER) % 400 = 0 THEN 29 ELSE 28 END)\n        WHEN 4 THEN 30 WHEN 6 THEN 30 WHEN 9 THEN 30 WHEN 11 THEN 30 ELSE 31 END)\n    THEN 1 ELSE 0 END) = 1),\n    source TEXT NOT NULL CHECK(source IN ('user','statement')),\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL,\n    FOREIGN KEY (installment_purchase_id) REFERENCES installment_purchases(id) ON DELETE CASCADE)"
+    },
+    {
+      "type": "table",
+      "name": "installment_plan_revisions",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TABLE installment_plan_revisions (\n    id TEXT PRIMARY KEY NOT NULL,\n    installment_purchase_id TEXT NOT NULL CHECK(length(installment_purchase_id) > 0),\n    revision_number INTEGER NOT NULL CHECK(typeof(revision_number) = 'integer' AND revision_number >= 0),\n    source TEXT NOT NULL CHECK(source IN ('original','allocation','allocationReversal','statement','purchaseEdit','purchaseRemoval')),\n    allocation_id TEXT,\n    remaining_principal_cents INTEGER CHECK(remaining_principal_cents IS NULL OR (typeof(remaining_principal_cents) = 'integer' AND remaining_principal_cents >= 0 AND remaining_principal_cents <= 9007199254740991)),\n    remaining_installments INTEGER CHECK(remaining_installments IS NULL OR (typeof(remaining_installments) = 'integer' AND remaining_installments BETWEEN 0 AND 360)),\n    installment_amount_cents INTEGER CHECK(installment_amount_cents IS NULL OR (typeof(installment_amount_cents) = 'integer' AND installment_amount_cents >= 0 AND installment_amount_cents <= 9007199254740991)),\n    effective_cycle_end TEXT CHECK(effective_cycle_end IS NULL OR ((CASE WHEN typeof(effective_cycle_end) = 'text' AND length(effective_cycle_end) = 10\n      AND effective_cycle_end GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'\n      AND CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) >= 1 AND CAST(substr(effective_cycle_end, 6, 2) AS INTEGER) BETWEEN 1 AND 12\n      AND CAST(substr(effective_cycle_end, 9, 2) AS INTEGER) BETWEEN 1 AND (CASE CAST(substr(effective_cycle_end, 6, 2) AS INTEGER)\n        WHEN 2 THEN (CASE WHEN (CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) % 4 = 0 AND CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) % 100 <> 0) OR CAST(substr(effective_cycle_end, 1, 4) AS INTEGER) % 400 = 0 THEN 29 ELSE 28 END)\n        WHEN 4 THEN 30 WHEN 6 THEN 30 WHEN 9 THEN 30 WHEN 11 THEN 30 ELSE 31 END)\n    THEN 1 ELSE 0 END) = 1)),\n    verification TEXT NOT NULL CHECK(verification IN ('confirmed','projected','pendingVerification','estimated')),\n    pending_reasons TEXT,\n    basis_total_amount REAL,\n    basis_monthly_amount REAL,\n    basis_installment_count INTEGER,\n    created_at TEXT NOT NULL,\n    UNIQUE(installment_purchase_id, revision_number),\n    FOREIGN KEY (allocation_id, installment_purchase_id) REFERENCES installment_allocations(id, installment_purchase_id),\n    CHECK(id = installment_purchase_id || ':revision:' || revision_number),\n    CHECK(revision_number > 0 OR source = 'original'),\n    CHECK((source IN ('allocation','allocationReversal')) = (allocation_id IS NOT NULL)),\n    CHECK((verification = 'pendingVerification') = (pending_reasons IS NOT NULL AND length(pending_reasons) > 0)),\n    CHECK(verification NOT IN ('confirmed','projected') OR (remaining_principal_cents IS NOT NULL\n      AND remaining_installments IS NOT NULL AND installment_amount_cents IS NOT NULL AND effective_cycle_end IS NOT NULL)),\n    CHECK(source <> 'statement' OR effective_cycle_end IS NOT NULL),\n    CHECK(source <> 'purchaseRemoval' OR (verification = 'pendingVerification' AND remaining_principal_cents IS NULL\n      AND remaining_installments IS NULL AND installment_amount_cents IS NULL AND effective_cycle_end IS NULL)),\n    CHECK(CASE WHEN source IN ('original','purchaseEdit')\n      THEN basis_total_amount IS NOT NULL AND basis_monthly_amount IS NOT NULL AND basis_installment_count IS NOT NULL\n      ELSE basis_total_amount IS NULL AND basis_monthly_amount IS NULL AND basis_installment_count IS NULL END))"
     },
     {
       "type": "table",
@@ -7673,6 +8494,24 @@
     },
     {
       "type": "trigger",
+      "name": "backup_revision_credit_card_billing_rules_delete",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TRIGGER backup_revision_credit_card_billing_rules_delete AFTER DELETE ON credit_card_billing_rules\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_credit_card_billing_rules_insert",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TRIGGER backup_revision_credit_card_billing_rules_insert AFTER INSERT ON credit_card_billing_rules\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_credit_card_billing_rules_update",
+      "tbl_name": "credit_card_billing_rules",
+      "sql": "CREATE TRIGGER backup_revision_credit_card_billing_rules_update AFTER UPDATE ON credit_card_billing_rules\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
       "name": "backup_revision_credit_card_profiles_delete",
       "tbl_name": "credit_card_profiles",
       "sql": "CREATE TRIGGER backup_revision_credit_card_profiles_delete\n    AFTER DELETE ON credit_card_profiles\n    BEGIN\n      UPDATE financial_data_revision\n      SET revision = revision + 1,\n          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n      WHERE id = 1;\n    END"
@@ -7778,6 +8617,54 @@
       "name": "backup_revision_financial_health_scores_update",
       "tbl_name": "financial_health_scores",
       "sql": "CREATE TRIGGER backup_revision_financial_health_scores_update\n    AFTER UPDATE ON financial_health_scores\n    BEGIN\n      UPDATE financial_data_revision\n      SET revision = revision + 1,\n          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n      WHERE id = 1;\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_allocations_delete",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER backup_revision_installment_allocations_delete AFTER DELETE ON installment_allocations\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_allocations_insert",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER backup_revision_installment_allocations_insert AFTER INSERT ON installment_allocations\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_allocations_update",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER backup_revision_installment_allocations_update AFTER UPDATE ON installment_allocations\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_first_cycles_delete",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TRIGGER backup_revision_installment_first_cycles_delete AFTER DELETE ON installment_first_cycles\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_first_cycles_insert",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TRIGGER backup_revision_installment_first_cycles_insert AFTER INSERT ON installment_first_cycles\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_first_cycles_update",
+      "tbl_name": "installment_first_cycles",
+      "sql": "CREATE TRIGGER backup_revision_installment_first_cycles_update AFTER UPDATE ON installment_first_cycles\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_plan_revisions_delete",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER backup_revision_installment_plan_revisions_delete AFTER DELETE ON installment_plan_revisions\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
+    },
+    {
+      "type": "trigger",
+      "name": "backup_revision_installment_plan_revisions_insert",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER backup_revision_installment_plan_revisions_insert AFTER INSERT ON installment_plan_revisions\n    BEGIN UPDATE financial_data_revision SET revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = 1; END"
     },
     {
       "type": "trigger",
@@ -8150,6 +9037,66 @@
       "name": "backup_revision_transactions_update",
       "tbl_name": "transactions",
       "sql": "CREATE TRIGGER backup_revision_transactions_update\n    AFTER UPDATE ON transactions\n    BEGIN\n      UPDATE financial_data_revision\n      SET revision = revision + 1,\n          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\n      WHERE id = 1;\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_guard_payment_delete",
+      "tbl_name": "transactions",
+      "sql": "CREATE TRIGGER installment_allocations_guard_payment_delete BEFORE DELETE ON transactions\n    WHEN EXISTS (SELECT 1 FROM installment_allocations WHERE payment_transaction_id = OLD.id AND status = 'active')\n    BEGIN SELECT RAISE(ABORT, 'El pago tiene imputaciones activas: reviértelas antes de eliminarlo'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_guard_payment_update",
+      "tbl_name": "transactions",
+      "sql": "CREATE TRIGGER installment_allocations_guard_payment_update BEFORE UPDATE ON transactions\n    WHEN ((OLD.amount IS NOT NEW.amount OR OLD.currency IS NOT NEW.currency OR OLD.type IS NOT NEW.type\n        OR OLD.direction IS NOT NEW.direction OR OLD.status IS NOT NEW.status OR OLD.account_id IS NOT NEW.account_id\n        OR OLD.target_account_id IS NOT NEW.target_account_id)\n      AND EXISTS (SELECT 1 FROM installment_allocations WHERE payment_transaction_id = OLD.id AND status = 'active'))\n      OR (OLD.id IS NOT NEW.id\n        AND EXISTS (SELECT 1 FROM installment_allocations WHERE payment_transaction_id = OLD.id))\n    BEGIN SELECT RAISE(ABORT, 'El pago tiene imputaciones activas: reviértelas antes de modificarlo'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_guard_purchase_delete",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_allocations_guard_purchase_delete BEFORE DELETE ON installment_purchases\n    WHEN EXISTS (SELECT 1 FROM installment_allocations WHERE installment_purchase_id = OLD.id AND status = 'active')\n    BEGIN SELECT RAISE(ABORT, 'La compra tiene imputaciones activas: reviértelas antes de eliminarla'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_transition",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER installment_allocations_transition BEFORE UPDATE ON installment_allocations\n    WHEN NOT (OLD.status = 'active' AND NEW.status = 'reversed' AND NEW.reversed_at IS NOT NULL\n      AND NEW.id IS OLD.id AND NEW.payment_transaction_id IS OLD.payment_transaction_id\n      AND NEW.installment_purchase_id IS OLD.installment_purchase_id AND NEW.amount_cents IS OLD.amount_cents\n      AND NEW.mode IS OLD.mode AND NEW.command_id IS OLD.command_id AND NEW.created_at IS OLD.created_at)\n    BEGIN SELECT RAISE(ABORT, 'Una imputación solo puede pasar de activa a revertida'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_allocations_validate_insert",
+      "tbl_name": "installment_allocations",
+      "sql": "CREATE TRIGGER installment_allocations_validate_insert BEFORE INSERT ON installment_allocations\n    BEGIN\n      SELECT RAISE(ABORT, 'Una imputación nueva debe estar activa') WHERE NEW.status <> 'active';\n      SELECT RAISE(ABORT, 'La compra a cuotas imputada no existe')\n        WHERE NOT EXISTS (SELECT 1 FROM installment_purchases WHERE id = NEW.installment_purchase_id);\n      SELECT RAISE(ABORT, 'El pago imputado no existe o no corresponde a la tarjeta de la compra')\n        WHERE NOT EXISTS (SELECT 1 FROM transactions t JOIN installment_purchases p ON p.id = NEW.installment_purchase_id\n          WHERE t.id = NEW.payment_transaction_id AND t.type = 'creditCardPayment'\n            AND t.target_account_id = p.account_id AND t.currency = p.currency);\n      SELECT RAISE(ABORT, 'El comando ya imputó otro pago')\n        WHERE EXISTS (SELECT 1 FROM installment_allocations\n          WHERE command_id = NEW.command_id AND payment_transaction_id <> NEW.payment_transaction_id);\n    END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_history_guard_purchase_id",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_history_guard_purchase_id BEFORE UPDATE OF id ON installment_purchases\n    WHEN OLD.id IS NOT NEW.id\n      AND (EXISTS (SELECT 1 FROM installment_allocations WHERE installment_purchase_id = OLD.id)\n        OR EXISTS (SELECT 1 FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id))\n    BEGIN SELECT RAISE(ABORT, 'La compra tiene historial de cuotas y no puede cambiar de identificador'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_no_update",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER installment_plan_revisions_no_update BEFORE UPDATE ON installment_plan_revisions\n    BEGIN SELECT RAISE(ABORT, 'El historial de revisiones es de solo inserción'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_purchase_edit",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_plan_revisions_purchase_edit AFTER UPDATE ON installment_purchases\n    WHEN (OLD.total_amount IS NOT NEW.total_amount OR OLD.installment_count IS NOT NEW.installment_count\n        OR OLD.currency IS NOT NEW.currency OR OLD.account_id IS NOT NEW.account_id\n        OR OLD.transaction_id IS NOT NEW.transaction_id OR OLD.first_due_date IS NOT NEW.first_due_date)\n      AND EXISTS (SELECT 1 FROM installment_plan_revisions WHERE installment_purchase_id = NEW.id)\n    BEGIN INSERT INTO installment_plan_revisions (id, installment_purchase_id, revision_number, source, allocation_id,\n      remaining_principal_cents, remaining_installments, installment_amount_cents, effective_cycle_end, verification,\n      pending_reasons, basis_total_amount, basis_monthly_amount, basis_installment_count, created_at)\n    SELECT NEW.id || ':revision:' || (MAX(revision_number) + 1), NEW.id, MAX(revision_number) + 1,\n      'purchaseEdit', NULL, NULL, NULL, NULL, NULL, 'pendingVerification', 'termsChanged', NEW.total_amount, NEW.monthly_amount, NEW.installment_count, strftime('%Y-%m-%dT%H:%M:%fZ','now')\n    FROM installment_plan_revisions WHERE installment_purchase_id = NEW.id; END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_purchase_removal",
+      "tbl_name": "installment_purchases",
+      "sql": "CREATE TRIGGER installment_plan_revisions_purchase_removal AFTER DELETE ON installment_purchases\n    WHEN (SELECT source FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id\n      ORDER BY revision_number DESC LIMIT 1) IS NOT NULL\n      AND (SELECT source FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id\n      ORDER BY revision_number DESC LIMIT 1) <> 'purchaseRemoval'\n    BEGIN INSERT INTO installment_plan_revisions (id, installment_purchase_id, revision_number, source, allocation_id,\n      remaining_principal_cents, remaining_installments, installment_amount_cents, effective_cycle_end, verification,\n      pending_reasons, basis_total_amount, basis_monthly_amount, basis_installment_count, created_at)\n    SELECT OLD.id || ':revision:' || (MAX(revision_number) + 1), OLD.id, MAX(revision_number) + 1,\n      'purchaseRemoval', NULL, NULL, NULL, NULL, NULL, 'pendingVerification', 'purchaseRemoved', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ','now')\n    FROM installment_plan_revisions WHERE installment_purchase_id = OLD.id; END"
+    },
+    {
+      "type": "trigger",
+      "name": "installment_plan_revisions_validate_insert",
+      "tbl_name": "installment_plan_revisions",
+      "sql": "CREATE TRIGGER installment_plan_revisions_validate_insert BEFORE INSERT ON installment_plan_revisions\n    BEGIN\n      SELECT RAISE(ABORT, 'Número de revisión fuera de secuencia')\n        WHERE NEW.revision_number IS NOT COALESCE((SELECT MAX(revision_number) + 1 FROM installment_plan_revisions\n          WHERE installment_purchase_id = NEW.installment_purchase_id), 0);\n      SELECT RAISE(ABORT, 'La compra a cuotas de la revisión no existe')\n        WHERE NEW.source <> 'purchaseRemoval'\n          AND NOT EXISTS (SELECT 1 FROM installment_purchases WHERE id = NEW.installment_purchase_id);\n      SELECT RAISE(ABORT, 'Solo una compra eliminada admite una revisión de eliminación')\n        WHERE NEW.source = 'purchaseRemoval'\n          AND EXISTS (SELECT 1 FROM installment_purchases WHERE id = NEW.installment_purchase_id);\n      SELECT RAISE(ABORT, 'Tras una eliminación el historial debe reiniciarse con una revisión original')\n        WHERE NEW.source <> 'original' AND (SELECT source FROM installment_plan_revisions\n          WHERE installment_purchase_id = NEW.installment_purchase_id\n          ORDER BY revision_number DESC LIMIT 1) = 'purchaseRemoval';\n    END"
     },
     {
       "type": "trigger",
