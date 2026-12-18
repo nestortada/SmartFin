@@ -82,6 +82,7 @@ Según los archivos tocados, invoca `financial-reviewer` (useCases, repositorios
 - Escribe `docs/<tema>-fase<id>.md` con la [plantilla de documento de fase](references/phase-document-template.md). Omite las secciones que no apliquen, pero nunca «Estado inicial», «Resultados de verificación» y «Riesgos y decisiones pendientes».
 - Añade una fila a `docs/INDICE.md` con el estado real (implementada, validada en Node, Android preparada o aprobada).
 - Aplica las reglas de mantenimiento de `docs/INDICE.md`: `BASE_DE_DATOS.md` con todo cambio de esquema, `ARQUITECTURA.md` si cambian límites, `PRUEBAS_Y_CALIDAD.md` con reglas financieras nuevas, `SEGURIDAD_Y_PRIVACIDAD.md` antes de añadir datos sensibles.
+- Al cerrar la fase, alinea la configuración de agentes con lo que cambió: la skill de dominio afectada (decisiones del propietario nuevas, en `references/` si son extensas), el inventario de esquema de `smartfin-sqlite-architecture` si hubo migración (regéneralo con SQLite de Node en memoria: `SQLITE_SCHEMA_STATEMENTS`, `applyVersionedMigrations`, `sqlite_master` y los `PRAGMA` de tablas, FK e índices) y, solo con aprobación del propietario, la memoria de los revisores cuyo defecto conocido se corrigió o cuya condición «Aplicable mientras» cambió. Después, `npm run skills:sync`.
 - Si quedan decisiones abiertas para la fase siguiente, escribe `docs/pendientes-fase<id>.md`: estado, hueco, opciones y decisión pendiente, sin implementar nada.
 
 ## 9. Validación Android
