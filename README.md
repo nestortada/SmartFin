@@ -95,7 +95,7 @@ SmartFin/
 ├── ios/                     # Proyecto nativo iOS
 ├── src/
 │   ├── app/                 # Composición raíz
-│   ├── database/            # SQLite, esquema, filas y seed
+│   ├── database/            # SQLite, esquema y filas
 │   ├── modules/             # Módulos por capacidad de negocio
 │   ├── navigation/          # Navegación y coordinación de la app
 │   ├── shared/              # Componentes, tipos, hooks y utilidades comunes

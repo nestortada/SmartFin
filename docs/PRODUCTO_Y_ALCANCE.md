@@ -44,7 +44,7 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 - Transferencias con movimiento acompañante y cobro opcional del 4x1000.
 - Edición, eliminación, búsqueda y filtros.
 - Categorización manual y creación de categorías durante el flujo.
-- Asociación automática de movimientos de crédito a una tarjeta existente por pista; si no coincide, uso de una cuenta especial “Tarjeta por clasificar”.
+- Asociación automática de movimientos de crédito a una tarjeta existente por pista; si no coincide, uso de una cuenta del sistema “Tarjeta por clasificar”, que solo recibe compras a crédito y no se ofrece en los demás selectores.
 - Actualización de saldos fuera de la pantalla, dentro del caso de uso.
 
 ### Cuentas débito
@@ -70,6 +70,7 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 ### Categorías y ajustes
 
 - Categorías de ingreso y gasto personalizables.
+- Categorías base (`Otros` y el resto del conjunto) aseguradas al abrir la app y tras borrar los datos financieros.
 - Protección de la categoría de respaldo `Otros`.
 - Reasignación de referencias al eliminar una categoría.
 - Tema claro u oscuro.
@@ -114,7 +115,7 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 - Transferencias internas y pagos de tarjeta quedan fuera del gasto mensual.
 - Las cuentas cerradas o inactivas no participan en los totales principales.
 - La moneda soportada por el dominio es únicamente COP.
-- El borrado financiero vuelve a sembrar cuentas esenciales con saldo cero y categorías base.
+- El borrado financiero vuelve a asegurar las categorías base; no crea cuentas.
 
 ## 7. Fuera de alcance sin aprobación explícita
 

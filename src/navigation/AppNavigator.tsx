@@ -47,7 +47,12 @@ import {
   type DriveBackupStatus,
 } from '../modules/settings';
 import { SettingsScreen } from '../modules/settings/ui/SettingsScreen';
-import { CategoriesScreen } from '../modules/categories';
+import {
+  CategoriesScreen,
+  createSqliteCategoryRepository,
+  ensureBaseCategoriesAfterDeletionRecovery,
+  tryEnsureBaseCategories,
+} from '../modules/categories';
 import { SubscriptionsScreen } from '../modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionCharge } from '../modules/subscriptions';
 import { CreditCardsScreen } from '../modules/creditCards/ui/CreditCardsScreen';
@@ -130,9 +135,17 @@ export function AppNavigator() {
         if (recoveryRunning && isMounted) {
           void settingsTaskRunner.current!(RECOVERY_RUNNING_MESSAGE, async owner => {
             const recovery = await awaitFinancialDeletionRecovery({ isCurrent: () => isMounted });
-            if (isMounted) presentDeletionRecovery(owner, recovery, 'open');
+            if (!isMounted) return;
+            presentDeletionRecovery(owner, recovery, 'open');
+            // The other owner's deletion may have emptied categories after the startup ensure below ran.
+            await ensureBaseCategoriesAfterDeletionRecovery(recovery.status, createSqliteCategoryRepository(openedDatabase));
           });
         }
+
+        // D-F2 (a): never blocks opening; a failure is retried by deleteCategory and the next launch.
+        if (!isMounted) return;
+        await tryEnsureBaseCategories(createSqliteCategoryRepository(openedDatabase));
+        if (!isMounted) return;
 
         setDatabase(openedDatabase);
         setSettingsRepository(repository);
@@ -313,6 +326,8 @@ export function AppNavigator() {
       owner.confirmed(result.cleanup === 'completed'
         ? 'Datos financieros eliminados. Limpieza Android completada. Los respaldos externos se conservan como históricos.'
         : 'Datos financieros eliminados. Limpieza Android pendiente; se reanudará sin repetir el borrado. Los respaldos externos se conservan.');
+      // D-F2 (b): after the confirmation, so it never delays it; a failure is retried by deleteCategory and the next launch.
+      await tryEnsureBaseCategories(createSqliteCategoryRepository(database));
       backupStatusRequest.current++;
       setBackupStatus(undefined);
 
@@ -405,7 +420,9 @@ export function AppNavigator() {
             isCurrent: () => listening,
             onRunning: () => owner.report(RECOVERY_RUNNING_MESSAGE),
           });
-          if (listening) presentDeletionRecovery(owner, recovery, 'foreground');
+          if (!listening) return;
+          presentDeletionRecovery(owner, recovery, 'foreground');
+          await ensureBaseCategoriesAfterDeletionRecovery(recovery.status, createSqliteCategoryRepository(database));
         });
         void refreshDriveBackupStatus(database).catch(() => {
           // The selected Drive provider can be unavailable while offline.

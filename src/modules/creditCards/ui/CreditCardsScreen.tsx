@@ -26,6 +26,7 @@ import { createSqliteTransactionRepository } from '../../transactions/repositori
 import type { CreditCardSummary } from '../types';
 import {
   closeCreditCardWithReconciliation,
+  isPaymentSourceAccount,
   registerCreditCardPayment,
   saveCreditCardWithAssociations,
 } from '../useCases';
@@ -271,11 +272,8 @@ export function CreditCardsScreen({
     try {
       const accountRepository = createSqliteAccountRepository(database);
       const accounts = await accountRepository.getAccounts();
-      const sourceAccounts = accounts.filter(
-        account =>
-          account.status === 'active' &&
-          ['cash', 'bankAccount', 'savingsAccount'].includes(account.type),
-      );
+      // Same rule as registerCreditCardPayment, so the list never offers a source it would reject (D-F3).
+      const sourceAccounts = accounts.filter(isPaymentSourceAccount);
 
       if (sourceAccounts.length === 0) {
         Alert.alert('SmartFin', 'Crea una cuenta debito o de ahorro para registrar el pago.');

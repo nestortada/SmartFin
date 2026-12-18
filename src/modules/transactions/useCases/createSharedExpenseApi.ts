@@ -6,6 +6,7 @@ import {
 } from '../../../shared/utils/transactionDate';
 import type { Transaction } from '../types';
 import { readCurrentManualTransaction } from '../repositories/sqliteTransactionRepository';
+import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import { forgive, recover, reverseLoss } from './sharedLossCommands';
 import {
   forgivenMinor,
@@ -226,7 +227,8 @@ async function cashMovement(
       a.id === input.accountId &&
       a.status === 'active' &&
       a.currency === 'COP' &&
-      ['cash', 'bankAccount', 'savingsAccount'].includes(a.type),
+      ['cash', 'bankAccount', 'savingsAccount'].includes(a.type) &&
+      !isSystemAccount(a), // D-F3 (b)
   );
   if (!account)
     throw new Error(

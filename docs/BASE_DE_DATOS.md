@@ -56,8 +56,7 @@ Archivos principales:
 | `src/database/sqliteSchema.ts` | DDL de las tablas, claves foraneas e indices |
 | `src/database/sqliteDatabase.ts` | Apertura, cierre, aplicacion del esquema y migraciones ligeras |
 | `src/database/sqliteRows.ts` | Validacion y conversion segura de filas SQLite |
-| `src/database/seedSmartFinDatabase.ts` | Carga de cuentas, categorias y transacciones mock; esta funcion existe pero el arranque normal usa su propio seed condicional |
-| `src/navigation/AppNavigator.tsx` | Abre/cierra la conexion y ejecuta el seed inicial usado por la app |
+| `src/navigation/AppNavigator.tsx` | Abre/cierra la conexion y asegura las categorias base al abrir y tras el borrado financiero |
 
 ## 3. Flujo de inicializacion
 
@@ -69,21 +68,21 @@ flowchart TD
     D --> E[CREATE TABLE/INDEX IF NOT EXISTS]
     E --> F[Migraciones ligeras]
     F --> G[Cargar app_settings]
-    G --> H{Hay categorias?}
-    H -- No --> I[Insertar categorias mock]
-    H -- Si --> J{Hay cuentas?}
-    I --> J
-    J -- No --> K[Insertar cuentas mock]
-    K --> L[Sembrar demo de tarjetas]
-    J -- Si --> M[Base lista]
+    G --> H[Recuperar borrado financiero interrumpido]
+    H --> I{Hay categorias?}
+    I -- No --> J[Insertar las 10 categorias base]
+    I -- Si --> K{Falta Otros?}
+    K -- Si --> L[Insertar solo Otros]
+    K -- No --> M[Base lista]
+    J --> M
     L --> M
 ```
 
 Detalles importantes:
 
 1. El esquema se ejecuta cada vez que se abre la base mediante sentencias idempotentes `CREATE ... IF NOT EXISTS`.
-2. Si no hay categorias, se cargan las categorias mock.
-3. Si no hay cuentas, se cargan cuentas mock y datos demo de tarjetas. Despues de borrar datos financieros se recrean las cuentas con saldo cero y no se vuelve a cargar la demo de tarjetas.
+2. `tryEnsureBaseCategories` (`categories/useCases/baseCategories.ts`) inserta las 10 categorias base si no hay ninguna; si ya hay categorias propias, solo inserta «Otros» (`category-other`) cuando falta. Nunca sobrescribe una categoria existente (aunque se haya renombrado o recoloreado) y un fallo no impide abrir la app: se reintenta al borrar una categoria y en el siguiente arranque.
+3. No se crean cuentas ni datos de demostracion. La cuenta del sistema «Tarjeta por clasificar» (`account-credit-card-unclassified`) se crea cuando una compra a credito sin tarjeta la necesita; si esta cerrada con saldo 0, se reactiva (solo `status` y `updated_at`).
 4. La conexion se cierra al desmontar `AppNavigator`.
 
 ## 4. Modelo relacional
@@ -166,7 +165,7 @@ erDiagram
 | `amortization_schedule_items` | Cuotas de un prestamo con capital, interes, saldo y estado. | Prestamo con `CASCADE`; transaccion opcional | Esquema preparado; se limpia al borrar transacciones |
 | `credit_card_statements` | Extractos por tarjeta: periodo, vencimiento, total, pago minimo y estado. Desde la [Fase 1a.2](correccion-fase1a2.md) la reconciliacion solo escribe el ciclo evaluado (nunca uno anterior a un extracto guardado ni uno `closed`) y cada plan de cuotas aporta la cuota de ese ciclo segun el motor. Desde la [Fase 1a.3A](persistencia-segura-fase1a3A.md) se actualiza en sitio (mismo `id`, `rowid` y `created_at`) o se inserta si no existe, sin `INSERT OR REPLACE`. | `account_id -> accounts.id` con `ON DELETE CASCADE` | Lectura y escritura |
 | `credit_card_profiles` | Configuracion financiera 1:1 de tarjeta; actualmente tasa de interes mensual. Se actualiza en sitio desde la Fase 1a.3A (conserva `created_at`). | PK/FK `account_id -> accounts.id` con `ON DELETE CASCADE` | Lectura y escritura |
-| `installment_purchases` | Compra a cuotas: transaccion, tarjeta, total, numero de cuotas, pagadas, valor mensual y estado. `paid_installments` es heredado: ningun flujo de produccion lo actualiza (solo la siembra demo) y `monthly_amount` es `Math.round(total / n)` en pesos. El calendario exacto en centavos lo calcula el motor puro de la [Fase 1a.1](motor-cuotas-fase1a1.md), aun sin integrar. Desde la [Fase 1a.3A](persistencia-segura-fase1a3A.md) editar un plan lo actualiza en sitio: conserva `id`, `rowid`, `created_at`, las filas que lo referencien y las columnas que el repositorio no escribe. | Transaccion con `CASCADE`; cuenta | Lectura, escritura y reasignacion |
+| `installment_purchases` | Compra a cuotas: transaccion, tarjeta, total, numero de cuotas, pagadas, valor mensual y estado. `paid_installments` es heredado: ningun flujo lo actualiza y `monthly_amount` es `Math.round(total / n)` en pesos. El calendario exacto en centavos lo calcula el motor puro de la [Fase 1a.1](motor-cuotas-fase1a1.md), aun sin integrar. Desde la [Fase 1a.3A](persistencia-segura-fase1a3A.md) editar un plan lo actualiza en sitio: conserva `id`, `rowid`, `created_at`, las filas que lo referencien y las columnas que el repositorio no escribe. | Transaccion con `CASCADE`; cuenta | Lectura, escritura y reasignacion |
 | `installment_allocations` | Imputaciones de pagos a compras a cuotas en centavos enteros ([Fase 1a.3B](persistencia-imputaciones-fase1a3B.md)). Solo inserción salvo `active → reversed`; idempotencia por `command_id`. Desde la [Fase 1a.4B](abonos-extraordinarios-fase1a4B.md) las escribe el caso de uso interno de abonos «No sé» (sin pantalla) y editar o borrar el pago las revierte en su misma transacción. | Pago y compra **por valor** (sin FK); una imputación activa bloquea en SQLite borrar o cambiar su pago y borrar su compra; los casos de uso rechazan antes cambios destructivos de la compra | Caso de uso interno, sin pantallas |
 | `installment_plan_revisions` | Historial de solo inserción de cada plan: número secuencial, origen, importes exactos o `NULL`, ciclo de entrada en vigor y verificación. La migración 5 crea la revisión 0 (`pendingVerification`) de las compras existentes y, desde la [Fase 1a.4A](revision-inicial-fase1a4A.md), el alta o recreación de un plan crea la suya en la misma transacción; triggers añaden `purchaseEdit` y `purchaseRemoval`. La 1a.4B añade `allocation` y `allocationReversal` (siempre `pendingVerification`) y la revisión 0 perezosa (`lazyInitialRevision`) de los planes de la versión intermedia. | Compra por valor; FK compuesta a la imputación de la misma compra | Repositorio sin conexión a pantallas |
 | `credit_card_billing_rules` | Política opcional por tarjeta para compras del día de corte (`closingCycle`/`nextCycle`/sin definir). | `account_id -> accounts.id` con `ON DELETE CASCADE` | Repositorio |
@@ -259,7 +258,7 @@ La interfaz de usuario recibe la conexion y crea repositorios por modulo. Los re
 | `sqliteSettingsRepository` | Cargar y guardar preferencias |
 | `sqliteFinancialDataRepository` | Vaciar todas las tablas financieras conservando `app_settings` |
 
-Los mocks de cuentas, categorias y transacciones implementan contratos equivalentes para pruebas y datos iniciales.
+Los mocks de cuentas, categorias y transacciones implementan contratos equivalentes para pruebas; los de cuentas y transacciones son ademas el valor por defecto de `getDashboardSummary`. Ya no se usan para sembrar la base.
 
 ## 9. Captura automatica retirada
 
@@ -304,7 +303,8 @@ La opcion de borrar datos financieros:
 2. ejecuta DELETE sobre las tablas financieras en orden dentro de una transacción;
 3. mantiene claves foráneas habilitadas y revierte el lote si falla;
 4. conserva app_settings, schema_migrations y el contador de revisión;
-5. no recrea movimientos ni suscripciones automáticamente.
+5. no recrea movimientos, cuentas ni suscripciones automáticamente;
+6. tras confirmar el borrado (y al recuperar uno interrumpido), vuelve a asegurar las categorías base: como la tabla queda vacía, vuelven las 10.
 
 No elimina el archivo `smartfin.db`. Tampoco ejecuta `VACUUM`, por lo que SQLite puede conservar espacio interno reutilizable aunque las filas ya no sean consultables por la aplicacion.
 
@@ -336,7 +336,7 @@ Prioridad media:
 7. La FK `transactions.source_message_id` y la tabla `raw_financial_messages` son compatibilidad historica sin uso funcional.
 8. Algunas eliminaciones se resuelven manualmente aunque el esquema tenga acciones FK distintas; por ejemplo, los recibos se borran en vez de conservarse con `transaction_id = NULL`.
 9. Los metadatos visuales de tarjeta se almacenan como JSON en `accounts.description`; esto dificulta validarlos, consultarlos e indexarlos.
-10. El seed de arranque esta duplicado respecto de `seedSmartFinDatabase`, lo que puede hacer que ambos flujos diverjan.
+10. Resuelto en la Fase 2: ya no hay seed de arranque ni datos de demostracion; las categorias base tienen una sola fuente (`BASE_CATEGORIES`).
 11. Varias tablas anticipadas aun no tienen repositorio, caso de uso ni pruebas funcionales.
 
 ## 14. Recomendaciones de evolucion

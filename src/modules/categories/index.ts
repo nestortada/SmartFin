@@ -17,6 +17,12 @@ export {
   type ManageableCategoryType,
 } from './useCases';
 export {
+  BASE_CATEGORIES,
+  ensureBaseCategories,
+  ensureBaseCategoriesAfterDeletionRecovery,
+  tryEnsureBaseCategories,
+} from './useCases';
+export {
   createSubcategory,
   deactivateSubcategory,
   updateSubcategory,

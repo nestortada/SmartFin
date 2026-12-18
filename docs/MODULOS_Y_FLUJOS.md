@@ -92,6 +92,8 @@ El filtro por cuenta evita mostrar ambas patas como si fueran el mismo lado. La 
 
 Cuando una compra de crédito no coincide con una tarjeta activa, se asigna a la cuenta especial `account-credit-card-unclassified`. Al crear una tarjeta cuyos datos coinciden con la pista, los movimientos pendientes se reasignan y se vuelve a calcular la deuda.
 
+«Tarjeta por clasificar» es una cuenta del sistema (`isSystemAccount`, por ID): solo recibe compras a crédito. No aparece en Cuentas débito, ni como origen de un pago de tarjeta, ni en los selectores de gasto débito, ingreso, transferencia o suscripción, y no puede editarse ni cerrarse. Registrar con ella un gasto débito, un ingreso, una transferencia (origen o destino), un cobro o reembolso compartido nuevo, un pago de tarjeta (origen o destino) o una suscripción nueva, o cambiar una suscripción a ella, se rechaza sin escrituras. Una suscripción heredada sobre ella conserva sus cambios descriptivos y se marca para elegir otra cuenta. Un movimiento heredado que mueve su saldo (todo lo que no es una compra a crédito; posible antes de la etapa 2.2B) solo admite cambios descriptivos o de fecha: no puede cambiar importe, cuenta, tipo, medio de pago ni destino. Borrarlo se permite. Vincular un movimiento heredado existente a un gasto compartido no mueve saldos y no se rechaza. Si está cerrada con saldo 0, la siguiente compra sin tarjeta la reactiva. La edición de una compra cuya tarjeta real está cerrada se rechaza; para moverla hay que elegir otra tarjeta activa o pasarla a Débito.
+
 ## 4. Cuentas débito
 
 Archivos centrales:
@@ -160,6 +162,8 @@ Archivos centrales:
 
 La interfaz administra categorías de tipo ingreso y gasto. Los nombres se normalizan, no se permiten duplicados dentro del mismo tipo y el color es obligatorio.
 
+Al abrir la app y tras borrar los datos financieros se aseguran las categorías base (`BASE_CATEGORIES`): las 10 si no hay ninguna categoría, o solo «Otros» si ya hay categorías propias. Nunca se sobrescribe una existente.
+
 `category-other` es la categoría de respaldo protegida. Al eliminar otra categoría, el repositorio reasigna movimientos y reglas relacionadas a `Otros`, limpia referencias de subcategoría incompatibles y después elimina la fila.
 
 ## 7. Ajustes
@@ -177,7 +181,7 @@ Preferencias persistidas:
 - `biometricsEnabled`;
 - `localCredentialEnabled`.
 
-El borrado financiero elimina las tablas de dominio en orden seguro, conserva `app_settings`, y luego el navegador vuelve a sembrar cuentas básicas con saldo cero y categorías. No vuelve a insertar la demo de tarjetas.
+El borrado financiero elimina las tablas de dominio en orden seguro, conserva `app_settings`, y luego el navegador vuelve a asegurar las categorías base. No crea cuentas ni datos de demostración.
 
 ## 8. Seguridad
 

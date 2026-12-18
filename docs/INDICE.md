@@ -85,6 +85,12 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 |---|---|
 | [Cierre de la Fase 1b](cierre-fase1b.md) ([plan y tablero](fase-1b/PLAN.md)) | 5 dic 2026. Implementada y validada en Node (2252 pruebas aprobadas, 0 fallidas; reproducciones 14/14); Android no requerida. Prueba manual en el emulador API 35: 8 casos OK y la IA con 10,005 pendiente (Fase 3). Merge a `main` pendiente de la revisión final |
 
+### Cuentas y categorías base (fase 2)
+
+| Documento | Estado declarado |
+|---|---|
+| [Cierre de la Fase 2](cierre-fase2.md) ([plan y tablero](fase-2/PLAN.md)) | 18 dic 2026. Implementada y validada en Node (2308 pruebas aprobadas, 0 fallidas; reproducciones 6/6, ninguna de la fase); Android no requerida. Prueba manual en el emulador API 35, no en un teléfono real: 8 pasos OK y 2 con observación. Merge a `main` pendiente de la autorización del propietario |
+
 ### Gastos compartidos y condonaciones
 
 | Documento | Estado declarado |

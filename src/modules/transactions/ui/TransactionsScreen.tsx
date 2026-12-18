@@ -43,6 +43,7 @@ import {
 } from '../../creditCards/ui/creditCardUiTypes';
 import { toFormInput } from '../../creditCards/ui/creditCardFormatters';
 import type { Account } from '../../accounts';
+import { isSelectableDebitAccount, isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import type { Category } from '../../categories';
 
 import { TransactionCard } from './components/TransactionCard';
@@ -294,8 +295,8 @@ export function TransactionsScreen({
     }
     if (initialDraft.action === 'subscriptionExpense') {
       const account = initialDraft.accountId
-        ? accounts.find(value => value.id === initialDraft.accountId && value.status === 'active' && value.currency === 'COP')
-        : accounts.find(value => value.status === 'active' && value.currency === 'COP' && ['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(value.type));
+        ? accounts.find(value => value.id === initialDraft.accountId && value.status === 'active' && value.currency === 'COP' && !isSystemAccount(value))
+        : accounts.find(value => value.status === 'active' && value.currency === 'COP' && (isSelectableDebitAccount(value) || value.type === 'creditCard'));
       subscriptionDraft.current = initialDraft;
       setEditingTransaction(null);
       setNewType('expense');
@@ -316,7 +317,8 @@ export function TransactionsScreen({
     const activeDebitAccounts = accounts.filter(
       account =>
         account.status === 'active' &&
-        ['bankAccount', 'savingsAccount'].includes(account.type),
+        ['bankAccount', 'savingsAccount'].includes(account.type) &&
+        !isSystemAccount(account),
     );
     const selectedDebitAccount = activeDebitAccounts.find(account => account.id === initialDraft.accountId);
     const fallbackAccount = activeDebitAccounts.find(account => account.id !== initialDraft.accountId);
@@ -943,8 +945,7 @@ export function TransactionsScreen({
           if (categories.length > 0 && categories[0]) setNewCategory(categories[0].id);
           const defaultDebitAccount = accounts.find(
             account =>
-              account.status === 'active' &&
-              ['cash', 'bankAccount', 'savingsAccount'].includes(account.type),
+              account.status === 'active' && isSelectableDebitAccount(account),
           );
           if (defaultDebitAccount) setNewAccount(defaultDebitAccount.id);
           setAddTxModalVisible(true);

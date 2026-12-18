@@ -7,6 +7,7 @@ import type { SharedExpenseState } from '../../transactions/types/SharedExpense'
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
 import { createSqliteSharedExpenseRepository } from '../../transactions/repositories/sqliteSharedExpenseRepository';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
+import { isSystemAccount } from './systemAccounts';
 import {
   parseDebitCardMetadata,
   type DebitCardRecurringIncome,
@@ -69,7 +70,7 @@ const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const WEEKDAY_LABELS = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'];
 
 function isDebitCardAccount(account: Account): boolean {
-  return account.status === 'active' && DEBIT_CARD_ACCOUNT_TYPES.includes(account.type);
+  return account.status === 'active' && DEBIT_CARD_ACCOUNT_TYPES.includes(account.type) && !isSystemAccount(account);
 }
 
 function isPosted(transaction: Transaction): boolean {

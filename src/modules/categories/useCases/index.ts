@@ -8,6 +8,12 @@ export {
   type ManageableCategoryType,
 } from './manageCategories';
 export {
+  BASE_CATEGORIES,
+  ensureBaseCategories,
+  ensureBaseCategoriesAfterDeletionRecovery,
+  tryEnsureBaseCategories,
+} from './baseCategories';
+export {
   createSubcategory,
   deactivateSubcategory,
   updateSubcategory,

@@ -8,6 +8,7 @@ import type {
   SubscriptionStatus,
   SkipReason,
 } from '../types';
+import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import {
   addDays,
   civilDate,
@@ -105,7 +106,8 @@ export function selectableSubscriptionAccounts(
       value.currency === 'COP' &&
       ['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(
         value.type,
-      ),
+      ) &&
+      !isSystemAccount(value), // D-F3 (a)
   );
 }
 export type SubscriptionFormDraft = {

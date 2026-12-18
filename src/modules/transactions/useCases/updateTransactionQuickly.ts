@@ -1,9 +1,11 @@
-import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID, reconcileCreditCardTransactions } from '../../creditCards/useCases/creditCardTransactionRelations';
+import { reconcileCreditCardTransactions } from '../../creditCards/useCases/creditCardTransactionRelations';
+import { isSelectableDebitAccount } from '../../accounts/useCases/systemAccounts';
 import {
   requireInstallmentTermsWithinCents, saveManualTransaction, saveTransactionInstallments,
   type SaveManualTransactionParams, type ManualTransactionOperationType,
 } from './saveManualTransaction';
 import { withManualTransactionScope } from './manualTransactionScope';
+import { CLOSED_CARD_EDIT_MESSAGE } from './saveManualTransaction';
 import { readCurrentManualTransaction } from '../repositories/sqliteTransactionRepository';
 
 type Dependencies = Pick<SaveManualTransactionParams, 'accountRepository' | 'transactionRepository' | 'creditCardRepository'>;
@@ -39,6 +41,9 @@ async function updateTransactionQuicklyInScope(
         installmentCount < 1 || !Number.isFinite(interestFreeCount) || interestFreeCount < 0) {
       throw new Error('Cuotas inválidas.');
     }
+    // Owner, 2026-12-15: a purchase on a closed real card is not edited, installments included.
+    if ((await accountRepository.getAccounts()).some(account => account.id === transaction.accountId &&
+        account.type === 'creditCard' && account.status !== 'active')) throw new Error(CLOSED_CARD_EDIT_MESSAGE);
     await requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction: transaction, amount: transaction.amount, installmentCount });
     const notes = (transaction.notes || 'Crédito • Registro manual')
       .replace(/\s*\|\s*Cuotas:\s*\d+(\s*\|\s*Sin intereses:\s*\d+)?/i, '').trim();
@@ -56,11 +61,8 @@ async function updateTransactionQuicklyInScope(
   const accounts = await accountRepository.getAccounts();
   const isCredit = change.operationType === 'Crédito';
   const currentAccount = accounts.find(account => account.id === transaction.accountId);
-  const isDebit = (account: typeof currentAccount) => account &&
-    account.id !== UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID &&
-    ['cash', 'bankAccount', 'savingsAccount'].includes(account.type);
-  const debitAccount = isDebit(currentAccount) ? currentAccount
-    : accounts.find(account => account.status === 'active' && isDebit(account));
+  const debitAccount = currentAccount && isSelectableDebitAccount(currentAccount) ? currentAccount
+    : accounts.find(account => account.status === 'active' && isSelectableDebitAccount(account));
   if (!isCredit && !debitAccount) throw new Error('Crea una cuenta débito para mover esta transacción.');
   const purchase = (await creditCardRepository.getInstallmentPurchases([transaction.accountId]))
     .find(value => value.transactionId === transaction.id);

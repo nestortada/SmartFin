@@ -8,7 +8,6 @@ export {
   openSmartFinDatabase,
   type SmartFinSQLiteDatabase,
 } from './sqliteDatabase';
-export { seedSmartFinDatabase } from './seedSmartFinDatabase';
 export {
   readNullableNumber,
   readNullableString,

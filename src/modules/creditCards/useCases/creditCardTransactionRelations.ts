@@ -27,8 +27,10 @@ import {
 } from './manageCreditCards';
 import { DEFAULT_MINIMUM_PAYMENT_RATIO } from './getCreditCardsOverview';
 import { CopAmountValidationError, requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
+// Concrete file, not the accounts index: same import style as the other accounts imports above.
+import { isSystemAccount, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../../accounts/useCases/systemAccounts';
 
-export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID = 'account-credit-card-unclassified';
+export { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID };
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME = 'Tarjeta por clasificar';
 
 const DEFAULT_PAYMENT_DAY = 25;
@@ -185,10 +187,12 @@ function isRealCreditCardAccount(account: Account): boolean {
   return account.type === 'creditCard' && account.status === 'active';
 }
 
-function isPaymentSourceAccount(account: Account): boolean {
+/** Accounts that can pay a card: active cash, checking or savings, never a system account (D-F3). */
+export function isPaymentSourceAccount(account: Account): boolean {
   return (
     account.status === 'active' &&
-    ['cash', 'bankAccount', 'savingsAccount'].includes(account.type)
+    ['cash', 'bankAccount', 'savingsAccount'].includes(account.type) &&
+    !isSystemAccount(account)
   );
 }
 
@@ -244,6 +248,18 @@ export async function ensureUnclassifiedCreditCardAccount(
 ): Promise<Account> {
   const currentAccounts = accounts ?? await accountRepository.getAccounts();
   const existing = currentAccounts.find(account => account.id === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID);
+
+  if (existing?.status === 'closed') {
+    // D-F4 (2026-12-14): reactivate it, changing only status and updated_at. Re-read the row so a stale snapshot
+    // never rewrites its balance or any other column. Only with a zero balance (owner, 2026-12-15): a reactivated
+    // non-zero balance would come back into available and net worth. Returned closed, the purchase is rejected later
+    // without writes, and the installation goes to D-E.
+    const stored = (await accountRepository.getAccounts()).find(account => account.id === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID);
+    if (stored?.status !== 'closed' || stored.balance.amount !== 0) return stored ?? existing;
+    const reactivated: Account = { ...stored, status: 'active', updatedAt: new Date().toISOString() };
+    await accountRepository.saveAccounts([reactivated]);
+    return reactivated;
+  }
 
   if (existing) {
     return existing;
