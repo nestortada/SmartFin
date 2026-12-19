@@ -122,12 +122,12 @@ Con una build de prueba (`com.smartfin.prueba`), nunca con datos reales, y con i
 | Etapa | Estado | Rama / commit | Informe | Notas |
 |---|---|---|---|---|
 | 3.0 Preparación | Hecha (2026-12-18) | `fase-3`, base `879ae633`; tablero en `a42d0206` | En la conversación (formato §6) | Base: typecheck 0 errores; lint 0 errores y 9 advertencias; hooks 357/357; Jest 135 suites aprobadas y 7 omitidas, 2308 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6. Un solo punto de red (`geminiCommandService.ts:202`). `react-native-config` solo en `geminiCommandService.ts:1,166` y `build.gradle:10`. La librería tiene `requiresOnDeviceRecognition`: reconocedor en el dispositivo desde API 33; por debajo, solo `EXTRA_PREFER_OFFLINE`. Condiciones de Gemini vigentes desde el 2026-03-23. |
-| 3.1 Formato numérico | Hecha (2026-12-19) | `fase-3`, base `c64854eb`: tablero `fb9e38db`, reproducción `1f6d73d3`, implementación en el commit que cierra la etapa | Mensaje del commit de implementación (formato §6) | Guardia `aiAmountFormat.ts` (~99 líneas de producción). Jest 136 suites aprobadas y 7 omitidas, 2339 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4, 6/6 (la de 3.1 promovida a `aiNumberFormat.test.ts`); hooks 357/357. Pendientes que el propietario dejó para 3.6 (2026-12-19): tasas «0,2899» rechazadas; la corrección tras responder el importe no repasa la guardia; respuesta libre «50,000» se lee 50; importes en palabras con otros dígitos preguntan; «15 por ciento». |
+| 3.1 Formato numérico | Hecha (2026-12-19) | `fase-3`, base `c64854eb`: tablero `fb9e38db`, reproducción `1f6d73d3`, implementación en el commit que cierra la etapa | Mensaje del commit de implementación (formato §6) | Guardia `aiAmountFormat.ts` (~99 líneas de producción). Jest 136 suites aprobadas y 7 omitidas, 2339 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4, 6/6 (la de 3.1 promovida a `aiNumberFormat.test.ts`); hooks 357/357. Pendientes: los puntos 1, 2, 3 y 6 pasan a 3.5 y los puntos 4 y 5 a 3.6 (decisión del propietario, 2026-12-19). |
 | 3.2 Contrato de datos | Pendiente | | | |
 | 3.3 Activación explícita | Pendiente | | | Requiere aprobar el texto de la divulgación, propuesto en 3.0 |
 | 3.4 Clave de Gemini | Pendiente | | | Requiere D-G3; con A, campaña Android |
-| 3.5 Planificador | Pendiente | | | |
-| 3.6 Documentación y cierre | Pendiente | | | |
+| 3.5 Planificador | Pendiente | | | Recibe de 3.1 (D-G6): (1) una tasa con coma y más de dos decimales («0,2899 EA») se rechaza con el mensaje de D5; (2) una corrección después de responder el importe no repasa la guardia; (3) la respuesta libre «50,000» se lee 50 sin volver a preguntar; (6) la guardia solo cubre el importe de movimientos y suscripciones, no cupo, saldo inicial ni ingreso recurrente. |
+| 3.6 Documentación y cierre | Pendiente | | | Riesgo residual documentable de 3.1 (D-G6): (4) un importe en palabras junto a otros dígitos (fecha, hora, cuotas) genera una pregunta de más; (5) «15 por ciento» en palabras no se excluye como importe. |
 
 ## 9. Acciones del propietario fuera del repositorio
 
