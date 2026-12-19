@@ -471,7 +471,9 @@ function QuestionCard({
               ? 'AAAA-MM-DD'
               : question.field === 'accountId' || question.field === 'categoryId' || question.field === 'subcategoryId'
                 ? 'Nombre existente o nuevo'
-                : 'Otra respuesta'}
+                : question.field === 'amount'
+                  ? question.options.length > 0 ? 'Otro importe' : 'Escribe el importe'
+                  : 'Otra respuesta'}
             placeholderTextColor={palette.muted}
             style={[styles.customInput, { borderColor: palette.border, color: palette.text }]}
             value={custom}

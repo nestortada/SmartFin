@@ -2,7 +2,9 @@ import Config from 'react-native-config';
 
 import type { Account } from '../modules/accounts';
 import type { Category, Subcategory } from '../modules/categories';
+import { findInvalidAiAmountText } from '../modules/transactions/useCases/aiAmountFormat';
 import { parseAiCommandPlan } from '../modules/transactions/useCases/aiCommandPlanner';
+import { INVALID_COP_AMOUNT_MESSAGE } from '../shared/utils/copAmountValidation';
 import type { AiClarificationExchange, AiCommandPlan } from '../modules/transactions/types';
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -78,6 +80,7 @@ export function buildGeminiPrompt(input: GeminiInterpretationInput): string {
     'Campos de subscription: name, merchantName opcional, amount en COP, accountId/accountName/accountRef opcionales, categoryId/categoryName/categoryRef de gasto, subcategoryId/subcategoryName/subcategoryRef, anchorDate civil YYYY-MM-DD, billingDay opcional 1–31, periodicity weekly/biweekly/monthly/bimonthly/quarterly/semiannual/yearly/custom, customInterval entero positivo y customUnit days/weeks/months si custom, remindersEnabled boolean, reminderOffsets como string de días separados por comas, reminderHour 0–23 y reminderMinute 0–59 en la zona del dispositivo. Biweekly son 14 días. Para cada N días usa custom. Días 29–31 conservan el anclaje en meses cortos. Moneda COP y estado activo al crear.',
     'No inventes parámetros de suscripción faltantes: la app preguntará antes de confirmar. Los recordatorios habituales son 3,1,0 a las 09:00, pero solo asigna esos valores si el usuario pide la configuración habitual. Solo crea cuentas/categorías adicionales si el usuario lo solicita explícitamente; enlázalas mediante Ref si se crean antes en el mismo lote.',
     'No inventes datos. Usa null cuando falte un dato y conserva varias operaciones en el orden solicitado.',
+    'Los importes del usuario siguen el formato de Colombia: el punto separa miles y la coma separa decimales ("50.000" es 50000; "1.250,50" es 1250.5; "10,50" es 10.5). "mil" y "k" multiplican por 1000; "millón" y "millones", por 1000000. En fieldsJson, amount es un número JSON sin separadores de miles. SmartFin confirmará con el usuario los importes ambiguos como "10,005".',
     'Un ingreso recibido una sola vez NO es recurrente. Solo activa recurrencia si el usuario expresa que se repetirá, por ejemplo cada mes o cada quincena.',
     'Una transferencia entre cuentas es una unica accion transaction de tipo internalTransfer con cuenta origen y destino; nunca la dupliques como otro ingreso.',
     'Cuando se creen cuentas y movimientos en el mismo plan, enlazalos con clientRef, accountRef y targetAccountRef.',
@@ -175,6 +178,8 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
       if (input.text.length > MAX_INPUT_CHARACTERS) {
         throw new Error(`La solicitud supera ${MAX_INPUT_CHARACTERS} caracteres. Dividela en varios lotes.`);
       }
+      // D-G6 (fase 3): a number with no reading that meets D5 («0,004») is rejected before any request.
+      if (findInvalidAiAmountText(input.text)) throw new Error(INVALID_COP_AMOUNT_MESSAGE);
 
       const body = {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],

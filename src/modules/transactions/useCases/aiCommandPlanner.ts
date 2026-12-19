@@ -1,6 +1,7 @@
 import type { Account } from '../../accounts';
 import type { Category, Subcategory } from '../../categories';
 import { parseCivilDate } from '../../subscriptions/useCases/recurrence';
+import { aiAmountFormatQuestion } from './aiAmountFormat';
 import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 import { parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
@@ -602,6 +603,12 @@ export function buildClarificationQuestions(
     if (action.entity === 'transaction' && action.operation !== 'delete' && action.fields.date) {
       try { parseTransactionDate(action.fields.date); }
       catch { addQuestion(questions, plan, action, 'date', 'Indica una fecha válida YYYY-MM-DD y una hora opcional HH:mm.', 'date', [], false, true); }
+    }
+    if ((action.entity === 'transaction' || action.entity === 'subscription') && action.operation !== 'delete' &&
+      typeof action.fields.amount === 'number' && !plan.answeredFields.includes(`${action.id}.amount`)) {
+      // D-G6 (fase 3): only adds a question; the amount stays as the model proposed it until the user answers.
+      const amountQuestion = aiAmountFormatQuestion(action.fields.amount, sourceText);
+      if (amountQuestion) addQuestion(questions, plan, action, 'amount', amountQuestion.prompt, 'number', amountQuestion.options, false, true);
     }
     if (action.operation !== 'create') continue;
 
