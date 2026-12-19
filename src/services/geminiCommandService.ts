@@ -1,6 +1,7 @@
 import Config from 'react-native-config';
 
 import type { Account } from '../modules/accounts';
+import { isSystemAccount } from '../modules/accounts/useCases/systemAccounts';
 import type { Category, Subcategory } from '../modules/categories';
 import { findInvalidAiAmountText } from '../modules/transactions/useCases/aiAmountFormat';
 import { parseAiCommandPlan } from '../modules/transactions/useCases/aiCommandPlanner';
@@ -67,7 +68,8 @@ export function buildGeminiPrompt(input: GeminiInterpretationInput): string {
   const civilParts = new Intl.DateTimeFormat('en-CA', { timeZone: input.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(input.now);
   const civilToday = ['year', 'month', 'day'].map(type => civilParts.find(part => part.type === type)?.value).join('-');
   const accounts = input.catalog.accounts
-    .filter(account => account.status === 'active')
+    // D-G4 (fase 3): closed accounts and system accounts («Tarjeta por clasificar») are not sent.
+    .filter(account => account.status === 'active' && !isSystemAccount(account))
     .map(account => [account.id, account.name, account.type, account.institutionName ?? '']);
   const categories = input.catalog.categories.map(category => [category.id, category.name, category.type]);
   const subcategories = input.catalog.subcategories
@@ -127,8 +129,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** JSON.parse errors quote the model output (which may echo the user's text): replaced by a fixed message. */
+function parseModelJson(text: string): unknown {
+  try { return JSON.parse(text) as unknown; } catch { throw new SyntaxError('Gemini devolvio un plan no valido.'); }
+}
+
 function parseModelPlan(text: string): AiCommandPlan {
-  const decoded = JSON.parse(text) as unknown;
+  const decoded = parseModelJson(text);
   if (!isRecord(decoded) || !Array.isArray(decoded.actions)) {
     return parseAiCommandPlan(decoded);
   }
@@ -137,7 +144,7 @@ function parseModelPlan(text: string): AiCommandPlan {
     if (typeof action.fieldsJson !== 'string') return action;
     return {
       ...action,
-      fields: JSON.parse(action.fieldsJson) as unknown,
+      fields: parseModelJson(action.fieldsJson),
     };
   });
   return parseAiCommandPlan({ ...decoded, actions });

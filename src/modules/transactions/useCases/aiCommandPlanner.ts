@@ -3,6 +3,7 @@ import type { Category, Subcategory } from '../../categories';
 import { parseCivilDate } from '../../subscriptions/useCases/recurrence';
 import { aiAmountFormatQuestion } from './aiAmountFormat';
 import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
+import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 import { parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
 import type {
@@ -507,7 +508,8 @@ function colorOptions(limit?: number): AiClarificationOption[] {
 }
 
 function accountOptions(accounts: Account[]): AiClarificationOption[] {
-  return accounts.filter(account => account.status === 'active').map(account =>
+  // D-G4 (fase 3): the planner never offers a closed or system account («Tarjeta por clasificar»).
+  return accounts.filter(account => account.status === 'active' && !isSystemAccount(account)).map(account =>
     option(`${account.name}${account.institutionName ? ` · ${account.institutionName}` : ''}`, account.id),
   );
 }
@@ -981,6 +983,8 @@ function editableOptions(
   }
   if (field === 'transactionType') return [option('Gasto', 'expense'), option('Ingreso', 'income'), option('Transferencia', 'internalTransfer')];
   if (field === 'accountId' || field === 'targetAccountId') return [
+    // The current system account of a legacy movement stays selectable (with its name), though never offered as new.
+    ...context.accounts.filter(item => isSystemAccount(item) && item.id === (action.fields as Record<string, unknown>)[field]).map(item => option(item.name, item.id)),
     ...accountOptions(context.accounts),
     ...plan.actions.flatMap(candidate => {
       if (!candidate.clientRef || (candidate.entity !== 'debitAccount' && candidate.entity !== 'creditCard')) return [];
