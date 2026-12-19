@@ -119,10 +119,10 @@ Con una build de prueba (`com.smartfin.prueba`), nunca con datos reales, y con i
 
 | Etapa | Estado | Rama / commit | Informe | Notas |
 |---|---|---|---|---|
-| 3.0 Preparación | Pendiente | | | |
-| 3.1 Formato numérico | Pendiente | | | Requiere aprobar la tabla de lecturas (D-G6) |
+| 3.0 Preparación | Hecha (2026-12-18); informe sin commit | `fase-3`, base `879ae633` | En la conversación (formato §6) | Base: typecheck 0 errores; lint 0 errores y 9 advertencias; hooks 357/357; Jest 135 suites aprobadas y 7 omitidas, 2308 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6. Un solo punto de red (`geminiCommandService.ts:202`). `react-native-config` solo en `geminiCommandService.ts:1,166` y `build.gradle:10`. La librería tiene `requiresOnDeviceRecognition`: reconocedor en el dispositivo desde API 33; por debajo, solo `EXTRA_PREFER_OFFLINE`. Condiciones de Gemini vigentes desde el 2026-03-23. |
+| 3.1 Formato numérico | Pendiente | | | Requiere aprobar la tabla de lecturas (D-G6), propuesta en 3.0 |
 | 3.2 Contrato de datos | Pendiente | | | |
-| 3.3 Activación explícita | Pendiente | | | Requiere aprobar el texto de la divulgación |
+| 3.3 Activación explícita | Pendiente | | | Requiere aprobar el texto de la divulgación, propuesto en 3.0 |
 | 3.4 Clave de Gemini | Pendiente | | | Requiere D-G3; con A, campaña Android |
 | 3.5 Planificador | Pendiente | | | |
 | 3.6 Documentación y cierre | Pendiente | | | |
