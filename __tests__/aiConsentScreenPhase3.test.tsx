@@ -1,7 +1,6 @@
 // Phase 3 · 3.3B (D-G1, D-G2, D-G5): consent UI in Ajustes and the gate of «Hablar con IA».
 // Real SQLite in Node; fake global fetch and mocked native recognizer (never the real Gemini or Android).
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({ GEMINI_API_KEY: 'test-key' }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('rn-speech-recognition', () => ({
@@ -26,18 +25,22 @@ import { SettingsScreen } from '../src/modules/settings/ui/SettingsScreen';
 import { AI_DISCLOSURE_VERSION, createSqliteAiConsentRepository, DEFAULT_SETTINGS, useAiConsent } from '../src/modules/settings';
 import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
 import { useAiSpeechInput } from '../src/modules/transactions/hooks/useAiSpeechInput';
+import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
 
 const { RNSpeechRecognitionModule: speech } = jest.requireMock('rn-speech-recognition') as { RNSpeechRecognitionModule: { requestPermissionsAsync: jest.Mock; start: jest.Mock } };
 const realFetch = globalThis.fetch;
 let fetchSpy: jest.Mock;
+// A stored key in the fake Keystore, so only the consent gate can explain zero requests.
+let secrets: ReturnType<typeof installFakeSecretsModule>;
 beforeEach(() => {
+  secrets = installFakeSecretsModule('test-key');
   jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });
   jest.setSystemTime(FINANCIAL_TEST_DATE);
   speech.start.mockClear();
   fetchSpy = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
   globalThis.fetch = fetchSpy as unknown as typeof fetch;
 });
-afterEach(() => { globalThis.fetch = realFetch; jest.useRealTimers(); });
+afterEach(() => { globalThis.fetch = realFetch; secrets.uninstall(); jest.useRealTimers(); });
 
 const shownText = (view: ReactTestRenderer) =>
   view.root.findAllByType(Text).map(node => [node.props.children].flat().join('')).join('\n');

@@ -3,7 +3,6 @@
 // la IA decidía con el `debt_balance` y los extractos guardados, que pueden estar desactualizados.
 // SQLite real en Node, en memoria, con datos sintéticos.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 import { creditCardFixture, CYCLE_DATES, installFixedClock } from './reproductions/creditCardFixture';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 import { manageSQLiteDatabase } from '../src/database/managedSQLite';

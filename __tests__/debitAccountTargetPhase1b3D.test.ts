@@ -14,7 +14,6 @@ import { manageSQLiteDatabase } from '../src/database/managedSQLite';
 import type { AiCommandPlan } from '../src/modules/transactions/types';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 
 beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });

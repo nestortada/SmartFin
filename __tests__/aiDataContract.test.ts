@@ -1,6 +1,5 @@
 // Phase 3 · 3.2 (D-G4): the exact data that leaves the device towards Gemini. Synthetic catalog with sentinel values in
 // every field that must not leave; fake fetch only, never the real Gemini. Pure, no SQLite.
-jest.mock('react-native-config', () => ({}));
 import type { Account } from '../src/modules/accounts';
 import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../src/modules/accounts/useCases/systemAccounts';
 import type { Category, Subcategory } from '../src/modules/categories';

@@ -13,6 +13,7 @@ class SmartFinNativePackage : ReactPackage {
           SmartFinDriveBackupModule(reactContext),
           SmartFinDatabaseLifecycleModule(reactContext),
           SmartFinSecurityModule(reactContext),
+          SmartFinSecretsModule(reactContext),
           SmartFinSubscriptionRemindersModule(reactContext),
       )
 

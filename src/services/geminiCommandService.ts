@@ -1,5 +1,3 @@
-import Config from 'react-native-config';
-
 import type { Account } from '../modules/accounts';
 import { isSystemAccount } from '../modules/accounts/useCases/systemAccounts';
 import type { Category, Subcategory } from '../modules/categories';
@@ -11,6 +9,7 @@ import type { AiClarificationExchange, AiCommandPlan } from '../modules/transact
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_INPUT_CHARACTERS = 4000;
 export const AI_ASSISTANT_DISABLED_MESSAGE = 'El asistente de IA está desactivado. Actívalo en Ajustes para enviar solicitudes.';
+export const GEMINI_API_KEY_MISSING_MESSAGE = 'Configura tu clave de Gemini en Ajustes.';
 
 export type GeminiCatalog = {
   accounts: Account[];
@@ -34,6 +33,7 @@ export type GeminiRevisionInput = GeminiInterpretationInput & {
 type GeminiServiceOptions = {
   /** D-G2 (fase 3): only `true` allows a request; the caller derives it from the stored consent. */
   enabled?: boolean;
+  /** D-G3 (fase 3): the user's key, read from the Keystore by the caller right before the request. */
   apiKey?: string;
   fetcher?: typeof fetch;
   timeoutMs?: number;
@@ -176,14 +176,14 @@ async function waitBriefly(): Promise<void> {
 }
 
 export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
-  const apiKey = options.apiKey ?? Config.GEMINI_API_KEY;
+  const apiKey = options.apiKey;
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? 20000;
 
   const generate = async (input: GeminiInterpretationInput, prompt: string): Promise<AiCommandPlan> => {
       if (options.enabled !== true) throw new Error(AI_ASSISTANT_DISABLED_MESSAGE);
       if (!apiKey?.trim()) {
-        throw new Error('Falta GEMINI_API_KEY en el secreto de compilacion.');
+        throw new Error(GEMINI_API_KEY_MISSING_MESSAGE);
       }
       if (!input.text.trim()) throw new Error('Escribe o dicta una solicitud.');
       if (input.text.length > MAX_INPUT_CHARACTERS) {
@@ -227,6 +227,12 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
           if (response.status === 429) {
             throw new Error('Se alcanzo el limite gratuito de Gemini. Intenta mas tarde.');
           }
+          // The error body is never read: it may echo the request, and the message never repeats the key.
+          if (response.status === 401 || response.status === 403) {
+            throw new Error(`Gemini rechazó la clave (HTTP ${response.status}). Revisa tu clave de Gemini en Ajustes.`);
+          }
+          // 400 may also be a bad request or an unsupported region: no hint about the key.
+          if (response.status === 400) throw new Error('Gemini rechazó la solicitud (HTTP 400).');
           if (!response.ok) {
             if (response.status >= 500 && attempt === 0) {
               await waitBriefly();

@@ -2,7 +2,6 @@
 // tablas antes y después (cero escrituras); los casos válidos siguen igual. SQLite real en Node, en memoria, con datos
 // sintéticos.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 import { creditCardFixture, CYCLE_DATES, installFixedClock } from './reproductions/creditCardFixture';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 import { PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';

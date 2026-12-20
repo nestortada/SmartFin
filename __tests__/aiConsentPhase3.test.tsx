@@ -1,8 +1,7 @@
 // Phase 3 · 3.3A (D-G1, D-G2): the assistant reaches the network only with the current consent stored.
-// Real SQLite in Node; fake global fetch only (never the real Gemini). A build key is mocked so the
-// missing-key check cannot be what stops the request.
+// Real SQLite in Node; fake global fetch only (never the real Gemini). A key is stored in the fake
+// Keystore module so the missing-key check cannot be what stops the request.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({ GEMINI_API_KEY: 'test-key' }));
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
@@ -14,17 +13,20 @@ import {
   createSqliteSettingsRepository, isAiConsentCurrent,
 } from '../src/modules/settings';
 import { AI_ASSISTANT_DISABLED_MESSAGE, createGeminiCommandService } from '../src/services';
+import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
 
 const realFetch = globalThis.fetch;
 let fetchSpy: jest.Mock;
+let secrets: ReturnType<typeof installFakeSecretsModule>;
 beforeEach(() => {
+  secrets = installFakeSecretsModule('test-key');
   jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });
   jest.setSystemTime(FINANCIAL_TEST_DATE);
   // 429 fails fast with a single attempt: exactly one call per entry point that reaches the network.
   fetchSpy = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
   globalThis.fetch = fetchSpy as unknown as typeof fetch;
 });
-afterEach(() => { globalThis.fetch = realFetch; jest.useRealTimers(); });
+afterEach(() => { globalThis.fetch = realFetch; secrets.uninstall(); jest.useRealTimers(); });
 
 const serviceInput = { catalog: { accounts: [], categories: [], subcategories: [] },
   now: FINANCIAL_TEST_DATE, text: 'gasté 50.000 en comida', timeZone: 'America/Bogota' };
@@ -85,7 +87,7 @@ test('the service rejects before fetch unless enabled is exactly true', async ()
     })).rejects.toThrow(AI_ASSISTANT_DISABLED_MESSAGE);
   }
   expect(fetchSpy).not.toHaveBeenCalled();
-  await createGeminiCommandService({ enabled: true }).interpret(serviceInput).catch(() => undefined);
+  await createGeminiCommandService({ enabled: true, apiKey: 'test-key' }).interpret(serviceInput).catch(() => undefined);
   expect(fetchSpy).toHaveBeenCalledTimes(1);
 });
 

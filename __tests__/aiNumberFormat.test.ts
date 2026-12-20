@@ -1,6 +1,5 @@
 // Phase 3 · 3.1 (D-G6): the reading table approved by the owner on 2026-12-19, end to end through the service with a
 // fake model (fake fetch, never the real Gemini), normalization and the clarification questions. Pure, no SQLite.
-jest.mock('react-native-config', () => ({}));
 import type { Account } from '../src/modules/accounts';
 import type { Category } from '../src/modules/categories';
 import {

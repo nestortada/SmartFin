@@ -1,7 +1,5 @@
-jest.mock('react-native-config', () => ({ GEMINI_API_KEY: undefined }));
-
 import type { Account } from '../src/modules/accounts';
-import { buildGeminiPrompt, buildGeminiRevisionPrompt, createGeminiCommandService } from '../src/services';
+import { buildGeminiPrompt, buildGeminiRevisionPrompt, createGeminiCommandService, GEMINI_API_KEY_MISSING_MESSAGE } from '../src/services';
 
 const account: Account = {
   id: 'account-private',
@@ -93,12 +91,12 @@ describe('Gemini command service', () => {
     expect(buildGeminiPrompt({ ...input, now: new Date('2026-10-01T02:00:00Z') })).toContain('Fecha civil actual en esa zona: 2026-09-30');
   });
 
-  it('fails locally when the build secret is missing', async () => {
+  it('fails locally when the Gemini key is missing', async () => {
     const fetchMock = jest.fn();
     await expect(createGeminiCommandService({ enabled: true,
       apiKey: '',
       fetcher: fetchMock as unknown as typeof fetch,
-    }).interpret(input)).rejects.toThrow('Falta GEMINI_API_KEY');
+    }).interpret(input)).rejects.toThrow(GEMINI_API_KEY_MISSING_MESSAGE);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -7,6 +7,7 @@ import { borrowSQLiteDatabase } from '../../../database/managedSQLite';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { saveAiDraftForReview } from '../repositories/sqliteAiDraftRepository';
 import { createGeminiCommandService } from '../../../services';
+import { getGeminiApiKey } from '../../../native/geminiApiKey';
 import { createSqliteAiConsentRepository, isAiConsentCurrent } from '../../settings';
 import { createSqliteAccountRepository } from '../../accounts';
 import { createSqliteCategoryRepository, createSqliteSubcategoryRepository } from '../../categories';
@@ -32,7 +33,9 @@ type ReviewContext = AiPlanningContext & { financialRevision: number };
 // D-G2 (fase 3): read at each call, so a revoked consent stops the very next request.
 async function createConsentedGeminiService(database: SmartFinSQLiteDatabase) {
   const version = await createSqliteAiConsentRepository(database).getAiConsentVersion();
-  return createGeminiCommandService({ enabled: isAiConsentCurrent(version) });
+  if (!isAiConsentCurrent(version)) return createGeminiCommandService({ enabled: false });
+  // D-G3: the key is read from the Keystore right before each request; never kept in state or SQLite.
+  return createGeminiCommandService({ enabled: true, apiKey: await getGeminiApiKey() });
 }
 
 async function loadContext(database: SmartFinSQLiteDatabase): Promise<ReviewContext> {
