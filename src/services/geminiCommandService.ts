@@ -10,6 +10,8 @@ const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_INPUT_CHARACTERS = 4000;
 export const AI_ASSISTANT_DISABLED_MESSAGE = 'El asistente de IA está desactivado. Actívalo en Ajustes para enviar solicitudes.';
 export const GEMINI_API_KEY_MISSING_MESSAGE = 'Configura tu clave de Gemini en Ajustes.';
+// D-G3 (fase 3): the quota belongs to the user's key, not to a free tier of the app.
+export const GEMINI_QUOTA_MESSAGE = 'Se alcanzó el límite de uso de tu clave de Gemini. Intenta más tarde.';
 
 export type GeminiCatalog = {
   accounts: Account[];
@@ -225,7 +227,7 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
             },
           );
           if (response.status === 429) {
-            throw new Error('Se alcanzo el limite gratuito de Gemini. Intenta mas tarde.');
+            throw new Error(GEMINI_QUOTA_MESSAGE);
           }
           // The error body is never read: it may echo the request, and the message never repeats the key.
           if (response.status === 401 || response.status === 403) {
@@ -243,7 +245,7 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
           const payload = await response.json() as unknown;
           return parseModelPlan(readResponseText(payload));
         } catch (error) {
-          if (error instanceof Error && error.message.includes('limite gratuito')) throw error;
+          if (error instanceof Error && error.message === GEMINI_QUOTA_MESSAGE) throw error;
           const isTimeout = error instanceof Error && error.name === 'AbortError';
           const isNetworkFailure = error instanceof TypeError;
           if (attempt === 0 && (isTimeout || isNetworkFailure)) {

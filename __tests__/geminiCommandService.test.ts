@@ -1,5 +1,5 @@
 import type { Account } from '../src/modules/accounts';
-import { buildGeminiPrompt, buildGeminiRevisionPrompt, createGeminiCommandService, GEMINI_API_KEY_MISSING_MESSAGE } from '../src/services';
+import { buildGeminiPrompt, buildGeminiRevisionPrompt, createGeminiCommandService, GEMINI_API_KEY_MISSING_MESSAGE, GEMINI_QUOTA_MESSAGE } from '../src/services';
 
 const account: Account = {
   id: 'account-private',
@@ -109,7 +109,8 @@ describe('Gemini command service', () => {
     await expect(createGeminiCommandService({ enabled: true,
       apiKey: 'test-key',
       fetcher: fetchMock as unknown as typeof fetch,
-    }).interpret(input)).rejects.toThrow('limite gratuito');
+    }).interpret(input)).rejects.toThrow(GEMINI_QUOTA_MESSAGE);
+    expect(GEMINI_QUOTA_MESSAGE).toBe('Se alcanzó el límite de uso de tu clave de Gemini. Intenta más tarde.');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

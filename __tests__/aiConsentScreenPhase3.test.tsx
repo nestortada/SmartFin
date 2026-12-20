@@ -22,7 +22,7 @@ import type { AiCommandDraft } from '../src/modules/transactions/types';
 import { AI_DISCLOSURE, AiDisclosureModal } from '../src/modules/settings/ui/components/AiDisclosureModal';
 import { AiAssistantSection } from '../src/modules/settings/ui/components/AiAssistantSection';
 import { SettingsScreen } from '../src/modules/settings/ui/SettingsScreen';
-import { AI_DISCLOSURE_VERSION, createSqliteAiConsentRepository, DEFAULT_SETTINGS, useAiConsent } from '../src/modules/settings';
+import { AI_DISCLOSURE_VERSION, createSqliteAiConsentRepository, DEFAULT_SETTINGS, isAiConsentCurrent, useAiConsent } from '../src/modules/settings';
 import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
 import { useAiSpeechInput } from '../src/modules/transactions/hooks/useAiSpeechInput';
 import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
@@ -240,7 +240,11 @@ test('revoking the consent while the microphone permission dialog is open keeps 
 });
 
 // Changing the approved text without bumping AI_DISCLOSURE_VERSION would skip asking for consent again (D-G1).
+// 3.4B (D-G3 = A, approved 2026-12-20): the key sections changed the text, so the version moved from
+// '2026-12-19' and a consent stored for that version no longer counts.
 test('the approved disclosure text is pinned to its version', () => {
   const textHash = require('crypto').createHash('sha256').update(JSON.stringify(AI_DISCLOSURE)).digest('hex');
-  expect({ textHash, version: AI_DISCLOSURE_VERSION }).toEqual({ textHash: 'a7f1e23763f898e4c9142ca5bb620a8ba926301539ede2b699e2534747b9513c', version: '2026-12-19' });
+  expect({ textHash, version: AI_DISCLOSURE_VERSION }).toEqual({ textHash: '2fed3f566a25e1ee96ecdfb99da87ea344139070cc3459eb46929dac810c6eea', version: '2026-12-20' });
+  expect(isAiConsentCurrent('2026-12-19')).toBe(false);
+  expect(JSON.stringify(AI_DISCLOSURE)).not.toContain('cuota gratuita');
 });

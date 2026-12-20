@@ -57,7 +57,7 @@ function serializeSetting(settings: SettingsState, key: PersistedSettingKey): st
 }
 
 // D-G1 (fase 3): bump whenever the disclosure text changes, so the assistant asks for consent again.
-export const AI_DISCLOSURE_VERSION = '2026-12-19';
+export const AI_DISCLOSURE_VERSION = '2026-12-20';
 // Kept out of SETTING_KEYS on purpose: saveSettings rewrites every key from a possibly stale state.
 const AI_CONSENT_KEY = 'aiConsentVersion';
 

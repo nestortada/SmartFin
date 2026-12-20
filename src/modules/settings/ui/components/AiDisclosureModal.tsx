@@ -1,11 +1,12 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-// D-G1 (fase 3): text approved by the owner on 2026-12-19 for AI_DISCLOSURE_VERSION '2026-12-19'.
+// D-G1 (fase 3): text approved by the owner on 2026-12-19; key sections (D-G3 = A) approved on 2026-12-20
+// for AI_DISCLOSURE_VERSION '2026-12-20'.
 // Single source for the consent modal and for «Qué se envía»; any change must bump AI_DISCLOSURE_VERSION.
 export const AI_DISCLOSURE = {
   title: 'Asistente de IA',
-  intro: 'El asistente usa Gemini API, de Google, para convertir lo que escribes o dictas en un borrador de operaciones. Está desactivado hasta que lo actives aquí.',
+  intro: 'El asistente usa Gemini API, de Google, con tu propia clave, para convertir lo que escribes o dictas en un borrador de operaciones. Está desactivado hasta que lo actives aquí. Guardar la clave no lo activa.',
   sections: [
     {
       heading: 'Qué se envía a Google cada vez que pides algo',
@@ -18,7 +19,8 @@ export const AI_DISCLOSURE = {
     },
     { heading: 'Qué no se envía por sí solo', body: 'Los saldos y la deuda de tus cuentas, tus movimientos, extractos y cuotas, tus notas guardadas, tu PIN ni tus respaldos. Solo salen si tú los escribes o los dictas en una solicitud. Evita escribir o dictar contraseñas, tu PIN, números completos de tarjeta o de cuenta y documentos de identidad.' },
     { heading: 'Cómo viaja', body: 'La conexión usa HTTPS. Google puede procesar los datos en servidores fuera de Colombia.' },
-    { heading: 'Condiciones del plan gratuito de Gemini', body: 'Esta app usa la cuota gratuita de Gemini API. En ese plan, Google puede usar lo que envías para mejorar sus productos, y revisores humanos pueden leerlo. No escribas datos que no quieras compartir con Google.' },
+    { heading: 'Tu clave de Gemini y sus condiciones', body: 'Cada solicitud usa la clave de Gemini API que creaste en tu cuenta de Google; SmartFin no tiene clave ni servidor propios. Las condiciones de uso de datos, la cuota y cualquier cobro dependen del proyecto de Google de esa clave. En el plan gratuito, Google puede usar lo que envías para mejorar sus productos, y revisores humanos pueden leerlo. No escribas datos que no quieras compartir con Google.' },
+    { heading: 'Dónde se guarda tu clave', body: 'Cifrada solo en este dispositivo (Android Keystore). No entra en tu base de datos, tus borradores, tus respaldos ni tus CSV; solo sale hacia Google con cada solicitud. Puedes quitarla en Ajustes → «Asistente de IA» → «Quitar clave de Gemini»; desinstalar la app también la borra. Para anularla del todo, revócala en tu cuenta de Google.' },
     { heading: 'Dictado por voz', body: 'Usa el reconocedor de voz del sistema; en la mayoría de dispositivos es el de Google, y puede enviar tu audio a sus servidores para transcribirlo. Solo funciona con el asistente activo; sin conexión, escribe tu solicitud.' },
     { heading: 'Tus borradores se quedan en el dispositivo', body: 'La respuesta de Gemini se guarda como borrador local. Nada se registra hasta que revisas y pulsas «Confirmar».' },
     { heading: 'Cómo desactivarlo', body: 'En Ajustes → «Asistente de IA», cuando quieras. Al desactivarlo no se envía nada más, y los borradores que tengas se pueden seguir confirmando o cancelando. Lo que ya se envió no se puede retirar de Google desde la app. Si este texto cambia, te volveremos a pedir que lo aceptes.' },
