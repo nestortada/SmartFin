@@ -38,6 +38,7 @@ import {
   deleteFinancialData,
   loadSettings,
   updateTheme,
+  useAiConsent,
   type SettingsRepository,
   type SettingsState,
   DEFAULT_SETTINGS,
@@ -202,6 +203,14 @@ export function AppNavigator() {
   );
 
   const runSettingsTask = settingsTaskRunner.current;
+  const { aiEnabled, setAiConsent } = useAiConsent(database);
+  const handleAiConsentChange = useCallback(
+    (enabled: boolean) => runSettingsTask(
+      enabled ? 'Activando el asistente de IA...' : 'Desactivando el asistente de IA...',
+      () => setAiConsent(enabled),
+    ),
+    [runSettingsTask, setAiConsent],
+  );
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
 
@@ -463,7 +472,9 @@ export function AppNavigator() {
       <>
         <AiAssistantScreen
           activeTheme={settings.theme}
+          aiEnabled={aiEnabled}
           database={database}
+          onAiConsentChange={setAiConsent}
           onBack={() => setRoute('dashboard')}
           onCommitted={() => setDashboardRefreshKey(key => key + 1)}
         />
@@ -519,10 +530,12 @@ export function AppNavigator() {
     return (
       <>
         <SettingsScreen
+          aiEnabled={aiEnabled}
           backupStatus={backupStatus}
           busyMessage={busyMessage}
           backupNotice={backupNotice}
           errorMessage={errorMessage}
+          onAiConsentChange={handleAiConsentChange}
           onBack={() => setRoute('dashboard')}
           onNavigateToHome={() => setRoute('dashboard')}
           onNavigateToTransactions={() => setRoute('transactions')}

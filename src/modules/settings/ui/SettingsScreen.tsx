@@ -14,6 +14,7 @@ import { BottomNavigation, type BottomNavigationTab } from '../../../shared/comp
 import type { AppTheme, SettingsState } from '../types';
 import type { DriveBackupStatus } from '../services';
 
+import { AiAssistantSection } from './components/AiAssistantSection';
 import { DriveBackupSection } from './components/DriveBackupSection';
 import { PersonalizationSection } from './components/PersonalizationSection';
 import { SecuritySection } from './components/SecuritySection';
@@ -62,12 +63,14 @@ const palettes: Record<AppTheme, SettingsPalette> = {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 type SettingsScreenProps = {
+  aiEnabled: boolean;
   backupStatus?: DriveBackupStatus;
   busyMessage?: string;
   backupNotice?: string;
   errorMessage?: string;
   settings: SettingsState;
   onBack: () => void;
+  onAiConsentChange: (enabled: boolean) => Promise<void>;
   onDeleteFinancialData: () => Promise<void>;
   onChooseDriveBackupDirectory: () => Promise<void>;
   onExportDriveBackup: () => Promise<void>;
@@ -86,12 +89,14 @@ type SettingsScreenProps = {
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export function SettingsScreen({
+  aiEnabled,
   backupStatus,
   busyMessage,
   backupNotice,
   errorMessage,
   settings,
   onBack,
+  onAiConsentChange,
   onDeleteFinancialData,
   onChooseDriveBackupDirectory,
   onExportDriveBackup,
@@ -194,6 +199,13 @@ export function SettingsScreen({
           onSaveCredential={onSaveCredential}
           onToggleBiometrics={onToggleBiometrics}
           onToggleLocalCredential={onToggleLocalCredential}
+          palette={palette}
+        />
+
+        <AiAssistantSection
+          aiEnabled={aiEnabled}
+          disabled={!!busyMessage}
+          onAiConsentChange={onAiConsentChange}
           palette={palette}
         />
 

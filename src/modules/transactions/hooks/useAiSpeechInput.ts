@@ -1,13 +1,19 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   RNSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from '../../../native';
 
-export function useAiSpeechInput(onTranscript: (text: string) => void) {
+export const SPEECH_NEEDS_AI_MESSAGE = 'El dictado solo funciona con el asistente de IA activo.';
+export const SPEECH_NETWORK_MESSAGE = 'El dictado necesita conexión. Escribe tu solicitud.';
+
+/** D-G5 (fase 3): the transcript only feeds the assistant, so dictation needs the AI consent too. */
+export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled: boolean) {
   const [error, setError] = useState<string>();
   const [listening, setListening] = useState(false);
+  const aiEnabledNow = useRef(aiEnabled);
+  aiEnabledNow.current = aiEnabled;
 
   useSpeechRecognitionEvent('start', () => {
     setError(undefined);
@@ -23,13 +29,24 @@ export function useAiSpeechInput(onTranscript: (text: string) => void) {
     if (event.error !== 'aborted') {
       setError(event.error === 'not-allowed'
         ? 'Activa el permiso de microfono para dictar.'
-        : 'No se pudo reconocer la voz. Puedes continuar escribiendo.');
+        : event.error === 'network'
+          ? SPEECH_NETWORK_MESSAGE
+          : 'No se pudo reconocer la voz. Puedes continuar escribiendo.');
     }
   });
+
+  // Revoking the consent while dictating stops the recognizer.
+  useEffect(() => {
+    if (!aiEnabled && listening) RNSpeechRecognitionModule.stop();
+  }, [aiEnabled, listening]);
 
   const toggleListening = useCallback(async () => {
     if (listening) {
       RNSpeechRecognitionModule.stop();
+      return;
+    }
+    if (!aiEnabled) {
+      setError(SPEECH_NEEDS_AI_MESSAGE);
       return;
     }
     if (!RNSpeechRecognitionModule.isRecognitionAvailable()) {
@@ -41,6 +58,8 @@ export function useAiSpeechInput(onTranscript: (text: string) => void) {
       setError('Activa el permiso de microfono para dictar.');
       return;
     }
+    // The consent may have been revoked while the permission dialog was open.
+    if (!aiEnabledNow.current) return;
     RNSpeechRecognitionModule.start({
       addsPunctuation: true,
       continuous: false,
@@ -49,7 +68,7 @@ export function useAiSpeechInput(onTranscript: (text: string) => void) {
       maxAlternatives: 1,
       recordingOptions: { persist: false },
     });
-  }, [listening]);
+  }, [aiEnabled, listening]);
 
   return { error, listening, toggleListening };
 }
