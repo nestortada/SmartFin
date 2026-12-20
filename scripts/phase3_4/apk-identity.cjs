@@ -4,7 +4,7 @@
 // It prints BuildConfig field NAMES only, never values. The runner refuses an APK or attestation that differs.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
-const workspace = 'C:/sf-3-4-20261220';
+const workspace = 'C:/sf-3-4-20261220-a2';
 const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 if (process.argv.length !== 2) throw Error('No arguments');
 const output = path.join(root, 'docs/validacion-fase3-4/authorization/apk-identity.json');

@@ -9,7 +9,7 @@ param(
   [switch]$PreserveData
 )
 $ErrorActionPreference='Stop'
-$Harness='C:/sf-3-4-20261220'
+$Harness='C:/sf-3-4-20261220-a2'
 $testPackage='com.smartfin.snapshot5b2.tests'
 # Must match scripts/phase3_4/KeystoreHarness.jsx; AIza... is the shape of a real Gemini key.
 $syntheticKeys=@('synthetic34KeyA0000000000','synthetic34KeyB1111111111','synthetic34RestartKey2222',('S'*256))

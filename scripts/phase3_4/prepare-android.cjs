@@ -6,13 +6,14 @@
 //   docs/tests/agent configuration; node_modules is a junction to the checkout's installed tree.
 // - Adaptations, each anchored exactly once: synthetic applicationId, a deep-link filter for the campaign name,
 //   index.js renders scripts/phase3_4/KeystoreHarness.jsx instead of App.
+// - Attempt 1 (C:/sf-3-4-20261220) failed in Metro before any APK existed; it is kept, not reused.
 // - Writes the attestation (source-fingerprints.json) and embeds it as an APK asset.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
-const workspace = 'C:/sf-3-4-20261220';
+const workspace = 'C:/sf-3-4-20261220-a2';
 const packageId = 'com.smartfin.snapshot5b2.tests';
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024});
@@ -42,6 +43,8 @@ adapt('android/app/build.gradle', 'applicationId "com.smartfin"', `applicationId
 adapt('android/app/src/main/AndroidManifest.xml', '      </activity>',
   '        <intent-filter>\n            <action android:name="android.intent.action.VIEW" />\n            <category android:name="android.intent.category.DEFAULT" />\n            <data android:scheme="smartfin34" />\n        </intent-filter>\n      </activity>',
   'Deep link that carries the campaign name');
+// Metro does not follow the node_modules junction out of the project root (as in scripts/androidAtomicityPhase1/prepare.js).
+adapt('metro.config.js', 'const config = {};', `const config = {watchFolders: [${JSON.stringify(path.join(root, 'node_modules'))}]};`, 'Lets Metro see the shared node_modules');
 adapt('index.js', 'import App from \'./App\';', 'import App from \'./KeystoreHarness\';', 'Renders the Keystore harness instead of the app');
 fs.copyFileSync(path.join(root, 'scripts/phase3_4/KeystoreHarness.jsx'), path.join(workspace, 'KeystoreHarness.jsx'));
 
@@ -52,7 +55,7 @@ for (const file of ['src/native/geminiApiKey.ts', 'android/app/src/main/java/com
 }
 for (const file of ['src/native/geminiApiKey.ts', 'android/app/src/main/java/com/smartfin/SmartFinSecretsModule.kt',
   'android/app/src/main/java/com/smartfin/SmartFinNativePackage.kt', 'KeystoreHarness.jsx', 'index.js',
-  'android/app/build.gradle', 'android/app/src/main/AndroidManifest.xml']) {
+  'android/app/build.gradle', 'android/app/src/main/AndroidManifest.xml', 'metro.config.js']) {
   record.hashes[file] = sha(fs.readFileSync(path.join(workspace, file)));
 }
 const report = JSON.stringify(record, null, 2);
