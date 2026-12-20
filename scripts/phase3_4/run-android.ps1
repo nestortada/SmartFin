@@ -26,6 +26,7 @@ if(-not (($Serial -eq 'emulator-5554') -or ($Serial -eq 'AXCC6R3919012932'))){th
 if($Campaign -notin @('keystore-main','keystore-restart','keystore-at-rest','keystore-corrupt')){throw 'Campaign not authorized'}
 if($PreserveData -ne ($Campaign -in @('keystore-restart','keystore-corrupt'))){throw 'PreserveData is required for, and restricted to, keystore-restart and keystore-corrupt'}
 if($Serial -eq 'AXCC6R3919012932' -and $Api -ne 35){throw 'The phone is API 35'}
+if($storage -and $Serial -ne 'emulator-5554'){throw 'The debuggable build is for synthetic emulators only, never the phone'}
 $expectedApi=$Api
 if($Output -cne "docs/validacion-fase3-4/android/api$expectedApi/$Campaign"){throw 'Output path must be exact'}
 if(Test-Path -LiteralPath $Output){throw 'Evidence exists; do not overwrite'}
@@ -88,6 +89,8 @@ function Read-Prefs {
   $text=& adb -s $Serial shell run-as $testPackage cat $prefsFile 2>&1
   $text=($text -join "`n")
   if($LASTEXITCODE -ne 0){if($text -match 'No such file'){return ''}else{throw "run-as failed: $text"}}
+  # An adb without exit codes would hand back run-as's error text with code 0; only a real preferences map counts.
+  if($text -notmatch '^<\?xml[^>]*>\s*<map(\s*/>|>)'){throw 'run-as did not return a preferences file'}
   return $text
 }
 function Entry-Value([string]$Xml){

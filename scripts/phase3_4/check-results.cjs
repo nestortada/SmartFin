@@ -15,6 +15,8 @@ const EXPECTED = {
 };
 // Must match scripts/phase3_4/KeystoreHarness.jsx.
 const KEYS = ['synthetic34KeyA0000000000', 'synthetic34KeyB1111111111', 'synthetic34RestartKey2222', 'S'.repeat(256), 'synthetic34AtRestKey33333'];
+const EMPTY_MAP_SHA256 = require('node:crypto').createHash('sha256')
+  .update("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map />").digest('hex');
 const read = file => fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
 const identities = {release: JSON.parse(read(path.join(base, 'authorization/apk-identity.json'))),
   debuggable: JSON.parse(read(path.join(base, 'authorization/apk-identity-debuggable.json')))};
@@ -34,6 +36,8 @@ for (const api of apis) {
       const s = JSON.parse(read(path.join(dir, 'storage-check.json')));
       if (s.plaintextKeyFound || s.base64KeyFound !== 0 || s.syntheticKeysFound !== 0) throw Error(`${api}/${campaign}: key readable in the file`);
       if (campaign === 'keystore-at-rest' && !(s.entryPresent && s.valueShape && s.ivBytes === 12 && s.ciphertextBytes === 25 + 16)) throw Error(`${api}/${campaign}: entry shape`);
+      // The file left after removal must be exactly the empty map, not an unreadable answer that merely lacks the entry.
+      if (campaign === 'keystore-corrupt' && s.fileSha256 !== EMPTY_MAP_SHA256) throw Error(`${api}/${campaign}: file is not the empty map`);
       if (campaign === 'keystore-corrupt' && (s.entryPresent || !JSON.parse(read(path.join(dir, 'corruption.json'))).entryBefore)) throw Error(`${api}/${campaign}: corrupt entry not removed`);
     }
     // Whole-device scan done by the runner (not saved); the kept logcat holds only the test process's lines.
