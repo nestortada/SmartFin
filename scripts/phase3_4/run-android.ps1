@@ -11,6 +11,8 @@ param(
 $ErrorActionPreference='Stop'
 $Harness='C:/sf-3-4-20261220'
 $testPackage='com.smartfin.snapshot5b2.tests'
+# Must match scripts/phase3_4/KeystoreHarness.jsx; AIza... is the shape of a real Gemini key.
+$syntheticKeys=@('synthetic34KeyA0000000000','synthetic34KeyB1111111111','synthetic34RestartKey2222',('S'*256))
 if(-not (($Serial -eq 'emulator-5554') -or ($Serial -eq 'AXCC6R3919012932'))){throw 'Unrecognized serial'}
 if($Campaign -notin @('keystore-main','keystore-restart')){throw 'Campaign not authorized'}
 if($PreserveData -ne ($Campaign -eq 'keystore-restart')){throw 'PreserveData is required for, and restricted to, keystore-restart'}
@@ -36,6 +38,9 @@ foreach($source in $fingerprints.originalHashes.PSObject.Properties){
   if((Get-FileHash -LiteralPath $source.Name -Algorithm SHA256).Hash.ToLowerInvariant() -ne $source.Value){throw "Source changed: $($source.Name). Reprepare and rebuild."}
 }
 
+$campaignMutex=[System.Threading.Mutex]::new($false,"SmartFinPhase5DTests-$Serial")
+if(-not $campaignMutex.WaitOne(0)){throw 'Another synthetic campaign is active on this device'}
+try {
 function Invoke-SyntheticAdb {
   param([Parameter(ValueFromRemainingArguments=$true)][string[]]$Arguments)
   $response=& adb -s $Serial @Arguments 2>&1
@@ -74,6 +79,7 @@ Invoke-SyntheticAdb @('shell','am','force-stop',$testPackage) | Out-Null
 if(-not $PreserveData){Invoke-SyntheticAdb @('shell','pm','clear',$testPackage) | Out-Null}
 Invoke-SyntheticAdb @('logcat','-c') | Out-Null
 Invoke-SyntheticAdb @('shell','input','keyevent','224') | Out-Null
+Invoke-SyntheticAdb @('shell','wm','dismiss-keyguard') | Out-Null
 Invoke-SyntheticAdb @('shell','am','start','-W','-a','android.intent.action.VIEW','-n',"$testPackage/com.smartfin.MainActivity",'-d',"smartfin34://campaign/$Campaign") | Write-Output
 $deadline=(Get-Date).AddMinutes($TimeoutMinutes)
 $line=$null
@@ -82,8 +88,16 @@ while(-not $line -and (Get-Date) -lt $deadline){
   $line=(& adb -s $Serial logcat -d -s ReactNativeJS:V 2>$null) | Where-Object {$_ -match 'SMARTFIN34_RESULT '} | Select-Object -First 1
 }
 $testProcess=(& adb -s $Serial shell pidof $testPackage 2>$null) -join ''
-# Whole-device logcat since the launch: the key check must also see the native and system tags, not only the app's.
-Invoke-SyntheticAdb @('logcat','-d','-v','threadtime') | Set-Content -LiteralPath (Join-Path $Output 'logcat.txt') -Encoding utf8
+# The whole-device logcat since the launch is scanned here and never saved (the phone is personal and the repo public):
+# the key check must also see native and system tags. Only the test process's own lines are kept as evidence.
+$fullLog=Invoke-SyntheticAdb @('logcat','-d','-v','threadtime')
+$keysFound=@($syntheticKeys | Where-Object {$fullLog.Contains($_)}).Count
+$realKeyShapes=([regex]::Matches($fullLog,'AIza[0-9A-Za-z_-]{35}')).Count
+@{lines=($fullLog -split "`n").Count;coversResult=$fullLog.Contains('SMARTFIN34_RESULT');syntheticKeysFound=$keysFound;realKeyShapesFound=$realKeyShapes} |
+  ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Output 'logcat-key-scan.json') -Encoding utf8
+Remove-Variable fullLog
+if($testProcess){Invoke-SyntheticAdb @('logcat','-d','-v','threadtime','--pid',$testProcess) | Set-Content -LiteralPath (Join-Path $Output 'logcat.txt') -Encoding utf8}
+if($keysFound -or $realKeyShapes){throw 'A key appears in the device logcat'}
 Invoke-SyntheticAdb @('shell','am','force-stop',$testPackage) | Out-Null
 $after=Production-Metadata
 @{unchanged=$before -eq $after;before=$before;after=$after} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Output 'production-package-unchanged.json') -Encoding utf8
@@ -94,3 +108,4 @@ $json | Set-Content -LiteralPath (Join-Path $Output 'result.json') -Encoding utf
 $report=$json | ConvertFrom-Json
 if($report.campaign -ne $Campaign -or -not $report.passed){throw "Keystore campaign failed: $($report.failure) $(($report.cases | Where-Object {-not $_.passed} | ForEach-Object {$_.name + ': ' + $_.failure}) -join '; ')"}
 Write-Output "Passed $($report.cases.Count) cases in $Campaign on $Serial (pid $testProcess)."
+} finally { $campaignMutex.ReleaseMutex(); $campaignMutex.Dispose() }

@@ -49,9 +49,13 @@ if (!content.some(e => /^classes\d*\.dex$/.test(e.name)) || !content.some(e => e
 // in the bundle. The bundle is not searched for GEMINI_API_KEY: exported names such as GEMINI_API_KEY_MAX_LENGTH are legit.
 const nativeParts = content.filter(e => e.name !== 'assets/index.android.bundle');
 const bundle = content.find(e => e.name === 'assets/index.android.bundle');
+const embedded = content.find(e => e.name === 'assets/phase34-source-fingerprints.json');
+if (!embedded || !embedded.bytes.equals(fs.readFileSync(attestation))) throw Error('APK does not embed this attestation');
 const leaks = [
   ...['GEMINI_API_KEY', 'lugg/RNCConfig', 'lugg/ReactNativeConfig'].filter(text => nativeParts.some(e => e.bytes.includes(Buffer.from(text)))),
   ...['react-native-config', 'RNCConfigModule'].filter(text => bundle.bytes.includes(Buffer.from(text))).map(text => 'bundle:' + text),
+  // The shape of a real Gemini key, anywhere (only the count is reported, never the match).
+  ...(content.some(e => /AIza[0-9A-Za-z_-]{35}/.test(e.bytes.toString('latin1'))) ? ['key-shaped value'] : []),
 ];
 
 const identity = {

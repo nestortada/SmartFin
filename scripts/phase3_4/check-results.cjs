@@ -24,9 +24,14 @@ for (const api of apis) {
     if (JSON.stringify(got) !== JSON.stringify(names) || report.cases.some(c => !c.passed)) throw Error(`${api}/${campaign}: cases differ: ${got}`);
     if (!JSON.parse(read(path.join(dir, 'production-package-unchanged.json'))).unchanged) throw Error(`${api}/${campaign}: com.smartfin changed`);
     if (JSON.parse(read(path.join(dir, 'environment.json'))).apkSha256 !== identity.sha256) throw Error(`${api}/${campaign}: other APK`);
+    // Whole-device scan done by the runner (not saved); the kept logcat holds only the test process's lines.
+    const scan = JSON.parse(read(path.join(dir, 'logcat-key-scan.json')));
+    if (!scan.coversResult || scan.syntheticKeysFound !== 0 || scan.realKeyShapesFound !== 0) throw Error(`${api}/${campaign}: logcat scan failed`);
     const logcat = read(path.join(dir, 'logcat.txt'));
-    if (!logcat.includes('SMARTFIN34_RESULT')) throw Error(`${api}/${campaign}: logcat does not cover the run`);
+    if (!logcat.includes('SMARTFIN34_RESULT')) throw Error(`${api}/${campaign}: kept logcat does not cover the run`);
     if (KEYS.some(key => logcat.includes(key))) throw Error(`${api}/${campaign}: a synthetic key appears in logcat`);
+    const pids = new Set(logcat.split('\n').map(l => l.split(/\s+/)[2]).filter(p => /^\d+$/.test(p ?? '')));
+    if (pids.size !== 1) throw Error(`${api}/${campaign}: kept logcat is not limited to one process`);
     console.log(`API ${api} ${campaign}: ${got.length}/${names.length} cases, com.smartfin unchanged, no key in logcat`);
   }
 }
