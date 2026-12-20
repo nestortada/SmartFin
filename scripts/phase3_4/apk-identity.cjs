@@ -4,15 +4,18 @@
 // It prints BuildConfig field NAMES only, never values. The runner refuses an APK or attestation that differs.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
-const workspace = 'C:/sf-3-4-20261220-a2';
+// `debuggable`: the run-as build of prepare-android.cjs debuggable, recorded separately.
+const debuggable = process.argv[2] === 'debuggable';
+const workspace = debuggable ? 'C:/sf-3-4-20261220-dbg' : 'C:/sf-3-4-20261220-a2';
+const phase = debuggable ? '3.4-debuggable' : '3.4';
 const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-if (process.argv.length !== 2) throw Error('No arguments');
-const output = path.join(root, 'docs/validacion-fase3-4/authorization/apk-identity.json');
+if (process.argv.length !== 2 && !(process.argv.length === 3 && debuggable)) throw Error('Only the argument debuggable is authorized');
+const output = path.join(root, `docs/validacion-fase3-4/authorization/apk-identity${debuggable ? '-debuggable' : ''}.json`);
 if (fs.existsSync(output)) throw Error('APK identity already recorded; do not overwrite');
 const apk = path.join(workspace, 'android/app/build/outputs/apk/release/app-release.apk');
 const attestation = path.join(workspace, 'source-fingerprints.json');
 const record = JSON.parse(fs.readFileSync(attestation, 'utf8'));
-if (record.packageId !== 'com.smartfin.snapshot5b2.tests' || record.workspace !== workspace || record.phase !== '3.4') throw Error('Not the 3.4 attestation');
+if (record.packageId !== 'com.smartfin.snapshot5b2.tests' || record.workspace !== workspace || record.phase !== phase) throw Error('Not the ' + phase + ' attestation');
 for (const [file, hash] of Object.entries(record.hashes)) {
   if (sha(path.join(workspace, file)) !== hash) throw Error('Prepared source changed after preparation: ' + file);
 }
@@ -59,7 +62,7 @@ const leaks = [
 ];
 
 const identity = {
-  phase: '3.4', packageId: record.packageId, workspace, commit: record.commit,
+  phase, packageId: record.packageId, workspace, commit: record.commit,
   sha256: sha(apk), attestationSha256: sha(attestation), bytes: apkBytes.length,
   buildConfigFields: fields, compiledKeyMarkersInApk: leaks,
 };

@@ -8,16 +8,20 @@
 //   index.js renders scripts/phase3_4/KeystoreHarness.jsx instead of App.
 // - Attempt 1 (C:/sf-3-4-20261220) failed in Metro before any APK existed; it is kept, not reused.
 // - Writes the attestation (source-fingerprints.json) and embeds it as an APK asset.
+// - `debuggable` (owner request of 2026-12-20): a second workspace whose release build is debuggable, so the host can
+//   run-as on the preferences file, rendering scripts/phase3_4/StorageHarness.jsx. Release mode is unchanged.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
-const workspace = 'C:/sf-3-4-20261220-a2';
+const debuggable = process.argv[2] === 'debuggable';
+const workspace = debuggable ? 'C:/sf-3-4-20261220-dbg' : 'C:/sf-3-4-20261220-a2';
+const harness = debuggable ? 'StorageHarness.jsx' : 'KeystoreHarness.jsx';
 const packageId = 'com.smartfin.snapshot5b2.tests';
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024});
-if (process.argv.length !== 2) throw Error('No arguments authorized');
+if (process.argv.length !== 2 && !(process.argv.length === 3 && debuggable)) throw Error('Only the argument debuggable is authorized');
 if (fs.existsSync(workspace)) throw Error('Destination must be new; no overwrite or cleanup');
 if (git('status', '--porcelain').trim()) throw Error('Checkout must be clean (commit the campaign scripts first)');
 
@@ -31,30 +35,35 @@ for (const file of files) {
 }
 fs.symlinkSync(path.join(root, 'node_modules'), path.join(workspace, 'node_modules'), 'junction');
 
-const record = {phase: '3.4', packageId, workspace, commit: git('rev-parse', 'HEAD').trim(), originalHashes: {}, hashes: {}, adaptations: {}};
+const record = {phase: debuggable ? '3.4-debuggable' : '3.4', packageId, workspace, commit: git('rev-parse', 'HEAD').trim(), originalHashes: {}, hashes: {}, adaptations: {}};
 function adapt(file, from, to, reason) {
-  const text = fs.readFileSync(path.join(root, file), 'utf8');
+  const original = fs.readFileSync(path.join(root, file), 'utf8');
+  const text = record.adaptations[file] ? fs.readFileSync(path.join(workspace, file), 'utf8') : original;
   if (text.split(from).length !== 2) throw Error('Anchor not found exactly once in ' + file);
-  record.originalHashes[file] = sha(text);
+  record.originalHashes[file] = sha(original);
   fs.writeFileSync(path.join(workspace, file), text.replace(from, to));
-  record.adaptations[file] = reason;
+  record.adaptations[file] = record.adaptations[file] ? record.adaptations[file] + '; ' + reason : reason;
 }
 adapt('android/app/build.gradle', 'applicationId "com.smartfin"', `applicationId "${packageId}"`, 'Synthetic package only');
+if (debuggable) {
+  adapt('android/app/build.gradle', '            minifyEnabled enableProguardInReleaseBuilds',
+    '            debuggable true\n            minifyEnabled enableProguardInReleaseBuilds', 'Debuggable release build, for run-as only');
+}
 adapt('android/app/src/main/AndroidManifest.xml', '      </activity>',
   '        <intent-filter>\n            <action android:name="android.intent.action.VIEW" />\n            <category android:name="android.intent.category.DEFAULT" />\n            <data android:scheme="smartfin34" />\n        </intent-filter>\n      </activity>',
   'Deep link that carries the campaign name');
 // Metro does not follow the node_modules junction out of the project root (as in scripts/androidAtomicityPhase1/prepare.js).
 adapt('metro.config.js', 'const config = {};', `const config = {watchFolders: [${JSON.stringify(path.join(root, 'node_modules'))}]};`, 'Lets Metro see the shared node_modules');
-adapt('index.js', 'import App from \'./App\';', 'import App from \'./KeystoreHarness\';', 'Renders the Keystore harness instead of the app');
-fs.copyFileSync(path.join(root, 'scripts/phase3_4/KeystoreHarness.jsx'), path.join(workspace, 'KeystoreHarness.jsx'));
+adapt('index.js', 'import App from \'./App\';', `import App from './${harness.replace('.jsx', '')}';`, 'Renders the campaign harness instead of the app');
+fs.copyFileSync(path.join(root, 'scripts/phase3_4', harness), path.join(workspace, harness));
 
 // Pin the code under test and every adapted file, in the checkout and in the workspace.
 for (const file of ['src/native/geminiApiKey.ts', 'android/app/src/main/java/com/smartfin/SmartFinSecretsModule.kt',
-  'android/app/src/main/java/com/smartfin/SmartFinNativePackage.kt', 'scripts/phase3_4/KeystoreHarness.jsx']) {
+  'android/app/src/main/java/com/smartfin/SmartFinNativePackage.kt', 'scripts/phase3_4/' + harness]) {
   record.originalHashes[file] = sha(fs.readFileSync(path.join(root, file)));
 }
 for (const file of ['src/native/geminiApiKey.ts', 'android/app/src/main/java/com/smartfin/SmartFinSecretsModule.kt',
-  'android/app/src/main/java/com/smartfin/SmartFinNativePackage.kt', 'KeystoreHarness.jsx', 'index.js',
+  'android/app/src/main/java/com/smartfin/SmartFinNativePackage.kt', harness, 'index.js',
   'android/app/build.gradle', 'android/app/src/main/AndroidManifest.xml', 'metro.config.js']) {
   record.hashes[file] = sha(fs.readFileSync(path.join(workspace, file)));
 }
