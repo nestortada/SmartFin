@@ -7,6 +7,7 @@ import { borrowSQLiteDatabase } from '../../../database/managedSQLite';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { saveAiDraftForReview } from '../repositories/sqliteAiDraftRepository';
 import { createGeminiCommandService } from '../../../services';
+import { createSqliteAiConsentRepository, isAiConsentCurrent } from '../../settings';
 import { createSqliteAccountRepository } from '../../accounts';
 import { createSqliteCategoryRepository, createSqliteSubcategoryRepository } from '../../categories';
 import {
@@ -28,6 +29,12 @@ import {
 import type { AiEditableField } from '../types';
 
 type ReviewContext = AiPlanningContext & { financialRevision: number };
+// D-G2 (fase 3): read at each call, so a revoked consent stops the very next request.
+async function createConsentedGeminiService(database: SmartFinSQLiteDatabase) {
+  const version = await createSqliteAiConsentRepository(database).getAiConsentVersion();
+  return createGeminiCommandService({ enabled: isAiConsentCurrent(version) });
+}
+
 async function loadContext(database: SmartFinSQLiteDatabase): Promise<ReviewContext> {
   return withDatabaseMaintenance(async permit => {
   const owned = borrowSQLiteDatabase(database, permit);
@@ -137,7 +144,7 @@ export function useAiAssistantController(
     setResultMessages([]);
     try {
       const nextContext = await loadContext(database);
-      const interpreted = await createGeminiCommandService().interpret({
+      const interpreted = await (await createConsentedGeminiService(database)).interpret({
         catalog: nextContext,
         now: new Date(),
         text: input,
@@ -231,7 +238,7 @@ export function useAiAssistantController(
     setErrorMessage(undefined);
     try {
       const correction = input.trim();
-      const revised = await createGeminiCommandService().revise({
+      const revised = await (await createConsentedGeminiService(database)).revise({
         catalog: context,
         clarificationHistory: draft.clarificationHistory,
         correction,

@@ -32,7 +32,7 @@ async function interpret(written: string, modelAmount: number, entity: 'transact
   const text = `gasté ${written} en comida con Cuenta principal`;
   const fetcher = fakeModel(modelAmount, entity);
   const plan = normalizeAiCommandPlan(
-    await createGeminiCommandService({ apiKey: 'test-key', fetcher }).interpret({ catalog: context, now, text, timeZone: 'America/Bogota' }),
+    await createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher }).interpret({ catalog: context, now, text, timeZone: 'America/Bogota' }),
     context,
   );
   const questions = buildClarificationQuestions(plan, context, text).filter(question => question.field === 'amount');
@@ -81,10 +81,10 @@ test.each(misread)('«%s» misread as %d asks with a free field and keeps the pr
 
 test('«0,004» is rejected with the D5 message before any request, whatever the model would return', async () => {
   const fetcher = fakeModel(4);
-  await expect(createGeminiCommandService({ apiKey: 'test-key', fetcher })
+  await expect(createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher })
     .interpret({ catalog: context, now, text: 'gasté 0,004 en comida', timeZone: 'America/Bogota' }))
     .rejects.toThrow('El importe debe ser mayor que cero y tener como máximo dos decimales.');
-  await expect(createGeminiCommandService({ apiKey: 'test-key', fetcher }).revise({
+  await expect(createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher }).revise({
     catalog: context, clarificationHistory: [], correction: 'mejor 0,004', currentPlan: { actions: [], answeredFields: [], summary: '', version: 1 },
     now, text: 'mejor 0,004', timeZone: 'America/Bogota',
   })).rejects.toThrow('El importe debe ser mayor que cero y tener como máximo dos decimales.');
@@ -112,7 +112,7 @@ test('subscription amounts go through the same guard', async () => {
 test('zero and percentages with many decimals are not rejected as amounts: only more than two decimals are', async () => {
   for (const text of ['crea la cuenta Ahorro con saldo inicial 0,00', 'tarjeta Visa con tasa 1,2345% y gasté 50.000']) {
     const fetcher = fakeModel(50000);
-    await createGeminiCommandService({ apiKey: 'test-key', fetcher }).interpret({ catalog: context, now, text, timeZone: 'America/Bogota' });
+    await createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher }).interpret({ catalog: context, now, text, timeZone: 'America/Bogota' });
     expect(fetcher).toHaveBeenCalledTimes(1);
   }
   const { text, plan } = await interpret('el 15% de 200.000', 15);

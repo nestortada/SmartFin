@@ -71,7 +71,7 @@ describe('Gemini command service', () => {
       status: 200,
     }));
     const fetcher = fetchMock as unknown as typeof fetch;
-    const result = await createGeminiCommandService({ apiKey: 'test-key', fetcher }).interpret(input);
+    const result = await createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher }).interpret(input);
     expect(result.actions).toHaveLength(1);
     expect(result.actions[0]?.fields).toEqual({ amount: 20000 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -87,7 +87,7 @@ describe('Gemini command service', () => {
   it('interprets a subscription response with its custom recurrence and reminder configuration', async () => {
     const subscriptionFields = { name: 'Netflix', amount: 44900, anchorDate: '2026-10-31', periodicity: 'custom', customInterval: 2, customUnit: 'months', remindersEnabled: true, reminderOffsets: [3, 1, 0], reminderHour: 9, reminderMinute: 0 };
     const fetcher = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'Crear suscripción', actions: [{ id: 'subscription-1', entity: 'subscription', operation: 'create', fieldsJson: JSON.stringify(subscriptionFields) }] }) }] } }] }) })) as unknown as typeof fetch;
-    const result = await createGeminiCommandService({ apiKey: 'test-key', fetcher }).interpret({ ...input, text: 'Crea una suscripción de Netflix' });
+    const result = await createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher }).interpret({ ...input, text: 'Crea una suscripción de Netflix' });
     expect(result.actions[0]).toMatchObject({ entity: 'subscription', fields: { ...subscriptionFields, reminderOffsets: '3,1,0' } });
     expect(buildGeminiPrompt(input)).toContain('no agregues una transaction');
     expect(buildGeminiPrompt({ ...input, now: new Date('2026-10-01T02:00:00Z') })).toContain('Fecha civil actual en esa zona: 2026-09-30');
@@ -95,7 +95,7 @@ describe('Gemini command service', () => {
 
   it('fails locally when the build secret is missing', async () => {
     const fetchMock = jest.fn();
-    await expect(createGeminiCommandService({
+    await expect(createGeminiCommandService({ enabled: true,
       apiKey: '',
       fetcher: fetchMock as unknown as typeof fetch,
     }).interpret(input)).rejects.toThrow('Falta GEMINI_API_KEY');
@@ -108,7 +108,7 @@ describe('Gemini command service', () => {
       ok: false,
       status: 429,
     }));
-    await expect(createGeminiCommandService({
+    await expect(createGeminiCommandService({ enabled: true,
       apiKey: 'test-key',
       fetcher: fetchMock as unknown as typeof fetch,
     }).interpret(input)).rejects.toThrow('limite gratuito');
@@ -128,7 +128,7 @@ describe('Gemini command service', () => {
         ok: true,
         status: 200,
       });
-    await expect(createGeminiCommandService({
+    await expect(createGeminiCommandService({ enabled: true,
       apiKey: 'test-key',
       fetcher: fetchMock as unknown as typeof fetch,
     }).interpret(input)).resolves.toEqual(expect.objectContaining({ summary: 'Registrar cafe' }));
@@ -141,7 +141,7 @@ describe('Gemini command service', () => {
       ok: true,
       status: 200,
     }));
-    await expect(createGeminiCommandService({
+    await expect(createGeminiCommandService({ enabled: true,
       apiKey: 'test-key',
       fetcher: fetchMock as unknown as typeof fetch,
     }).interpret(input)).rejects.toBeInstanceOf(SyntaxError);
@@ -152,7 +152,7 @@ describe('Gemini command service', () => {
     const abortError = new Error('aborted');
     abortError.name = 'AbortError';
     const fetchMock = jest.fn(async () => { throw abortError; });
-    await expect(createGeminiCommandService({
+    await expect(createGeminiCommandService({ enabled: true,
       apiKey: 'test-key',
       fetcher: fetchMock as unknown as typeof fetch,
       timeoutMs: 1,

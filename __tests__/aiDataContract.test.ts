@@ -48,7 +48,7 @@ const okModel = () => fakeModel(async () => ({ ok: true, status: 200, json: asyn
 
 async function request(call: (service: ReturnType<typeof createGeminiCommandService>) => Promise<unknown>) {
   const fetcher = okModel();
-  await call(createGeminiCommandService({ apiKey: 'test-key', fetcher: fetcher as unknown as typeof fetch }));
+  await call(createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher: fetcher as unknown as typeof fetch }));
   expect(fetcher).toHaveBeenCalledTimes(1);
   const [url, init] = fetcher.mock.calls[0]!;
   return { body: JSON.parse(String(init.body)) as { contents: [{ parts: [{ text: string }] }] }, init, url };
@@ -147,7 +147,7 @@ describe('error messages never carry the request body nor the key', () => {
   ];
 
   test.each(failures)('%s', async (_label, response) => {
-    const service = createGeminiCommandService({ apiKey: KEY, fetcher: fakeModel(response) as unknown as typeof fetch, timeoutMs: 50 });
+    const service = createGeminiCommandService({ enabled: true, apiKey: KEY, fetcher: fakeModel(response) as unknown as typeof fetch, timeoutMs: 50 });
     const error = await service.interpret({ catalog: context, now, text, timeZone: 'America/Bogota' }).then(() => undefined, (caught: unknown) => caught);
     expect(error).toBeInstanceOf(Error);
     for (const value of forbidden) expect((error as Error).message).not.toContain(value);

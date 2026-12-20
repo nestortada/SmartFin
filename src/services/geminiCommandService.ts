@@ -10,6 +10,7 @@ import type { AiClarificationExchange, AiCommandPlan } from '../modules/transact
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_INPUT_CHARACTERS = 4000;
+export const AI_ASSISTANT_DISABLED_MESSAGE = 'El asistente de IA está desactivado. Actívalo en Ajustes para enviar solicitudes.';
 
 export type GeminiCatalog = {
   accounts: Account[];
@@ -31,6 +32,8 @@ export type GeminiRevisionInput = GeminiInterpretationInput & {
 };
 
 type GeminiServiceOptions = {
+  /** D-G2 (fase 3): only `true` allows a request; the caller derives it from the stored consent. */
+  enabled?: boolean;
   apiKey?: string;
   fetcher?: typeof fetch;
   timeoutMs?: number;
@@ -178,6 +181,7 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
   const timeoutMs = options.timeoutMs ?? 20000;
 
   const generate = async (input: GeminiInterpretationInput, prompt: string): Promise<AiCommandPlan> => {
+      if (options.enabled !== true) throw new Error(AI_ASSISTANT_DISABLED_MESSAGE);
       if (!apiKey?.trim()) {
         throw new Error('Falta GEMINI_API_KEY en el secreto de compilacion.');
       }
