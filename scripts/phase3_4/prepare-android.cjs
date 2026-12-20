@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
 const workspace = 'C:/sf-3-4-20261220';
 const packageId = 'com.smartfin.snapshot5b2.tests';
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
-const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8'});
+const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024});
 if (process.argv.length !== 2) throw Error('No arguments authorized');
 if (fs.existsSync(workspace)) throw Error('Destination must be new; no overwrite or cleanup');
 if (git('status', '--porcelain').trim()) throw Error('Checkout must be clean (commit the campaign scripts first)');
