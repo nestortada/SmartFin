@@ -441,7 +441,7 @@ export function normalizeAiCommandPlan(
   for (const action of clone.actions) {
     if (action.entity === 'subscription') {
       const fields = action.fields;
-      const account = findUnique(context.accounts.filter(item => item.status === 'active' && item.currency === 'COP' && ['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(item.type)), fields.accountId, fields.accountName, item => item.name);
+      const account = findUnique(context.accounts.filter(item => item.status === 'active' && !isSystemAccount(item) && item.currency === 'COP' && ['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(item.type)), fields.accountId, fields.accountName, item => item.name);
       const category = findUnique(context.categories.filter(item => item.type === 'expense'), fields.categoryId, fields.categoryName, item => item.name);
       const subcategory = findUnique(context.subcategories.filter(item => item.isActive && (!category || item.categoryId === category.id)), fields.subcategoryId, fields.subcategoryName, item => item.name);
       fields.accountId = account?.id ?? (fields.accountId === null ? null : undefined);
@@ -460,8 +460,12 @@ export function normalizeAiCommandPlan(
       action.targetId = resolveTarget(action, context) ?? action.targetId;
     }
     if (action.entity === 'transaction') {
-      const account = findUnique(context.accounts, action.fields.accountId, action.fields.accountName, item => item.name);
-      const target = findUnique(context.accounts, action.fields.targetAccountId, action.fields.targetAccountName, item => item.name);
+      // 3.5B (d): a new movement never resolves to a system or closed account; an edit keeps the movement's own ones.
+      const edited = action.operation === 'create' ? undefined : context.transactions.find(item => item.id === action.targetId);
+      const accounts = context.accounts.filter(item =>
+        (item.status === 'active' && !isSystemAccount(item)) || item.id === edited?.accountId || item.id === edited?.targetAccountId);
+      const account = findUnique(accounts, action.fields.accountId, action.fields.accountName, item => item.name);
+      const target = findUnique(accounts, action.fields.targetAccountId, action.fields.targetAccountName, item => item.name);
       const compatibleCategories = context.categories.filter(category =>
         !action.fields.transactionType ||
         action.fields.transactionType === 'internalTransfer' ||
@@ -745,7 +749,7 @@ export function applyClarificationAnswer(
   ) {
     const normalizedAccount = normalized(trimmedValue);
     const matches = context.accounts.filter(account =>
-      account.status === 'active' && (
+      account.status === 'active' && !isSystemAccount(account) && (
         normalized(account.name) === normalizedAccount ||
         normalized(account.institutionName) === normalizedAccount
       ),
@@ -880,10 +884,14 @@ export function applyClarificationAnswer(
   } else if (question.field === 'institutionName' || question.field === 'bankName') {
     value = canonicalInstitution(String(value));
   }
-  else if (question.valueType === 'number' && AI_AMOUNT_GUARD_FIELDS[action.entity]?.includes(question.field)) {
+  else if (question.valueType === 'number' && (
+    AI_AMOUNT_GUARD_FIELDS[action.entity]?.includes(question.field) || (action.entity === 'creditCard' && question.field === 'managementFee')
+  )) {
     // D-G6 (3.5A): an amount answer is read like the request; with no single valid reading, the question stays.
-    const amount = readAiAmountAnswer(String(value), question.field === 'initialBalance');
-    if (amount === undefined) {
+    const fee = question.field === 'managementFee';
+    const amount = readAiAmountAnswer(String(value), fee || question.field === 'initialBalance');
+    // F1 (fase 1b): a fee may be 0 (no fee) but never negative.
+    if (amount === undefined || (fee && amount < 0)) {
       throw new Error('Escribe el valor con punto para miles y coma para decimales (máximo dos), por ejemplo 50.000 o 10,50.');
     }
     value = amount;
@@ -998,8 +1006,10 @@ function editableOptions(
   }
   if (field === 'transactionType') return [option('Gasto', 'expense'), option('Ingreso', 'income'), option('Transferencia', 'internalTransfer')];
   if (field === 'accountId' || field === 'targetAccountId') return [
-    // The current system account of a legacy movement stays selectable (with its name), though never offered as new.
-    ...context.accounts.filter(item => isSystemAccount(item) && item.id === (action.fields as Record<string, unknown>)[field]).map(item => option(item.name, item.id)),
+    // The current system or closed account of a legacy movement stays selectable (with its name), never offered as new.
+    ...context.accounts
+      .filter(item => (isSystemAccount(item) || item.status !== 'active') && item.id === (action.fields as Record<string, unknown>)[field])
+      .map(item => option(item.name, item.id)),
     ...accountOptions(context.accounts),
     ...plan.actions.flatMap(candidate => {
       if (!candidate.clientRef || (candidate.entity !== 'debitAccount' && candidate.entity !== 'creditCard')) return [];

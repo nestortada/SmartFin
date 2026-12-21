@@ -1,14 +1,14 @@
 // Phase 3 · 3.5B: planner, Gemini error messages and amount readers, points (d) to (h) of the owner's brief
-// (2026-12-20). Each `test.failing` is the acceptance of a point and fails today; the plain tests pin what already
-// holds. Synthetic data; pure planner tests and a fake fetch (never the real Gemini).
-import type { Account } from '../../src/modules/accounts';
-import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../../src/modules/accounts/useCases/systemAccounts';
+// (2026-12-20). Acceptance tests promoted from __tests__/reproductions/aiPlanner3_5B.repro.ts (commit 61228a34); the tests
+// not marked as acceptance pin what already held. Synthetic data; pure planner tests and a fake fetch (never the real Gemini).
+import type { Account } from '../src/modules/accounts';
+import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../src/modules/accounts/useCases/systemAccounts';
 import {
   applyClarificationAnswer, buildClarificationQuestions, buildEditableFields, normalizeAiCommandPlan, updateAiActionField,
   type AiCommandPlan, type AiPlanningContext, type Transaction,
-} from '../../src/modules/transactions';
-import { readAiAmountAnswer } from '../../src/modules/transactions/useCases/aiAmountFormat';
-import { createGeminiCommandService } from '../../src/services';
+} from '../src/modules/transactions';
+import { readAiAmountAnswer } from '../src/modules/transactions/useCases/aiAmountFormat';
+import { createGeminiCommandService } from '../src/services';
 
 const base = {
   balance: { amount: 0, currency: 'COP' as const }, createdAt: '2026-09-01T00:00:00.000Z', currency: 'COP' as const,
@@ -22,7 +22,12 @@ const legacy = {
   description: 'Compra antigua', id: 'legacy', type: 'expense', updatedAt: '2026-10-01T00:00:00.000Z',
 } as unknown as Transaction;
 const legacyOnClosed = { ...legacy, accountId: closed.id, description: 'Compra cuenta vieja', id: 'legacy-closed' } as Transaction;
-const context: AiPlanningContext = { accounts: [bank, closed, system], categories: [], subcategories: [], transactions: [legacy, legacyOnClosed] };
+const legacyTransfer = {
+  ...legacy, accountId: bank.id, description: 'Traslado antiguo', id: 'legacy-transfer', targetAccountId: closed.id, type: 'internalTransfer',
+} as Transaction;
+const context: AiPlanningContext = {
+  accounts: [bank, closed, system], categories: [], subcategories: [], transactions: [legacy, legacyOnClosed, legacyTransfer],
+};
 
 const planOf = (action: Record<string, unknown>): AiCommandPlan =>
   ({ actions: [{ id: 'a1', ...action }], answeredFields: [], summary: 'Plan' }) as unknown as AiCommandPlan;
@@ -31,7 +36,7 @@ const createExpense = (fields: Record<string, unknown>) => planOf({ entity: 'tra
   amount: 50000, date: '2026-12-19', description: 'Mercado', transactionType: 'expense', ...fields } });
 
 describe('(d) creating resolves accounts by name without system or closed accounts; editing keeps the current one', () => {
-  test.failing.each([
+  test.each([
     ['the system account by name', { accountName: 'Tarjeta por clasificar' }],
     ['the system account by id', { accountId: UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID }],
     ['a closed account by name', { accountName: 'Cuenta vieja' }],
@@ -42,13 +47,13 @@ describe('(d) creating resolves accounts by name without system or closed accoun
     expect(buildClarificationQuestions(plan, context, 'gasté 50.000').map(question => question.field)).toContain('accountId');
   });
 
-  test.failing('acceptance: a new subscription never resolves to the system account', () => {
+  test('acceptance: a new subscription never resolves to the system account', () => {
     const plan = normalizeAiCommandPlan(planOf({ entity: 'subscription', operation: 'create', fields: {
       accountName: 'Tarjeta por clasificar', amount: 38900, name: 'Netflix' } }), context);
     expect(fieldsOf(plan).accountId).toBeUndefined();
   });
 
-  test.failing('acceptance: a written answer «Tarjeta por clasificar» to the account question is not resolved to it', () => {
+  test('acceptance: a written answer «Tarjeta por clasificar» to the account question is not resolved to it', () => {
     const plan = normalizeAiCommandPlan(createExpense({}), context);
     const question = buildClarificationQuestions(plan, context, 'gasté 50.000').find(item => item.field === 'accountId')!;
     const answered = fieldsOf(applyClarificationAnswer(plan, question, 'Tarjeta por clasificar', context));
@@ -60,6 +65,32 @@ describe('(d) creating resolves accounts by name without system or closed accoun
     const plan = normalizeAiCommandPlan(planOf({ entity: 'transaction', operation: 'update', targetId, fields: {
       accountId, amount: 90000, transactionType: 'expense' } }), context);
     expect(fieldsOf(plan).accountId).toBe(accountId);
+    const field = buildEditableFields(plan.actions[0]!, plan, context).find(item => item.field === 'accountId')!;
+    expect(field.options.find(option => option.value === accountId)?.label).toBe(context.accounts.find(item => item.id === accountId)!.name);
+  });
+
+  test.each([
+    ['the system account by name', { targetAccountName: 'Tarjeta por clasificar' }],
+    ['a closed account by id', { targetAccountId: 'old' }],
+  ])('a new transfer to %s is left without target account', (_label, fields) => {
+    const plan = normalizeAiCommandPlan(createExpense({ accountId: 'bank', transactionType: 'internalTransfer', ...fields }), context);
+    expect(fieldsOf(plan).targetAccountId).toBeUndefined();
+  });
+
+  test('editing a transfer keeps its current closed target account', () => {
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'transaction', operation: 'update', targetId: 'legacy-transfer', fields: {
+      accountId: 'bank', amount: 90000, targetAccountId: closed.id, transactionType: 'internalTransfer' } }), context);
+    expect(fieldsOf(plan).targetAccountId).toBe(closed.id);
+  });
+
+  test.each([
+    ['legacy', { accountName: 'Cuenta vieja' }],
+    ['legacy', { accountId: 'old' }],
+    ['legacy-closed', { accountName: 'Tarjeta por clasificar' }],
+  ])('editing movement %s cannot move it to another system or closed account (%o)', (targetId, fields) => {
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'transaction', operation: 'update', targetId, fields: {
+      amount: 90000, transactionType: 'expense', ...fields } }), context);
+    expect(fieldsOf(plan).accountId).toBeUndefined();
   });
 
   test('an active account by name still resolves', () => {
@@ -67,12 +98,17 @@ describe('(d) creating resolves accounts by name without system or closed accoun
   });
 });
 
-describe('(e) a subscription linked to the system account shows its name when edited', () => {
-  test.failing('acceptance: the account field offers the current system account with its name', () => {
-    const plan = planOf({ entity: 'subscription', operation: 'create', fields: {
-      accountId: UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID, amount: 38900, name: 'Netflix' } });
+// The assistant only creates subscriptions and the controller normalizes every plan, so by (d) a system account never
+// stays on one: the review shows no bare id, it asks for the account (financial review of 3.5B, finding 1).
+describe('(e) a subscription linked to the system account never shows a bare id in review', () => {
+  test('acceptance: the normalized plan drops the system account, asks for one and never offers it', () => {
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'subscription', operation: 'create', fields: {
+      accountId: UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID, amount: 38900, name: 'Netflix' } }), context);
     const field = buildEditableFields(plan.actions[0]!, plan, context).find(item => item.field === 'accountId')!;
-    expect(field.options.find(option => option.value === field.value)?.label).toBe('Tarjeta por clasificar');
+    expect(field.value).toBe('__none__');
+    expect(field.options.find(option => option.value === '__none__')?.label).toBe('Sin cuenta asignada');
+    expect(field.options.map(option => option.value)).not.toContain(UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID);
+    expect(buildClarificationQuestions(plan, context, 'suscripción Netflix').map(question => question.field)).toContain('accountId');
   });
 });
 
@@ -93,7 +129,7 @@ describe('(f) Gemini 400 with API_KEY_INVALID', () => {
   beforeEach(() => { logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map(level => jest.spyOn(console, level).mockImplementation(() => undefined)); });
   afterEach(() => logs.forEach(spy => spy.mockRestore()));
 
-  test.failing('acceptance: the reason API_KEY_INVALID gives the key message, and the body never leaks', async () => {
+  test('acceptance: the reason API_KEY_INVALID gives the key message, and the body never leaks', async () => {
     const error = await caught(failing(echo('API_KEY_INVALID')));
     expect(error.message).toBe('Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.');
     expect(`${error.message} ${error.stack ?? ''} ${JSON.stringify(error)}`).not.toMatch(/AIzaSynthetic|mercado|INVALID_ARGUMENT/);
@@ -107,7 +143,18 @@ describe('(f) Gemini 400 with API_KEY_INVALID', () => {
   ])('any other 400 (%s) keeps the current message, without the body', async (_label, body) => {
     const error = await caught(failing(body));
     expect(error.message).toBe('Gemini rechazó la solicitud (HTTP 400).');
-    expect(`${error.message} ${error.stack ?? ''}`).not.toMatch(/AIzaSynthetic|mercado/);
+    expect(`${error.message} ${error.stack ?? ''} ${JSON.stringify(error)}`).not.toMatch(/AIzaSynthetic|mercado|INVALID_ARGUMENT/);
+    logs.forEach(spy => expect(spy).not.toHaveBeenCalled());
+  });
+
+  test('a 400 body that fails to read keeps the generic message and is not retried', async () => {
+    const fetcher = jest.fn(async () => ({
+      json: async () => { throw new TypeError(`body ${KEY} ${TEXT}`); }, ok: false, status: 400,
+    })) as unknown as typeof fetch;
+    const error = await caught(fetcher);
+    expect(error.message).toBe('Gemini rechazó la solicitud (HTTP 400).');
+    expect(`${error.message} ${error.stack ?? ''} ${JSON.stringify(error)}`).not.toMatch(/AIzaSynthetic|mercado/);
+    expect(fetcher).toHaveBeenCalledTimes(1);
     logs.forEach(spy => expect(spy).not.toHaveBeenCalled());
   });
 });
@@ -126,7 +173,7 @@ describe('(g) the management fee reads like the other amounts, in answers and in
     return fieldsOf(updateAiActionField(plan, field, written, context)).managementFee;
   };
 
-  test.failing.each([['answer', answer], ['edit', edit]])('acceptance (%s): «50,000» and «-5.000» are rejected', (_label, read) => {
+  test.each([['answer', answer], ['edit', edit]])('acceptance (%s): «50,000» and «-5.000» are rejected', (_label, read) => {
     expect(() => read('50,000')).toThrow('punto para miles y coma para decimales');
     expect(() => read('-5.000')).toThrow('punto para miles y coma para decimales');
   });
@@ -144,11 +191,17 @@ describe('(g) the management fee reads like the other amounts, in answers and in
 });
 
 describe('(h) a free amount answer ignores «$», «COP» and «pesos»', () => {
-  test.failing('acceptance: currency words around one number are ignored', () => {
+  test('acceptance: currency words around one number are ignored', () => {
     const readings: [string, number | undefined][] = [
       ['50.000 pesos', 50000], ['$ 50.000 COP', 50000], ['50.000 cop', 50000], ['COP 1.250,50', 1250.5], ['50.000 Pesos', 50000],
+      ['50.000pesos', 50000], ['$50.000', 50000], ['pesos 50.000', 50000],
     ];
     expect(readings.map(([written]) => [written, readAiAmountAnswer(written)])).toEqual(readings);
+  });
+
+  test('a balance answer keeps its sign with a currency word', () => {
+    expect(readAiAmountAnswer('-50.000 pesos', true)).toBe(-50000);
+    expect(readAiAmountAnswer('-50.000 pesos')).toBeUndefined();
   });
 
   test('a currency word does not rescue an invalid or ambiguous number', () => {

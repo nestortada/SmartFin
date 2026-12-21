@@ -12,6 +12,7 @@ export const AI_ASSISTANT_DISABLED_MESSAGE = 'El asistente de IA está desactiva
 export const GEMINI_API_KEY_MISSING_MESSAGE = 'Configura tu clave de Gemini en Ajustes.';
 // D-G3 (fase 3): the quota belongs to the user's key, not to a free tier of the app.
 export const GEMINI_QUOTA_MESSAGE = 'Se alcanzó el límite de uso de tu clave de Gemini. Intenta más tarde.';
+export const GEMINI_KEY_REJECTED_MESSAGE = 'Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.';
 
 export type GeminiCatalog = {
   accounts: Account[];
@@ -173,6 +174,20 @@ function readResponseText(value: unknown): string {
   return text;
 }
 
+/**
+ * 3.5B (f): whether a 400 body carries the reason API_KEY_INVALID. Only that flag leaves this function: the body may
+ * echo the key or the request, so no part of it reaches a message, the state, a draft or a log.
+ */
+async function isInvalidApiKeyResponse(response: Response): Promise<boolean> {
+  try {
+    const body = await response.json() as unknown;
+    const details = isRecord(body) && isRecord(body.error) ? body.error.details : undefined;
+    return Array.isArray(details) && details.some(detail => isRecord(detail) && detail.reason === 'API_KEY_INVALID');
+  } catch {
+    return false; // a body that is not JSON keeps the generic 400 message; its parse error may quote the body
+  }
+}
+
 async function waitBriefly(): Promise<void> {
   await new Promise<void>(resolve => setTimeout(resolve, 500));
 }
@@ -229,12 +244,14 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
           if (response.status === 429) {
             throw new Error(GEMINI_QUOTA_MESSAGE);
           }
-          // The error body is never read: it may echo the request, and the message never repeats the key.
+          // An error body is never shown: it may echo the request, and the message never repeats the key.
           if (response.status === 401 || response.status === 403) {
             throw new Error(`Gemini rechazó la clave (HTTP ${response.status}). Revisa tu clave de Gemini en Ajustes.`);
           }
-          // 400 may also be a bad request or an unsupported region: no hint about the key.
-          if (response.status === 400) throw new Error('Gemini rechazó la solicitud (HTTP 400).');
+          // 400 may also be a bad request or an unsupported region: the key hint needs the reason API_KEY_INVALID.
+          if (response.status === 400) {
+            throw new Error(await isInvalidApiKeyResponse(response) ? GEMINI_KEY_REJECTED_MESSAGE : 'Gemini rechazó la solicitud (HTTP 400).');
+          }
           if (!response.ok) {
             if (response.status >= 500 && attempt === 0) {
               await waitBriefly();
