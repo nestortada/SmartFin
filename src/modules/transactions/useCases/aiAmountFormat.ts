@@ -73,11 +73,15 @@ export function readAiAmountTokens(text: string): AiAmountToken[] {
 /**
  * The only reading of a free answer to an amount question («50.000», «$ 10,50», «-200.000», «2 millones»), or
  * undefined when it has several («50,000»), none («0.004»), more than two decimals («0,004») or is not one number.
- * «$», «COP» and «pesos» are ignored («50.000 pesos»). Only a balance (`signedBalance`) may be zero or negative;
+ * «$», «COP» and «pesos» are ignored («50.000 pesos»); a space may only group thousands («50 000»). Only a balance (`signedBalance`) may be zero or negative;
  * any other amount must meet D5.
  */
 export function readAiAmountAnswer(text: string, signedBalance = false): number | undefined {
-  const compact = text.replace(/(^|[^\p{L}])(?:cop|pesos)(?!\p{L})/giu, '$1').replace(/[\s$]/g, '');
+  const spoken = text.replace(/(^|[^\p{L}])(?:cop|pesos)(?!\p{L})/giu, '$1');
+  // 3.5B: an inner space only groups thousands («1 250 000»), never after «.» or «,»: «10 20» is not one number.
+  const spaced = [...spoken.matchAll(/\d+(?:\s+\d+)+/g)];
+  if (spaced.some(match => !/^\d{1,3}(?:\s\d{3})+$/.test(match[0]) || /[.,]$/.test(spoken.slice(0, match.index)))) return undefined;
+  const compact = spoken.replace(/[\s$]/g, '');
   const negative = compact.startsWith('-');
   const tokens = readAiAmountTokens(compact);
   const token = tokens[0];

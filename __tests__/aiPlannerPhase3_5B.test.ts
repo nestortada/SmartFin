@@ -211,3 +211,29 @@ describe('(h) a free amount answer ignores «$», «COP» and «pesos»', () => 
     expect(readings.map(([written]) => [written, readAiAmountAnswer(written)])).toEqual(readings);
   });
 });
+
+// Inner spaces (owner, 2026-12-20): promoted from __tests__/reproductions/aiAmountSpaces3_5B.repro.ts (commit f01407d5).
+describe('3.5B: inner spaces in a free amount answer', () => {
+  const read = (rows: [string, number | undefined][], signedBalance = false) =>
+    rows.map(([written]) => [written, readAiAmountAnswer(written, signedBalance)]);
+
+  test('acceptance: a space that does not separate groups of exactly three digits gives no reading', () => {
+    const rows: [string, number | undefined][] = [
+      ['10 20', undefined], ['5 0.000', undefined], ['1.250 000', undefined], ['50 00', undefined], ['1 2', undefined],
+      ['1234 567', undefined], ['50 000 0', undefined], ['1,250 000', undefined], ['50  000', undefined], ['50.000 y 20.000', undefined],
+    ];
+    expect(read(rows)).toEqual(rows);
+    expect(readAiAmountAnswer('-10 20', true)).toBeUndefined();
+  });
+
+  test('thousands grouped with spaces, and spaces around the number or before a multiplier, keep their reading', () => {
+    const rows: [string, number | undefined][] = [
+      ['50 000', 50000], ['1 250 000', 1250000], ['$ 50 000 pesos', 50000], ['50 000,50', 50000.5], ['2 millones', 2000000],
+      ['50 mil', 50000], [' 50.000 ', 50000], ['$ 10,50', 10.5], ['COP 1.250,50', 1250.5], ['1 500 mil', 1500000],
+      ['50 000.50', 50000.5], ['50\u00a0000', 50000], ['50\u202f000', 50000],
+    ];
+    expect(read(rows)).toEqual(rows);
+    expect(readAiAmountAnswer('-1 250 000', true)).toBe(-1250000);
+    expect(readAiAmountAnswer('- 200.000', true)).toBe(-200000);
+  });
+});
