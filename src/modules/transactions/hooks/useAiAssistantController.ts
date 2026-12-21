@@ -27,6 +27,7 @@ import {
   normalizeAiCommandPlan,
   updateAiActionField,
 } from '../useCases';
+import { AI_AMOUNT_GUARD_FIELDS } from '../useCases/aiAmountFormat';
 import type { AiEditableField } from '../types';
 
 type ReviewContext = AiPlanningContext & { financialRevision: number };
@@ -59,7 +60,18 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     targetAccountId: ['targetAccountRef', 'targetAccountName'],
   };
   const revisedIds = new Set(revised.actions.map(action => action.id));
-  revised.answeredFields = current.answeredFields.filter(answered => revisedIds.has(answered.split('.')[0] ?? ''));
+  const fieldValue = (plan: AiCommandDraft['plan'], actionId: string, field: string) =>
+    (plan.actions.find(action => action.id === actionId)?.fields as Record<string, unknown> | undefined)?.[field];
+  revised.answeredFields = current.answeredFields.filter(answered => {
+    const actionId = answered.split('.')[0] ?? '';
+    if (!revisedIds.has(actionId)) return false;
+    const field = answered.slice(actionId.length + 1);
+    const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
+    if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
+    // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.
+    const proposed = fieldValue(revised, actionId, field);
+    return proposed === undefined || proposed === fieldValue(current, actionId, field);
+  });
   for (const answered of revised.answeredFields) {
     const separator = answered.indexOf('.');
     if (separator < 1) continue;

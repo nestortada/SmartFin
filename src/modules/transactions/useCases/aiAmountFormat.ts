@@ -13,12 +13,24 @@ export type AiAmountToken = {
   validCents: number[];
   /** Several readings, only the English-style one («1,250.50») or none at all («1.25.000»). */
   needsConfirmation: boolean;
-  /** Written with a separator and readable, but every reading has more than two decimals («0,004»); not a percentage. */
+  /** Written with a separator and readable, but every reading has more than two decimals («0,004»); not a rate. */
   invalid: boolean;
+  /** A rate («15%», «0,2899 EA», «1,5 E.M.»): never an amount. */
+  rate: boolean;
+  /** Every distinct reading, valid or not («0,004» → [0.004]). */
+  readings: number[];
+};
+
+/** D-G6 (3.5A): the money fields the guard checks, by entity. A rate or a count is never one of them. */
+export const AI_AMOUNT_GUARD_FIELDS: Record<string, readonly string[] | undefined> = {
+  creditCard: ['creditLimit'],
+  debitAccount: ['initialBalance', 'recurringIncomeAmount'],
+  subscription: ['amount'],
+  transaction: ['amount'],
 };
 
 const MULTIPLIER_EXPONENTS: Record<string, number> = { k: 3, mil: 3, millon: 6, 'millón': 6, millones: 6 };
-const NUMBER_PATTERN = /(\d+(?:[.,]\d+)*)(?:\s*(millones|millón|millon|mil|k)(?![\p{L}\d]))?(\s*%)?/giu;
+const NUMBER_PATTERN = /(\d+(?:[.,]\d+)*)(?:\s*(millones|millón|millon|mil|k)(?![\p{L}\d]))?(\s*(?:%|e\.?[am]\.?(?![\p{L}\d])))?/giu;
 
 /** Decimal strings («1250.50») this text can mean; `english` marks the comma-thousands reading. */
 function decimalReadings(raw: string): { english: boolean; value: string }[] {
@@ -44,15 +56,37 @@ export function readAiAmountTokens(text: string): AiAmountToken[] {
     const exponent = match[2] ? MULTIPLIER_EXPONENTS[match[2].toLowerCase()] ?? 0 : 0;
     const readings = decimalReadings(digits);
     const values = [...new Set(readings.map(reading => scaled(reading.value, exponent)))];
-    // A percentage («15%») is never an amount: it neither confirms nor is offered as one.
-    const validCents = match[3] ? [] : [...new Set(values.flatMap(value => validCopAmountCents(value) ?? []))];
+    // A rate («15%», «0,2899 EA») is never an amount: it neither confirms nor is offered as one.
+    const rate = Boolean(match[3]);
+    const validCents = rate ? [] : [...new Set(values.flatMap(value => validCopAmountCents(value) ?? []))];
     return {
-      invalid: /[.,]/.test(digits) && !match[3] && values.length > 0 && values.every(value => toExactCopCents(value) === undefined),
+      invalid: /[.,]/.test(digits) && !rate && values.length > 0 && values.every(value => toExactCopCents(value) === undefined),
       needsConfirmation: readings.length === 0 || values.length > 1 || readings.every(reading => reading.english),
+      rate,
       raw: match[0],
+      readings: values,
       validCents,
     };
   });
+}
+
+/**
+ * The only reading of a free answer to an amount question («50.000», «$ 10,50», «-200.000», «2 millones»), or
+ * undefined when it has several («50,000»), none («0.004»), more than two decimals («0,004») or is not one number.
+ * Only a balance (`signedBalance`) may be zero or negative; any other amount must meet D5.
+ */
+export function readAiAmountAnswer(text: string, signedBalance = false): number | undefined {
+  const compact = text.replace(/[\s$]/g, '');
+  const negative = compact.startsWith('-');
+  const tokens = readAiAmountTokens(compact);
+  const token = tokens[0];
+  if (tokens.length !== 1 || !token || token.raw !== compact.slice(negative ? 1 : 0)) return undefined;
+  if (token.needsConfirmation || token.invalid || token.rate) return undefined;
+  const reading = token.readings[0];
+  if (reading === undefined) return undefined;
+  const value = negative && reading !== 0 ? -reading : reading;
+  if (signedBalance) return toExactCopCents(value) === undefined ? undefined : value;
+  return negative || validCopAmountCents(value) === undefined ? undefined : value;
 }
 
 /** The first number written with a separator whose every reading breaks D5, to reject the request before sending it. */
@@ -72,8 +106,9 @@ export function aiAmountFormatQuestion(
   if (tokens.length === 0) return undefined;
   const cents = validCopAmountCents(amount);
   const matching = cents === undefined ? [] : tokens.filter(token => token.validCents.includes(cents));
-  if (matching.some(token => !token.needsConfirmation)) return undefined;
-  const ambiguous = matching[0];
+  // Finding (a) of 3.1: an ambiguous number that can mean the amount asks, even if an incidental one («10 cuotas») matches.
+  const ambiguous = matching.find(token => token.needsConfirmation);
+  if (!ambiguous && matching.length > 0) return undefined;
   if (!ambiguous) {
     return { options: [], prompt: '¿Cuál es el importe? El valor propuesto no coincide con los números de tu solicitud.' };
   }

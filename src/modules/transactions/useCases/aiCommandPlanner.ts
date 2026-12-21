@@ -1,7 +1,7 @@
 import type { Account } from '../../accounts';
 import type { Category, Subcategory } from '../../categories';
 import { parseCivilDate } from '../../subscriptions/useCases/recurrence';
-import { aiAmountFormatQuestion } from './aiAmountFormat';
+import { AI_AMOUNT_GUARD_FIELDS, aiAmountFormatQuestion, readAiAmountAnswer } from './aiAmountFormat';
 import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
@@ -606,11 +606,19 @@ export function buildClarificationQuestions(
       try { parseTransactionDate(action.fields.date); }
       catch { addQuestion(questions, plan, action, 'date', 'Indica una fecha válida YYYY-MM-DD y una hora opcional HH:mm.', 'date', [], false, true); }
     }
-    if ((action.entity === 'transaction' || action.entity === 'subscription') && action.operation !== 'delete' &&
-      typeof action.fields.amount === 'number' && !plan.answeredFields.includes(`${action.id}.amount`)) {
-      // D-G6 (fase 3): only adds a question; the amount stays as the model proposed it until the user answers.
-      const amountQuestion = aiAmountFormatQuestion(action.fields.amount, sourceText);
-      if (amountQuestion) addQuestion(questions, plan, action, 'amount', amountQuestion.prompt, 'number', amountQuestion.options, false, true);
+    for (const field of action.operation === 'delete' ? [] : AI_AMOUNT_GUARD_FIELDS[action.entity] ?? []) {
+      const value = (action.fields as Record<string, unknown>)[field];
+      if (typeof value !== 'number' || plan.answeredFields.includes(`${action.id}.${field}`)) continue;
+      // A balance can be zero or negative: zero is never a misreading, and its digits are written without the sign.
+      if (field === 'initialBalance' && value === 0) continue;
+      // D-G6 (fase 3): only adds a question; the value stays as the model proposed it until the user answers.
+      const overdraft = field === 'initialBalance' && value < 0;
+      const amountQuestion = aiAmountFormatQuestion(overdraft ? -value : value, sourceText);
+      // The options keep the proposed sign, so choosing one never turns an overdraft into a positive balance.
+      const options = overdraft
+        ? amountQuestion?.options.map(item => ({ label: `-${item.label}`, value: `-${item.value}` }))
+        : amountQuestion?.options;
+      if (amountQuestion) addQuestion(questions, plan, action, field, amountQuestion.prompt, 'number', options, false, true);
     }
     if (action.operation !== 'create') continue;
 
@@ -872,7 +880,14 @@ export function applyClarificationAnswer(
   } else if (question.field === 'institutionName' || question.field === 'bankName') {
     value = canonicalInstitution(String(value));
   }
-  else if (question.valueType === 'number') {
+  else if (question.valueType === 'number' && AI_AMOUNT_GUARD_FIELDS[action.entity]?.includes(question.field)) {
+    // D-G6 (3.5A): an amount answer is read like the request; with no single valid reading, the question stays.
+    const amount = readAiAmountAnswer(String(value), question.field === 'initialBalance');
+    if (amount === undefined) {
+      throw new Error('Escribe el valor con punto para miles y coma para decimales (máximo dos), por ejemplo 50.000 o 10,50.');
+    }
+    value = amount;
+  } else if (question.valueType === 'number') {
     const compact = String(value).replace(/\s/g, '');
     const hasComma = compact.includes(',');
     const hasDot = compact.includes('.');
