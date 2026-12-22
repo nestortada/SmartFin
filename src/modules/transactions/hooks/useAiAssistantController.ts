@@ -5,6 +5,7 @@ import { getFinancialDataRevision } from '../../../database/sqliteDatabase';
 import { withDatabaseMaintenance } from '../../../database/databaseCoordination';
 import { borrowSQLiteDatabase } from '../../../database/managedSQLite';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
+import { aiPlanIdentity } from '../repositories/aiCommandReceipt';
 import { saveAiDraftForReview } from '../repositories/sqliteAiDraftRepository';
 import { createGeminiCommandService } from '../../../services';
 import { getGeminiApiKey } from '../../../native/geminiApiKey';
@@ -59,6 +60,25 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     subcategoryId: ['subcategoryRef', 'subcategoryName'],
     targetAccountId: ['targetAccountRef', 'targetAccountName'],
   };
+  // Risk 41: a correction that links another record replaces the answer. Neither the answer nor its ID or name repeated by
+  // Gemini may come back, and an old subcategory would bring its own category with it.
+  const relinked = new Set<string>();
+  for (const action of revised.actions) {
+    const previous = current.actions.find(item => item.id === action.id)?.fields as Record<string, unknown> | undefined;
+    if (!previous) continue;
+    const fields = action.fields as Record<string, unknown>;
+    const changed = Object.keys(aliases).filter(field => {
+      const reference = field.replace(/Id$/, 'Ref');
+      return fields[reference] && fields[reference] !== previous[reference];
+    });
+    if (changed.includes('categoryId') && previous.subcategoryId) changed.push('subcategoryId');
+    for (const field of changed) {
+      relinked.add(`${action.id}.${field}`);
+      for (const key of [field, ...(aliases[field] ?? [])]) {
+        if (key === field ? fields[key] === previous[key] : !key.endsWith('Ref')) fields[key] = undefined;
+      }
+    }
+  }
   const revisedIds = new Set(revised.actions.map(action => action.id));
   const fieldValue = (plan: AiCommandDraft['plan'], actionId: string, field: string) =>
     (plan.actions.find(action => action.id === actionId)?.fields as Record<string, unknown> | undefined)?.[field];
@@ -66,6 +86,7 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     const actionId = answered.split('.')[0] ?? '';
     if (!revisedIds.has(actionId)) return false;
     const field = answered.slice(actionId.length + 1);
+    if (relinked.has(answered)) return false;
     const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
     if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
     // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.
@@ -132,7 +153,7 @@ export function useAiAssistantController(
     Promise.all([
       loadContext(database),
       createSqliteAiDraftRepository(database).loadActiveDraft(),
-    ]).then(([nextContext, savedDraft]) => {
+    ]).then(async ([nextContext, savedDraft]) => {
       if (!mounted) return;
       setContext(nextContext);
       if (savedDraft) {
@@ -141,7 +162,15 @@ export function useAiAssistantController(
           { createdAt, id: `${savedDraft.id}-user`, role: 'user' as const, text: savedDraft.rawInput },
           { createdAt, id: `${savedDraft.id}-assistant`, role: 'assistant' as const, text: savedDraft.plan.summary },
         ];
-        setDraft({ ...savedDraft, messages, plan: normalizeAiCommandPlan(savedDraft.plan, nextContext) });
+        const nextDraft = { ...savedDraft, messages, plan: normalizeAiCommandPlan(savedDraft.plan, nextContext) };
+        // Confirming compares the plan with its stored row, so a plan repaired on load is stored too.
+        if (aiPlanIdentity(nextDraft.plan) !== aiPlanIdentity(savedDraft.plan)) {
+          await saveAiDraftForReview(database, nextDraft).catch((error: unknown) => {
+            if (mounted) setErrorMessage(error instanceof Error ? error.message : 'No se pudo abrir el asistente.');
+          });
+          if (!mounted) return;
+        }
+        setDraft(nextDraft);
         setInput('');
       }
     }).catch(error => {

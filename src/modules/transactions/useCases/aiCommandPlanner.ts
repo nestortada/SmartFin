@@ -436,12 +436,26 @@ function repairPlanReferences(plan: AiCommandPlan): void {
   }
 }
 
+// Risk 41 (fase 3): Gemini may link a new record to one its plan never creates. Without the dead reference the field is
+// asked for or keeps its resolved value. Edits keep it, so confirming rejects them instead of silently losing the change.
+function dropDeadReferences(plan: AiCommandPlan): void {
+  const created = new Set(plan.actions.map(action => action.clientRef));
+  for (const action of plan.actions) {
+    if (action.operation !== 'create') continue;
+    const fields = action.fields as Record<string, unknown>;
+    for (const field of ['accountRef', 'targetAccountRef', 'categoryRef', 'subcategoryRef']) {
+      if (typeof fields[field] === 'string' && !created.has(fields[field])) fields[field] = undefined;
+    }
+  }
+}
+
 export function normalizeAiCommandPlan(
   plan: AiCommandPlan,
   context: AiPlanningContext,
 ): AiCommandPlan {
   const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
   repairPlanReferences(clone);
+  dropDeadReferences(clone);
   for (const action of clone.actions) {
     if (action.entity === 'subscription') {
       const fields = action.fields;
