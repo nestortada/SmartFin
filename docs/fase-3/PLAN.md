@@ -154,37 +154,39 @@ Los pasos 19 y 20 van antes del 17, que borra los datos. El punto 7(d) no se pru
 | 3.5E Riesgos 32 y 39 del cierre | Hecha en Node (2026-12-22), aprobada por el propietario tras la prueba en el emulador; pasos 11 y 14 repetidos en el emulador: el 14 pasa y el 11 dejó un residuo, corregido en 3.5F | `fase-3`, base `3fc33588`; implementación en `58532902` | Mensaje del commit de implementación (formato §6) | El dictado no sigue detrás del bloqueo; puede arrancar un instante y cortarse solo; el campo de texto ya no tapa la puerta con letra y pantalla al máximo. Verificación: Jest 145 suites aprobadas y 7 omitidas, 2483 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas; typecheck 0; lint 0 errores y 9 advertencias |
 | 3.5F Residuo del riesgo 32 | Hecha (2026-12-22), aprobada por el propietario tras repetir el paso 11; comprobada con PIN en el emulador (15 de 15) | `fase-3`, base `c23b10bb`; implementación en `4c1c1243` | Mensaje del commit de implementación (formato §6) | El dictado no arranca si el bloqueo ya está pedido. Verificación: Jest 145 suites aprobadas y 7 omitidas, 2484 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas; typecheck 0; lint 0 errores y 9 advertencias |
 | 3.5G Riesgo 41 del cierre | Hecha en Node (2026-12-22), aprobada por el propietario tras ver el fallo en el teléfono; confirmada en el teléfono | `fase-3`, base `4989aa84`; implementación en `474647d1` | Mensaje del commit de implementación (formato §6) | Un plan de la IA con un enlace a algo que no crea ya no se rechaza al confirmar: se pregunta el dato. Una corrección no recupera la respuesta anterior. Verificación: Jest 146 suites aprobadas y 7 omitidas, 2501 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas; typecheck 0; lint 0 errores y 9 advertencias. Pendientes nuevos: riesgos 42 a 44 del [cierre](../cierre-fase3.md) |
-| 3.5H Riesgos 42 y 43 del cierre | Hecha en Node (2026-12-22), pedida por el propietario; falta comprobarla en el teléfono | `fase-3`, base `48b4dfcf`; implementación en `27fec082` | Mensaje del commit de implementación (formato §6) | Una categoría, subcategoría o cuenta nueva escrita en el borrador queda enlazada, y una corrección que nombra otra usa esa o pregunta. Verificación: Jest 146 suites aprobadas y 7 omitidas, 2533 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas; typecheck 0; lint 0 errores y 9 advertencias. Pendientes nuevos: riesgos 45 y 46 del [cierre](../cierre-fase3.md) |
-| 3.6 Documentación y cierre | Documentación hecha (2026-12-22); **fase sin cerrar**: falta la prueba manual en el teléfono; en el emulador, 12 de 20 pasos ejecutados (tabla de abajo) | `fase-3`, base `87afadc6` | [cierre-fase3.md](../cierre-fase3.md) y el mensaje del commit (formato §6) | Verificación (2026-12-22, código de `87afadc6`): Jest 143 suites aprobadas y 7 omitidas, 2438 pruebas aprobadas, 14 omitidas y 0 fallidas, reproducciones 6/6 (4/4 suites); typecheck 0; lint 0 errores y 9 advertencias. **Hallazgo:** 3.5 se marcó hecha, pero 7(a) y 7(c) no se implementaron y 7(d) quedó a medias. **Nuevo:** salir de «Hablar con IA» no detiene el dictado, y la librería de voz escribe la transcripción en el logcat. Los riesgos, con severidad, están en el cierre §6. Origen de los residuales: Riesgo residual documentable de 3.1 (D-G6): (4) un importe en palabras junto a otros dígitos (fecha, hora, cuotas) genera una pregunta de más; (5) «15 por ciento» en palabras no se excluye como importe. De 3.2: un error del `fetcher` que no sea `TypeError` ni `AbortError` se relanza con su mensaje (teórico en React Native). De 3.3B: (a) el cableado de `AppNavigator` (un solo `useAiConsent` para Ajustes y «Hablar con IA») no tiene prueba automática: lo cubre la prueba manual §7 (pasos 1, 2 y 6); (b) sin prueba automática: detener el dictado al revocar mientras se dicta, el error de activación en la pantalla y el interruptor bloqueado durante otra tarea de Ajustes; (c) en dispositivo: error `network` real del reconocedor, `stop()` corta el audio, zonas táctiles del `Switch` y legibilidad con letra grande, atrás de Android cierra el modal sin guardar; (d) opcional (revisión de seguridad): prueba de contrato de una corrección sobre un plan `update` sin campos tocados. |
+| 3.5H Riesgos 42 y 43 del cierre | Hecha en Node (2026-12-22), pedida por el propietario; en el teléfono, el riesgo 42 pasa y el 43 **falla** al corregir la cuenta de un movimiento guardado | `fase-3`, base `48b4dfcf`; implementación en `27fec082` | Mensaje del commit de implementación (formato §6) | Una categoría, subcategoría o cuenta nueva escrita en el borrador queda enlazada, y una corrección que nombra otra usa esa o pregunta. Verificación: Jest 146 suites aprobadas y 7 omitidas, 2533 pruebas aprobadas, 14 omitidas y 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas; typecheck 0; lint 0 errores y 9 advertencias. Pendientes nuevos: riesgos 45 y 46 del [cierre](../cierre-fase3.md) |
+| 3.6 Documentación y cierre | Documentación hecha (2026-12-22); **fase sin cerrar**: prueba manual en el teléfono a medias y con un fallo (riesgo 43); en el emulador, 12 de 20 pasos ejecutados (tabla de abajo) | `fase-3`, base `87afadc6` | [cierre-fase3.md](../cierre-fase3.md) y el mensaje del commit (formato §6) | Verificación (2026-12-22, código de `87afadc6`): Jest 143 suites aprobadas y 7 omitidas, 2438 pruebas aprobadas, 14 omitidas y 0 fallidas, reproducciones 6/6 (4/4 suites); typecheck 0; lint 0 errores y 9 advertencias. **Hallazgo:** 3.5 se marcó hecha, pero 7(a) y 7(c) no se implementaron y 7(d) quedó a medias. **Nuevo:** salir de «Hablar con IA» no detiene el dictado, y la librería de voz escribe la transcripción en el logcat. Los riesgos, con severidad, están en el cierre §6. Origen de los residuales: Riesgo residual documentable de 3.1 (D-G6): (4) un importe en palabras junto a otros dígitos (fecha, hora, cuotas) genera una pregunta de más; (5) «15 por ciento» en palabras no se excluye como importe. De 3.2: un error del `fetcher` que no sea `TypeError` ni `AbortError` se relanza con su mensaje (teórico en React Native). De 3.3B: (a) el cableado de `AppNavigator` (un solo `useAiConsent` para Ajustes y «Hablar con IA») no tiene prueba automática: lo cubre la prueba manual §7 (pasos 1, 2 y 6); (b) sin prueba automática: detener el dictado al revocar mientras se dicta, el error de activación en la pantalla y el interruptor bloqueado durante otra tarea de Ajustes; (c) en dispositivo: error `network` real del reconocedor, `stop()` corta el audio, zonas táctiles del `Switch` y legibilidad con letra grande, atrás de Android cierra el modal sin guardar; (d) opcional (revisión de seguridad): prueba de contrato de una corrección sobre un plan `update` sin campos tocados. |
 
 ### Prueba manual §7: estado de los 20 pasos
 
 Emulador API 35, 2026-12-22, con una clave inventada ([evidencia](../validacion-fase3-6/README.md)). La columna «Resultado real» de §7 queda para el teléfono.
 
-| Paso | Estado | Resultado en el emulador |
-|---|---|---|
-| 1 Versión anterior | ejecutado | Vuelve a pedir el consentimiento |
-| 2 Atrás y «Ahora no» | ejecutado | La IA sigue desactivada |
-| 3 Activar con la divulgación | ejecutado | Texto aprobado completo |
-| 4 Activar sin clave | ejecutado | Mensaje exacto, sin borrador |
-| 5 Pegar la clave | ejecutado (parcial) | Enmascarada y guardada; falta el teclado del teléfono |
-| 6 Clave inválida | ejecutado | «Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.» |
-| 7 Clave válida | requiere clave real | — |
-| 8 Importe ambiguo | requiere clave real | — |
-| 9 Dictado con red | requiere teléfono | — |
-| 10 Dictado sin red | ejecutado (parcial) | Mensajes correctos; falta el reconocedor del teléfono |
-| 11 Permiso de micrófono | ejecutado | Mensaje correcto; **con PIN, el dictado arranca tras el bloqueo** (riesgo 32) |
-| 12 Revocar durante el dictado | requiere teléfono | — |
-| 13 TalkBack | no automatizable | — |
-| 14 Letra grande | ejecutado, **con fallo** | La divulgación, bien; «Revisar y activar» queda tapado con letra y pantalla al máximo (riesgo 39) |
-| 15 Reabrir | ejecutado (parcial) | Consentimiento y clave siguen; falta la solicitud, con clave real |
-| 16 Borrador con la IA desactivada | requiere clave real | — |
-| 17 Borrado financiero | ejecutado | Consentimiento y clave siguen |
-| 18 Quitar la clave | ejecutado | Los tres mensajes esperados |
-| 19 Cancelar con preguntas | requiere clave real | — |
-| 20 Compra sin clasificar | requiere clave real | — |
+| Paso | Estado en el emulador | Resultado en el emulador | Teléfono, `27fec082` |
+|---|---|---|---|
+| 1 Versión anterior | ejecutado | Vuelve a pedir el consentimiento | — |
+| 2 Atrás y «Ahora no» | ejecutado | La IA sigue desactivada | — |
+| 3 Activar con la divulgación | ejecutado | Texto aprobado completo | — |
+| 4 Activar sin clave | ejecutado | Mensaje exacto, sin borrador | — |
+| 5 Pegar la clave | ejecutado (parcial) | Enmascarada y guardada; falta el teclado del teléfono | Pendiente: teclado |
+| 6 Clave inválida | ejecutado | «Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.» | — |
+| 7 Clave válida | requiere clave real | — | Correcto |
+| 8 Importe ambiguo | requiere clave real | — | Correcto |
+| 9 Dictado con red | requiere teléfono | — | Pendiente: voz |
+| 10 Dictado sin red | ejecutado (parcial) | Mensajes correctos; falta el reconocedor del teléfono | Pendiente: voz y modo avión |
+| 11 Permiso de micrófono | ejecutado | Mensaje correcto; **con PIN, el dictado arranca tras el bloqueo** (riesgo 32) | Pendiente: PIN y huella |
+| 12 Revocar durante el dictado | requiere teléfono | — | Pendiente: voz |
+| 13 TalkBack | no automatizable | — | Pendiente |
+| 14 Letra grande | ejecutado, **con fallo** | La divulgación, bien; «Revisar y activar» queda tapado con letra y pantalla al máximo (riesgo 39) | Pendiente; el teclado tapa «Interpretar» (riesgo 47) |
+| 15 Reabrir | ejecutado (parcial) | Consentimiento y clave siguen; falta la solicitud, con clave real | Correcto; falta cerrar desde recientes |
+| 16 Borrador con la IA desactivada | requiere clave real | — | Correcto |
+| 17 Borrado financiero | ejecutado | Consentimiento y clave siguen | — |
+| 18 Quitar la clave | ejecutado | Los tres mensajes esperados | — |
+| 19 Cancelar con preguntas | requiere clave real | — | Correcto |
+| 20 Compra sin clasificar | requiere clave real | — | Correcto |
 
-**Quedan para el propietario en el teléfono:** 7, 8, 9, 12, 13, 16, 19 y 20 completos, y la parte pendiente de 5, 10 y 15. Además, repetir 11 (también con huella) y 14 con `27fec082`. El gasto que se rechazaba (riesgo 41) ya está confirmado. Falta probar los riesgos 42 y 43 con `27fec082`.
+**Teléfono (2026-12-22, `27fec082`):** 7, 8, 16, 19 y 20 correctos, y 15 salvo cerrar desde recientes ([evidencia](../validacion-fase3-6/README.md#prueba-en-el-teléfono-con-35h)). El riesgo 42 pasa. El 43 pasa en un borrador nuevo y **falla al corregir la cuenta de un movimiento guardado**. Nuevos: riesgos 47 a 50 del [cierre](../cierre-fase3.md).
+
+**Quedan para el propietario en el teléfono:** 9, 12 y 13 completos; la parte pendiente de 5, 10 y 15; y repetir 11 (también con huella) y 14.
 
 ## 9. Acciones del propietario fuera del repositorio
 

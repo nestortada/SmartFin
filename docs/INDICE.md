@@ -95,9 +95,9 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 
 | Documento | Estado declarado |
 |---|---|
-| [Cierre de la Fase 3](cierre-fase3.md) ([plan y tablero](fase-3/PLAN.md)) | 22 dic 2026. Implementada y validada en Node (2533 pruebas aprobadas, 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas), incluido D-G7 completo desde 3.5C. Prueba manual en el teléfono real pendiente. Merge a `main` pendiente de la autorización del propietario |
+| [Cierre de la Fase 3](cierre-fase3.md) ([plan y tablero](fase-3/PLAN.md)) | 22 dic 2026. Implementada y validada en Node (2533 pruebas aprobadas, 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas), incluido D-G7 completo desde 3.5C. Prueba manual en el teléfono a medias, con un fallo (riesgo 43). Merge a `main` pendiente de la autorización del propietario |
 | [Validación Android 3.4](validacion-fase3-4/README.md) | 20 dic 2026. Campaña del Keystore aprobada en emuladores API 24 y API 35; no se usó un teléfono |
-| [Prueba manual 3.6 en emulador](validacion-fase3-6/README.md) | 22 dic 2026. Emulador API 35: 12 de 20 pasos ejecutados, uno con fallo; 8 pasos pendientes para el teléfono o con clave real |
+| [Prueba manual 3.6 en emulador y teléfono](validacion-fase3-6/README.md) | 22 dic 2026. Emulador API 35: 12 de 20 pasos ejecutados, uno con fallo. Teléfono (3.5H): 6 pasos ejecutados, uno parcial; riesgo 42 correcto y riesgo 43 con fallo; el resto, pendiente para el propietario |
 
 ### Gastos compartidos y condonaciones
 

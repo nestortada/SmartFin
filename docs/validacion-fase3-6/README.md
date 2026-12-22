@@ -1,6 +1,6 @@
 # Validación en emulador de la prueba manual de la Fase 3 (etapa 3.6)
 
-2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono.** Autorizada por el propietario; datos sintéticos y una clave inventada.
+2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([resultados](#prueba-en-el-teléfono-con-35h)). Autorizada por el propietario; datos sintéticos y una clave inventada.
 
 **Resultado:** 12 pasos ejecutados (3 de ellos con una parte pendiente y uno con fallo), 1 no automatizable, 2 requieren teléfono y 5 requieren clave real. Aparecieron dos problemas: el [micrófono tras el bloqueo](#hallazgos) y un [botón tapado con letra y pantalla al máximo](#hallazgos).
 
@@ -72,11 +72,51 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 - **Registro:** en las 2.580 líneas del proceso no aparecen el PIN ni claves, y no hubo cierres inesperados.
 - **Sin probar:** huella, voz real y teléfono. El paso 14 no se repitió: su código no cambió.
 
+## Prueba en el teléfono con 3.5H
+
+2026-12-22, autorizada por el propietario. HONOR CRT-NX3, Android 15 (API 35), `com.smartfin.prueba` de `27fec082`; el SHA-256 instalado es `384d3951aecc80eb0da0ab9aa1fd9afdba59f1a22c07de25ab723f61c3254218`. Automatizada con `adb`, solo con datos inventados y con la clave real que el propietario ya había guardado, que no se leyó ni se tocó. Las peticiones se escribieron sin tildes. **La prueba se detuvo al fallar el riesgo 43.**
+
+| # | Estado | Esperado | Observado |
+|---|---|---|---|
+| 5 (resto) | pendiente para el propietario | El teclado no sugiere la clave | — |
+| 7 | ejecutado | Borrador de $50.000 sin pregunta de importe; nada se guarda | Sí. Hizo 4 preguntas, ninguna de importe. Una fue la cuenta, aunque el texto decía «Cuenta Prueba». Cancelado; el saldo no cambió |
+| 8 | ejecutado | Pregunta el importe y permite escribir otro | «¿Cuál es el importe? «10,005» se puede leer de más de una forma.» Aceptó 12.000. Cancelado; el saldo no cambió |
+| 9 | pendiente para el propietario | Pide permiso y transcribe | Necesita voz |
+| 10 (resto) | pendiente para el propietario | Mensajes sin conexión | Necesita voz y el modo avión |
+| 11 (repetición) | pendiente para el propietario | El dictado no arranca tras el bloqueo | Necesita PIN y huella |
+| 12 | pendiente para el propietario | El micrófono se apaga al salir | Necesita voz |
+| 13 | pendiente para el propietario | Recorrido con TalkBack | — |
+| 14 (repetición) | pendiente para el propietario | Botones visibles con letra y pantalla al máximo | Hay que juzgar el tamaño táctil. **Con el tamaño actual (letra 0,85) y el teclado abierto, «Interpretar» queda tapado** (hallazgo 5) |
+| 15 | ejecutado (parcial) | IA activa y clave guardada tras reabrir; la solicitud funciona | Las tres cosas, tras forzar el cierre. Falta cerrarla desde recientes |
+| 16 | ejecutado | Se puede confirmar con la IA desactivada; «Responder/Corregir» pide activar | Sí: corregir abre la divulgación y el borrador se confirmó con la IA apagada. Después se activó de nuevo |
+| 19 | ejecutado | El borrador desaparece y no vuelve | Sí, con 5 preguntas pendientes |
+| 20 | ejecutado | Se guarda como crédito sin clasificar, sin cambiar saldo ni deuda | Sí: sigue en «Tarjeta por clasificar». Saldo $1.000.000 y deuda $0, antes y después |
+| Riesgo 42 | ejecutado | Lo nuevo queda enlazado y no se vuelve a preguntar; si se elige otro, se retira | Sí. Se crearon cuenta, categoría, subcategoría y movimiento enlazados; el patrimonio pasó de $1.000.000 a $1.175.000 (+200.000 − 25.000). En otro borrador, al elegir «Transporte», la categoría nueva salió del lote (la retirada se probó solo con la categoría) |
+| Riesgo 43, borrador nuevo | ejecutado | Usa la cuenta o categoría nombrada, o pregunta | Sí: cambió la cuenta y la categoría. Con «Cuenta Fantasma» preguntó la cuenta, y también la categoría ya resuelta. Confirmado: patrimonio $1.135.000 (−40.000) |
+| Riesgo 43, movimiento guardado | ejecutado, **con fallo** | Usa la cuenta nombrada | La categoría se propuso bien; la cuenta quedó como identificador interno y el lote se rechazó al confirmar (hallazgo 4). No se guardó nada |
+
+### Hallazgos en el teléfono
+
+4. **Corregir la cuenta de un movimiento guardado falla (riesgo 43).** «cambia la categoria del movimiento croquetas a Salud» y después «la cuenta es Cuenta Prueba»: la revisión muestra `__ref__debit-card-banco-ficticio-cuenta-prueba` y al confirmar sale «La referencia del plan todavía no existe. Revisa el orden de las acciones.» ([captura](capturas/telefono-43-cuenta-guardada.png)). Visto una vez. Ese texto es el ID que la app da a «Cuenta Prueba» (`manageDebitCards.ts:126`): por lectura, Gemini puso un ID válido en el campo de enlaces. `dropDeadReferences` (`aiCommandPlanner.ts:445`) solo descarta esos enlaces en los registros nuevos. No se vio la respuesta de Gemini.
+5. **El teclado tapa el campo y «Interpretar» (riesgo 47).** Visto en las dos aperturas en que se midió: el teclado empieza en y=1557; el campo, en y=1920, y el botón, en y=2112 ([captura](capturas/telefono-teclado-tapa-campo.png)). Al cerrarlo, los dos quedan unos 170 px más arriba que al principio. No ocurrió en el emulador con 3.5E. Causa sin comprobar. Toda la prueba se hizo cerrando el teclado antes de enviar.
+6. **Un gasto se llama «ingreso» (riesgo 48).** Al crear una cuenta para un gasto: «¿este ingreso de $25.000 COP se repetirá automáticamente en esta cuenta?» ([captura](capturas/telefono-42-pregunta-ingreso.png)). `aiCommandPlanner.ts:769` solo distingue transferencia o ingreso. Con «No», el movimiento se guardó como gasto. No se probó «Sí».
+7. **Identificador interno en el editor (riesgo 49).** Al editar una categoría nueva, el campo muestra `__ref__action-1-category-ref` ([captura](capturas/telefono-42-identificador-interno.png)).
+8. **Plan vacío (riesgo 50).** «cambia la categoria de croquetas a Salud» dio «El plan debe contener entre 1 y 20 operaciones.», que no dice qué hacer. Con «del movimiento croquetas» funcionó. Una petición anterior que cambiaba categoría y cuenta a la vez tampoco dio borrador; su mensaje no se vio.
+
+### Límites de la prueba en el teléfono
+
+- **Registro:** no se pudo comprobar. El teléfono no guarda líneas de la app (0 líneas; nivel de registro `S`), así que el riesgo 16 sigue abierto. No se guardó ningún logcat.
+- **Incidencias de la automatización:** un toque abrió Ajustes sin cambiar nada; otro envió la solicitud del paso 7 antes de tiempo; «atrás» sacó la app una vez. El panel de notificaciones tapó la app una vez y la prueba se pausó hasta que el propietario lo cerró. La app no se cerró sola.
+- **Sin probar del riesgo 43:** la cuenta de destino, un nombre desconocido en un movimiento guardado, guardar el cambio de categoría y las suscripciones.
+- **Quedan en la app de prueba:** 2 cuentas, 1 categoría, 1 subcategoría, 3 movimientos inventados y el borrador rechazado.
+
 ## Registro del dispositivo
+
+Solo del emulador.
 
 Se analizó en el equipo y no se guardó completo. En 98.671 líneas de toda la sesión, incluida la petición con la clave inventada, no aparecen la clave, `x-goog-api-key`, el texto de la solicitud, la cuenta ni la dirección de Gemini, y no hubo cierres inesperados. `app-log.txt` conserva solo las líneas de React Native y del dictado del proceso de prueba.
 
-## Límites
+## Límites del emulador
 
 - Emulador API 35 con teclado y voz de Google: no representa el teléfono, su reconocedor ni su Keystore por hardware.
 - El registro solo cubre una solicitud **rechazada**; una respuesta correcta y una transcripción real no se probaron.
