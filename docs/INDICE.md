@@ -91,6 +91,13 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 |---|---|
 | [Cierre de la Fase 2](cierre-fase2.md) ([plan y tablero](fase-2/PLAN.md)) | 18 dic 2026. Implementada y validada en Node (2308 pruebas aprobadas, 0 fallidas; reproducciones 6/6, ninguna de la fase); Android no requerida. Prueba manual en el emulador API 35, no en un teléfono real: 8 pasos OK y 2 con observación. Merge a `main` pendiente de la autorización del propietario |
 
+### Asistente de IA: privacidad y fiabilidad (fase 3)
+
+| Documento | Estado declarado |
+|---|---|
+| [Cierre de la Fase 3](cierre-fase3.md) ([plan y tablero](fase-3/PLAN.md)) | 22 dic 2026. Implementada y validada en Node (2438 pruebas aprobadas, 0 fallidas; reproducciones 6/6), salvo D-G7: 7(a) y 7(c) sin implementar y 7(d) parcial. Prueba manual en el teléfono real pendiente. Merge a `main` pendiente de la autorización del propietario |
+| [Validación Android 3.4](validacion-fase3-4/README.md) | 20 dic 2026. Campaña del Keystore aprobada en emuladores API 24 y API 35; no se usó un teléfono |
+
 ### Gastos compartidos y condonaciones
 
 | Documento | Estado declarado |

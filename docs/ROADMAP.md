@@ -119,7 +119,7 @@ Criterio de salida: una exportación reproduce totales del dashboard y puede aud
 
 ## 10. Capacidades que no deben adelantarse
 
-- No añadir IA remota antes de definir consentimiento y minimización de datos.
+- No ampliar los datos ni los usos de la IA remota sin una nueva versión de la divulgación (consentimiento y minimización definidos en la [fase 3](cierre-fase3.md)).
 - No añadir sincronización antes de versionar esquema y resolver conflictos.
 - No prometer borrado seguro mientras existan copias y SQLite sin cifrar.
 - No construir un score financiero sin explicar fórmula, datos y limitaciones.
@@ -135,6 +135,10 @@ Una capacidad pasa a “implementada” solo cuando incluye:
 4. pruebas automatizadas relevantes;
 5. recorrido visible o API pública utilizable;
 6. documentación y notas de privacidad actualizadas.
+
+## Avance: Fase 3 implementada, sin cerrar (asistente de IA, 22 de diciembre de 2026)
+
+El asistente está desactivado hasta que el usuario acepta la divulgación, usa la clave del usuario guardada en el Keystore y pregunta ante un importe ambiguo. Faltan la prueba manual en el teléfono, tres puntos del planificador (D-G7) y el merge a `main`. [Detalle y riesgos](cierre-fase3.md).
 
 ## Avance: Fase 2 cerrada (cuentas y categorías base, 18 de diciembre de 2026)
 

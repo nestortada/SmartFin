@@ -138,7 +138,7 @@ erDiagram
 
 | Tabla | Proposito y campos principales | Relaciones | Uso actual |
 |---|---|---|---|
-| `app_settings` | Preferencias clave/valor: `setting_key` (PK), `setting_value`, `updated_at`. Guarda tema, biometria y credencial local. | Ninguna | Lectura y escritura |
+| `app_settings` | Preferencias clave/valor: `setting_key` (PK), `setting_value`, `updated_at`. Guarda tema, biometria, si hay credencial local (la credencial cifrada esta en preferencias privadas de Android) y `aiConsentVersion` ([detalle](#consentimiento-de-ia-en-app_settings-fase-3)). | Ninguna | Lectura y escritura |
 | `accounts` | Cuentas y productos: nombre, tipo, estado, moneda, saldo, deuda, cupo, institucion y descripcion. `id` es PK. | Tabla padre de movimientos y varios productos | Lectura y escritura |
 | `categories` | Categorias de ingreso/gasto/deuda/inversion/transferencia/ajuste. Guarda nombre, macro-categoria y color. | Padre de clasificaciones | Lectura, escritura y eliminacion con reasignacion |
 | `subcategories` | Detalle por categoria, color, estado y auditoria. | `category_id -> categories.id` | Esquema preparado; mantenimiento al borrar categorias |
@@ -295,6 +295,17 @@ Indices definidos:
 - metas por estado, inversiones por cuenta y recibos por transaccion;
 - flujo de caja por fecha, alertas por estado y puntajes por fecha.
 
+## Consentimiento de IA en `app_settings` (fase 3)
+
+La clave `aiConsentVersion` guarda la version de la divulgacion que acepto el usuario. No hubo migracion ni cambio de esquema: `app_settings` ya era clave/valor.
+
+- **Sin fila, o con otra version:** el asistente esta desactivado. Solo lo activa un valor igual a `AI_DISCLOSURE_VERSION` (`sqliteSettingsRepository.ts`).
+- **Fuera de `SETTING_KEYS`:** `saveSettings` reescribe todas sus claves desde un estado que puede estar desactualizado, asi que el consentimiento tiene su propia lectura y escritura (`createSqliteAiConsentRepository`). Revocar borra la fila.
+- **Borrado financiero:** la conserva, como el resto de `app_settings`.
+- **Respaldo y restauracion:** la captura local copia `app_settings` completa. Una restauracion no debe traer el consentimiento de otra instalacion (pendiente de la Fase 5).
+
+La clave de Gemini **no esta en SQLite**: se guarda cifrada en las preferencias privadas `smartfin_secrets`, con una clave del Android Keystore ([Arquitectura](ARQUITECTURA.md#smartfinsecrets)).
+
 ## 11. Borrado de datos
 
 La opcion de borrar datos financieros:
@@ -302,7 +313,7 @@ La opcion de borrar datos financieros:
 1. espera mantenimiento activo y cancela recordatorios de suscripciones;
 2. ejecuta DELETE sobre las tablas financieras en orden dentro de una transacción;
 3. mantiene claves foráneas habilitadas y revierte el lote si falla;
-4. conserva app_settings, schema_migrations y el contador de revisión;
+4. conserva app_settings (incluido `aiConsentVersion`), schema_migrations y el contador de revisión;
 5. no recrea movimientos, cuentas ni suscripciones automáticamente;
 6. tras confirmar el borrado (y al recuperar uno interrumpido), vuelve a asegurar las categorías base: como la tabla queda vacía, vuelven las 10.
 
@@ -311,7 +322,7 @@ No elimina el archivo `smartfin.db`. Tampoco ejecuta `VACUUM`, por lo que SQLite
 ## 12. Privacidad y seguridad
 
 - La arquitectura es local-first y offline-first.
-- No hay llamadas propias de red ni una API de SmartFin para persistir datos. En Android, Google Drive puede sincronizar los archivos elegidos mediante su proveedor de documentos.
+- No hay una API de SmartFin ni red para persistir datos. La unica llamada de red propia es la del asistente de IA (Gemini), desactivada hasta que el usuario acepta la divulgacion ([detalle](SEGURIDAD_Y_PRIVACIDAD.md#11-asistente-de-ia)). En Android, Google Drive puede sincronizar los archivos elegidos mediante su proveedor de documentos.
 - Los recibos y respaldos se modelan mediante URI local.
 - La aplicacion no solicita acceso a SMS ni a las notificaciones del sistema.
 - La biometria y la credencial local controlan acceso a la aplicacion, pero **el codigo revisado no configura cifrado de la base SQLite**.

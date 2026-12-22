@@ -8,7 +8,7 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 
 ## 2. Principios de producto
 
-- Los datos financieros permanecen en el dispositivo salvo una exportación iniciada por el usuario.
+- Los datos financieros permanecen en el dispositivo salvo una exportación iniciada por el usuario o lo que envíe al asistente de IA después de activarlo.
 - El flujo principal debe funcionar sin conexión.
 - Los pagos de tarjetas y las transferencias internas no se cuentan como gastos reales.
 - Las reglas financieras deben ser deterministas y comprobables.
@@ -76,6 +76,13 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 - Tema claro u oscuro.
 - Borrado de datos financieros sin eliminar las preferencias.
 
+### Asistente de IA (opcional)
+
+- Convierte texto o dictado en un borrador de movimientos, cuentas, tarjetas, categorías o suscripciones. Nada se registra sin revisión y confirmación.
+- Desactivado por defecto: exige aceptar la divulgación y guardar una clave propia de Gemini en Ajustes.
+- Un importe ambiguo («10,005») genera una pregunta; la app nunca lo cambia sin confirmación.
+- Requiere conexión. [Datos que se envían](SEGURIDAD_Y_PRIVACIDAD.md#11-asistente-de-ia).
+
 ### Seguridad y respaldo Android
 
 - Bloqueo por PIN o biometría al abrir y al volver al primer plano.
@@ -102,6 +109,7 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 | Inversiones | Modelo preparado | Tabla existente, sin interfaz |
 | Reportes | Pendiente | No hay generación de Excel ni vistas de reportes |
 | SMS y notificaciones | Pendiente | No hay listeners ni parser en la implementación actual |
+| Asistente de IA | Implementado, opcional | Gemini API con clave y consentimiento del usuario; dictado con el reconocedor del sistema |
 | OCR y recibos | Modelo preparado | Tabla existente, sin captura ni OCR |
 | Impuestos | Modelo preparado | Tablas de etiquetas; 4x1000 sí está implementado como gasto |
 | Flujo de caja y score | Parcial | Proyecciones de suscripciones implementadas; interfaz general y score pendientes |
@@ -122,7 +130,7 @@ La visión histórica propone automatización por SMS y notificaciones, presupue
 - Sincronización remota automática.
 - Analítica, telemetría o seguimiento publicitario.
 - Conexiones a bancos o agregadores financieros.
-- Envío de datos a servicios de IA externos.
+- Envío de datos a servicios de IA externos distintos del asistente aprobado en la fase 3, o de más datos que los de su [contrato](SEGURIDAD_Y_PRIVACIDAD.md#11-asistente-de-ia).
 - Backend de cuentas de usuario.
 - Cualquier integración que rompa el modo local/offline por defecto.
 

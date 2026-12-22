@@ -179,7 +179,10 @@ Preferencias persistidas:
 
 - `theme`: `dark` o `light`;
 - `biometricsEnabled`;
-- `localCredentialEnabled`.
+- `localCredentialEnabled`;
+- `aiConsentVersion`, el consentimiento del asistente de IA, con lectura y escritura propias ([detalle](BASE_DE_DATOS.md#consentimiento-de-ia-en-app_settings-fase-3)).
+
+Ajustes → «Asistente de IA» también guarda o quita la clave de Gemini, que va al Android Keystore y no a `app_settings`.
 
 El borrado financiero elimina las tablas de dominio en orden seguro, conserva `app_settings`, y luego el navegador vuelve a asegurar las categorías base. No crea cuentas ni datos de demostración.
 
@@ -219,7 +222,7 @@ El esquema ya reserva entidades para presupuestos, sobres, suscripciones, prést
 
 ## Suscripciones: compromiso → cobro esperado → gasto real → conciliación
 
-Hablar con IA también permite crear el compromiso por voz o texto, con importe COP, cuenta, categoría/subcategoría, fecha y día contractuales, recurrencia y recordatorios. Pregunta por datos faltantes, permite revisar/editar el borrador y guarda al pulsar Confirmar todo. Reutiliza el dominio, conserva la atomicidad del lote y programa recordatorios después del commit; crear la suscripción no crea un gasto ni cambia saldos/deuda. Los detalles están en `SUSCRIPCIONES.md`.
+Hablar con IA (con el asistente [activado](ARQUITECTURA.md#asistente-de-ia-fase-3)) también permite crear el compromiso por voz o texto, con importe COP, cuenta, categoría/subcategoría, fecha y día contractuales, recurrencia y recordatorios. Pregunta por datos faltantes, permite revisar/editar el borrador y guarda al pulsar Confirmar todo. Reutiliza el dominio, conserva la atomicidad del lote y programa recordatorios después del commit; crear la suscripción no crea un gasto ni cambia saldos/deuda. Los detalles están en `SUSCRIPCIONES.md`.
 
 La creación genera ocurrencias, proyecciones y recordatorios locales sin cambiar saldos. La fecha vencida marca una obligación como overdue, no un gasto. Movimientos registra el gasto real y la confirmación explícita vincula su ID con la ocurrencia; importe esperado y real se conservan separados. Ediciones/eliminaciones del movimiento actualizan o desvinculan la conciliación atómicamente. Pausa/cancelación conserva historial y salta futuros pendientes con motivo. Reanudar no recupera periodos suspendidos. [API, recurrencias y estados](SUSCRIPCIONES.md).
 

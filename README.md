@@ -5,8 +5,8 @@ SmartFin es una aplicación móvil de finanzas personales construida con React N
 El proyecto sigue tres principios:
 
 - **Local-first:** la aplicación funciona sobre datos almacenados localmente.
-- **Offline-first:** las operaciones financieras principales no dependen de una conexión.
-- **Privacy-first:** no hay telemetría, analítica, sincronización automática ni servicios financieros de terceros.
+- **Offline-first:** las operaciones financieras principales no dependen de una conexión; solo el asistente de IA la necesita.
+- **Privacy-first:** no hay telemetría, analítica, sincronización automática ni servicios financieros de terceros. El asistente de IA (Gemini) está desactivado hasta que lo actives.
 
 > Estado documentado: 27 de septiembre de 2026. La visión original incluida en `SmartFin_Objetivos_y_Funcionalidades.pdf` es más amplia que la implementación actual. Consulta [Producto y alcance](docs/PRODUCTO_Y_ALCANCE.md) para distinguir lo disponible de lo planificado.
 
@@ -23,6 +23,7 @@ El proyecto sigue tres principios:
 | Tema claro/oscuro, PIN y biometría Android | Implementado |
 | Respaldo manual a una carpeta visible de Google Drive en Android | Implementado, sin cifrado |
 | Suscripciones | Interfaz nativa, dominio, historial, conciliación y recordatorios Android; acceso desde Más → Suscripciones y creación revisada desde Hablar con IA |
+| Asistente de IA «Hablar con IA» | Implementado, opcional: exige aceptar la divulgación y guardar tu clave de Gemini en Ajustes |
 | Presupuestos, préstamos, metas y reportes | Modelo preparado; interfaz y casos de uso pendientes |
 | Captura de SMS/notificaciones, OCR e inversiones | Planificado |
 
@@ -32,7 +33,7 @@ El proyecto sigue tres principios:
 - TypeScript estricto `5.8.3`.
 - SQLite mediante `react-native-sqlite-storage`.
 - Jest para pruebas unitarias.
-- Kotlin para los módulos nativos Android de seguridad y respaldo.
+- Kotlin para los módulos nativos Android de seguridad, secretos, base de datos, recordatorios y respaldo.
 - Hermes y la nueva arquitectura de React Native habilitados en Android.
 
 ## Requisitos
@@ -52,6 +53,8 @@ npm install
 ```
 
 El `postinstall` adapta la dependencia `react-native-sqlite-storage` para repositorios y versiones modernas de Gradle. No edites directamente su copia dentro de `node_modules`.
+
+No hace falta un archivo `.env`: la clave de Gemini no se compila en la app, la guarda cada usuario en Ajustes (solo Android).
 
 En iOS, instala también los pods:
 
