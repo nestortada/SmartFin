@@ -101,7 +101,7 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 **Clave y Keystore**
 
 19. **Media.** La clave puede quedar en el portapapeles y en el historial del teclado, y Ajustes no usa `FLAG_SECURE`. El campo está enmascarado.
-20. **Media.** Las builds anteriores a 3.4 pueden llevar dentro la clave antigua: el propietario debe revocarla y borrar `android/app/build`.
+20. **Resuelto (2026-12-22).** Las builds anteriores a 3.4 llevaban dentro la clave antigua; se comprobó en los tres APK de `android/app/build`. El propietario confirmó que la revocó (no se comprobó contra Google) y la carpeta se borró. No se encontró en los 18 APK de los workspaces `C:/sf-*` ni en el historial de Git. Queda una copia, ya sin uso, en la caché local `android/.gradle`.
 21. **Baja.** El Keystore se probó por software en emuladores, no con hardware (TEE o StrongBox).
 22. **Baja.** De las entradas corruptas solo se probó la ruta AEAD (etiqueta GCM inválida); las demás, por lectura.
 23. **Baja.** La campaña solo inspeccionó un archivo, `smartfin_secrets.xml`; que la clave no se escriba en otro sitio se apoya en el código y en Jest.
