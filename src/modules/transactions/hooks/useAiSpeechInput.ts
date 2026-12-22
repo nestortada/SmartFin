@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import {
   RNSpeechRecognitionModule,
@@ -40,6 +41,20 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
     if (!aiEnabled && listening) RNSpeechRecognitionModule.stop();
   }, [aiEnabled, listening]);
 
+  // Leaving the screen or the app ends the dictation. abort(), not stop(): nobody is left to receive a final result.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'background') RNSpeechRecognitionModule.abort();
+    });
+    return () => {
+      mounted.current = false;
+      listener.remove();
+      RNSpeechRecognitionModule.abort();
+    };
+  }, []);
+
   const toggleListening = useCallback(async () => {
     if (listening) {
       RNSpeechRecognitionModule.stop();
@@ -58,8 +73,8 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
       setError('Activa el permiso de microfono para dictar.');
       return;
     }
-    // The consent may have been revoked while the permission dialog was open.
-    if (!aiEnabledNow.current) return;
+    // The consent may have been revoked, or the screen left, while the permission dialog was open.
+    if (!aiEnabledNow.current || !mounted.current) return;
     RNSpeechRecognitionModule.start({
       addsPunctuation: true,
       continuous: false,

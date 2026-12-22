@@ -1,6 +1,6 @@
 # Fase 3: cierre (privacidad y fiabilidad del asistente de IA)
 
-22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a `87afadc6`; el cierre (3.6) es solo documental.
+22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a la implementación de 3.5C. La documentación del cierre (3.6) se escribió sobre `87afadc6` y se actualizó con 3.5C.
 Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 35. **La prueba manual en el teléfono real está pendiente**
 ([PLAN.md](fase-3/PLAN.md) §7). Merge a `main`: pendiente de la autorización del propietario, sin squash.
 
@@ -24,6 +24,7 @@ Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 3
 | 3.4, cierre | Campaña del Keystore, [evidencia](validacion-fase3-4/README.md) | `aef4c991` … `76e73e00` |
 | 3.5A | Tasas, respuestas libres, coincidencias ambiguas, más campos y correcciones | `9b825c48` → `c4ab93d6` |
 | 3.5B | Cuentas del planificador, 400 por clave inválida, cuota de manejo, moneda y espacios | `61228a34` → `df90a593`; `f01407d5` → `87afadc6` |
+| 3.5C | D-G7 7(a), 7(c) y 7(d), y corte del dictado al salir; pedida por el propietario tras el cierre documental (2026-12-22) | `2bcc59ce` → el commit que actualiza este documento |
 
 ## 3. Decisiones
 
@@ -35,7 +36,7 @@ Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 3
 | D-G4 Minimización | Aprobada como se propuso (2026-12-19, tablero de 3.2) y aplicada. La tabla del §2 del plan aún dice «Propuesta»; solo la cambia el propietario |
 | D-G5 Voz | Aprobada (2026-12-19) y aplicada en 3.3B, con el límite del riesgo 1 |
 | D-G6 Formato numérico | Aprobada con su tabla (2026-12-19) y aplicada en 3.1, 3.5A y 3.5B |
-| D-G7 Planificador | Aprobada (2026-12-19), **aplicada solo en parte**: 7(b) en 3.2 y parte de 7(d) en 3.5B. **7(a) y 7(c) no se implementaron**: el encargo de 3.5B cubrió otros puntos, (d) a (h), y el tablero dio la etapa por hecha (§6, riesgos 2 a 4) |
+| D-G7 Planificador | Aprobada (2026-12-19) y **aplicada**: 7(b) en 3.2; 7(a), 7(c) y 7(d) en 3.5C. El tablero había dado 3.5 por hecha sin ellos; se detectó al contrastar el código en 3.6 |
 
 **Tabla de lecturas de D-G6** (fuente ejecutable: `__tests__/aiNumberFormat.test.ts`):
 
@@ -65,12 +66,12 @@ Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 3
 
 Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posible en uso normal, con límite conocido), **baja** (raro, solo molesto o con otra barrera). No hay ninguno de severidad alta conocido.
 
-**Detectados en este cierre** (exigen código; no se tocaron)
+**Detectados en este cierre** (los puntos 1 a 4 se corrigieron en 3.5C; se conserva la numeración)
 
-1. **Media.** Salir de «Hablar con IA» mientras se dicta no detiene el reconocedor: `useAiSpeechInput` solo llama a `stop()` si la pantalla sigue montada. Como el consentimiento se revoca en Ajustes, que es otra pantalla, revocar durante el dictado tampoco lo corta; el audio puede seguir hasta el silencio. Si se vuelve antes, el texto puede aparecer en el campo aunque la IA esté desactivada, y el botón no muestra que sigue escuchando; a Gemini no se envía sin activar y pulsar «Interpretar». Por lectura; confirmar en el paso 12 de la prueba manual.
-2. **Media.** D-G7, punto 7(a), **sin implementar**: editar con la IA una compra a crédito heredada en «Tarjeta por clasificar» sigue calculando «Débito» (`executeAiCommandPlan.ts:276`) y se rechaza. Sin escrituras.
-3. **Media.** D-G7, punto 7(c), **sin implementar**: «Cancelar borrador» solo aparece cuando no quedan preguntas (`AiAssistantScreen.tsx`, `questions.length === 0`). La divulgación dice que un borrador se puede cancelar siempre.
-4. **Media.** D-G7, punto 7(d), **parcial**: un movimiento con un nombre repetido entre débito y préstamo pregunta, y no se ofrecen cuentas cerradas. Editar o cerrar una cuenta débito con ese nombre repetido sigue eligiendo la débito sin preguntar (comprobado con una sonda).
+1. **Corregido.** Salir de «Hablar con IA», o pasar la app a segundo plano, aborta el reconocedor; un permiso concedido después de salir de la pantalla ya no lo arranca. Probado con un reconocedor simulado: falta el teléfono (paso 12). Queda el riesgo 32.
+2. **Corregido.** 7(a): editar con la IA una compra a crédito de «Tarjeta por clasificar» conserva el medio crédito, la pista de la tarjeta, las cuotas y todos los saldos. Si la pista o el texto coinciden con una tarjeta real, la edición se rechaza sin escrituras y pide elegirla expresamente, porque moverla sumaría deuda. El formulario manual, en cambio, sí la mueve.
+3. **Corregido.** 7(c): «Cancelar borrador» está siempre que hay borrador. Una corrección en curso ya no lo repone, y un fallo al cancelar se avisa.
+4. **Corregido.** 7(d): editar o cerrar una cuenta débito que se llama igual que un préstamo activo pregunta, también si Gemini propone el ID, y solo ofrece cuentas débito activas. La revisión final nombra la cuenta elegida, no la que propuso el modelo. Cambia lo que fijaba una prueba de E3 (`debitAccountTargetPhase1b3D`); el préstamo sigue sin ser un destino.
 5. **Baja.** Revocar o quitar la clave con una solicitud en curso no la cancela, y su único reintento puede salir (unos 40 s como máximo). La divulgación dice «no se envía nada más».
 6. **Media.** `rn-speech-recognition` escribe en el logcat la transcripción del dictado, parcial y final, también en release. La puede leer quien tenga ADB o un informe de errores. Por lectura; corregirlo exige cambiar o parchear la librería.
 
@@ -104,7 +105,7 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 
 24. **Baja.** Un error de `fetch` que no sea de red ni de tiempo se relanza con su mensaje original. No se ha visto en React Native.
 25. **Baja.** `android-native-reviewer` no se invocó en la 3.3A, que no tocó código nativo. Sí revisó la 3.4A.
-26. **Baja.** Sin prueba automática: el cableado de `AppNavigator`, el corte del dictado al revocar y la corrección sobre un plan `update` sin campos tocados.
+26. **Baja.** Sin prueba automática: el cableado de `AppNavigator` y la corrección sobre un plan `update` sin campos tocados.
 
 **Para la Fase 5**
 
@@ -113,22 +114,31 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 29. **Baja.** Una copia SQLite incluye los borradores de IA. La publicación de respaldos está desactivada (`BACKUP_PUBLICATION_UI_ENABLED`).
 30. **Baja.** Sin `dataExtractionRules`, la transferencia entre dispositivos de Android 12+ podría copiar SQLite (anterior a la fase). La clave cifrada no se puede leer sin su alias.
 
+**Detectados al corregir 3.5C** (anteriores a ella; no se tocaron)
+
+31. **Media.** Cada edición con la IA repite el prefijo y las cuotas en las notas («Crédito • Crédito • … | Cuotas: 3 | Cuotas: 3»). Si una compra pasa de 3 cuotas a 1, la siguiente edición con la IA lee la nota vieja y vuelve a crear el plan de 3. La deuda no cambia, pero sí los cargos del extracto. Ya ocurría con tarjetas reales; desde 7(a), también en «Tarjeta por clasificar». Corregirlo es un cambio financiero y necesita aprobación.
+32. **Media.** Con PIN o huella, conceder el permiso de micrófono puede arrancar el dictado detrás de la pantalla de bloqueo, porque el diálogo del sistema pasa la app a segundo plano. Por lectura; falta el teléfono (paso 11).
+33. **Baja.** 7(d) no vuelve a preguntar si el usuario ya respondió qué cuenta y una corrección posterior cambia a otra que también se llama como un préstamo. Se elige la débito, nunca el préstamo.
+34. **Baja.** Si el modelo enviara `answeredFields`, que el esquema no pide, la primera interpretación lo aceptaría y se saltarían la pregunta de 7(d) y la guarda de importes.
+35. **Baja.** Si el registro elegido desaparece y queda otro con el mismo nombre, el borrador reabierto puede mostrar ese otro. Por lectura, la revisión financiera del borrador impide confirmarlo.
+36. **Media.** Si Gemini envía el ID de un registro y el nombre de otro, la revisión muestra el nombre y se actúa sobre el ID. Por lectura, anterior a 3.5C. Se arreglaría tomando el nombre del registro resuelto.
+
 ## 7. Resultados de verificación
 
-Una sola corrida el 2026-12-22, con el código de `87afadc6` más esta documentación (TZ America/Bogota, Node en Windows):
+Corrida del 2026-12-22 con el código de 3.5C (TZ America/Bogota, Node en Windows). La de `87afadc6`, antes de 3.5C, dio 143 suites y 2438 pruebas aprobadas, con 0 fallidas:
 
 | Verificación | Resultado |
 |---|---|
 | `npm run typecheck` | Sin errores |
 | `npm run lint` | 0 errores, 9 advertencias (las mismas que en 3.0) |
-| `npm test -- --runInBand` | 143 suites aprobadas, 7 omitidas (150); 2438 pruebas aprobadas, 14 omitidas (2452); 0 fallidas; 650,7 s |
+| Jest completo, en tres partes simultáneas (`--shard`) | 144 suites aprobadas, 7 omitidas (151); 2462 pruebas aprobadas, 14 omitidas (2476); 0 fallidas |
 | `npm run test:reproductions -- --runInBand` | 4/4 suites, 6/6 pruebas; ninguna es de la Fase 3 |
 | `npm run skills:check` y `git diff --check` | Copias idénticas; limpio |
 | Pruebas de hooks | No repetidas en 3.6; última cifra, 357/357 en 3.5B |
 
 - **Android:** solo la [campaña del Keystore](validacion-fase3-4/README.md) (8/8 ejecuciones en emuladores API 24 y API 35). En 3.6 no se compiló ni se ejecutó nada en Android.
-- **Revisor de 3.6:** `security-privacy-reviewer` aprobó con condiciones, sin hallazgos críticos ni altos; sus correcciones de texto están aplicadas.
+- **Revisores:** en 3.6, `security-privacy-reviewer` aprobó con condiciones y sus correcciones de texto están aplicadas. En 3.5C, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer` aprobaron con condiciones la primera versión, y sus hallazgos se corrigieron o figuran en los riesgos 31 a 36.
 
-**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 1 a 4 y 6.
+**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 31, 32 y 36.
 
 Siguiente etapa: Fase 4 (UX), no iniciada.

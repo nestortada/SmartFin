@@ -354,7 +354,7 @@ function findUnique<T extends { id: string }>(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-function resolveTarget(action: AiCommandAction, context: AiPlanningContext): string | undefined {
+function resolveTarget(action: AiCommandAction, context: AiPlanningContext, answeredFields: string[]): string | undefined {
   if (action.entity === 'transaction') {
     const supported = context.transactions.filter(transaction =>
       TRANSACTION_TYPES.includes(transaction.type),
@@ -373,12 +373,16 @@ function resolveTarget(action: AiCommandAction, context: AiPlanningContext): str
     return matches.length === 1 ? matches[0]?.id : undefined;
   }
   if (action.entity === 'debitAccount') {
-    return findUnique(
+    const target = findUnique(
       context.accounts.filter(account => isAiDebitAccountTarget(account) && account.status === 'active'),
       action.targetId,
       action.targetName,
       account => account.name,
-    )?.id;
+    );
+    // D-G7 7(d): a name shared with an active loan asks until the user answers; the model also proposes IDs.
+    const sharedWithLoan = target && !answeredFields.includes(`${action.id}.targetId`) && context.accounts.some(account =>
+      account.type === 'loan' && account.status === 'active' && normalized(account.name) === normalized(target.name));
+    return sharedWithLoan ? undefined : target?.id;
   }
   if (action.entity === 'creditCard') {
     return findUnique(
@@ -457,7 +461,7 @@ export function normalizeAiCommandPlan(
       continue;
     }
     if (action.operation !== 'create') {
-      action.targetId = resolveTarget(action, context) ?? action.targetId;
+      action.targetId = resolveTarget(action, context, clone.answeredFields) ?? action.targetId;
     }
     if (action.entity === 'transaction') {
       // 3.5B (d): a new movement never resolves to a system or closed account; an edit keeps the movement's own ones.
@@ -602,7 +606,7 @@ export function buildClarificationQuestions(
 ): AiClarificationQuestion[] {
   const questions: AiClarificationQuestion[] = [];
   for (const action of plan.actions) {
-    if (action.operation !== 'create' && !resolveTarget(action, context)) {
+    if (action.operation !== 'create' && !resolveTarget(action, context, plan.answeredFields)) {
       addQuestion(questions, plan, action, 'targetId', '¿Qué registro quieres modificar o eliminar?', 'string', targetOptions(action, context), false, true);
       continue;
     }
@@ -921,6 +925,8 @@ export function applyClarificationAnswer(
 
   if (question.field === 'targetId') {
     action.targetId = value === null ? null : String(value);
+    // The answer replaces the name the model proposed: it is the one that resolves a written answer and the one the review shows.
+    if (value !== null) action.targetName = question.options.find(item => item.value === trimmedValue)?.label ?? String(value);
   } else {
     (action.fields as Record<string, unknown>)[question.field] = value;
   }
@@ -1152,7 +1158,9 @@ export function describeAiAction(action: AiCommandAction): string {
     subscription: 'suscripción (cobro esperado)',
   };
   const fields = action.fields as Record<string, unknown>;
-  const detail = typeof fields.description === 'string' ? fields.description
+  // An edit or a deletion names the record it touches; the proposed values are listed below it.
+  const detail = action.operation !== 'create' && action.targetName ? action.targetName
+    : typeof fields.description === 'string' ? fields.description
     : typeof fields.name === 'string' ? fields.name
     : action.targetName ?? action.targetId ?? '';
   return `${verbs[action.operation]} ${entities[action.entity]}${detail ? `: ${detail}` : ''}`;

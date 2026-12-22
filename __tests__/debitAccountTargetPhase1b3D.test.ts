@@ -227,17 +227,18 @@ describe('E3 in the planner: a debit-account action only resolves to, and offers
     expect(target!.options.map(option => option.value).sort()).toEqual(['bank', 'savings', 'target']);
   });
 
-  test('a debit account sharing its name with a loan is resolved to the debit account (the loan is never a target)', async () => {
+  test('a debit account sharing its name with an active loan is asked about, and the loan is never offered (D-G7 7(d), phase 3)', async () => {
     const context = await planningContext();
     const loan = context.accounts.find(account => account.id === 'loan')!;
     context.accounts = context.accounts.map(account => account.id === 'loan' ? { ...loan, name: 'Banco' } : account);
     const plan = { version: 1, answeredFields: [], summary: 'IA sintética', actions: [
       { id: 'action', entity: 'debitAccount', operation: 'update', targetName: 'Banco', fields: { name: 'Banco nómina' } },
     ] } as unknown as AiCommandPlan;
-    // Before E3 both «Banco» accounts matched, so the planner asked; now only the checking account is a candidate.
+    // E3 resolved it to the checking account without asking; the owner's D-G7 7(d) (2026-12-19) asks instead.
     const normalized = normalizeAiCommandPlan(plan, context);
-    expect(normalized.actions[0]!.targetId).toBe('bank');
-    expect(buildClarificationQuestions(normalized, context).find(question => question.field === 'targetId')).toBeUndefined();
+    expect(normalized.actions[0]!.targetId).toBeUndefined();
+    const target = buildClarificationQuestions(normalized, context).find(question => question.field === 'targetId');
+    expect(target!.options.map(option => option.value).sort()).toEqual(['bank', 'savings', 'target']);
   });
 
   test('regression: a savings account is resolved by name without a question', async () => {

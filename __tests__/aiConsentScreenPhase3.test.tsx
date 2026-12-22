@@ -5,6 +5,7 @@ jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('rn-speech-recognition', () => ({
   RNSpeechRecognitionModule: {
+    abort: jest.fn(),
     isRecognitionAvailable: jest.fn(() => true),
     requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
     start: jest.fn(),

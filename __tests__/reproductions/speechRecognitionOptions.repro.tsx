@@ -11,6 +11,7 @@ jest.mock('rn-speech-recognition', () => {
   return {
     listeners,
     RNSpeechRecognitionModule: {
+      abort: jest.fn(),
       isRecognitionAvailable: jest.fn(() => true),
       requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
       start: jest.fn(),

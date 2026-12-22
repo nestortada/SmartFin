@@ -15,6 +15,7 @@ import {
   saveDebitCardFromForm,
   type DebitCardRecurringIncome,
 } from '../../accounts';
+import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import {
   createCategory,
   createSqliteCategoryRepository,
@@ -250,6 +251,8 @@ async function executeAction(
     throw new Error('Falta un tipo de movimiento compatible.');
   }
   const selectedAccount = accounts.find(account => account.id === accountId);
+  // D-G7 7(a): a credit purchase waiting on «Tarjeta por clasificar» stays credit and keeps the card hint that classifies it.
+  const unclassifiedPurchase = existing?.paymentMethod === 'credit' && accountId === existing.accountId && isSystemAccount({ id: accountId });
   const existingInstallments = existing?.paymentMethod === 'credit'
     ? (await creditCardRepository.getInstallmentPurchases([existing.accountId])).find(p => p.transactionId === existing.id) : undefined;
   const installmentCount = action.fields.installmentCount ?? existingInstallments?.installmentCount ??
@@ -263,7 +266,7 @@ async function executeAction(
     amount: requiredNumber(action.fields.amount ?? existing?.amount, 'Falta el valor del movimiento.'),
     categoryId: categoryId ?? undefined,
     subcategoryId: subcategoryId ?? undefined,
-    creditCardHint: selectedAccount?.name,
+    creditCardHint: (unclassifiedPurchase ? existing?.creditCardHint : undefined) ?? selectedAccount?.name,
     creditCardRepository,
     dedupeKey: existing?.dedupeKey ?? `${draftId}:${action.id}`,
     editingTransaction: existing ?? null,
@@ -273,7 +276,7 @@ async function executeAction(
     merchantName: requiredString(action.fields.description ?? existing?.description, 'Falta la descripcion del movimiento.'),
     notes: action.fields.notes ?? existing?.notes,
     now: new Date(),
-    operationType: selectedAccount?.type === 'creditCard' ? 'Crédito' : 'Débito',
+    operationType: selectedAccount?.type === 'creditCard' || unclassifiedPurchase ? 'Crédito' : 'Débito',
     targetAccountId,
     occurrence: action.fields.date ? parseTransactionDate(action.fields.date) : existing ? undefined
       : { kind: 'date', date: bogotaToday() },
@@ -281,6 +284,11 @@ async function executeAction(
     transactionType,
     transferTaxCharged: action.fields.transferTaxCharged ?? undefined,
   });
+  // Its hint or text may match a real card: that adds debt, so it takes an explicit choice. The throw rolls the plan back.
+  if (unclassifiedPurchase && result.transaction.accountId !== accountId) {
+    const card = accounts.find(account => account.id === result.transaction.accountId)?.name;
+    throw new Error(`Esta compra coincide con la tarjeta «${card}». Elige esa tarjeta en la cuenta del borrador, o edítala desde Movimientos.`);
+  }
   if (action.clientRef) references.set(action.clientRef, result.transaction.id);
   return `${existing ? 'Movimiento actualizado' : 'Movimiento creado'}: ${result.transaction.description}`;
 }

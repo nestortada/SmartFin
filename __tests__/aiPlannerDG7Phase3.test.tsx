@@ -1,4 +1,5 @@
 // Phase 3, D-G7 items 7(a), 7(c) and 7(d), plus leaving «Hablar con IA» while dictating (owner, 2026-12-22).
+// Acceptance tests promoted from __tests__/reproductions/aiPlannerDG7.repro.tsx; the others pin what already held.
 // Real SQLite in Node with synthetic data; mocked native recognizer (never a device) and no network.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
@@ -14,22 +15,23 @@ jest.mock('rn-speech-recognition', () => ({
   useSpeechRecognitionEvent: jest.fn(),
 }));
 import React from 'react';
-import { Text } from 'react-native';
+import { AppState, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
-import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from '../helpers/financialIntegrityFixture';
-import { installFakeSecretsModule } from '../helpers/fakeSecretsModule';
-import { manageSQLiteDatabase } from '../../src/database/managedSQLite';
-import type { Account } from '../../src/modules/accounts';
+import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
+import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
+import { manageSQLiteDatabase } from '../src/database/managedSQLite';
+import type { Account } from '../src/modules/accounts';
 import {
   SYSTEM_ACCOUNT_BALANCE_MESSAGE, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID as UNCLASSIFIED,
-} from '../../src/modules/accounts/useCases/systemAccounts';
-import { createSqliteAiDraftRepository } from '../../src/modules/transactions/repositories/sqliteAiDraftRepository';
-import type { AiCommandDraft, AiCommandPlan } from '../../src/modules/transactions/types';
-import { AiAssistantScreen } from '../../src/modules/transactions/ui/AiAssistantScreen';
+} from '../src/modules/accounts/useCases/systemAccounts';
+import { AI_DISCLOSURE_VERSION, createSqliteAiConsentRepository } from '../src/modules/settings';
+import { createSqliteAiDraftRepository } from '../src/modules/transactions/repositories/sqliteAiDraftRepository';
+import type { AiCommandDraft, AiCommandPlan } from '../src/modules/transactions/types';
+import { AiAssistantScreen } from '../src/modules/transactions/ui/AiAssistantScreen';
 import {
-  applyClarificationAnswer, buildClarificationQuestions, normalizeAiCommandPlan,
-} from '../../src/modules/transactions/useCases/aiCommandPlanner';
-import { executeAiCommandPlan } from '../../src/modules/transactions/useCases/executeAiCommandPlan';
+  applyClarificationAnswer, buildClarificationQuestions, describeAiAction, normalizeAiCommandPlan,
+} from '../src/modules/transactions/useCases/aiCommandPlanner';
+import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 
 jest.setTimeout(30000);
 
@@ -69,7 +71,7 @@ describe('7(a) an AI edit of a credit purchase on «Tarjeta por clasificar» kee
     return { f, edit, stored };
   }
 
-  test.failing.each([
+  test.each([
     ['its description', { description: 'Compra renombrada' }, 60000],
     ['its amount', { amount: 90000 }, 90000],
   ])('acceptance: editing %s keeps the account, the credit method, the card hint, the installments and every balance', async (_label, fields, amount) => {
@@ -86,6 +88,38 @@ describe('7(a) an AI edit of a credit purchase on «Tarjeta por clasificar» kee
       expect(tables(f).accounts).toEqual(before.accounts);
       const delta = amount - 60000;
       expect(await f.snapshot()).toEqual({ ...before.summary, expense: before.summary.expense + delta, savings: before.summary.savings - delta });
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: an edit that would classify it into a real card is rejected with zero writes, so no debt appears', async () => {
+    const { f, edit } = await withPurchase();
+    try {
+      f.native.exec("UPDATE accounts SET name = 'Tarjeta Sintética' WHERE id = 'card'");
+      const before = tables(f);
+      await expect(edit({ description: 'Compra renombrada' })).rejects.toThrow('Esta compra coincide con la tarjeta «Tarjeta Sintética»');
+      expect(tables(f)).toEqual(before);
+    } finally { f.native.close(); }
+  });
+
+  test('choosing the real card explicitly still moves the purchase, its debt and its installments', async () => {
+    const { f, edit, stored } = await withPurchase();
+    try {
+      await edit({ accountId: 'card' });
+      expect(stored()).toMatchObject({ account_id: 'card', payment_method: 'credit' });
+      expect((await f.snapshot()).debt).toBe(60000);
+      expect(f.native.prepare('SELECT account_id, installment_count FROM installment_purchases').all()).toEqual([{ account_id: 'card', installment_count: 3 }]);
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: a credit purchase on a real card cannot be sent back to the unclassified account', async () => {
+    const { f, edit } = await withPurchase();
+    try {
+      await edit({ accountId: 'card' });
+      const id = (f.native.prepare('SELECT id FROM transactions').all()[0] as Row).id;
+      const before = tables(f);
+      await expect(executeAiCommandPlan(manageSQLiteDatabase(f.database), 'draft-back', planOf({ entity: 'transaction', operation: 'update',
+        targetId: id, fields: { accountId: UNCLASSIFIED } }))).rejects.toThrow(SYSTEM_ACCOUNT_BALANCE_MESSAGE);
+      expect(tables(f)).toEqual(before);
     } finally { f.native.close(); }
   });
 
@@ -120,7 +154,7 @@ describe('7(d) a debit account that shares its name with an active loan is asked
   const questionOf = (plan: AiCommandPlan, context: ReturnType<typeof contextWith>) =>
     buildClarificationQuestions(plan, context).find(item => item.field === 'targetId');
 
-  test.failing.each(['update', 'delete'])('acceptance: %s asks, offers only the active debit account, and the answer resolves it', operation => {
+  test.each(['update', 'delete'])('acceptance: %s asks, offers only the active debit account, and the answer resolves it', operation => {
     const context = contextWith(account('loan', 'banco', 'loan'));
     const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation, targetName: 'Banco', fields: {} }), context);
     expect(plan.actions[0]!.targetId).toBeUndefined();
@@ -129,6 +163,33 @@ describe('7(d) a debit account that shares its name with an active loan is asked
     const answered = normalizeAiCommandPlan(applyClarificationAnswer(plan, question, 'bank', context), context);
     expect(answered.actions[0]!.targetId).toBe('bank');
     expect(questionOf(answered, context)).toBeUndefined();
+  });
+
+  test('acceptance: an ID proposed by the model asks too', () => {
+    const context = contextWith(account('loan', 'Banco', 'loan'));
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation: 'delete', targetId: 'bank', targetName: 'Banco', fields: {} }), context);
+    expect(questionOf(plan, context)).toBeDefined();
+  });
+
+  test.each([['Banco', 'bank'], ['Ahorros', 'savings']])('acceptance: the written answer «%s» resolves to that account', (written, expected) => {
+    const context = contextWith(account('loan', 'Banco', 'loan'));
+    context.accounts.push(account('savings', 'Ahorros', 'savingsAccount'));
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation: 'delete', targetName: 'Banco', fields: {} }), context);
+    const answered = normalizeAiCommandPlan(applyClarificationAnswer(plan, questionOf(plan, context)!, written, context), context);
+    expect(answered.actions[0]!.targetId).toBe(expected);
+    expect(questionOf(answered, context)).toBeUndefined();
+  });
+
+  test.each([
+    ['delete', {}], ['delete', { name: 'Nómina' }], ['update', { name: 'Nómina' }],
+  ])('acceptance: the review of a %s with fields %j names the account that was tapped, not the one the model proposed', (operation, fields) => {
+    const context = contextWith(account('loan', 'Banco', 'loan'));
+    context.accounts.push(account('savings', 'Ahorros', 'savingsAccount'));
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation, targetName: 'Banco', fields }), context);
+    const answered = normalizeAiCommandPlan(applyClarificationAnswer(plan, questionOf(plan, context)!, 'savings', context), context);
+    expect(answered.actions[0]!.targetId).toBe('savings');
+    expect(describeAiAction(answered.actions[0]!)).toContain('Ahorros');
+    expect(describeAiAction(answered.actions[0]!)).not.toContain('Banco');
   });
 
   test.each([
@@ -147,8 +208,8 @@ const draftWithQuestions: AiCommandDraft = {
   createdAt: FINANCIAL_TEST_DATE.toISOString(), updatedAt: FINANCIAL_TEST_DATE.toISOString(),
   plan: planOf({ entity: 'subscription', operation: 'create', fields: { name: 'Netflix' } }),
 };
-async function openScreen(aiEnabled: boolean, draft?: AiCommandDraft) {
-  const f = await financialIntegrityFixture({ managed: true });
+async function openScreen(aiEnabled: boolean, draft?: AiCommandDraft, existing?: Fixture) {
+  const f = existing ?? await financialIntegrityFixture({ managed: true });
   if (draft) await createSqliteAiDraftRepository(f.database).saveActiveDraft(draft);
   let view!: ReactTestRenderer;
   await act(async () => {
@@ -161,16 +222,21 @@ const textNodes = (view: ReactTestRenderer, label: string) =>
   view.root.findAll(item => item.type === Text && [item.props.children].flat().join('') === label);
 const microphone = (view: ReactTestRenderer) => view.root.findByProps({ accessibilityLabel: 'Iniciar dictado' });
 
+async function press(view: ReactTestRenderer, label: string) {
+  let node: ReactTestInstance | null = textNodes(view, label)[0]!;
+  while (node && !node.props.onPress) node = node.parent;
+  await act(async () => { await node!.props.onPress(); });
+}
+
 describe('7(c) a draft can be cancelled while it still has questions', () => {
-  test.failing.each([true, false])('acceptance: with the assistant enabled = %s, one button discards it with no network', async aiEnabled => {
+  test.each([true, false])('acceptance: with the assistant enabled = %s, one button discards it with no network', async aiEnabled => {
     const { f, view } = await openScreen(aiEnabled, draftWithQuestions);
     try {
       expect(textNodes(view, 'Confirmar todo')).toHaveLength(0);
       const [label, ...others] = textNodes(view, 'Cancelar borrador');
       expect(others).toHaveLength(0);
-      let node: ReactTestInstance | null = label!;
-      while (node && !node.props.onPress) node = node.parent;
-      await act(async () => { await node!.props.onPress(); });
+      expect(label).toBeDefined();
+      await press(view, 'Cancelar borrador');
       expect(await createSqliteAiDraftRepository(f.database).loadActiveDraft()).toBeUndefined();
       expect(textNodes(view, 'Cancelar borrador')).toHaveLength(0);
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -178,8 +244,54 @@ describe('7(c) a draft can be cancelled while it still has questions', () => {
   });
 });
 
+describe('7(c) a cancelled draft stays cancelled', () => {
+  const reviewPlan = { ...draftWithQuestions.plan, answeredFields: ['action.subcategoryId'], actions: [{ id: 'action', entity: 'subscription',
+    operation: 'create', fields: { name: 'Netflix', merchantName: 'Netflix', amount: 44900, accountId: 'bank', categoryId: 'fun',
+      subcategoryId: null, anchorDate: '2026-10-31', billingDay: 31, periodicity: 'monthly', remindersEnabled: false } }] } as unknown as AiCommandPlan;
+  const openReview = async () => {
+    const f = await financialIntegrityFixture({ managed: true });
+    f.native.exec("INSERT INTO categories VALUES ('fun','Entretenimiento','expense','fun','#000')");
+    await createSqliteAiDraftRepository(f.database).saveActiveDraft({ ...draftWithQuestions, phase: 'review', plan: reviewPlan });
+    await createSqliteAiConsentRepository(f.database).saveAiConsentVersion(AI_DISCLOSURE_VERSION);
+    return openScreen(true, undefined, f);
+  };
+
+  test('acceptance: cancelling while Gemini revises the draft does not bring it back', async () => {
+    let respond!: (value: unknown) => void;
+    fetchSpy.mockImplementationOnce(() => new Promise(resolve => { respond = resolve; }));
+    const { f, view } = await openReview();
+    try {
+      await press(view, 'Responder/Corregir');
+      await act(async () => { view.root.findByType(TextInput).props.onChangeText('cambia el nombre'); });
+      await press(view, 'Enviar corrección');
+      await act(async () => { await new Promise<void>(resolve => { setTimeout(resolve, 20); }); });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      await press(view, 'Cancelar borrador');
+      await act(async () => {
+        respond({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reviewPlan) }] } }] }) });
+        await new Promise<void>(resolve => { setTimeout(resolve, 20); });
+      });
+      expect(textNodes(view, 'Gemini está revisando el borrador con el contexto anterior...')).toHaveLength(0);
+      expect(textNodes(view, 'Cancelar borrador')).toHaveLength(0);
+      expect(f.native.prepare('SELECT id FROM ai_command_drafts').all()).toEqual([]);
+    } finally { await act(async () => view.unmount()); f.native.close(); }
+  });
+
+  test('acceptance: a failed cancellation says so and keeps the draft', async () => {
+    const { f, view } = await openReview();
+    try {
+      f.native.exec("CREATE TRIGGER block_delete BEFORE DELETE ON ai_command_drafts BEGIN SELECT RAISE(ABORT, 'disk'); END");
+      await press(view, 'Cancelar borrador');
+      expect(textNodes(view, 'No se pudo cancelar el borrador. Intenta de nuevo.')).toHaveLength(1);
+      f.native.exec('DROP TRIGGER block_delete');
+      await press(view, 'Cancelar borrador');
+      expect(f.native.prepare('SELECT id FROM ai_command_drafts').all()).toEqual([]);
+    } finally { await act(async () => view.unmount()); f.native.close(); }
+  });
+});
+
 describe('leaving «Hablar con IA» ends the dictation', () => {
-  test.failing('acceptance: leaving while dictating aborts the recognizer', async () => {
+  test('acceptance: leaving while dictating aborts the recognizer', async () => {
     const { f, view } = await openScreen(true);
     try {
       await act(async () => { await microphone(view).props.onPress(); });
@@ -190,7 +302,19 @@ describe('leaving «Hablar con IA» ends the dictation', () => {
     } finally { f.native.close(); }
   });
 
-  test.failing('acceptance: leaving while the permission dialog is open keeps dictation from starting', async () => {
+  test('acceptance: sending the app to the background aborts the recognizer', async () => {
+    // React Native's Jest setup already replaces addEventListener with a mock.
+    const { calls } = (AppState.addEventListener as jest.Mock).mock;
+    const previous = calls.length;
+    const { f, view } = await openScreen(true);
+    try {
+      await act(async () => { await microphone(view).props.onPress(); });
+      await act(async () => { calls.slice(previous).forEach(([, listener]) => listener('background')); });
+      expect(speech.abort).toHaveBeenCalledTimes(1);
+    } finally { await act(async () => view.unmount()); f.native.close(); }
+  });
+
+  test('acceptance: leaving while the permission dialog is open keeps dictation from starting', async () => {
     let grant!: (value: { granted: boolean }) => void;
     speech.requestPermissionsAsync.mockImplementationOnce(() => new Promise(resolve => { grant = resolve; }));
     const { f, view } = await openScreen(true);

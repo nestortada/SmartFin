@@ -98,6 +98,7 @@ export function useAiAssistantController(
   onCommitted: () => void,
 ) {
   const confirmationActive = useRef(false);
+  const cancelledDraftId = useRef<string | undefined>(undefined);
   const [busyMessage, setBusyMessage] = useState<string>();
   const [context, setContext] = useState<ReviewContext>();
   const [draft, setDraft] = useState<AiCommandDraft>();
@@ -119,9 +120,10 @@ export function useAiAssistantController(
   const currentQuestion = questions[0];
 
   const persistDraft = useCallback(async (next: AiCommandDraft) => {
-    if (!database) return;
+    // A revision or an answer still running must not bring back a cancelled draft.
+    if (!database || cancelledDraftId.current === next.id) return;
     await saveAiDraftForReview(database, next, context?.financialRevision);
-    setDraft(next);
+    if (cancelledDraftId.current !== next.id) setDraft(next);
   }, [context, database]);
 
   useEffect(() => {
@@ -228,12 +230,19 @@ export function useAiAssistantController(
 
   const cancelDraft = useCallback(async () => {
     if (confirmationActive.current) return;
-    if (database) await createSqliteAiDraftRepository(database).clearActiveDraft();
+    cancelledDraftId.current = draft?.id;
+    try {
+      if (database) await createSqliteAiDraftRepository(database).clearActiveDraft();
+    } catch {
+      cancelledDraftId.current = undefined;
+      setErrorMessage('No se pudo cancelar el borrador. Intenta de nuevo.');
+      return;
+    }
     setDraft(undefined);
     setInput('');
     setCorrectionComposerOpen(false);
     setErrorMessage(undefined);
-  }, [database]);
+  }, [database, draft?.id]);
 
   const correctDraft = useCallback(() => {
     if (confirmationActive.current) return;

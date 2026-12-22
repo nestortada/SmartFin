@@ -202,11 +202,15 @@ export function AiAssistantScreen({
                   <Text style={[styles.primaryButtonText, { color: palette.inverse }]}>Confirmar todo</Text>
                 </Pressable>
               </View>
-              <Pressable onPress={() => { controller.cancelDraft(); }} style={styles.cancelButton}>
-                <Text style={[styles.cancelText, { color: palette.danger }]}>Cancelar borrador</Text>
-              </Pressable>
             </View>
           </>
+        ) : null}
+
+        {/* D-G7 7(c): outside the review card, so a draft with pending questions can be cancelled too. */}
+        {controller.draft ? (
+          <Pressable accessibilityRole="button" onPress={() => { controller.cancelDraft(); }} style={styles.cancelButton}>
+            <Text style={[styles.cancelText, { color: palette.danger }]}>Cancelar borrador</Text>
+          </Pressable>
         ) : null}
 
         {controller.resultMessages.length > 0 ? (
