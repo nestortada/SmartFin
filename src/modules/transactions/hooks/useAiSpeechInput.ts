@@ -10,11 +10,13 @@ export const SPEECH_NEEDS_AI_MESSAGE = 'El dictado solo funciona con el asistent
 export const SPEECH_NETWORK_MESSAGE = 'El dictado necesita conexión. Escribe tu solicitud.';
 
 /** D-G5 (fase 3): the transcript only feeds the assistant, so dictation needs the AI consent too. */
-export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled: boolean) {
+export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled: boolean, accessLocked = false) {
   const [error, setError] = useState<string>();
   const [listening, setListening] = useState(false);
   const aiEnabledNow = useRef(aiEnabled);
   aiEnabledNow.current = aiEnabled;
+  const accessLockedNow = useRef(accessLocked);
+  accessLockedNow.current = accessLocked;
 
   useSpeechRecognitionEvent('start', () => {
     setError(undefined);
@@ -23,7 +25,7 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
   useSpeechRecognitionEvent('end', () => setListening(false));
   useSpeechRecognitionEvent('result', event => {
     const transcript = event.results[0]?.transcript;
-    if (transcript) onTranscript(transcript);
+    if (transcript && !accessLockedNow.current) onTranscript(transcript);
   });
   useSpeechRecognitionEvent('error', event => {
     setListening(false);
@@ -40,6 +42,11 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
   useEffect(() => {
     if (!aiEnabled && listening) RNSpeechRecognitionModule.stop();
   }, [aiEnabled, listening]);
+
+  // Risk 32 (fase 3): nothing listens behind the access lock. `listening` covers a start reported after locking.
+  useEffect(() => {
+    if (accessLocked) RNSpeechRecognitionModule.abort();
+  }, [accessLocked, listening]);
 
   // Leaving the screen or the app ends the dictation. abort(), not stop(): nobody is left to receive a final result.
   const mounted = useRef(true);
@@ -73,8 +80,8 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
       setError('Activa el permiso de microfono para dictar.');
       return;
     }
-    // The consent may have been revoked, or the screen left, while the permission dialog was open.
-    if (!aiEnabledNow.current || !mounted.current) return;
+    // The consent may have been revoked, the screen left or the app locked while the permission dialog was open.
+    if (!aiEnabledNow.current || !mounted.current || accessLockedNow.current) return;
     RNSpeechRecognitionModule.start({
       addsPunctuation: true,
       continuous: false,

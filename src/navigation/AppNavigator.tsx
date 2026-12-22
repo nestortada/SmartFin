@@ -471,6 +471,7 @@ export function AppNavigator() {
     return (
       <>
         <AiAssistantScreen
+          accessLocked={accessLocked}
           activeTheme={settings.theme}
           aiEnabled={aiEnabled}
           database={database}

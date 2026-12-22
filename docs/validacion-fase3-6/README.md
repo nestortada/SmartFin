@@ -52,6 +52,8 @@ Una sola petición desde el PC a `gemini-3.5-flash-lite:generateContent` con una
 2. **Botón tapado (riesgo 39, nuevo).** Con letra 2,0 y pantalla al máximo (densidad 540) a la vez, «Revisar y activar» queda detrás del campo de texto y no se puede alcanzar desplazando ([captura](capturas/14-boton-tapado.png)). El espacio inferior es fijo (`paddingBottom: 180`, `AiAssistantScreen.tsx:128`) y el campo crece con la letra. No ocurre con letra 1,3, 1,5 o 2,0 y pantalla normal, ni con letra 1,3 y pantalla al máximo. Se puede activar desde Ajustes.
 3. **Mensajes que se tapan entre sí (menor).** Si hay un error de envío en pantalla, el del dictado no se ve, porque solo se muestra uno. Al denegar el permiso, el aviso no apareció hasta repetirlo con la pantalla limpia.
 
+Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Este documento describe `8ecb68e0`, sin esa corrección; falta repetir los pasos 11 y 14.
+
 ## Registro del dispositivo
 
 Se analizó en el equipo y no se guardó completo. En 98.671 líneas de toda la sesión, incluida la petición con la clave inventada, no aparecen la clave, `x-goog-api-key`, el texto de la solicitud, la cuenta ni la dirección de Gemini, y no hubo cierres inesperados. `app-log.txt` conserva solo las líneas de React Native y del dictado del proceso de prueba.

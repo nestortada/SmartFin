@@ -374,7 +374,7 @@ async function openScreen(aiEnabled: boolean, draft?: AiCommandDraft, existing?:
   if (draft) await createSqliteAiDraftRepository(f.database).saveActiveDraft(draft);
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<AiAssistantScreen activeTheme="dark" aiEnabled={aiEnabled} database={f.database}
+    view = create(<AiAssistantScreen accessLocked={false} activeTheme="dark" aiEnabled={aiEnabled} database={f.database}
       onAiConsentChange={jest.fn(async () => undefined)} onBack={jest.fn()} onCommitted={jest.fn()} />);
   });
   return { f, view };

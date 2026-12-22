@@ -68,7 +68,7 @@ async function aiScreen(aiEnabled: boolean, withDraft = false) {
   const onAiConsentChange = jest.fn(async () => undefined);
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<AiAssistantScreen activeTheme="dark" aiEnabled={aiEnabled} database={f.database}
+    view = create(<AiAssistantScreen accessLocked={false} activeTheme="dark" aiEnabled={aiEnabled} database={f.database}
       onAiConsentChange={onAiConsentChange} onBack={jest.fn()} onCommitted={jest.fn()} />);
   });
   const close = async () => { await act(async () => view.unmount()); f.native.close(); };

@@ -27,6 +27,7 @@ import type {
 import { buildEditableFields, describeAiAction, resolveNamedColor } from '../useCases';
 
 type AiAssistantScreenProps = {
+  accessLocked: boolean;
   activeTheme: AppTheme;
   aiEnabled: boolean;
   database?: SmartFinSQLiteDatabase;
@@ -62,6 +63,7 @@ const palettes: Record<AppTheme, Palette> = {
 };
 
 export function AiAssistantScreen({
+  accessLocked,
   activeTheme,
   aiEnabled,
   database,
@@ -76,7 +78,7 @@ export function AiAssistantScreen({
   const scrollRef = useRef<ScrollView>(null);
   const { setInput } = controller;
   const onTranscript = useCallback((text: string) => setInput(text), [setInput]);
-  const speech = useAiSpeechInput(onTranscript, aiEnabled);
+  const speech = useAiSpeechInput(onTranscript, aiEnabled, accessLocked);
   // 'consent' asks [Activar]/[Ahora no]; 'info' only shows what is sent.
   const [disclosure, setDisclosure] = useState<'consent' | 'info'>();
   const [consentError, setConsentError] = useState<string>();
@@ -125,7 +127,7 @@ export function AiAssistantScreen({
       <ScrollView
         ref={scrollRef}
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={[styles.content, { paddingBottom: showComposer ? 180 : Math.max(insets.bottom + 24, 32) }]}
+        contentContainerStyle={[styles.content, { paddingBottom: showComposer ? 16 : Math.max(insets.bottom + 24, 32) }]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled">
         {aiEnabled ? (
@@ -539,7 +541,7 @@ const styles = StyleSheet.create({
   cancelButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   cancelText: { fontSize: 13, fontWeight: '800' },
   colorSwatch: { borderRadius: 8, borderWidth: 1, height: 16, width: 16 },
-  composer: { borderTopWidth: 1, bottom: 0, gap: 10, left: 0, paddingHorizontal: 16, paddingTop: 12, position: 'absolute', right: 0 },
+  composer: { borderTopWidth: 1, gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   composerActions: { flexDirection: 'row', gap: 10 },
   composerCancelButton: { alignItems: 'center', borderRadius: 14, borderWidth: 1, height: 48, justifyContent: 'center', paddingHorizontal: 16 },
   content: { alignSelf: 'center', gap: 16, maxWidth: 620, padding: 16, width: '100%' },
