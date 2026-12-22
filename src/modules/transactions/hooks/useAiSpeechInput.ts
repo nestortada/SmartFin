@@ -13,8 +13,7 @@ export const SPEECH_NETWORK_MESSAGE = 'El dictado necesita conexión. Escribe tu
 export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled: boolean, accessLocked = false) {
   const [error, setError] = useState<string>();
   const [listening, setListening] = useState(false);
-  const aiEnabledNow = useRef(aiEnabled);
-  aiEnabledNow.current = aiEnabled;
+  const [startRequested, setStartRequested] = useState(false);
   const accessLockedNow = useRef(accessLocked);
   accessLockedNow.current = accessLocked;
 
@@ -49,18 +48,31 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
   }, [accessLocked, listening]);
 
   // Leaving the screen or the app ends the dictation. abort(), not stop(): nobody is left to receive a final result.
-  const mounted = useRef(true);
   useEffect(() => {
-    mounted.current = true;
     const listener = AppState.addEventListener('change', state => {
       if (state === 'background') RNSpeechRecognitionModule.abort();
     });
     return () => {
-      mounted.current = false;
       listener.remove();
       RNSpeechRecognitionModule.abort();
     };
   }, []);
+
+  // Starts from a render, not from the permission promise: a lock requested just before it is already in that render.
+  // The consent may also have been revoked, or the screen left, while the permission dialog was open.
+  useEffect(() => {
+    if (!startRequested) return;
+    setStartRequested(false);
+    if (!aiEnabled || accessLocked) return;
+    RNSpeechRecognitionModule.start({
+      addsPunctuation: true,
+      continuous: false,
+      interimResults: true,
+      lang: 'es-CO',
+      maxAlternatives: 1,
+      recordingOptions: { persist: false },
+    });
+  }, [accessLocked, aiEnabled, startRequested]);
 
   const toggleListening = useCallback(async () => {
     if (listening) {
@@ -80,16 +92,7 @@ export function useAiSpeechInput(onTranscript: (text: string) => void, aiEnabled
       setError('Activa el permiso de microfono para dictar.');
       return;
     }
-    // The consent may have been revoked, the screen left or the app locked while the permission dialog was open.
-    if (!aiEnabledNow.current || !mounted.current || accessLockedNow.current) return;
-    RNSpeechRecognitionModule.start({
-      addsPunctuation: true,
-      continuous: false,
-      interimResults: true,
-      lang: 'es-CO',
-      maxAlternatives: 1,
-      recordingOptions: { persist: false },
-    });
+    setStartRequested(true);
   }, [aiEnabled, listening]);
 
   return { error, listening, toggleListening };

@@ -46,6 +46,7 @@ async function openScreen() {
   return {
     view,
     close: async () => { await act(async () => view.unmount()); f.native.close(); },
+    render: (locked: boolean) => view.update(screen(locked)),
     setLocked: (locked: boolean) => act(async () => { view.update(screen(locked)); }),
     tapMicrophone: () => act(async () => { view.root.findByProps({ accessibilityLabel: 'Iniciar dictado' }).props.onPress(); }),
   };
@@ -60,6 +61,23 @@ describe('risk 32: dictation never runs behind the access lock', () => {
       await s.tapMicrophone();
       await s.setLocked(true);
       await act(async () => { grant({ granted: true }); });
+      await s.setLocked(false);
+      expect(speech.start).not.toHaveBeenCalled();
+      // Control: once unlocked, a new tap does dictate.
+      await s.tapMicrophone();
+      expect(speech.start).toHaveBeenCalledTimes(1);
+    } finally { await s.close(); }
+  });
+
+  // Seen on the emulator in 2 of 5 runs: Android reports 'active' and then the permission, before React renders the lock.
+  test('acceptance: a permission that arrives after the lock is requested but before it renders does not start it', async () => {
+    let grant!: (value: { granted: boolean }) => void;
+    speech.requestPermissionsAsync.mockImplementationOnce(() => new Promise(resolve => { grant = resolve; }));
+    const s = await openScreen();
+    try {
+      await s.tapMicrophone();
+      await act(async () => { s.render(true); grant({ granted: true }); });
+      expect(speech.start).not.toHaveBeenCalled();
       await s.setLocked(false);
       expect(speech.start).not.toHaveBeenCalled();
       // Control: once unlocked, a new tap does dictate.
