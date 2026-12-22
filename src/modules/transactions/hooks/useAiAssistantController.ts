@@ -28,6 +28,7 @@ import {
   normalizeAiCommandPlan,
   updateAiActionField,
 } from '../useCases';
+import { normalized } from '../useCases/aiCommandPlanner';
 import { AI_AMOUNT_GUARD_FIELDS } from '../useCases/aiAmountFormat';
 import type { AiEditableField } from '../types';
 
@@ -53,29 +54,42 @@ async function loadContext(database: SmartFinSQLiteDatabase): Promise<ReviewCont
   });
 }
 
-function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiCommandDraft['plan']): void {
+function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiCommandDraft['plan'], context: AiPlanningContext): void {
   const aliases: Record<string, string[]> = {
     accountId: ['accountRef', 'accountName', 'pendingAccountName', 'pendingAccountKind'],
     categoryId: ['categoryRef', 'categoryName'],
     subcategoryId: ['subcategoryRef', 'subcategoryName'],
     targetAccountId: ['targetAccountRef', 'targetAccountName'],
   };
-  // Risk 41: a correction that links another record replaces the answer. Neither the answer nor its ID or name repeated by
-  // Gemini may come back, and an old subcategory would bring its own category with it.
-  const relinked = new Set<string>();
+  // Risks 41 and 43: a correction that links or names another record replaces the answer. Neither the answer nor its ID,
+  // link or name repeated by Gemini may come back, and an old subcategory would bring its own category with it.
+  const replaced = new Set<string>();
   for (const action of revised.actions) {
     const previous = current.actions.find(item => item.id === action.id)?.fields as Record<string, unknown> | undefined;
     if (!previous) continue;
     const fields = action.fields as Record<string, unknown>;
-    const changed = Object.keys(aliases).filter(field => {
+    for (const field of Object.keys(aliases)) {
       const reference = field.replace(/Id$/, 'Ref');
-      return fields[reference] && fields[reference] !== previous[reference];
-    });
-    if (changed.includes('categoryId') && previous.subcategoryId) changed.push('subcategoryId');
-    for (const field of changed) {
-      relinked.add(`${action.id}.${field}`);
+      const name = field.replace(/Id$/, 'Name');
+      const saved = field === 'categoryId' ? context.categories : field === 'subcategoryId' ? context.subcategories : context.accounts;
+      // A record created by the plan may be named by its bank, or renamed by this correction.
+      const created = [current, revised].flatMap(plan => {
+        const record = plan.actions.find(item => item.clientRef && item.clientRef === previous[reference])?.fields as Record<string, unknown> | undefined;
+        return [record?.name, record?.institutionName, record?.bankName];
+      });
+      const oldNames = [saved.find(item => item.id === previous[field])?.name, previous[name], ...created]
+        .filter((item): item is string => typeof item === 'string' && item !== '').map(normalized);
+      const relinked = Boolean(fields[reference]) && fields[reference] !== previous[reference];
+      const moved = Boolean(fields[field]) && fields[field] !== previous[field];
+      const renamed = !relinked && Boolean(fields[name]) && !oldNames.includes(normalized(fields[name] as string))
+        && (fields[field] == null || fields[field] === previous[field]);
+      const ofOldCategory = field === 'subcategoryId' && replaced.has(`${action.id}.categoryId`) && previous[field] !== null;
+      if (!relinked && !moved && !renamed && !ofOldCategory) continue;
+      replaced.add(`${action.id}.${field}`);
+      if (renamed) fields[field] = undefined;
+      if (relinked || oldNames.includes(normalized(fields[name] as string | undefined))) fields[name] = undefined;
       for (const key of [field, ...(aliases[field] ?? [])]) {
-        if (key === field ? fields[key] === previous[key] : !key.endsWith('Ref')) fields[key] = undefined;
+        if (fields[key] === previous[key]) fields[key] = undefined;
       }
     }
   }
@@ -86,7 +100,7 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     const actionId = answered.split('.')[0] ?? '';
     if (!revisedIds.has(actionId)) return false;
     const field = answered.slice(actionId.length + 1);
-    if (relinked.has(answered)) return false;
+    if (replaced.has(answered)) return false;
     const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
     if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
     // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.
@@ -300,7 +314,7 @@ export function useAiAssistantController(
         text: correction,
         timeZone: 'America/Bogota',
       });
-      preserveAnsweredValues(draft.plan, revised);
+      preserveAnsweredValues(draft.plan, revised, context);
       const plan = normalizeAiCommandPlan(revised, context);
       const updatedAt = new Date().toISOString();
       const messages = [

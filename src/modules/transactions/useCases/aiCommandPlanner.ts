@@ -240,7 +240,7 @@ export function parseAiCommandPlan(value: unknown): AiCommandPlan {
   };
 }
 
-function normalized(value?: string | null): string {
+export function normalized(value?: string | null): string {
   return (value ?? '').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
@@ -436,6 +436,10 @@ function repairPlanReferences(plan: AiCommandPlan): void {
   }
 }
 
+const REFERENCE_FIELDS: Record<string, string> = {
+  accountId: 'accountRef', categoryId: 'categoryRef', subcategoryId: 'subcategoryRef', targetAccountId: 'targetAccountRef',
+};
+
 // Risk 41 (fase 3): Gemini may link a new record to one its plan never creates. Without the dead reference the field is
 // asked for or keeps its resolved value. Edits keep it, so confirming rejects them instead of silently losing the change.
 function dropDeadReferences(plan: AiCommandPlan): void {
@@ -443,8 +447,31 @@ function dropDeadReferences(plan: AiCommandPlan): void {
   for (const action of plan.actions) {
     if (action.operation !== 'create') continue;
     const fields = action.fields as Record<string, unknown>;
-    for (const field of ['accountRef', 'targetAccountRef', 'categoryRef', 'subcategoryRef']) {
+    for (const field of Object.values(REFERENCE_FIELDS)) {
       if (typeof fields[field] === 'string' && !created.has(fields[field])) fields[field] = undefined;
+    }
+  }
+}
+
+// Keys for a record the user names in an answer or an edit; a previous one may still be in the plan.
+function newRecordKeys(plan: AiCommandPlan, actionId: string, kind: 'account' | 'category' | 'subcategory') {
+  let suffix = '';
+  for (let next = 2; plan.actions.some(action => action.id === `${actionId}-create-${kind}${suffix}`); next += 1) suffix = `-${next}`;
+  return { createId: `${actionId}-create-${kind}${suffix}`, reference: `${actionId}-${kind}-ref${suffix}` };
+}
+
+// Risk 42 (fase 3): a record created only to answer a field is dropped once nothing links to it, or confirming would
+// still create it. Records proposed by Gemini, and those whose action no longer exists, stay.
+function dropUnusedAnswerRecords(plan: AiCommandPlan): void {
+  const owners = plan.actions.map(action => action.id);
+  // Subcategories first: they link to the category.
+  for (const kind of ['subcategory', 'category', 'account']) {
+    for (const record of plan.actions.filter(action => owners.some(id => action.id.startsWith(`${id}-create-${kind}`)))) {
+      const linked = record.clientRef && plan.actions.some(action => Object.values(REFERENCE_FIELDS)
+        .some(field => (action.fields as Record<string, unknown>)[field] === record.clientRef));
+      if (linked) continue;
+      plan.actions = plan.actions.filter(action => action !== record);
+      plan.answeredFields = plan.answeredFields.filter(answered => !answered.startsWith(`${record.id}.`));
     }
   }
 }
@@ -456,6 +483,7 @@ export function normalizeAiCommandPlan(
   const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
   repairPlanReferences(clone);
   dropDeadReferences(clone);
+  dropUnusedAnswerRecords(clone);
   for (const action of clone.actions) {
     if (action.entity === 'subscription') {
       const fields = action.fields;
@@ -484,10 +512,10 @@ export function normalizeAiCommandPlan(
         (item.status === 'active' && !isSystemAccount(item)) || item.id === edited?.accountId || item.id === edited?.targetAccountId);
       const account = findUnique(accounts, action.fields.accountId, action.fields.accountName, item => item.name);
       const target = findUnique(accounts, action.fields.targetAccountId, action.fields.targetAccountName, item => item.name);
+      // A name given in an edit means a category of the saved movement's type; an ID already says which one.
+      const type = action.fields.transactionType ?? (action.fields.categoryId ? undefined : edited?.type);
       const compatibleCategories = context.categories.filter(category =>
-        !action.fields.transactionType ||
-        action.fields.transactionType === 'internalTransfer' ||
-        category.type === action.fields.transactionType,
+        !type || type === 'internalTransfer' || category.type === type,
       );
       const category = findUnique(compatibleCategories, action.fields.categoryId, action.fields.categoryName, item => item.name);
       const subcategory = findUnique(context.subcategories, action.fields.subcategoryId, action.fields.subcategoryName, item => item.name);
@@ -605,6 +633,28 @@ function addQuestion(
   });
 }
 
+/** Type and category of a movement action; an edit that does not change them keeps those of the saved movement. */
+function savedMovementLinks(action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext) {
+  const { categoryId, categoryRef, transactionType } = action.fields;
+  const saved = action.operation === 'update' ? context.transactions.find(item => item.id === action.targetId) : undefined;
+  return {
+    categoryId: categoryId ?? (categoryRef ? undefined : saved?.categoryId),
+    transactionType: transactionType ?? (saved?.type as TransactionType | undefined),
+  };
+}
+
+function addPendingAccountQuestion(
+  questions: AiClarificationQuestion[],
+  plan: AiCommandPlan,
+  action: Extract<AiCommandAction, { entity: 'transaction' }>,
+): void {
+  if (!action.fields.pendingAccountName || action.fields.accountRef) return;
+  addQuestion(questions, plan, action, 'pendingAccountKind', `¿Qué quieres crear en ${action.fields.pendingAccountName}?`, 'string', [
+    option('Cuenta bancaria o débito', 'debitAccount'),
+    option('Tarjeta de crédito', 'creditCard'),
+  ], false, false, false);
+}
+
 function targetOptions(action: AiCommandAction, context: AiPlanningContext): AiClarificationOption[] {
   if (action.entity === 'transaction') return transactionOptions(context.transactions);
   if (action.entity === 'debitAccount') return accountOptions(context.accounts.filter(isAiDebitAccountTarget));
@@ -642,6 +692,19 @@ export function buildClarificationQuestions(
         : amountQuestion?.options;
       if (amountQuestion) addQuestion(questions, plan, action, field, amountQuestion.prompt, 'number', options, false, true);
     }
+    if (action.entity === 'transaction' && action.operation === 'update') {
+      // Risk 43 (fase 3): confirming would keep the saved record without saying that the named one was not found.
+      const fields = action.fields as Record<string, unknown>;
+      const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context) } };
+      for (const [field, reference] of Object.entries(REFERENCE_FIELDS)) {
+        const name = fields[field.replace(/Id$/, 'Name')];
+        if (!name || fields[field] || fields[reference]) continue;
+        addQuestion(questions, plan, action, field, `No encuentro «${name}» en ${FIELD_LABELS[field]}. ¿Cuál quieres usar?`, 'string',
+          // «Sin categoría» would keep the saved one.
+          editableOptions(complete, field, plan, context, sourceText).filter(item => item.value !== '__none__'), false, true);
+      }
+      addPendingAccountQuestion(questions, plan, action);
+    }
     if (action.operation !== 'create') continue;
 
     if (action.entity === 'subscription') {
@@ -675,12 +738,7 @@ export function buildClarificationQuestions(
       addQuestion(questions, plan, action, 'date', '¿En qué fecha ocurrió?', 'date');
       addQuestion(questions, plan, action, 'description', '¿Cómo quieres describir el movimiento?', 'string');
       addQuestion(questions, plan, action, 'accountId', '¿Qué cuenta o tarjeta se usó? Si no aparece, escribe el banco o institución.', 'string', accountOptions(context.accounts));
-      if (action.fields.pendingAccountName && !action.fields.accountRef) {
-        addQuestion(questions, plan, action, 'pendingAccountKind', `¿Qué quieres crear en ${action.fields.pendingAccountName}?`, 'string', [
-          option('Cuenta bancaria o débito', 'debitAccount'),
-          option('Tarjeta de crédito', 'creditCard'),
-        ], false, false, false);
-      }
+      addPendingAccountQuestion(questions, plan, action);
       if (action.fields.transactionType === 'internalTransfer') {
         addQuestion(questions, plan, action, 'targetAccountId', '¿Cuál es la cuenta de destino?', 'string', accountOptions(context.accounts));
         addQuestion(questions, plan, action, 'transferTaxCharged', '¿Se cobró el 4x1000?', 'boolean', [option('Sí', 'true'), option('No', 'false')]);
@@ -797,8 +855,7 @@ export function applyClarificationAnswer(
       throw new Error('El lote ya alcanzo el limite de 20 operaciones.');
     }
     const actionIndex = clone.actions.findIndex(candidate => candidate.id === action.id);
-    const reference = `${action.id}-account-ref`;
-    const createId = `${action.id}-create-account`;
+    const { createId, reference } = newRecordKeys(clone, action.id, 'account');
     clone.actions.splice(actionIndex, 0, trimmedValue === 'creditCard' ? {
       clientRef: reference,
       entity: 'creditCard',
@@ -828,8 +885,9 @@ export function applyClarificationAnswer(
   ) {
     const actionIndex = clone.actions.findIndex(candidate => candidate.id === action.id);
     const normalizedName = normalized(trimmedValue);
+    const links = action.entity === 'transaction' ? savedMovementLinks(action, context) : { categoryId: action.fields.categoryId, transactionType: undefined };
     if (question.field === 'categoryId') {
-      const expectedType = action.entity === 'transaction' && action.fields.transactionType === 'income' ? 'income' : 'expense';
+      const expectedType = links.transactionType === 'income' ? 'income' : 'expense';
       const matches = context.categories.filter(category =>
         category.type === expectedType && normalized(category.name) === normalizedName,
       );
@@ -840,8 +898,7 @@ export function applyClarificationAnswer(
         if (clone.actions.length >= 20) {
           throw new Error('El lote ya alcanzo el limite de 20 operaciones.');
         }
-        const reference = `${action.id}-category-ref`;
-        const createId = `${action.id}-create-category`;
+        const { createId, reference } = newRecordKeys(clone, action.id, 'category');
         clone.actions.splice(actionIndex, 0, {
           clientRef: reference,
           entity: 'category',
@@ -854,7 +911,7 @@ export function applyClarificationAnswer(
         action.fields.categoryRef = reference;
       }
     } else {
-      const categoryId = action.fields.categoryId;
+      const { categoryId } = links;
       const matches = context.subcategories.filter(subcategory =>
         subcategory.isActive &&
         normalized(subcategory.name) === normalizedName &&
@@ -864,19 +921,18 @@ export function applyClarificationAnswer(
         action.fields.subcategoryId = matches[0]?.id;
         action.fields.subcategoryName = matches[0]?.name;
       } else {
-        if (!action.fields.categoryId && !action.fields.categoryRef) {
+        if (!categoryId && !action.fields.categoryRef) {
           throw new Error('Selecciona primero la categoria de la nueva subcategoria.');
         }
         if (clone.actions.length >= 20) {
           throw new Error('El lote ya alcanzo el limite de 20 operaciones.');
         }
-        const reference = `${action.id}-subcategory-ref`;
-        const createId = `${action.id}-create-subcategory`;
+        const { createId, reference } = newRecordKeys(clone, action.id, 'subcategory');
         clone.actions.splice(actionIndex, 0, {
           clientRef: reference,
           entity: 'subcategory',
           fields: {
-            categoryId: action.fields.categoryId,
+            categoryId,
             categoryRef: action.fields.categoryRef,
             name: trimmedValue,
           },
@@ -943,7 +999,10 @@ export function applyClarificationAnswer(
     // amount and date) stays out of the plan: a correction sends the plan to Gemini.
     if (value !== null) action.targetName = question.options.some(item => item.value === trimmedValue) ? undefined : String(value);
   } else {
-    (action.fields as Record<string, unknown>)[question.field] = value;
+    const fields = action.fields as Record<string, unknown>;
+    fields[question.field] = value;
+    // Risk 43 (fase 3): the answer replaces the name the model proposed; a typed one stays until it is found.
+    if (REFERENCE_FIELDS[question.field]) fields[question.field.replace(/Id$/, 'Name')] = value === null || selectedOption ? undefined : value;
   }
   if (action.entity === 'debitAccount' && question.field === 'recurringIncomeEnabled' && value === false) {
     action.fields.recurringIncomeAmount = undefined;
@@ -1112,21 +1171,30 @@ export function updateAiActionField(
 ): AiCommandPlan {
   const action = plan.actions.find(candidate => candidate.id === editableField.actionId);
   if (!action) throw new Error('La operación que quieres editar ya no existe.');
+  const referenceField = REFERENCE_FIELDS[editableField.field];
+  const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
+  const fields = clone.actions.find(candidate => candidate.id === editableField.actionId)?.fields as Record<string, unknown>;
+  const previousCategory = fields.categoryId ?? fields.categoryRef;
+  if (referenceField) {
+    // Risk 42 (fase 3): cleared before the edit, which may set its own link; the old name must not resolve again either.
+    fields[referenceField] = undefined;
+    fields[editableField.field.replace(/Id$/, 'Name')] = undefined;
+    if (editableField.field === 'accountId') fields.pendingAccountName = fields.pendingAccountKind = undefined;
+  }
+  // The subcategory of another category cannot stay; an explicit «Sin subcategoría» can.
+  const dropOldSubcategory = (edited: Record<string, unknown>) => {
+    if (editableField.field !== 'categoryId' || edited.subcategoryId === null) return;
+    if ((edited.categoryId ?? edited.categoryRef) === previousCategory) return;
+    edited.subcategoryId = edited.subcategoryName = edited.subcategoryRef = undefined;
+  };
   if (rawValue.startsWith('__ref__')) {
-    const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
-    const clonedAction = clone.actions.find(candidate => candidate.id === editableField.actionId);
-    if (!clonedAction) return clone;
-    const fields = clonedAction.fields as Record<string, unknown>;
-    const referenceFields: Record<string, string> = {
-      accountId: 'accountRef', categoryId: 'categoryRef', subcategoryId: 'subcategoryRef', targetAccountId: 'targetAccountRef',
-    };
-    const referenceField = referenceFields[editableField.field];
     if (!referenceField) throw new Error('Esta referencia no se puede usar en el campo seleccionado.');
     fields[editableField.field] = undefined;
     fields[referenceField] = rawValue.slice('__ref__'.length);
+    dropOldSubcategory(fields);
     return clone;
   }
-  const updated = applyClarificationAnswer(plan, {
+  const updated = applyClarificationAnswer(clone, {
     actionId: editableField.actionId,
     allowCustom: editableField.allowCustom,
     contextLabel: actionContextLabel(action, plan),
@@ -1138,11 +1206,7 @@ export function updateAiActionField(
   }, rawValue, context);
   const updatedAction = updated.actions.find(candidate => candidate.id === editableField.actionId);
   if (!updatedAction) return updated;
-  const referenceFields: Record<string, string> = {
-    accountId: 'accountRef', categoryId: 'categoryRef', subcategoryId: 'subcategoryRef', targetAccountId: 'targetAccountRef',
-  };
-  const referenceField = referenceFields[editableField.field];
-  if (referenceField) (updatedAction.fields as Record<string, unknown>)[referenceField] = undefined;
+  dropOldSubcategory(updatedAction.fields as Record<string, unknown>);
   if (updatedAction.entity === 'debitAccount' && editableField.field === 'recurringIncomeEnabled' && !updatedAction.fields.recurringIncomeEnabled) {
     updatedAction.fields.recurringIncomeAmount = undefined;
     updatedAction.fields.recurringIncomeDay = undefined;

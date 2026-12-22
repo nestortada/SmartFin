@@ -251,7 +251,8 @@ async function executeAction(
   const categoryId = resolveId(action.fields.categoryId, action.fields.categoryRef, references)
     ?? existing?.categoryId;
   const subcategoryId = resolveId(action.fields.subcategoryId, action.fields.subcategoryRef, references)
-    ?? existing?.subcategoryId;
+    // The saved subcategory belongs to the saved category.
+    ?? (categoryId === existing?.categoryId ? existing?.subcategoryId : undefined);
   const transactionType = action.fields.transactionType ?? existing?.type;
   if (!transactionType || !['income', 'expense', 'internalTransfer'].includes(transactionType)) {
     throw new Error('Falta un tipo de movimiento compatible.');
