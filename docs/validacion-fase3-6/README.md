@@ -52,7 +52,16 @@ Una sola petición desde el PC a `gemini-3.5-flash-lite:generateContent` con una
 2. **Botón tapado (riesgo 39, nuevo).** Con letra 2,0 y pantalla al máximo (densidad 540) a la vez, «Revisar y activar» queda detrás del campo de texto y no se puede alcanzar desplazando ([captura](capturas/14-boton-tapado.png)). El espacio inferior es fijo (`paddingBottom: 180`, `AiAssistantScreen.tsx:128`) y el campo crece con la letra. No ocurre con letra 1,3, 1,5 o 2,0 y pantalla normal, ni con letra 1,3 y pantalla al máximo. Se puede activar desde Ajustes.
 3. **Mensajes que se tapan entre sí (menor).** Si hay un error de envío en pantalla, el del dictado no se ve, porque solo se muestra uno. Al denegar el permiso, el aviso no apareció hasta repetirlo con la pantalla limpia.
 
-Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Este documento describe `8ecb68e0`, sin esa corrección; falta repetir los pasos 11 y 14.
+Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb68e0`, sin esa corrección.
+
+## Repetición de los pasos 11 y 14 con 3.5E
+
+2026-12-22, mismo emulador, instalación limpia de `58532902` («SmartFin Prueba»), autorizada por el propietario. SHA-256: x86_64 `f4b085ed3f9201333a4b58310689914033334a6212ea885a84accf292ecff8cc`; arm64, para el teléfono y sin instalar, `b2f24fad840790afacdfb817beae23ce5a601093597ae19391faa68a9dd9ae56`. Los dos tienen el mismo contenido salvo `lib/`.
+
+- **Paso 11, mejora con residuo.** Con PIN, se concedió el permiso cinco veces (una sin red y cuatro con la red activa) y la app quedó bloqueada en todas. En tres, el reconocedor no arrancó. En dos (17:18:31 y 17:19:29) arrancó y se canceló solo unos 140–175 ms después; en la última, Android registró 45 ms de uso del micrófono. Ninguna produjo texto. Tras desbloquear, el dictado no arrancó solo y el campo seguía vacío (comprobado en los dos primeros intentos). Sin bloqueo, y con un toque después de desbloquear, el dictado arranca con normalidad.
+- **Paso 14, correcto.** Con letra 2,0 y densidad 540, «Revisar y activar» se ve entero sobre el campo de texto y abre la divulgación ([captura](capturas/14-boton-visible-3.5E.png)); «Activar» funciona. Con el teclado abierto y varias líneas, «Interpretar» y el micrófono se ven enteros ([captura](capturas/14-teclado-3.5E.png)).
+- **Registro:** en las 1.490 líneas del proceso no aparecen el texto escrito, el PIN ni claves, y no hubo cierres inesperados.
+- **Sin probar:** huella, voz real (el emulador no tenía audio) y teléfono.
 
 ## Registro del dispositivo
 
