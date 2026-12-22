@@ -1,7 +1,7 @@
 # Fase 3: cierre (privacidad y fiabilidad del asistente de IA)
 
 22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a la implementación de 3.5D. La documentación del cierre (3.6) se escribió sobre `87afadc6` y se actualizó con 3.5C y 3.5D.
-Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 35. **La prueba manual en el teléfono real está pendiente**
+Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 35. Prueba manual en el emulador API 35: [12 de 20 pasos ejecutados](validacion-fase3-6/README.md). **La prueba manual en el teléfono real está pendiente**
 ([PLAN.md](fase-3/PLAN.md) §7). Merge a `main`: pendiente de la autorización del propietario, sin squash.
 
 ## 1. Estado inicial
@@ -89,10 +89,10 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 
 **Sin verificar en un dispositivo**
 
-15. **Media.** Forma real del 400 de Gemini con una clave inválida. Si no trae `API_KEY_INVALID`, sale el mensaje genérico (paso 6).
-16. **Media.** Que el `fetch` de Android no registre el cuerpo ni las cabeceras en el logcat.
+15. **Resuelto (2026-12-22).** El 400 real con una clave inválida trae `API_KEY_INVALID`, y la app muestra «Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.»
+16. **Baja** (antes media). Que el `fetch` de Android no registre el cuerpo ni las cabeceras en el logcat. En el emulador API 35 no quedó rastro de una solicitud rechazada; falta una respuesta correcta.
 17. **Baja.** `\p{L}` en Hermes: el compilador de Hermes del proyecto acepta la expresión; su resultado en ejecución no está verificado.
-18. **Baja.** Teclados, TalkBack, letra grande, botón atrás y error `network` real del dictado (pasos 9 a 14).
+18. **Baja.** Teclado y reconocedor del teléfono, y TalkBack (pasos 5, 9, 10, 12 y 13). Botón atrás y error `network` del dictado, comprobados en el emulador; letra grande, en el riesgo 39.
 
 **Clave y Keystore**
 
@@ -118,13 +118,17 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 **Detectados al corregir 3.5C** (31, 35, 36 y 37 se corrigieron en 3.5D; se conserva la numeración)
 
 31. **Corregido en 3.5D** (aprobado por el propietario, 2026-12-22). Cada edición con la IA repetía el prefijo y las cuotas en las notas, y una compra pasada de 3 cuotas a 1 recuperaba el plan de 3 en la siguiente edición. Ahora la fila del plan es la única fuente y las notas se limpian al editar. **Residuo, medio:** las notas que versiones anteriores dejaron repetidas y que la IA no vuelva a tocar aún pueden mostrar cuotas viejas, o recrear el plan desde el formulario manual o el cambio rápido, que leen la nota.
-32. **Media.** Con PIN o huella, conceder el permiso de micrófono puede arrancar el dictado detrás de la pantalla de bloqueo, porque el diálogo del sistema pasa la app a segundo plano. Por lectura; falta el teléfono (paso 11).
+32. **Media.** Con PIN o huella, conceder el permiso de micrófono puede arrancar el dictado detrás de la pantalla de bloqueo, porque el diálogo del sistema pasa la app a segundo plano. **Confirmado con PIN en el emulador API 35** (2026-12-22), sin red: el reconocedor arrancó con la pantalla bloqueada. Falta probarlo con red y con huella.
 33. **Baja.** 7(d) no vuelve a preguntar si el usuario ya respondió qué cuenta y una corrección posterior cambia a otra que también se llama como un préstamo. Se elige la débito, nunca el préstamo.
 34. **Baja.** Si el modelo enviara `answeredFields`, que el esquema no pide, la primera interpretación lo aceptaría y se saltarían la pregunta de 7(d) y la guarda de importes.
 35. **Corregido en 3.5D.** Si el registro tocado desaparece, se vuelve a preguntar; no se sustituye por otro con el mismo nombre.
 36. **Corregido en 3.5D.** La revisión nombra el registro al que apunta el ID, aunque Gemini envíe el nombre de otro.
 37. **Corregido en 3.5D antes de publicarse.** Desde `54f2aeea`, tocar un movimiento guardaba su descripción, importe y fecha en el plan, que se envía a Gemini al corregir. Un borrador creado con ese commit los conserva: si se instaló, cancela el borrador activo.
 38. **Baja.** Al corregir un borrador sobre un movimiento se envía su identificador interno, que revela cuándo se creó. El aviso solo nombra los de cuentas, categorías y subcategorías. Cambiar el texto obliga a pedir otra vez el consentimiento.
+
+**Detectado en la prueba en el emulador**
+
+39. **Baja.** Con el tamaño de letra y el de pantalla al máximo a la vez, el campo de texto tapa «Revisar y activar» en «Hablar con IA» y no se puede alcanzar desplazando (`paddingBottom` fijo de 180). Se puede activar desde Ajustes.
 
 ## 7. Resultados de verificación
 
@@ -139,9 +143,9 @@ Corrida del 2026-12-22 con el código de 3.5D (TZ America/Bogota, Node en Window
 | `npm run skills:check` y `git diff --check` | Copias idénticas; limpio |
 | Pruebas de hooks | No repetidas en 3.6; última cifra, 357/357 en 3.5B |
 
-- **Android:** solo la [campaña del Keystore](validacion-fase3-4/README.md) (8/8 ejecuciones en emuladores API 24 y API 35). En 3.6 no se compiló ni se ejecutó nada en Android.
+- **Android:** solo la [campaña del Keystore](validacion-fase3-4/README.md) (8/8 ejecuciones en emuladores API 24 y API 35). Después de 3.5D, [prueba manual en el emulador API 35](validacion-fase3-6/README.md) con las versiones `bd947ba1` y `8ecb68e0`: 12 de 20 pasos ejecutados, uno con fallo (riesgo 39). Nada se probó en un teléfono.
 - **Revisores:** en 3.6, `security-privacy-reviewer` aprobó con condiciones y sus correcciones de texto están aplicadas. En 3.5C, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer` aprobaron con condiciones la primera versión, y sus hallazgos se corrigieron o figuran en los riesgos 31 a 36. En 3.5D, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer`, con condiciones, la versión anterior al último ajuste.
 
-**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 32, 38 y el residuo del 31.
+**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 32, 38, 39 y el residuo del 31.
 
 Siguiente etapa: Fase 4 (UX), no iniciada.
