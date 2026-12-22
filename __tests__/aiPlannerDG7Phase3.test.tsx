@@ -1,5 +1,6 @@
 // Phase 3, D-G7 items 7(a), 7(c) and 7(d), plus leaving «Hablar con IA» while dictating (owner, 2026-12-22).
 // Acceptance tests promoted from __tests__/reproductions/aiPlannerDG7.repro.tsx; the others pin what already held.
+// Risks 31 (notes and installments of an AI edit) and 36 (record named by the review) of docs/cierre-fase3.md are pinned here too.
 // Real SQLite in Node with synthetic data; mocked native recognizer (never a device) and no network.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
@@ -26,11 +27,13 @@ import {
 } from '../src/modules/accounts/useCases/systemAccounts';
 import { AI_DISCLOSURE_VERSION, createSqliteAiConsentRepository } from '../src/modules/settings';
 import { createSqliteAiDraftRepository } from '../src/modules/transactions/repositories/sqliteAiDraftRepository';
-import type { AiCommandDraft, AiCommandPlan } from '../src/modules/transactions/types';
+import type { Category, Subcategory } from '../src/modules/categories';
+import type { AiCommandDraft, AiCommandPlan, Transaction } from '../src/modules/transactions/types';
 import { AiAssistantScreen } from '../src/modules/transactions/ui/AiAssistantScreen';
 import {
   applyClarificationAnswer, buildClarificationQuestions, describeAiAction, normalizeAiCommandPlan,
 } from '../src/modules/transactions/useCases/aiCommandPlanner';
+import { buildGeminiRevisionPrompt } from '../src/services/geminiCommandService';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 
 jest.setTimeout(30000);
@@ -188,8 +191,8 @@ describe('7(d) a debit account that shares its name with an active loan is asked
     const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation, targetName: 'Banco', fields }), context);
     const answered = normalizeAiCommandPlan(applyClarificationAnswer(plan, questionOf(plan, context)!, 'savings', context), context);
     expect(answered.actions[0]!.targetId).toBe('savings');
-    expect(describeAiAction(answered.actions[0]!)).toContain('Ahorros');
-    expect(describeAiAction(answered.actions[0]!)).not.toContain('Banco');
+    expect(describeAiAction(answered.actions[0]!, context)).toContain('Ahorros');
+    expect(describeAiAction(answered.actions[0]!, context)).not.toContain('Banco');
   });
 
   test.each([
@@ -200,6 +203,164 @@ describe('7(d) a debit account that shares its name with an active loan is asked
     const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation: 'delete', targetName: 'Banco', fields: {} }), context);
     expect(plan.actions[0]!.targetId).toBe('bank');
     expect(questionOf(plan, context)).toBeUndefined();
+  });
+});
+
+describe('risk 36: the review names the record that will change, and the plan never carries it', () => {
+  const account = (id: string, name: string) => ({ id, name, type: 'savingsAccount', status: 'active', currency: 'COP',
+    balance: { amount: 0, currency: 'COP' }, createdAt: '2026-01-01', updatedAt: '2026-01-01' }) as Account;
+  const movement = { id: 'tx', accountId: 'a', amount: 87654, currency: 'COP', type: 'expense', direction: 'outflow', status: 'posted',
+    description: 'Farmacia sintética', date: '2026-10-05', createdAt: '2026-10-05', updatedAt: '2026-10-05' } as unknown as Transaction;
+  // The target comes after the 20 movements a question offers.
+  const older = Array.from({ length: 25 }, (_, index) => ({ ...movement, id: `other-${index}`, description: `Otro ${index}` }));
+  const context = { accounts: [account('a', 'Ahorros'), account('n', 'Nómina'), { ...account('c', 'Visa sintética'), type: 'creditCard' } as Account],
+    transactions: [...older, movement],
+    categories: [{ id: 'cat', name: 'Comida', type: 'expense' }] as Category[],
+    subcategories: [{ id: 'sub', name: 'Mercado', categoryId: 'cat', isActive: true }] as Subcategory[] };
+
+  test.each([
+    ['debitAccount', 'a', 'Ahorros'], ['creditCard', 'c', 'Visa sintética'], ['transaction', 'tx', 'Farmacia sintética'], ['category', 'cat', 'Comida'], ['subcategory', 'sub', 'Mercado'],
+  ])('acceptance: %s with the ID of one record and the name of another shows the one of the ID', (entity, targetId, expected) => {
+    for (const operation of ['update', 'delete']) {
+      const plan = normalizeAiCommandPlan(planOf({ entity, operation, targetId, targetName: 'Nómina', fields: {} }), context);
+      expect(plan.actions[0]!.targetId).toBe(targetId);
+      expect(describeAiAction(plan.actions[0]!, context)).toContain(expected);
+      expect(describeAiAction(plan.actions[0]!, context)).not.toContain('Nómina');
+    }
+  });
+
+  test('acceptance: tapping a movement leaves its text, amount and date out of what a correction sends to Gemini', () => {
+    const only = { ...context, transactions: [movement] };
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'transaction', operation: 'delete', fields: {} }), only);
+    const question = buildClarificationQuestions(plan, only).find(item => item.field === 'targetId')!;
+    const answered = normalizeAiCommandPlan(applyClarificationAnswer(plan, question, 'tx', only), only);
+    const answerLabel = question.options.find(item => item.value === 'tx')!.label;
+    expect(answerLabel).toMatch(/Farmacia.*87.?654.*2026-10-05/);
+    expect(answered.actions[0]!.targetId).toBe('tx');
+    const prompt = buildGeminiRevisionPrompt({ catalog: only, correction: 'mejor otra cosa', currentPlan: answered, now: FINANCIAL_TEST_DATE,
+      text: 'mejor otra cosa', timeZone: 'America/Bogota', clarificationHistory: [{ actionId: question.actionId, answerLabel, answerValue: 'tx',
+        answeredAt: '2026-10-05', contextLabel: question.contextLabel, field: question.field, id: 'answer', prompt: question.prompt }] });
+    expect(prompt).toContain('"targetId":"tx"');
+    expect(prompt).not.toMatch(/Farmacia|87.?654/);
+    expect(JSON.stringify(answered)).not.toContain('2026-10-05');
+    expect(describeAiAction(answered.actions[0]!, only)).toContain('Farmacia sintética');
+  });
+
+  test('acceptance: a tapped account that disappears is asked about again, never replaced by its namesake', () => {
+    const twins = { ...context, accounts: [account('x', 'Ahorros'), account('y', 'Ahorros')] };
+    const plan = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', operation: 'delete', targetName: 'Ahorros', fields: {} }), twins);
+    const question = buildClarificationQuestions(plan, twins).find(item => item.field === 'targetId')!;
+    const answered = applyClarificationAnswer(plan, question, 'x', twins);
+    const later = { ...twins, accounts: [account('y', 'Ahorros')] };
+    const reopened = normalizeAiCommandPlan(answered, later);
+    expect(reopened.actions[0]!.targetId).not.toBe('y');
+    expect(buildClarificationQuestions(reopened, later).some(item => item.field === 'targetId')).toBe(true);
+  });
+});
+
+describe('risk 31: an AI edit neither repeats the notes nor brings installments back', () => {
+  async function withPurchase(input: Row = {}) {
+    const f = await financialIntegrityFixture();
+    const { transaction } = await f.save({ accountId: 'card', merchantName: 'Compra', operationType: 'Crédito', amount: 60000,
+      installmentCountInput: '3', notes: 'Regalo', ...input });
+    let draft = 0;
+    const edit = (fields: Row) => executeAiCommandPlan(manageSQLiteDatabase(f.database), `draft-notes-${draft++}`,
+      planOf({ entity: 'transaction', operation: 'update', targetId: transaction.id, fields }));
+    const notes = () => (f.native.prepare('SELECT notes FROM transactions WHERE id = ?').all(transaction.id)[0] as Row).notes;
+    const plans = () => f.native.prepare('SELECT installment_count, total_amount FROM installment_purchases').all();
+    return { f, edit, notes, plans };
+  }
+
+  test('acceptance: repeated edits keep the notes, the plan and every balance', async () => {
+    const { f, edit, notes, plans } = await withPurchase();
+    try {
+      const before = { plans: plans(), summary: await f.snapshot() };
+      expect(notes()).toBe('Crédito • Regalo | Cuotas: 3');
+      await edit({ description: 'Uno' });
+      await edit({ description: 'Dos' });
+      expect(notes()).toBe('Crédito • Regalo | Cuotas: 3');
+      expect(plans()).toEqual(before.plans);
+      expect(await f.snapshot()).toEqual(before.summary);
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: from 3 installments to 1, a later edit does not recreate the plan', async () => {
+    const { f, edit, notes, plans } = await withPurchase();
+    try {
+      const debt = (await f.snapshot()).debt;
+      await edit({ installmentCount: 1 });
+      expect(plans()).toEqual([]);
+      expect(notes()).toBe('Crédito • Regalo');
+      await edit({ description: 'Compra renombrada' });
+      expect(plans()).toEqual([]);
+      expect(notes()).toBe('Crédito • Regalo');
+      expect((await f.snapshot()).debt).toBe(debt);
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: notes that earlier versions repeated do not recreate a plan, and are cleaned', async () => {
+    const { f, edit, notes, plans } = await withPurchase({ installmentCountInput: '1' });
+    try {
+      f.native.exec("UPDATE transactions SET notes = 'Crédito • Crédito • Regalo | Cuotas: 3 | Sin intereses: 2'");
+      await edit({ description: 'Compra renombrada' });
+      expect(plans()).toEqual([]);
+      expect(notes()).toBe('Crédito • Regalo');
+    } finally { f.native.close(); }
+  });
+
+  test.each([[' | Sin intereses: 1', 1], ['', 0]])('acceptance: repeated notes with a live plan keep the last terms («Cuotas: 4%s»)', async (last, interestFree) => {
+    const { f, edit, notes, plans } = await withPurchase({ installmentCountInput: '4' });
+    try {
+      const before = plans();
+      f.native.exec(`UPDATE transactions SET notes = 'Crédito • Crédito • Regalo | Cuotas: 6 | Sin intereses: 2 | Cuotas: 4${last}'`);
+      await edit({ description: 'Compra renombrada' });
+      expect(plans()).toEqual(before);
+      expect(notes()).toBe(`Crédito • Regalo | Cuotas: 4${interestFree ? ' | Sin intereses: 1' : ''}`);
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: an old purchase with no stored payment method keeps its plan and statement', async () => {
+    const { f, edit, plans } = await withPurchase();
+    try {
+      f.native.exec('UPDATE transactions SET payment_method = NULL');
+      const statements = () => f.native.prepare('SELECT total_amount FROM credit_card_statements ORDER BY id').all();
+      const before = { plans: plans(), statements: statements(), summary: await f.snapshot() };
+      expect(before.statements).not.toEqual([]);
+      await edit({ description: 'Compra renombrada' });
+      expect({ plans: plans(), statements: statements(), summary: await f.snapshot() }).toEqual(before);
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: changing the installments replaces their note and keeps the interest-free ones', async () => {
+    const { f, edit, notes, plans } = await withPurchase({ installmentCountInput: '6', hasInterestFreeInstallments: true, interestFreeInstallmentCountInput: '2' });
+    try {
+      expect(notes()).toBe('Crédito • Regalo | Cuotas: 6 | Sin intereses: 2');
+      await edit({ installmentCount: 4 });
+      expect(notes()).toBe('Crédito • Regalo | Cuotas: 4 | Sin intereses: 2');
+      expect(plans()).toEqual([{ installment_count: 4, total_amount: 60000 }]);
+      await edit({ notes: 'Cumpleaños' });
+      expect(notes()).toBe('Crédito • Cumpleaños | Cuotas: 4 | Sin intereses: 2');
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: repeated edits of a transfer keep its notes and both balances', async () => {
+    const { f, edit, notes } = await withPurchase({ accountId: 'bank', targetAccountId: 'target', operationType: 'Débito',
+      transactionType: 'internalTransfer', installmentCountInput: '1' });
+    try {
+      const before = await f.snapshot();
+      await edit({ description: 'Uno' });
+      await edit({ description: 'Dos' });
+      expect(notes()).toBe('Transferencia • Regalo');
+      expect(await f.snapshot()).toEqual(before);
+    } finally { f.native.close(); }
+  });
+
+  test('acceptance: a debit expense does not repeat its prefix', async () => {
+    const { f, edit, notes } = await withPurchase({ accountId: 'bank', operationType: 'Débito', installmentCountInput: '1' });
+    try {
+      await edit({ description: 'Otro' });
+      expect(notes()).toBe('Débito • Regalo');
+    } finally { f.native.close(); }
   });
 });
 
@@ -255,6 +416,19 @@ describe('7(c) a cancelled draft stays cancelled', () => {
     await createSqliteAiConsentRepository(f.database).saveAiConsentVersion(AI_DISCLOSURE_VERSION);
     return openScreen(true, undefined, f);
   };
+
+  test('acceptance (risk 36): the screen names the account that will be closed, not the name the model gave', async () => {
+    const f = await financialIntegrityFixture({ managed: true });
+    f.native.exec("UPDATE accounts SET name = 'Ahorros sintéticos' WHERE id = 'bank'");
+    await createSqliteAiDraftRepository(f.database).saveActiveDraft({ ...draftWithQuestions, phase: 'review',
+      plan: planOf({ entity: 'debitAccount', operation: 'delete', targetId: 'bank', targetName: 'Nómina', fields: {} }) });
+    const { view } = await openScreen(false, undefined, f);
+    try {
+      const shown = view.root.findAllByType(Text).map(item => [item.props.children].flat().join(''));
+      expect(shown.find(text => text.startsWith('Eliminar cuenta débito'))).toMatch(/^Eliminar cuenta débito: Ahorros sintéticos/);
+      expect(shown.join('\n')).not.toContain('Nómina');
+    } finally { await act(async () => view.unmount()); f.native.close(); }
+  });
 
   test('acceptance: cancelling while Gemini revises the draft does not bring it back', async () => {
     let respond!: (value: unknown) => void;

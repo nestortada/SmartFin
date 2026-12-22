@@ -925,8 +925,9 @@ export function applyClarificationAnswer(
 
   if (question.field === 'targetId') {
     action.targetId = value === null ? null : String(value);
-    // The answer replaces the name the model proposed: it is the one that resolves a written answer and the one the review shows.
-    if (value !== null) action.targetName = question.options.find(item => item.value === trimmedValue)?.label ?? String(value);
+    // The answer replaces the name the model proposed. A tapped option resolves only by ID, and its label (a movement's
+    // amount and date) stays out of the plan: a correction sends the plan to Gemini.
+    if (value !== null) action.targetName = question.options.some(item => item.value === trimmedValue) ? undefined : String(value);
   } else {
     (action.fields as Record<string, unknown>)[question.field] = value;
   }
@@ -1151,15 +1152,20 @@ export function updateAiActionField(
   return updated;
 }
 
-export function describeAiAction(action: AiCommandAction): string {
+export function describeAiAction(action: AiCommandAction, context?: AiPlanningContext): string {
   const verbs: Record<AiActionOperation, string> = { create: 'Crear', update: 'Actualizar', delete: 'Eliminar' };
   const entities: Record<AiActionEntity, string> = {
     transaction: 'movimiento', debitAccount: 'cuenta débito', creditCard: 'tarjeta de crédito', category: 'categoría', subcategory: 'subcategoría',
     subscription: 'suscripción (cobro esperado)',
   };
   const fields = action.fields as Record<string, unknown>;
-  // An edit or a deletion names the record it touches; the proposed values are listed below it.
-  const detail = action.operation !== 'create' && action.targetName ? action.targetName
+  // An edit or a deletion names the record its ID points to, whatever name the model gave; the proposed values are listed below it.
+  const target = action.operation !== 'create' && context
+    ? targetOptions(action, { ...context, transactions: context.transactions.filter(item => item.id === action.targetId) })
+      .find(item => item.value === action.targetId)?.label
+    : undefined;
+  const detail = target ? target
+    : action.operation !== 'create' && action.targetName ? action.targetName
     : typeof fields.description === 'string' ? fields.description
     : typeof fields.name === 'string' ? fields.name
     : action.targetName ?? action.targetId ?? '';

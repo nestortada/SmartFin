@@ -99,6 +99,12 @@ function buildRecurringIncome(
   };
 }
 
+/** The user's own part of stored notes: saving adds the prefix and the installments again (earlier AI edits repeated them). */
+function userNotes(notes?: string): string | undefined {
+  return notes?.replace(/^(?:(?:Transferencia|Débito|Crédito)\s*•\s*)+/, '')
+    .replace(/(?:\s*\|\s*Cuotas:\s*\d+(?:\s*\|\s*Sin intereses:\s*\d+)?)+\s*$/i, '');
+}
+
 async function executeAction(
   database: SmartFinSQLiteDatabase,
   action: AiCommandAction,
@@ -253,12 +259,12 @@ async function executeAction(
   const selectedAccount = accounts.find(account => account.id === accountId);
   // D-G7 7(a): a credit purchase waiting on «Tarjeta por clasificar» stays credit and keeps the card hint that classifies it.
   const unclassifiedPurchase = existing?.paymentMethod === 'credit' && accountId === existing.accountId && isSystemAccount({ id: accountId });
-  const existingInstallments = existing?.paymentMethod === 'credit'
+  const existingInstallments = existing
     ? (await creditCardRepository.getInstallmentPurchases([existing.accountId])).find(p => p.transactionId === existing.id) : undefined;
-  const installmentCount = action.fields.installmentCount ?? existingInstallments?.installmentCount ??
-    Number(/Cuotas: (\d+)/.exec(existing?.notes ?? '')?.[1] ?? 1);
+  // The plan row says whether there are installments: notes of an old edit may still name a plan that was removed.
+  const installmentCount = action.fields.installmentCount ?? existingInstallments?.installmentCount ?? 1;
   const interestFreeCount = action.fields.interestFreeInstallmentCount ??
-    Number(/Sin intereses: (\d+)/.exec(existing?.notes ?? '')?.[1] ?? 0);
+    (existingInstallments ? Number(/Sin intereses:\s*(\d+)\s*$/i.exec(existing?.notes ?? '')?.[1] ?? 0) : 0);
   const result = await saveManualTransaction({
     accountId,
     accountRepository,
@@ -274,7 +280,7 @@ async function executeAction(
     installmentCountInput: String(installmentCount),
     interestFreeInstallmentCountInput: String(interestFreeCount),
     merchantName: requiredString(action.fields.description ?? existing?.description, 'Falta la descripcion del movimiento.'),
-    notes: action.fields.notes ?? existing?.notes,
+    notes: action.fields.notes ?? userNotes(existing?.notes),
     now: new Date(),
     operationType: selectedAccount?.type === 'creditCard' || unclassifiedPurchase ? 'Crédito' : 'Débito',
     targetAccountId,

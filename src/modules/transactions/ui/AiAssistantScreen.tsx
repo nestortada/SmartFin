@@ -179,7 +179,7 @@ export function AiAssistantScreen({
                     <Text style={[styles.reviewIndexText, { color: palette.primary }]}>{index + 1}</Text>
                   </View>
                   <View style={styles.reviewCopy}>
-                    <Text style={[styles.reviewText, { color: palette.text }]}>{describeAiAction(action)}</Text>
+                    <Text style={[styles.reviewText, { color: palette.text }]}>{describeAiAction(action, controller.context)}</Text>
                     {controller.context ? buildEditableFields(action, controller.draft!.plan, controller.context, sourceText).map(field => (
                       <EditableReviewValue
                         field={field}

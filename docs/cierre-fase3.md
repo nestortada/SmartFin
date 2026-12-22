@@ -1,6 +1,6 @@
 # Fase 3: cierre (privacidad y fiabilidad del asistente de IA)
 
-22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a la implementación de 3.5C. La documentación del cierre (3.6) se escribió sobre `87afadc6` y se actualizó con 3.5C.
+22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a la implementación de 3.5D. La documentación del cierre (3.6) se escribió sobre `87afadc6` y se actualizó con 3.5C y 3.5D.
 Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 35. **La prueba manual en el teléfono real está pendiente**
 ([PLAN.md](fase-3/PLAN.md) §7). Merge a `main`: pendiente de la autorización del propietario, sin squash.
 
@@ -24,7 +24,8 @@ Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 3
 | 3.4, cierre | Campaña del Keystore, [evidencia](validacion-fase3-4/README.md) | `aef4c991` … `76e73e00` |
 | 3.5A | Tasas, respuestas libres, coincidencias ambiguas, más campos y correcciones | `9b825c48` → `c4ab93d6` |
 | 3.5B | Cuentas del planificador, 400 por clave inválida, cuota de manejo, moneda y espacios | `61228a34` → `df90a593`; `f01407d5` → `87afadc6` |
-| 3.5C | D-G7 7(a), 7(c) y 7(d), y corte del dictado al salir; pedida por el propietario tras el cierre documental (2026-12-22) | `2bcc59ce` → el commit que actualiza este documento |
+| 3.5C | D-G7 7(a), 7(c) y 7(d), y corte del dictado al salir; pedida por el propietario tras el cierre documental (2026-12-22) | `2bcc59ce` → `54f2aeea` |
+| 3.5D | Riesgos 31 y 36, y la fuga del 37; pedida por el propietario (2026-12-22) | El commit que actualiza este documento |
 
 ## 3. Decisiones
 
@@ -114,31 +115,33 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 29. **Baja.** Una copia SQLite incluye los borradores de IA. La publicación de respaldos está desactivada (`BACKUP_PUBLICATION_UI_ENABLED`).
 30. **Baja.** Sin `dataExtractionRules`, la transferencia entre dispositivos de Android 12+ podría copiar SQLite (anterior a la fase). La clave cifrada no se puede leer sin su alias.
 
-**Detectados al corregir 3.5C** (anteriores a ella; no se tocaron)
+**Detectados al corregir 3.5C** (31, 35, 36 y 37 se corrigieron en 3.5D; se conserva la numeración)
 
-31. **Media.** Cada edición con la IA repite el prefijo y las cuotas en las notas («Crédito • Crédito • … | Cuotas: 3 | Cuotas: 3»). Si una compra pasa de 3 cuotas a 1, la siguiente edición con la IA lee la nota vieja y vuelve a crear el plan de 3. La deuda no cambia, pero sí los cargos del extracto. Ya ocurría con tarjetas reales; desde 7(a), también en «Tarjeta por clasificar». Corregirlo es un cambio financiero y necesita aprobación.
+31. **Corregido en 3.5D** (aprobado por el propietario, 2026-12-22). Cada edición con la IA repetía el prefijo y las cuotas en las notas, y una compra pasada de 3 cuotas a 1 recuperaba el plan de 3 en la siguiente edición. Ahora la fila del plan es la única fuente y las notas se limpian al editar. **Residuo, medio:** las notas que versiones anteriores dejaron repetidas y que la IA no vuelva a tocar aún pueden mostrar cuotas viejas, o recrear el plan desde el formulario manual o el cambio rápido, que leen la nota.
 32. **Media.** Con PIN o huella, conceder el permiso de micrófono puede arrancar el dictado detrás de la pantalla de bloqueo, porque el diálogo del sistema pasa la app a segundo plano. Por lectura; falta el teléfono (paso 11).
 33. **Baja.** 7(d) no vuelve a preguntar si el usuario ya respondió qué cuenta y una corrección posterior cambia a otra que también se llama como un préstamo. Se elige la débito, nunca el préstamo.
 34. **Baja.** Si el modelo enviara `answeredFields`, que el esquema no pide, la primera interpretación lo aceptaría y se saltarían la pregunta de 7(d) y la guarda de importes.
-35. **Baja.** Si el registro elegido desaparece y queda otro con el mismo nombre, el borrador reabierto puede mostrar ese otro. Por lectura, la revisión financiera del borrador impide confirmarlo.
-36. **Media.** Si Gemini envía el ID de un registro y el nombre de otro, la revisión muestra el nombre y se actúa sobre el ID. Por lectura, anterior a 3.5C. Se arreglaría tomando el nombre del registro resuelto.
+35. **Corregido en 3.5D.** Si el registro tocado desaparece, se vuelve a preguntar; no se sustituye por otro con el mismo nombre.
+36. **Corregido en 3.5D.** La revisión nombra el registro al que apunta el ID, aunque Gemini envíe el nombre de otro.
+37. **Corregido en 3.5D antes de publicarse.** Desde `54f2aeea`, tocar un movimiento guardaba su descripción, importe y fecha en el plan, que se envía a Gemini al corregir. Un borrador creado con ese commit los conserva: si se instaló, cancela el borrador activo.
+38. **Baja.** Al corregir un borrador sobre un movimiento se envía su identificador interno, que revela cuándo se creó. El aviso solo nombra los de cuentas, categorías y subcategorías. Cambiar el texto obliga a pedir otra vez el consentimiento.
 
 ## 7. Resultados de verificación
 
-Corrida del 2026-12-22 con el código de 3.5C (TZ America/Bogota, Node en Windows). La de `87afadc6`, antes de 3.5C, dio 143 suites y 2438 pruebas aprobadas, con 0 fallidas:
+Corrida del 2026-12-22 con el código de 3.5D (TZ America/Bogota, Node en Windows). La de `54f2aeea` (3.5C) dio 144 suites y 2462 pruebas aprobadas; la de `87afadc6`, 143 y 2438; ambas con 0 fallidas:
 
 | Verificación | Resultado |
 |---|---|
 | `npm run typecheck` | Sin errores |
 | `npm run lint` | 0 errores, 9 advertencias (las mismas que en 3.0) |
-| Jest completo, en tres partes simultáneas (`--shard`) | 144 suites aprobadas, 7 omitidas (151); 2462 pruebas aprobadas, 14 omitidas (2476); 0 fallidas |
+| Jest completo, en cuatro partes simultáneas (`--shard`) | 144 suites aprobadas, 7 omitidas (151); 2479 pruebas aprobadas, 14 omitidas (2493); 0 fallidas |
 | `npm run test:reproductions -- --runInBand` | 4/4 suites, 6/6 pruebas; ninguna es de la Fase 3 |
 | `npm run skills:check` y `git diff --check` | Copias idénticas; limpio |
 | Pruebas de hooks | No repetidas en 3.6; última cifra, 357/357 en 3.5B |
 
 - **Android:** solo la [campaña del Keystore](validacion-fase3-4/README.md) (8/8 ejecuciones en emuladores API 24 y API 35). En 3.6 no se compiló ni se ejecutó nada en Android.
-- **Revisores:** en 3.6, `security-privacy-reviewer` aprobó con condiciones y sus correcciones de texto están aplicadas. En 3.5C, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer` aprobaron con condiciones la primera versión, y sus hallazgos se corrigieron o figuran en los riesgos 31 a 36.
+- **Revisores:** en 3.6, `security-privacy-reviewer` aprobó con condiciones y sus correcciones de texto están aplicadas. En 3.5C, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer` aprobaron con condiciones la primera versión, y sus hallazgos se corrigieron o figuran en los riesgos 31 a 36. En 3.5D, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer`, con condiciones, la versión anterior al último ajuste.
 
-**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 31, 32 y 36.
+**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 32, 38 y el residuo del 31.
 
 Siguiente etapa: Fase 4 (UX), no iniciada.
