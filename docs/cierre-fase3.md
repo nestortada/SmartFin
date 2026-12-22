@@ -1,6 +1,6 @@
 # Fase 3: cierre (privacidad y fiabilidad del asistente de IA)
 
-22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a la implementación de 3.5F. La documentación del cierre (3.6) se escribió sobre `87afadc6` y se actualizó con 3.5C, 3.5D, 3.5E y 3.5F.
+22 de diciembre de 2026, America/Bogota. Rama `fase-3`, de `3800d81b` (`main`) a la implementación de 3.5G. La documentación del cierre (3.6) se escribió sobre `87afadc6` y se actualizó con 3.5C, 3.5D, 3.5E, 3.5F y 3.5G.
 Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 35. Prueba manual en el emulador API 35: [12 de 20 pasos ejecutados](validacion-fase3-6/README.md). **La prueba manual en el teléfono real está pendiente**
 ([PLAN.md](fase-3/PLAN.md) §7). Merge a `main`: pendiente de la autorización del propietario, sin squash.
 
@@ -28,6 +28,7 @@ Validación Android: campaña del Keystore aprobada en emuladores API 24 y API 3
 | 3.5D | Riesgos 31 y 36, y la fuga del 37; pedida por el propietario (2026-12-22) | `8ecb68e0` |
 | 3.5E | Riesgos 32 y 39, vistos en el emulador; pedida por el propietario (2026-12-22) | `58532902` |
 | 3.5F | Residuo del riesgo 32, visto al repetir el paso 11; pedida por el propietario (2026-12-22) | `4c1c1243` |
+| 3.5G | Riesgo 41, visto por el propietario en el teléfono; pedida por el propietario (2026-12-22) | `474647d1` |
 
 ## 3. Decisiones
 
@@ -132,23 +133,27 @@ Severidad: **alta** (fallo de privacidad o de dinero probable), **media** (posib
 
 39. **Corregido en 3.5E y comprobado en el emulador API 35.** Con el tamaño de letra y el de pantalla al máximo a la vez, el campo de texto tapaba «Revisar y activar» en «Hablar con IA». Ahora el campo ocupa su propio espacio y no se superpone. Jest no calcula tamaños: la prueba solo comprueba el estilo. Con el teclado abierto a ese tamaño, «Interpretar» también se ve entero.
 40. **Salir de la app justo al tocar el micrófono (bajo, sin reproducir).** Con el permiso ya concedido, si la app pasa a segundo plano antes de que el dictado arranque, podría arrancar después del corte. Ya podía ocurrir antes de 3.5F, que alarga la ventana lo que tarda un render. Corrección posible: no arrancar con la app en segundo plano.
+41. **Corregido en 3.5G; falta comprobarlo en el teléfono.** Gemini podía enlazar un registro nuevo con una categoría, subcategoría o cuenta que su plan no creaba. SmartFin preguntaba el dato, pero conservaba el enlace roto y rechazaba todo el lote al confirmar, sin escribir nada («La referencia del plan todavía no existe»). Ahora el enlace roto se descarta en los registros nuevos y se pregunta el dato; en las ediciones se sigue rechazando. Un borrador guardado con la versión anterior también se puede confirmar. Una corrección que enlaza otro registro ya no recupera la respuesta anterior ni la subcategoría de la categoría anterior. No se vio la respuesta real de Gemini: el fallo se reprodujo en Node con el mismo mensaje. Sin prueba propia, solo por lectura: una suscripción, la categoría de una subcategoría nueva y una compra a cuotas con el enlace roto.
+42. **Escribir una categoría nueva al editar un borrador pierde el enlace (medio, previo, confirmado por lectura).** `updateAiActionField` borra el enlace que acaba de crear: se vuelve a preguntar la categoría, y la nueva se crea igualmente al confirmar aunque se elija otra. Escribirla dos veces repite el identificador y da error. Responder la pregunta inicial con una categoría nueva sí funciona.
+43. **Una corrección que solo nombra otra cuenta conserva la anterior (medio, previo, reproducido en Node).** Si Gemini devuelve el nombre de la cuenta sin su ID, se restaura la cuenta ya respondida y el movimiento se guarda en ella. La revisión final muestra la cuenta que se va a usar.
+44. **Otros enlaces incoherentes del plan (bajo, previo, por lectura).** Un enlace a una acción posterior se rechaza al confirmar. Uno a una acción de otro tipo no se detecta al preguntar. Una subcategoría nueva del mismo plan se conserva aunque la corrección cambie la categoría.
 
 ## 7. Resultados de verificación
 
-Corrida del 2026-12-22 con el código de 3.5F (TZ America/Bogota, Node en Windows). La de `58532902` (3.5E) dio 145 suites y 2483 pruebas aprobadas; la de `8ecb68e0` (3.5D) dio 144 suites y 2479 pruebas aprobadas; la de `54f2aeea` (3.5C) dio 144 suites y 2462 pruebas aprobadas; la de `87afadc6`, 143 y 2438; todas con 0 fallidas:
+Corrida del 2026-12-22 con el código de 3.5G (TZ America/Bogota, Node en Windows). La de `4c1c1243` (3.5F) dio 145 suites y 2484 pruebas aprobadas; la de `58532902` (3.5E) dio 145 suites y 2483 pruebas aprobadas; la de `8ecb68e0` (3.5D) dio 144 suites y 2479 pruebas aprobadas; la de `54f2aeea` (3.5C) dio 144 suites y 2462 pruebas aprobadas; la de `87afadc6`, 143 y 2438; todas con 0 fallidas:
 
 | Verificación | Resultado |
 |---|---|
 | `npm run typecheck` | Sin errores |
 | `npm run lint` | 0 errores, 9 advertencias (las mismas que en 3.0) |
-| Jest completo, en cuatro partes simultáneas (`--shard`) | 145 suites aprobadas, 7 omitidas (152); 2484 pruebas aprobadas, 14 omitidas (2498); 0 fallidas |
+| Jest completo, en cuatro partes simultáneas (`--shard`) | 146 suites aprobadas, 7 omitidas (153); 2501 pruebas aprobadas, 14 omitidas (2515); 0 fallidas |
 | `npm run test:reproductions -- --runInBand` | 4/4 suites, 6/6 pruebas; ninguna es de la Fase 3 |
 | `npm run skills:check` y `git diff --check` | Copias idénticas; limpio |
 | Pruebas de hooks | No repetidas en 3.6; última cifra, 357/357 en 3.5B |
 
-- **Android:** solo la [campaña del Keystore](validacion-fase3-4/README.md) (8/8 ejecuciones en emuladores API 24 y API 35). Después de 3.5D, [prueba manual en el emulador API 35](validacion-fase3-6/README.md) con las versiones `bd947ba1` y `8ecb68e0`: 12 de 20 pasos ejecutados, uno con fallo (riesgo 39). Los pasos 11 y 14 se repitieron con `58532902` (3.5E): el 14 pasa y el 11 dejaba un residuo. El 11 se repitió con `4c1c1243` (3.5F) y pasa 15 de 15. Nada se probó en un teléfono.
-- **Revisores:** en 3.6, `security-privacy-reviewer` aprobó con condiciones y sus correcciones de texto están aplicadas. En 3.5C, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer` aprobaron con condiciones la primera versión, y sus hallazgos se corrigieron o figuran en los riesgos 31 a 36. En 3.5D, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer`, con condiciones, la versión anterior al último ajuste. En 3.5E, `security-privacy-reviewer`, `test-reviewer` y `code-quality-reviewer` aprobaron con condiciones; las dos de código se aplicaron después (descartar el texto tardío y ampliar el límite de tiempo de la prueba) y no se volvieron a revisar. Las de Android se comprobaron después en el emulador, con PIN. En 3.5F, `code-quality-reviewer` y `test-reviewer` aprobaron, y `security-privacy-reviewer` aprobó a condición de repetir el paso 11, ya cumplida.
+- **Android:** solo la [campaña del Keystore](validacion-fase3-4/README.md) (8/8 ejecuciones en emuladores API 24 y API 35). Después de 3.5D, [prueba manual en el emulador API 35](validacion-fase3-6/README.md) con las versiones `bd947ba1` y `8ecb68e0`: 12 de 20 pasos ejecutados, uno con fallo (riesgo 39). Los pasos 11 y 14 se repitieron con `58532902` (3.5E): el 14 pasa y el 11 dejaba un residuo. El 11 se repitió con `4c1c1243` (3.5F) y pasa 15 de 15. El propietario probó `4c1c1243` en su teléfono y encontró el riesgo 41; los demás resultados del teléfono están por registrar. 3.5G no se ha probado en Android.
+- **Revisores:** en 3.6, `security-privacy-reviewer` aprobó con condiciones y sus correcciones de texto están aplicadas. En 3.5C, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer` aprobaron con condiciones la primera versión, y sus hallazgos se corrigieron o figuran en los riesgos 31 a 36. En 3.5D, `financial-reviewer` y `test-reviewer` aprobaron la versión final; `security-privacy-reviewer` y `code-quality-reviewer`, con condiciones, la versión anterior al último ajuste. En 3.5E, `security-privacy-reviewer`, `test-reviewer` y `code-quality-reviewer` aprobaron con condiciones; las dos de código se aplicaron después (descartar el texto tardío y ampliar el límite de tiempo de la prueba) y no se volvieron a revisar. Las de Android se comprobaron después en el emulador, con PIN. En 3.5F, `code-quality-reviewer` y `test-reviewer` aprobaron, y `security-privacy-reviewer` aprobó a condición de repetir el paso 11, ya cumplida. En 3.5G, `financial-reviewer` y `code-quality-reviewer` aprobaron la versión final, después de corregir los fallos que encontraron en las dos anteriores.
 
-**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 38 y 40 y el residuo del 31.
+**Veredicto:** implementada y validada en Node, pero **la fase no está cerrada**. Faltan la prueba manual en el teléfono y la decisión del propietario sobre los riesgos 6, 38, 40, 42, 43 y 44 y el residuo del 31.
 
 Siguiente etapa: Fase 4 (UX), no iniciada.
