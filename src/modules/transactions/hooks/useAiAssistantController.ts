@@ -71,6 +71,11 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     for (const field of Object.keys(aliases)) {
       const reference = field.replace(/Id$/, 'Ref');
       const name = field.replace(/Id$/, 'Name');
+      // Gemini may repeat the current ID in the link field: it is the same ID, not another record.
+      if (previous[field] && fields[reference] === previous[field] && (fields[field] == null || fields[field] === previous[field])) {
+        fields[field] = previous[field];
+        fields[reference] = undefined;
+      }
       const saved = field === 'categoryId' ? context.categories : field === 'subcategoryId' ? context.subcategories : context.accounts;
       // A record created by the plan may be named by its bank, or renamed by this correction.
       const created = [current, revised].flatMap(plan => {
@@ -87,7 +92,9 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
       if (!relinked && !moved && !renamed && !ofOldCategory) continue;
       replaced.add(`${action.id}.${field}`);
       if (renamed) fields[field] = undefined;
-      if (relinked || oldNames.includes(normalized(fields[name] as string | undefined))) fields[name] = undefined;
+      // A new name next to the link stays: if they contradict each other, the planner asks or decides by the name.
+      const linksNewRecord = relinked && revised.actions.some(item => item.clientRef === fields[reference]);
+      if (linksNewRecord || oldNames.includes(normalized(fields[name] as string | undefined))) fields[name] = undefined;
       for (const key of [field, ...(aliases[field] ?? [])]) {
         if (fields[key] === previous[key]) fields[key] = undefined;
       }

@@ -406,32 +406,34 @@ function ensureClientReference(
   plan: AiCommandPlan,
   reference: string | null | undefined,
   entities: AiActionEntity[],
+  saved: { id: string }[],
 ): void {
   if (!reference || plan.actions.some(action => action.clientRef === reference)) return;
   const candidates = plan.actions.filter(action =>
     action.operation === 'create' && entities.includes(action.entity) && !action.clientRef,
   );
   const exact = candidates.find(action => action.id === reference || normalizeReference(action.id) === reference);
-  const suffix = referenceSuffix(reference);
+  // A saved ID may end in a number too (`debit-card-…-2`).
+  const suffix = saved.some(item => item.id === reference) ? undefined : referenceSuffix(reference);
   const suffixMatches = suffix ? candidates.filter(action => referenceSuffix(action.id) === suffix) : [];
   const target = exact ?? (suffixMatches.length === 1 ? suffixMatches[0] : undefined);
   if (target) target.clientRef = reference;
 }
 
-function repairPlanReferences(plan: AiCommandPlan): void {
+function repairPlanReferences(plan: AiCommandPlan, context: AiPlanningContext): void {
   for (const action of plan.actions) {
     if (action.entity === 'subscription') {
-      ensureClientReference(plan, action.fields.accountRef, ['debitAccount', 'creditCard']);
-      ensureClientReference(plan, action.fields.categoryRef, ['category']);
-      ensureClientReference(plan, action.fields.subcategoryRef, ['subcategory']);
+      ensureClientReference(plan, action.fields.accountRef, ['debitAccount', 'creditCard'], context.accounts);
+      ensureClientReference(plan, action.fields.categoryRef, ['category'], context.categories);
+      ensureClientReference(plan, action.fields.subcategoryRef, ['subcategory'], context.subcategories);
     }
     if (action.entity === 'transaction') {
-      ensureClientReference(plan, action.fields.accountRef, ['debitAccount', 'creditCard']);
-      ensureClientReference(plan, action.fields.targetAccountRef, ['debitAccount', 'creditCard']);
-      ensureClientReference(plan, action.fields.categoryRef, ['category']);
-      ensureClientReference(plan, action.fields.subcategoryRef, ['subcategory']);
+      ensureClientReference(plan, action.fields.accountRef, ['debitAccount', 'creditCard'], context.accounts);
+      ensureClientReference(plan, action.fields.targetAccountRef, ['debitAccount', 'creditCard'], context.accounts);
+      ensureClientReference(plan, action.fields.categoryRef, ['category'], context.categories);
+      ensureClientReference(plan, action.fields.subcategoryRef, ['subcategory'], context.subcategories);
     } else if (action.entity === 'subcategory') {
-      ensureClientReference(plan, action.fields.categoryRef, ['category']);
+      ensureClientReference(plan, action.fields.categoryRef, ['category'], context.categories);
     }
   }
 }
@@ -440,17 +442,29 @@ const REFERENCE_FIELDS: Record<string, string> = {
   accountId: 'accountRef', categoryId: 'categoryRef', subcategoryId: 'subcategoryRef', targetAccountId: 'targetAccountRef',
 };
 
-// Risk 41 (fase 3): Gemini may link a new record to one its plan never creates. Without the dead reference the field is
-// asked for or keeps its resolved value. Edits keep it, so confirming rejects them instead of silently losing the change.
-function dropDeadReferences(plan: AiCommandPlan): void {
-  const created = new Set(plan.actions.map(action => action.clientRef));
-  for (const action of plan.actions) {
-    if (action.operation !== 'create') continue;
-    const fields = action.fields as Record<string, unknown>;
-    for (const field of Object.values(REFERENCE_FIELDS)) {
-      if (typeof fields[field] === 'string' && !created.has(fields[field])) fields[field] = undefined;
-    }
-  }
+// Risks 41 and 43 (fase 3): Gemini may link a record to one its plan never creates. When the link is the ID of a valid
+// saved record, and no name or ID contradicts it, it is used as that ID. Otherwise a new record loses it, so the field is
+// asked for or keeps its resolved value, and an edit keeps it: it is asked for too, and confirming rejects it instead of
+// silently losing the change.
+function resolveSavedLink(plan: AiCommandPlan, action: AiCommandAction, field: string, candidates: { id: string; name: string }[]): void {
+  const fields = action.fields as Record<string, unknown>;
+  const referenceField = REFERENCE_FIELDS[field] as string;
+  const reference = fields[referenceField];
+  if (typeof reference !== 'string' || plan.actions.some(candidate => candidate.clientRef === reference)) return;
+  const name = fields[field.replace(/Id$/, 'Name')] as string | null | undefined;
+  const record = candidates.find(item => item.id === reference && (!name || normalized(item.name) === normalized(name)));
+  if (record && (!fields[field] || fields[field] === reference)) fields[field] = reference;
+  else if (action.operation !== 'create') return;
+  fields[referenceField] = undefined;
+}
+
+// Subcategories a link may point to: they bring their category, so it must be the resolved one or, if the action does not
+// give any, one of a valid type.
+function linkableSubcategories(fields: { categoryId?: string | null; categoryName?: string | null; categoryRef?: string | null },
+  category: { id: string } | undefined, categories: { id: string }[], subcategories: AiPlanningContext['subcategories']) {
+  if (fields.categoryRef || (!category && (fields.categoryId || fields.categoryName))) return [];
+  const parents = category ? [category] : categories;
+  return subcategories.filter(item => item.isActive && parents.some(parent => parent.id === item.categoryId));
 }
 
 // Keys for a record the user names in an answer or an edit; a previous one may still be in the plan.
@@ -481,15 +495,20 @@ export function normalizeAiCommandPlan(
   context: AiPlanningContext,
 ): AiCommandPlan {
   const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
-  repairPlanReferences(clone);
-  dropDeadReferences(clone);
+  repairPlanReferences(clone, context);
   dropUnusedAnswerRecords(clone);
   for (const action of clone.actions) {
     if (action.entity === 'subscription') {
       const fields = action.fields;
-      const account = findUnique(context.accounts.filter(item => item.status === 'active' && !isSystemAccount(item) && item.currency === 'COP' && ['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(item.type)), fields.accountId, fields.accountName, item => item.name);
-      const category = findUnique(context.categories.filter(item => item.type === 'expense'), fields.categoryId, fields.categoryName, item => item.name);
-      const subcategory = findUnique(context.subcategories.filter(item => item.isActive && (!category || item.categoryId === category.id)), fields.subcategoryId, fields.subcategoryName, item => item.name);
+      const accounts = context.accounts.filter(item => item.status === 'active' && !isSystemAccount(item) && item.currency === 'COP' && ['cash', 'bankAccount', 'savingsAccount', 'creditCard'].includes(item.type));
+      const categories = context.categories.filter(item => item.type === 'expense');
+      resolveSavedLink(clone, action, 'accountId', accounts);
+      resolveSavedLink(clone, action, 'categoryId', categories);
+      const account = findUnique(accounts, fields.accountId, fields.accountName, item => item.name);
+      const category = findUnique(categories, fields.categoryId, fields.categoryName, item => item.name);
+      const subcategories = context.subcategories.filter(item => item.isActive && (!category || item.categoryId === category.id));
+      resolveSavedLink(clone, action, 'subcategoryId', linkableSubcategories(fields, category, categories, context.subcategories));
+      const subcategory = findUnique(subcategories, fields.subcategoryId, fields.subcategoryName, item => item.name);
       fields.accountId = account?.id ?? (fields.accountId === null ? null : undefined);
       fields.categoryId = category?.id ?? subcategory?.categoryId ?? (fields.categoryId === null ? null : undefined);
       fields.subcategoryId = subcategory?.id ?? (fields.subcategoryId === null ? null : undefined);
@@ -510,6 +529,12 @@ export function normalizeAiCommandPlan(
       const edited = action.operation === 'create' ? undefined : context.transactions.find(item => item.id === action.targetId);
       const accounts = context.accounts.filter(item =>
         (item.status === 'active' && !isSystemAccount(item)) || item.id === edited?.accountId || item.id === edited?.targetAccountId);
+      resolveSavedLink(clone, action, 'accountId', accounts);
+      const linkedType = action.fields.transactionType ?? edited?.type;
+      // Only a transfer has a target: in an edit of another type the link stays, so confirming rejects it.
+      resolveSavedLink(clone, action, 'targetAccountId', linkedType === 'internalTransfer' ? accounts : []);
+      const linkedCategories = context.categories.filter(item => !linkedType || linkedType === 'internalTransfer' || item.type === linkedType);
+      resolveSavedLink(clone, action, 'categoryId', linkedCategories);
       const account = findUnique(accounts, action.fields.accountId, action.fields.accountName, item => item.name);
       const target = findUnique(accounts, action.fields.targetAccountId, action.fields.targetAccountName, item => item.name);
       // A name given in an edit means a category of the saved movement's type; an ID already says which one.
@@ -518,6 +543,7 @@ export function normalizeAiCommandPlan(
         !type || type === 'internalTransfer' || category.type === type,
       );
       const category = findUnique(compatibleCategories, action.fields.categoryId, action.fields.categoryName, item => item.name);
+      resolveSavedLink(clone, action, 'subcategoryId', linkableSubcategories(action.fields, category, linkedCategories, context.subcategories));
       const subcategory = findUnique(context.subcategories, action.fields.subcategoryId, action.fields.subcategoryName, item => item.name);
       if (account) action.fields.accountId = account.id;
       else if (action.fields.accountId && !action.fields.accountRef) action.fields.accountId = undefined;
@@ -533,6 +559,7 @@ export function normalizeAiCommandPlan(
       // Keep invalid supplied dates so clarification cannot silently erase an edit.
       if (action.fields.amount !== undefined && action.fields.amount !== null && action.fields.amount <= 0) action.fields.amount = undefined;
     } else if (action.entity === 'subcategory') {
+      resolveSavedLink(clone, action, 'categoryId', context.categories);
       const category = findUnique(context.categories, action.fields.categoryId, action.fields.categoryName, item => item.name);
       if (category) action.fields.categoryId = category.id;
       else if (action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = undefined;
@@ -698,8 +725,11 @@ export function buildClarificationQuestions(
       const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context) } };
       for (const [field, reference] of Object.entries(REFERENCE_FIELDS)) {
         const name = fields[field.replace(/Id$/, 'Name')];
-        if (!name || fields[field] || fields[reference]) continue;
-        addQuestion(questions, plan, action, field, `No encuentro «${name}» en ${FIELD_LABELS[field]}. ¿Cuál quieres usar?`, 'string',
+        const deadLink = Boolean(fields[reference]) && (field !== 'targetAccountId' || complete.fields.transactionType === 'internalTransfer')
+          && !plan.actions.some(candidate => candidate.clientRef === fields[reference]);
+        if (!deadLink && (!name || fields[field] || fields[reference])) continue;
+        addQuestion(questions, plan, action, field, deadLink
+          ? `No está claro qué quieres usar en ${FIELD_LABELS[field]}. ¿Cuál es?` : `No encuentro «${name}» en ${FIELD_LABELS[field]}. ¿Cuál quieres usar?`, 'string',
           // «Sin categoría» would keep the saved one.
           editableOptions(complete, field, plan, context, sourceText).filter(item => item.value !== '__none__'), false, true);
       }
@@ -813,6 +843,9 @@ export function applyClarificationAnswer(
   const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
   const action = clone.actions.find(candidate => candidate.id === question.actionId);
   if (!action) throw new Error('La pregunta ya no pertenece al borrador activo.');
+  // Risk 43 (fase 3): the answer replaces the link that could not be resolved.
+  const answeredLink = REFERENCE_FIELDS[question.field];
+  if (answeredLink) (action.fields as Record<string, unknown>)[answeredLink] = undefined;
   const trimmedValue = rawValue.trim();
   const selectedOption = question.options.some(optionItem => optionItem.value === trimmedValue);
 
