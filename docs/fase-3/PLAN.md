@@ -110,7 +110,7 @@ En el **teléfono real**, con `com.smartfin.prueba` y **solo datos sintéticos**
 
 **Preparación.** Hacen falta dos builds con el mismo `applicationId` y la misma firma. Compilarlas e instalarlas necesita autorización aparte.
 - **Build A:** commit `bd947ba1`, con la divulgación `2026-12-19`.
-- **Build B:** punta de `fase-3`, con la divulgación `2026-12-20`. Para el teléfono, usar la de `474647d1` (3.5G), no las anteriores; 3.5H (`27fec082`) todavía no se ha compilado. Se instala encima de A, sin desinstalar.
+- **Build B:** punta de `fase-3`, con la divulgación `2026-12-20`. Para el teléfono, usar la de `27fec082` (3.5H), no las anteriores; instalada el 2026-12-22, SHA-256 `384d3951aecc80eb0da0ab9aa1fd9afdba59f1a22c07de25ab723f61c3254218`. Se instala encima de A, sin desinstalar.
 - **Antes de instalar, comprobar que el `applicationId` de los dos APK es `com.smartfin.prueba`.** El `build.gradle` versionado usa `com.smartfin`: con ese identificador se instalaría sobre la app real, y el paso 17 borra los datos.
 - Datos: «Cuenta Prueba» (débito). Anota la versión de Android y el teclado.
 
@@ -184,7 +184,7 @@ Emulador API 35, 2026-12-22, con una clave inventada ([evidencia](../validacion-
 | 19 Cancelar con preguntas | requiere clave real | — |
 | 20 Compra sin clasificar | requiere clave real | — |
 
-**Quedan para el propietario en el teléfono:** 7, 8, 9, 12, 13, 16, 19 y 20 completos, y la parte pendiente de 5, 10 y 15. Además, repetir 11 (también con huella) y 14 con `474647d1`. El gasto que se rechazaba (riesgo 41) ya está confirmado. Con una compilación de 3.5H faltará probar los riesgos 42 y 43.
+**Quedan para el propietario en el teléfono:** 7, 8, 9, 12, 13, 16, 19 y 20 completos, y la parte pendiente de 5, 10 y 15. Además, repetir 11 (también con huella) y 14 con `27fec082`. El gasto que se rechazaba (riesgo 41) ya está confirmado. Falta probar los riesgos 42 y 43 con `27fec082`.
 
 ## 9. Acciones del propietario fuera del repositorio
 
