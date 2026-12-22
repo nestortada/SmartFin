@@ -63,6 +63,15 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 - **Registro:** en las 1.490 líneas del proceso no aparecen el texto escrito, el PIN ni claves, y no hubo cierres inesperados.
 - **Sin probar:** huella, voz real (el emulador no tenía audio) y teléfono.
 
+## Repetición del paso 11 con 3.5F
+
+2026-12-22, mismo emulador, instalación limpia de `4c1c1243`, autorizada por el propietario. SHA-256: x86_64 `be0ba7504566e6d71f4bbb1963915d8842976ba512c2a9f35fce951a64b8b3c0`; arm64, para el teléfono y sin instalar, `c0d641ddee6ad0d1dc9951952770fcb6599730a6085a0f86f1e6a321d6708ca9`. Respecto a `58532902` solo cambia el código JavaScript.
+
+- **Con PIN y red, 15 de 15 correctas:** la app quedó bloqueada, el reconocedor no arrancó y Android no registró uso del micrófono. Tras desbloquear (comprobado en 3 de las 15), el dictado no arrancó solo y el campo seguía vacío. Con la tasa anterior (2 de 5), 15 aciertos seguidos por azar tendrían una probabilidad de un 0,05 %.
+- **Controles:** sin bloqueo, el dictado arranca al conceder el permiso; con PIN, arranca al tocar el micrófono después de desbloquear.
+- **Registro:** en las 2.580 líneas del proceso no aparecen el PIN ni claves, y no hubo cierres inesperados.
+- **Sin probar:** huella, voz real y teléfono. El paso 14 no se repitió: su código no cambió.
+
 ## Registro del dispositivo
 
 Se analizó en el equipo y no se guardó completo. En 98.671 líneas de toda la sesión, incluida la petición con la clave inventada, no aparecen la clave, `x-goog-api-key`, el texto de la solicitud, la cuenta ni la dirección de Gemini, y no hubo cierres inesperados. `app-log.txt` conserva solo las líneas de React Native y del dictado del proceso de prueba.
