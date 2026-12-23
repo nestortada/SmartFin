@@ -95,9 +95,9 @@ Documentos de evidencia por fase, en orden. Son históricos: describen el códig
 
 | Documento | Estado declarado |
 |---|---|
-| [Cierre de la Fase 3](cierre-fase3.md) ([plan y tablero](fase-3/PLAN.md)) | 22 dic 2026. Implementada y validada en Node (2606 pruebas aprobadas, 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas), incluido D-G7 completo desde 3.5C. Prueba manual en el teléfono a medias: el riesgo 43 ya pasa con 3.5I; sigue fallando el 47; el 49 y del 52 al 54, corregidos en Node (3.5J), están sin probar en el teléfono. Merge a `main` pendiente de la autorización del propietario |
+| [Cierre de la Fase 3](cierre-fase3.md) ([plan y tablero](fase-3/PLAN.md)) | 22 dic 2026. Implementada y validada en Node (2606 pruebas aprobadas, 0 fallidas; reproducciones 4/4 suites, 6/6 pruebas), incluido D-G7 completo desde 3.5C. Prueba manual en el teléfono a medias: el riesgo 43 pasa con 3.5I, y el 49 y del 52 al 54, con 3.5J; sigue fallando el 47. Merge a `main` pendiente de la autorización del propietario |
 | [Validación Android 3.4](validacion-fase3-4/README.md) | 20 dic 2026. Campaña del Keystore aprobada en emuladores API 24 y API 35; no se usó un teléfono |
-| [Prueba manual 3.6 en emulador y teléfono](validacion-fase3-6/README.md) | 22 dic 2026. Emulador API 35: 12 de 20 pasos ejecutados, uno con fallo. Teléfono (3.5H): 6 pasos ejecutados, uno parcial; riesgo 42 correcto y riesgo 43 con fallo. Repetición con 3.5I: el 43 pasa; el teclado tapa el campo (47) y el editor muestra `__ref__…` (49). El resto, pendiente para el propietario |
+| [Prueba manual 3.6 en emulador y teléfono](validacion-fase3-6/README.md) | 22 dic 2026. Emulador API 35: 12 de 20 pasos ejecutados, uno con fallo. Teléfono (3.5H): 6 pasos ejecutados, uno parcial; riesgo 42 correcto y riesgo 43 con fallo. Repetición con 3.5I: el 43 pasa; el teclado tapa el campo (47) y el editor muestra `__ref__…` (49). Con 3.5J pasan el 49 y del 52 al 54. El resto, pendiente para el propietario |
 
 ### Gastos compartidos y condonaciones
 

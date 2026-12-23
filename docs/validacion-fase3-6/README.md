@@ -1,6 +1,6 @@
 # Validación en emulador de la prueba manual de la Fase 3 (etapa 3.6)
 
-2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([3.5H](#prueba-en-el-teléfono-con-35h) y [3.5I](#repetición-en-el-teléfono-con-35i)). Autorizada por el propietario; datos sintéticos y una clave inventada.
+2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([3.5H](#prueba-en-el-teléfono-con-35h), [3.5I](#repetición-en-el-teléfono-con-35i) y [3.5J](#comprobación-en-el-teléfono-con-35j)). Autorizada por el propietario; datos sintéticos y una clave inventada.
 
 **Resultado:** 12 pasos ejecutados (3 de ellos con una parte pendiente y uno con fallo), 1 no automatizable, 2 requieren teléfono y 5 requieren clave real. Aparecieron dos problemas: el [micrófono tras el bloqueo](#hallazgos) y un [botón tapado con letra y pantalla al máximo](#hallazgos).
 
@@ -131,6 +131,25 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 - No se probó «Guardar» en un editor que muestra `__ref__…`, la cuenta de destino, las suscripciones ni una categoría desconocida.
 - La prueba se pausó cuando un aviso de Bluetooth de Google tapó la app; siguió con permiso del propietario. «Atrás» sacó la app una vez.
 - Quedan en la app de prueba 3 cuentas, 2 categorías, 2 subcategorías y 5 movimientos inventados, sin borrador pendiente.
+
+## Comprobación en el teléfono con 3.5J
+
+2026-12-22, autorizada por el propietario: una compilación arm64 de `ac4cd7b6`, instalada con `adb install -r` sobre `com.smartfin.prueba` en el mismo HONOR CRT-NX3 (Android 15, API 35). Misma firma que 3.5I; los datos y la activación de la IA se conservaron. SHA-256 del APK, igual en el teléfono: `1a8a0863bead5e4b47f1e4dc060e18c865057e881a22c50ac7eb656e8c444169`. Automatizada con `adb`, con datos inventados y Gemini real; la clave no se leyó ni se tocó. Las capturas no se publicaron.
+
+| Riesgo | Estado | Esperado | Observado |
+|---|---|---|---|
+| 49, editores de cuenta, categoría y subcategoría nuevas | ejecutado | Campo vacío, sin `__ref__…`; guardar sin cambios conserva el enlace | Sí, en los tres. El lote con la categoría y la subcategoría se guardó; el de la cuenta se canceló |
+| 52, gasto en la categoría nueva «Huerta» | ejecutado | No se ofrecen subcategorías de otras categorías | Sí, en la pregunta y en el editor. Al escribir «Comida Perro», que ya existía en otra categoría, se creó una propia de Huerta. Saldo: de $1.208.000 a $1.201.000 (−7.000) |
+| 53, mover esa subcategoría, ya usada, a Transporte | ejecutado | Se rechaza sin guardar | Sí: «No se puede mover «Comida Perro» a otra categoría: ya la usan movimientos o suscripciones.» |
+| 54, pasar el gasto a mano a Transporte | ejecutado (indirecto) | El gasto pierde la subcategoría de Huerta | Sí: la misma petición de mover la subcategoría se aceptó después, y Huerta quedó sin subcategorías |
+
+**Límites:**
+
+- La app no muestra la subcategoría de un movimiento guardado; por eso el 54 se comprobó con la regla del 53. «Guardar regla automática» se desactivó y no se probó.
+- No se probaron transferencias, suscripciones ni la edición de un movimiento guardado.
+- Con una categoría ya guardada, el editor muestra su ID (residuo del 49).
+- Tras cambiar el gasto a mano, el borrador pendiente pidió generar la solicitud de nuevo, como está previsto cuando cambian los datos.
+- Se añadieron a la app de prueba 1 categoría, 1 subcategoría y 1 movimiento inventados. Sin borrador pendiente.
 
 ## Registro del dispositivo
 
