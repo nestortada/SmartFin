@@ -77,7 +77,7 @@ export function CategorizationModal({
   onEditTransaction,
 }: CategorizationModalProps) {
   const { width: windowWidth } = useWindowDimensions();
-  const [applyToFuture, setApplyToFuture] = useState(true);
+  const [applyToFuture, setApplyToFuture] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>();
   const [newCatName, setNewCatName] = useState('');
@@ -90,7 +90,7 @@ export function CategorizationModal({
 
   useEffect(() => {
     if (visible) {
-      setApplyToFuture(true);
+      setApplyToFuture(false);
       setShowAllCategories(false);
       setNewCatName('');
       setSelectedColor(paletteColors[0] ?? '#cdbdff');
@@ -378,12 +378,13 @@ export function CategorizationModal({
                 <View style={[styles.ruleIcon, { backgroundColor: 'rgba(0, 228, 117, 0.12)' }]}>
                   <Text style={[styles.ruleIconText, { color: themeColors.tertiary }]}>AI</Text>
                 </View>
-                <View>
-                  <Text style={[styles.ruleTitle, { color: themeColors.text }]}>Guardar regla automatica</Text>
-                  <Text style={[styles.ruleSubtitle, { color: themeColors.tertiary }]}>RECOMENDADO</Text>
+                <View style={styles.ruleText}>
+                  <Text style={[styles.ruleTitle, { color: themeColors.text }]}>Guardar regla automática</Text>
+                  <Text style={[styles.ruleSubtitle, { color: themeColors.muted }]}>Solo para los próximos movimientos</Text>
                 </View>
               </View>
               <Switch
+                accessibilityLabel="Guardar regla automática, solo para los próximos movimientos"
                 onValueChange={setApplyToFuture}
                 thumbColor={applyToFuture ? '#003918' : '#f1f0ff'}
                 trackColor={{ false: themeColors.border, true: themeColors.tertiary }}
@@ -411,9 +412,11 @@ export function CategorizationModal({
               <Text style={[styles.deleteButtonText, { color: themeColors.danger }]}>Eliminar Transaccion</Text>
             </Pressable>
 
-            <Text style={[styles.footerHint, { color: themeColors.muted }]}>
-              La proxima vez lo clasificaremos por ti
-            </Text>
+            {applyToFuture ? (
+              <Text style={[styles.footerHint, { color: themeColors.muted }]}>
+                La próxima vez te propondremos esta categoría
+              </Text>
+            ) : null}
           </ScrollView>
         </View>
       </View>
@@ -690,6 +693,9 @@ const styles = StyleSheet.create({
   ruleSubtitle: {
     fontSize: 10,
     fontWeight: '900',
+  },
+  ruleText: {
+    flex: 1,
   },
   ruleTitle: {
     fontSize: 15,

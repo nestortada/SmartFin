@@ -297,7 +297,10 @@ export function createSqliteTransactionRepository(
     },
     getMerchantMapping: async rawMerchantText => {
       const [resultSet] = await database.executeSql(
-        'SELECT category_id FROM merchant_mappings WHERE raw_merchant_text = ? OR normalized_merchant_name = ?;',
+        // The newest rule wins. Not by updated_at: deleting a category rewrites it in older rules.
+        `SELECT category_id FROM merchant_mappings
+          WHERE raw_merchant_text = ? COLLATE NOCASE OR normalized_merchant_name = ? COLLATE NOCASE
+          ORDER BY created_at DESC, rowid DESC LIMIT 1;`,
         [rawMerchantText, rawMerchantText]
       );
       const rows = resultSetToRows(resultSet);
