@@ -29,6 +29,7 @@ jest.mock('../src/shared/utils/copAmountValidation', () => ({
   requireValidCopAmountCents: () => 0,
   requireInstallmentCountWithinCents: () => undefined,
 }));
+import { copText } from './helpers/copText';
 import { InjectedSQLiteFailure, realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
@@ -624,6 +625,24 @@ describe('6B.3 probes on the current code', () => {
       else if (Array.isArray(parent)) parent.splice(Number(leaf), 1);
       else delete parent[leaf];
     }
+    // 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner): amounts with cents show them. Only `display.bank` and
+    // `display.debt` change: each recorded text must be the whole-peso rounding of its recorded amount, and is replaced by
+    // the text of that same exact amount. Amounts, movements, statements and oracles are still required as recorded.
+    const wholePesos = new Intl.NumberFormat('es-CO', { currency: 'COP', maximumFractionDigits: 0, minimumFractionDigits: 0, style: 'currency' });
+    let withCents = 0;
+    const showCents = (node: any): void => {
+      if (!node || typeof node !== 'object') return;
+      if (node.display) for (const field of ['bank', 'debt'] as const) {
+        const amount = Number(node[field]);
+        if (Number.isInteger(amount) || Math.abs(amount) < 1) continue;
+        expect(node.display[field]).toBe(wholePesos.format(amount));
+        node.display[field] = copText(amount.toFixed(2)); // 97599.49999999999 is a recorded binary residue
+        withCents++;
+      }
+      Object.values(node).forEach(showCents);
+    };
+    showCents(reference);
+    expect(withCents).toBe(45); // every recorded text with cents, none skipped
     const run = async (name: (typeof PHASE6B3_PROBES)[number], previous: boolean) => {
       const sql = realSQLite({ fixedSqlDate: PHASE6B3_DATE });
       try {

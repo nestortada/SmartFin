@@ -5,6 +5,7 @@ import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { PERSONAL_AMOUNT_SQL } from '../src/modules/transactions/repositories/sharedFinancialProjectionSql';
 import { TRANSACTION_DAY_SQL } from '../src/shared/utils/transactionDate';
+import { copText } from './helpers/copText';
 import { formatCurrency } from '../src/shared/utils/formatCurrency';
 import { realSQLite } from './helpers/realSQLite';
 import { representativeSeedStatements, type RepresentativeSize } from './helpers/representativeHistory';
@@ -23,7 +24,6 @@ const ORDERS = {
   rowidAsc: 'date DESC, created_at DESC, rowid ASC',
   rowidDesc: 'date DESC, created_at DESC, rowid DESC',
 } as const;
-const exactFormat = new Intl.NumberFormat('es-CO', { currency: 'COP', maximumFractionDigits: 0, minimumFractionDigits: 0, style: 'currency' });
 const centsText = (cents: bigint) => {
   const sign = cents < 0n ? '-' : '', abs = cents < 0n ? -cents : cents;
   return `${sign}${abs / 100n}.${String(abs % 100n).padStart(2, '0')}`;
@@ -71,8 +71,8 @@ async function diagnose(size: RepresentativeSize, centavos: boolean) {
         const text = centsText(exactFields[key]);
         if (production[key] !== Number(text)) binary = true;
         totals.maxAbsErrorPesos = Math.max(totals.maxAbsErrorPesos, Math.abs(production[key] - Number(text)));
-        // V8 (Node/HONOR) formats the binary double; API 24 formats the exact decimal (5E.3).
-        if (formatCurrency(production[key], 'COP') !== exactFormat.format(text as unknown as number)) display = true;
+        // V8 (Node/HONOR) formats the binary double; API 24 formats the exact decimal (5E.3). Cents are shown since 4.2A2.
+        if (formatCurrency(production[key], 'COP') !== copText(text)) display = true;
         if (text.endsWith('.50')) half = true;
       }
       if (binary) totals.binaryDiffersFromExact++;

@@ -267,7 +267,7 @@ export function updateSubscriptionState(
       'subscription',
       id,
       'Precio de suscripción actualizado',
-      `${value.name}: ${value.amount} COP`,
+      `${value.name}: ${noticeAmount(value.amount)}`,
       now,
     );
   return value;
@@ -427,7 +427,7 @@ export function confirmPayment(
       'subscription_occurrence',
       occurrence.id,
       'Importe diferente al esperado',
-      `Esperado ${occurrence.expectedAmount} COP; real ${occurrence.actualAmount} COP.`,
+      `Esperado ${noticeAmount(occurrence.expectedAmount)}; real ${noticeAmount(roundSubscriptionMoney(transaction.amount))}.`,
       now,
     );
   return occurrence;
@@ -455,7 +455,7 @@ export function updateOccurrenceAmount(
       'subscription_occurrence',
       id,
       'Importe diferente al esperado',
-      `Esperado ${rounded} COP; real ${value.actualAmount} COP.`,
+      `Esperado ${noticeAmount(rounded)}; real ${noticeAmount(value.actualAmount ?? 0)}.`,
       now,
     );
   return value;
@@ -480,6 +480,11 @@ export function skipOccurrence(
   });
   return value;
 }
+/** Whole amounts keep their previous text, so the reminders already scheduled for them are not rescheduled. */
+function noticeAmount(amount: number): string {
+  return `${Number.isInteger(amount) ? amount : amount.toFixed(2).replace('.', ',')} COP`;
+}
+
 function upsertAlert(
   state: SubscriptionState,
   id: string,
@@ -744,7 +749,7 @@ export function synchronizeSubscriptionState(
         occurrence.status === 'overdue'
           ? 'Cobro esperado vencido'
           : 'Próximo cobro',
-        `${subscription.name}: ${occurrence.expectedAmount} COP (${occurrence.expectedDate})`,
+        `${subscription.name}: ${noticeAmount(occurrence.expectedAmount)} (${occurrence.expectedDate})`,
         now,
       );
     }
@@ -773,7 +778,7 @@ export function synchronizeSubscriptionState(
         offsetDays === 0
           ? `${subscription.name} se cobra hoy`
           : `${subscription.name} se cobra en ${offsetDays} días`;
-      const message = `${occurrence.expectedAmount} COP`;
+      const message = noticeAmount(occurrence.expectedAmount);
       if (
         existing &&
         existing.fireAt === fireAt &&

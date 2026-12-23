@@ -16,7 +16,7 @@ import { BottomNavigation, type BottomNavigationTab } from '../../../shared/comp
 import { useCopAmountEdit } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
-import { formatCurrencyWithCents } from '../../../shared/utils/formatCurrency';
+import { formatCurrency } from '../../../shared/utils/formatCurrency';
 import type { Account } from '../../accounts';
 import type { AppTheme } from '../../settings';
 import { useCreditCardsOverview } from '../hooks';
@@ -374,7 +374,7 @@ export function CreditCardsScreen({
       Toast.show({
         type: 'success',
         text1: 'Pago registrado',
-        text2: `Se restauro ${formatCurrencyWithCents(result.paidAmount, selectedCard.account.currency)} de cupo disponible.`,
+        text2: `Se restauro ${formatCurrency(result.paidAmount, selectedCard.account.currency)} de cupo disponible.`,
       });
     } catch (paymentError) {
       const unknown = paymentError instanceof SQLiteCommandFailure && paymentError.result.status === 'unknown';

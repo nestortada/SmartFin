@@ -15,7 +15,8 @@ import { deleteCreditCard } from '../src/modules/creditCards/useCases/manageCred
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import * as hooks from '../src/modules/creditCards/hooks';
-import { formatCurrency, formatCurrencyWithCents } from '../src/shared/utils/formatCurrency';
+import { copText } from './helpers/copText';
+import { formatCurrency, formatWholeCurrency } from '../src/shared/utils/formatCurrency';
 import { formatCOP } from '../src/modules/transactions/ui/transactionsScreenFormatters';
 import { formatExactCopAmountInput } from '../src/shared/utils/copAmountInput';
 import {
@@ -338,27 +339,30 @@ describe('presentation of amounts below $1 (6B.3)', () => {
     expect(formatCurrency(0.49999999999999994, 'COP')).toBe(cop('$ 0,50'));
   });
 
-  test('|amount| >= 1 and non-finite values are unchanged: cent by cent 1,00–1.000,00, a seeded sample and the limits', () => {
+  test('|amount| >= 1 shows its cents only when it has them and whole-peso rounding is unchanged: cent by cent 1,00–1.000,00, a seeded sample and the limits', () => {
     let compared = 0;
     let seed = 6303;
     const sample = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    // 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner): amounts with cents show them.
     const values: number[] = [];
-    for (let cents = 100; cents <= 100000; cents++) values.push(cents / 100);
-    for (let i = 0; i < 20000; i++) values.push(Math.floor(sample() * 1e13 + 100) / 100);
+    for (let cents = 100; cents <= 100000; cents++) values.push(cents);
+    for (let i = 0; i < 20000; i++) values.push(Math.floor(sample() * 1e13 + 100));
     for (const magnitude of values) for (const sign of [1, -1]) {
-      const value = sign * magnitude;
-      if (formatCurrency(value, 'COP') !== plain(value) || formatCOP(value) !== plain(value)) throw new Error(`changed ${value}`);
+      const value = (sign * magnitude) / 100;
+      const exact = copText(`${sign < 0 ? '-' : ''}${Math.floor(magnitude / 100)}.${String(magnitude % 100).padStart(2, '0')}`);
+      if (formatCurrency(value, 'COP') !== exact || formatCOP(value) !== exact) throw new Error(`wrong cents ${value}`);
+      if (formatWholeCurrency(value, 'COP') !== plain(value)) throw new Error(`changed ${value}`);
       compared++;
     }
-    for (const value of [1, -1, 1.4, 1e15, -1e15, Number.MAX_SAFE_INTEGER, Infinity, -Infinity, NaN])
+    for (const value of [1, -1, 1e15, -1e15, Number.MAX_SAFE_INTEGER, Infinity, -Infinity, NaN])
       expect([formatCurrency(value, 'COP'), formatCOP(value)]).toEqual([plain(value), plain(value)]);
     evidence.displayUnchanged = { compared };
   });
 
   test('payment surfaces show the exact debt and fill the exact input text', () => {
-    expect(formatCurrencyWithCents(10000.4, 'COP')).toBe(cop('$ 10.000,40'));
-    expect(formatCurrencyWithCents(94562, 'COP')).toBe(cop('$ 94.562'));
-    expect(formatCurrencyWithCents(0.4, 'COP')).toBe(cop('$ 0,40'));
+    expect(formatCurrency(10000.4, 'COP')).toBe(cop('$ 10.000,40'));
+    expect(formatCurrency(94562, 'COP')).toBe(cop('$ 94.562'));
+    expect(formatCurrency(0.4, 'COP')).toBe(cop('$ 0,40'));
     expect([10000.4, 0.4, 0.01, 94562, 1.05, 1234567.89].map(formatExactCopAmountInput)).toEqual(['10.000,40', '0,40', '0,01', '94.562', '1,05', '1.234.567,89']);
     expect([0.3999999999996362, -0.4, NaN].map(formatExactCopAmountInput)).toEqual([undefined, undefined, undefined]);
   });

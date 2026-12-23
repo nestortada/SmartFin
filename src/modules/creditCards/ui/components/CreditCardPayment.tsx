@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { formatCurrency, formatCurrencyWithCents } from '../../../../shared/utils/formatCurrency';
+import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { Account } from '../../../accounts';
 import type { CreditCardSummary } from '../../types';
 import type { CreditCardsPalette } from '../creditCardUiTypes';
@@ -32,7 +32,7 @@ export function CreditCardPaymentAction({
       <View style={styles.paymentActionTextBlock}>
         <Text style={[styles.overline, { color: palette.muted }]}>Pago de tarjeta</Text>
         <Text style={[styles.paymentActionBody, { color: palette.text }]}>
-          Saldo pendiente: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
+          Saldo pendiente: {formatCurrency(card.usedCredit, card.account.currency)}
         </Text>
       </View>
       <Pressable
@@ -110,7 +110,7 @@ export function CreditCardPaymentModal({
               <Text style={[styles.overline, { color: palette.muted }]}>Tarjeta</Text>
               <Text style={[styles.paymentSummaryTitle, { color: palette.text }]}>{card.account.name}</Text>
               <Text style={[styles.paymentSummaryBody, { color: palette.muted }]}>
-                Deuda actual: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
+                Deuda actual: {formatCurrency(card.usedCredit, card.account.currency)}
               </Text>
             </View>
 
@@ -128,7 +128,7 @@ export function CreditCardPaymentModal({
               ]}>
               <View style={styles.paymentAccountText}>
                 <Text style={[styles.paymentAccountName, { color: palette.text }]}>
-                  Pagar deuda total: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
+                  Pagar deuda total: {formatCurrency(card.usedCredit, card.account.currency)}
                 </Text>
                 <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
                   {fullDebtSelected

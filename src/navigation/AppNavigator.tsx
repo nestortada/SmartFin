@@ -17,6 +17,7 @@ import {
   openSmartFinDatabase,
   type SmartFinSQLiteDatabase,
 } from '../database';
+import { formatStoredCopBalance } from '../shared/utils/copAmountInput';
 import { DashboardScreen } from '../modules/dashboard/ui/DashboardScreen';
 import { DebitCardsScreen } from '../modules/accounts/ui/DebitCardsScreen';
 import {
@@ -501,7 +502,7 @@ export function AppNavigator() {
             setTransactionsInitialDraft({
               action: 'subscriptionExpense',
               accountId: charge.accountId ?? '',
-              amount: String(charge.expectedAmount).replace('.', ','),
+              amount: formatStoredCopBalance(charge.expectedAmount),
               merchantName: subscription?.merchantName ?? charge.subscriptionName,
               categoryId: subscription?.categoryId,
               subcategoryId: subscription?.subcategoryId,

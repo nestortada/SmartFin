@@ -15,7 +15,7 @@ import { isSelectableDebitAccount } from '../../../accounts/useCases/systemAccou
 import type { Category } from '../../../categories';
 import type { Transaction, TransactionType } from '../../types';
 import { useCopAmountEdit } from '../../../../shared/hooks';
-import { formatCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
+import { formatCopAmountInput, formatStoredCopBalance, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
 
 type ThemeColors = {
   background: string;
@@ -185,7 +185,7 @@ export function AddTransactionModal({
   const amountNumber = parseAmountInput(normalizedAmount);
   // An amount that cannot be saved is shown as typed, not as 0.
   const amountDisplay = hasTooManyCopDecimals(normalizedAmount) ? normalizedAmount : amountNumber
-    ? amountNumber.toLocaleString('es-CO')
+    ? formatStoredCopBalance(amountNumber)
     : '0';
   const isCompactPhone = windowWidth < 360;
   const screenPadding = isCompactPhone ? 14 : 20;

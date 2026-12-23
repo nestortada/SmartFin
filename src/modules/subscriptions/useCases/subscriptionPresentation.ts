@@ -9,7 +9,7 @@ import type {
   SkipReason,
 } from '../types';
 import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
-import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
+import { formatStoredCopBalance, hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import {
   addDays,
@@ -133,7 +133,7 @@ export function subscriptionDraft(value?: Subscription): SubscriptionFormDraft {
   return {
     name: value?.name ?? '',
     merchantName: value?.merchantName ?? '',
-    amount: value ? String(value.amount).replace('.', ',') : '',
+    amount: value ? formatStoredCopBalance(value.amount) : '',
     accountId: value?.accountId ?? '',
     categoryId: value?.categoryId ?? '',
     subcategoryId: value?.subcategoryId ?? '',

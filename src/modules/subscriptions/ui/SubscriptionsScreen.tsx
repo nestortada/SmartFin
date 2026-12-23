@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import { transactionDateKey } from '../../../shared/utils/transactionDate';
 import {
   BackHandler,
@@ -467,7 +468,7 @@ function SubscriptionContent(props: Props) {
             onSkip={skip}
             onMovement={item => setOverlay({ type: 'movement', item })}
             onEditAmount={charge => {
-              setChargeAmount(String(charge.expectedAmount).replace('.', ','));
+              setChargeAmount(formatStoredCopBalance(charge.expectedAmount));
               setAmountError(undefined);
               setOverlay({ type: 'amount', charge });
             }}

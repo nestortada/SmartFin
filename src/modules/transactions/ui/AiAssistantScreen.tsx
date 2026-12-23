@@ -24,6 +24,7 @@ import type {
   AiCommandDraft,
   AiEditableField,
 } from '../types';
+import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import { buildEditableFields, describeAiAction, resolveNamedColor } from '../useCases';
 
 type AiAssistantScreenProps = {
@@ -374,7 +375,7 @@ function formatEditableValue(field: AiEditableField): string {
   if (field.value === '__none__' || field.value === '') return 'No aplica';
   if (['amount', 'creditLimit', 'initialBalance', 'managementFee', 'recurringIncomeAmount'].includes(field.field)) {
     const amount = Number(field.value);
-    if (Number.isFinite(amount)) return `$${amount.toLocaleString('es-CO')} COP`;
+    if (Number.isFinite(amount)) return `$${formatStoredCopBalance(amount)} COP`;
   }
   if (field.field === 'date') return field.value.slice(0, 10);
   return field.value;
