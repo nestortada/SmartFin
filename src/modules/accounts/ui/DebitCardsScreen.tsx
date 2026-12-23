@@ -46,7 +46,7 @@ import {
   DebitCardsLoadingState,
 } from './components/DebitCardsScreenStates';
 import { debitCardsPalettes } from './debitCardsPalette';
-import { debitCardsStyles as styles } from './debitCardsStyles';
+import { DEBIT_CARD_INTERVAL, debitCardsStyles as styles } from './debitCardsStyles';
 
 type DebitCardsScreenProps = {
   activeTheme: AppTheme;
@@ -81,21 +81,43 @@ export function DebitCardsScreen({
   const savingRef = useRef(false);
   const [formInput, setFormInput] = useState<DebitCardFormState>(EMPTY_DEBIT_CARD_FORM);
 
-  useEffect(() => {
-    if (overview.cards.length === 0) {
-      setSelectedCardId(undefined);
-      return;
-    }
-
-    if (!selectedCardId || !overview.cards.some(card => card.account.id === selectedCardId)) {
-      setSelectedCardId(overview.cards[0]?.account.id);
-    }
-  }, [overview.cards, selectedCardId]);
-
+  // Without a listed selection the first card counts; a new account keeps its id until the reload lists it.
   const selectedCard = useMemo(
     () => overview.cards.find(card => card.account.id === selectedCardId) ?? overview.cards[0],
     [overview.cards, selectedCardId],
   );
+
+  // The actions below the rail use the selected card, so the selected card is always the one in view: sliding selects it,
+  // and selecting it any other way (tap, save, delete) slides to it.
+  const railRef = useRef<FlatList>(null);
+  const railIndex = useRef(0);
+  const railTarget = useRef<number | undefined>(undefined);
+  const selectedIndex = overview.cards.findIndex(card => card.account.id === selectedCard?.account.id);
+
+  useEffect(() => {
+    if (selectedIndex < 0) {
+      // Without cards the rail is unmounted, and it comes back at the start.
+      railIndex.current = 0;
+      railTarget.current = undefined;
+      return;
+    }
+    if (selectedIndex === railIndex.current) return;
+    railIndex.current = selectedIndex;
+    railTarget.current = selectedIndex;
+    railRef.current?.scrollToOffset({ animated: true, offset: selectedIndex * DEBIT_CARD_INTERVAL });
+  }, [selectedIndex]);
+
+  const handleRailScroll = (offset: number) => {
+    const index = Math.min(Math.max(Math.round(offset / DEBIT_CARD_INTERVAL), 0), overview.cards.length - 1);
+    // The scroll started by the effect above passes over other cards without selecting them.
+    if (railTarget.current !== undefined) {
+      if (index === railTarget.current) railTarget.current = undefined;
+      return;
+    }
+    if (index === railIndex.current) return;
+    railIndex.current = index;
+    setSelectedCardId(overview.cards[index]?.account.id);
+  };
 
   const refreshCards = () => setLocalRefreshKey(current => current + 1);
 
@@ -221,6 +243,7 @@ export function DebitCardsScreen({
 
         {overview.cards.length > 0 ? (
           <FlatList
+            ref={railRef}
             data={overview.cards}
             horizontal
             keyExtractor={card => card.account.id}
@@ -232,6 +255,8 @@ export function DebitCardsScreen({
                 selected={item.account.id === selectedCard?.account.id}
               />
             )}
+            onScroll={event => handleRailScroll(event.nativeEvent.contentOffset.x)}
+            onScrollBeginDrag={() => { railTarget.current = undefined; }}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.cardRail}
           />

@@ -22,6 +22,7 @@ export function DebitCardPreview({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={[
         styles.debitCard,
