@@ -170,17 +170,17 @@ Emulador API 35, 2026-12-22, con una clave inventada ([evidencia](../validacion-
 | 2 Atrás y «Ahora no» | ejecutado | La IA sigue desactivada | — |
 | 3 Activar con la divulgación | ejecutado | Texto aprobado completo | — |
 | 4 Activar sin clave | ejecutado | Mensaje exacto, sin borrador | — |
-| 5 Pegar la clave | ejecutado (parcial) | Enmascarada y guardada; falta el teclado del teléfono | Pendiente: teclado |
+| 5 Pegar la clave | ejecutado (parcial) | Enmascarada y guardada; falta el teclado del teléfono | Sin probar (decisión del propietario): teclado |
 | 6 Clave inválida | ejecutado | «Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.» | — |
 | 7 Clave válida | requiere clave real | — | Correcto |
 | 8 Importe ambiguo | requiere clave real | — | Correcto |
 | 9 Dictado con red | requiere teléfono | — | Pendiente: voz |
-| 10 Dictado sin red | ejecutado (parcial) | Mensajes correctos; falta el reconocedor del teléfono | Pendiente: voz y modo avión |
+| 10 Dictado sin red | ejecutado (parcial) | Mensajes correctos; falta el reconocedor del teléfono | Sin probar (decisión del propietario): voz y modo avión |
 | 11 Permiso de micrófono | ejecutado | Mensaje correcto; **con PIN, el dictado arranca tras el bloqueo** (riesgo 32) | Pendiente: PIN y huella |
 | 12 Revocar durante el dictado | requiere teléfono | — | Pendiente: voz |
-| 13 TalkBack | no automatizable | — | Pendiente |
+| 13 TalkBack | no automatizable | — | Sin probar (decisión del propietario) |
 | 14 Letra grande | ejecutado, **con fallo** | La divulgación, bien; «Revisar y activar» queda tapado con letra y pantalla al máximo (riesgo 39) | Pendiente; el teclado tapaba «Interpretar» (riesgo 47, corregido en 3.5K) |
-| 15 Reabrir | ejecutado (parcial) | Consentimiento y clave siguen; falta la solicitud, con clave real | Correcto; falta cerrar desde recientes |
+| 15 Reabrir | ejecutado (parcial) | Consentimiento y clave siguen; falta la solicitud, con clave real | Correcto; cerrar desde recientes, sin probar (decisión del propietario) |
 | 16 Borrador con la IA desactivada | requiere clave real | — | Correcto |
 | 17 Borrado financiero | ejecutado | Consentimiento y clave siguen | — |
 | 18 Quitar la clave | ejecutado | Los tres mensajes esperados | — |
@@ -195,7 +195,9 @@ Emulador API 35, 2026-12-22, con una clave inventada ([evidencia](../validacion-
 
 **Teléfono (2026-12-22, 3.5K):** pasa el riesgo 47 ([evidencia](../validacion-fase3-6/README.md#comprobación-en-el-teléfono-con-35k)). No se repitió ningún otro paso.
 
-**Quedan para el propietario en el teléfono:** 9, 12 y 13 completos; la parte pendiente de 5, 10 y 15; y repetir 11 (también con huella) y 14.
+**Decisión del propietario (2026-12-23):** los pasos 5 (resto), 10, 13 y 15 (resto) quedan sin probar y documentados.
+
+**Quedan para el propietario en el teléfono:** 9 y 12 completos, y repetir 11 (también con huella) y 14.
 
 ## 9. Acciones del propietario fuera del repositorio
 

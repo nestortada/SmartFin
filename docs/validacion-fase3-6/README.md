@@ -78,16 +78,16 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 
 | # | Estado | Esperado | Observado |
 |---|---|---|---|
-| 5 (resto) | pendiente para el propietario | El teclado no sugiere la clave | — |
+| 5 (resto) | sin probar (decisión del propietario, 2026-12-23) | El teclado no sugiere la clave | — |
 | 7 | ejecutado | Borrador de $50.000 sin pregunta de importe; nada se guarda | Sí. Hizo 4 preguntas, ninguna de importe. Una fue la cuenta, aunque el texto decía «Cuenta Prueba». Cancelado; el saldo no cambió |
 | 8 | ejecutado | Pregunta el importe y permite escribir otro | «¿Cuál es el importe? «10,005» se puede leer de más de una forma.» Aceptó 12.000. Cancelado; el saldo no cambió |
 | 9 | pendiente para el propietario | Pide permiso y transcribe | Necesita voz |
-| 10 (resto) | pendiente para el propietario | Mensajes sin conexión | Necesita voz y el modo avión |
+| 10 (resto) | sin probar (decisión del propietario, 2026-12-23) | Mensajes sin conexión | Necesita voz y el modo avión |
 | 11 (repetición) | pendiente para el propietario | El dictado no arranca tras el bloqueo | Necesita PIN y huella |
 | 12 | pendiente para el propietario | El micrófono se apaga al salir | Necesita voz |
-| 13 | pendiente para el propietario | Recorrido con TalkBack | — |
+| 13 | sin probar (decisión del propietario, 2026-12-23) | Recorrido con TalkBack | — |
 | 14 (repetición) | pendiente para el propietario | Botones visibles con letra y pantalla al máximo | Hay que juzgar el tamaño táctil. **Con el tamaño actual (letra 0,85) y el teclado abierto, «Interpretar» queda tapado** (hallazgo 5) |
-| 15 | ejecutado (parcial) | IA activa y clave guardada tras reabrir; la solicitud funciona | Las tres cosas, tras forzar el cierre. Falta cerrarla desde recientes |
+| 15 | ejecutado (parcial) | IA activa y clave guardada tras reabrir; la solicitud funciona | Las tres cosas, tras forzar el cierre. Cerrarla desde recientes queda sin probar (decisión del propietario, 2026-12-23) |
 | 16 | ejecutado | Se puede confirmar con la IA desactivada; «Responder/Corregir» pide activar | Sí: corregir abre la divulgación y el borrador se confirmó con la IA apagada. Después se activó de nuevo |
 | 19 | ejecutado | El borrador desaparece y no vuelve | Sí, con 5 preguntas pendientes |
 | 20 | ejecutado | Se guarda como crédito sin clasificar, sin cambiar saldo ni deuda | Sí: sigue en «Tarjeta por clasificar». Saldo $1.000.000 y deuda $0, antes y después |
