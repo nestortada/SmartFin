@@ -3,7 +3,7 @@
 **2026-12-23.** Solo lectura: no se corrigió ningún defecto. Código de `986dd99` (`src/` y `android/` idénticos).
 APK `com.smartfin.prueba` 1.0 (1), release, solo x86_64, 20.658.594 bytes, compilado de `b42e297` con JDK 17. Emulador API 35, 1080×2400, 420 dpi.
 Datos sintéticos: 32 movimientos, 4 cuentas y 2 suscripciones; para los frames, 1.000 movimientos en 183 días.
-Capturas (86) en `artifacts/design/2026-12-23-linea-base/`, scripts en `artifacts/design/tools/` y maquetas en `artifacts/design/propuestas/`, fuera de Git.
+Capturas (86) en `artifacts/design/2026-12-23-linea-base/`, maquetas en `artifacts/design/propuestas/` y scripts en `../SmartFin-design-tools/`, todo fuera de Git.
 
 `/verificar` en `main`: todo en verde (typecheck, lint sin errores y con 9 advertencias, skills, hooks 362/362, Jest 2.623 aprobadas y 14 omitidas, reproducciones 6/6).
 
