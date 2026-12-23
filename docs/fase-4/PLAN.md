@@ -38,10 +38,11 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 | **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback | Pendiente (tras 4.3) |
 | **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
 | **D-U6** Backlog IA | Entran los de severidad media: 31 (resto), 45 y 51. El 6 (logcat de voz) exige parchear la librería: decisión aparte. Los bajos se aplazan | Pendiente |
-| **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después (§2.1) | **Centavos: aprobado (2026-12-23).** Tasa y periodo: pendientes |
+| **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después (§2.1) | Aprobada (2026-12-23): centavos, tasa vacía y periodo por ciclo |
 | **D-U8** MCP | Evaluar primero la skill `agent-device`, que ya existe. Añadir un MCP solo si cubre algo que ella no. **Decisión: no se añade ninguno** (`INVESTIGACION.md` §4) | Aprobada (2026-12-23) |
 | **D-U9** Dirección visual | **A «Saldo claro»** ([LINEA_BASE.md](LINEA_BASE.md) §4), con dos ajustes: el botón de pago nombra la tarjeta («Pagar Visa») y, en Agregar movimiento, la rejilla de categorías de B aparece solo detrás de «Más». Inicio conserva «Patrimonio neto» y «Ahorro neto» como datos secundarios; solo se descarta el concepto «Te queda / si pagas todo hoy» | Aprobada (2026-12-23) |
 | **D-U10** Cuenta propuesta | Al registrar un movimiento se propone la última cuenta usada, siempre visible en «Pagas con». Nunca se propone una eliminada | Aprobada (2026-12-23) |
+| **D-U11** Regla automática | Opción 2 de §2.2: desactivada por defecto y solo para próximos movimientos. Solo propone; nunca reemplaza una categoría elegida | Aprobada (2026-12-23) |
 
 ### 2.1 Cambios observables: antes y después
 
@@ -49,39 +50,48 @@ Cifras calculadas con el código actual y los datos sintéticos de 4.1 (hoy = 20
 
 **Centavos (aprobado).** Dos decimales solo cuando el importe los tenga, en toda la app: `$ 154.321` y `$ 154.320,5` pasan a `$ 154.320,50`; `$ 14.421.650` no cambia. La simulación de pago mínimo sigue redondeada. Cambia solo el texto, no valores ni cálculos. Las expectativas de pruebas que cambien pasan por `test-reviewer`.
 
-**Tasa por defecto (pendiente).** Caso: Mastercard Oro, creada sin tasa.
+**Tasa por defecto (aprobado: vacía).** Caso: Mastercard Oro, creada sin tasa.
 
-| | Antes | Después (recomendado) |
+| | Antes | Después |
 |---|---|---|
 | Formulario, «Tasa E.A.» | 39,29 | Vacío |
 | Simulación de pago mínimo | 12 meses y $ 66.584 de intereses | «Agrega la tasa de tu tarjeta para simular», sin cifras |
 | Cambiar solo el nombre y guardar | Guarda 39,29 % como tasa de la tarjeta | No guarda ninguna tasa |
 
-Saldos, deuda y extractos no usan la tasa: no cambian. Alternativa: mantener la simulación, rotulada «estimada con 39,29 %».
-Datos existentes: una tasa de 39,29 % ya guardada no se distingue de una escrita a mano, así que se conserva. Hoy vaciar el campo no borra la tasa guardada; permitirlo es parte de esta decisión.
+Saldos, deuda y extractos no usan la tasa: no cambian. Una tasa de 39,29 % ya guardada se conserva: no se distingue de una escrita a mano.
 
-**«Movimientos del periodo» (pendiente).** Solo falla cuando no hay extracto pendiente. Caso: Visa Clásica, corte el día 15, ciclo del 16 dic al 15 ene.
+Requisitos para la 4.2 (sin migración):
+- «Sin tasa» es no tener fila en `credit_card_profiles`. Borrar la tasa elimina la fila, en la misma transacción que guarda la tarjeta. El 0 sigue siendo una tasa válida.
+- El formulario debe mostrar el 0 como «0». Hoy lo muestra vacío (`creditCardFormatters.ts:101`), y con la regla nueva guardar borraría esa tasa.
+- Hoy `undefined` significa «no cambiar la tasa», y así lo usa el asistente (`executeAiCommandPlan.ts:213`). Borrarla necesita una señal distinta, para que el asistente no la borre por omisión.
+- La comprobación de concurrencia (`creditCardManagementCommands.ts:38-40`) compara contra la tasa por defecto y se salta si no recibe una esperada. Debe distinguir «se esperaba sin tasa» de «no se comprueba».
+- Pruebas: sin tasa, con tasa, 0 y borrado; y en cada caso, otra edición que cambia la tasa entre abrir y guardar. `financial-reviewer`.
 
-| | Antes | Después (recomendado) |
+**«Movimientos del periodo» (aprobado: por ciclo).** Solo falla cuando no hay extracto pendiente. Caso: Visa Clásica, corte el día 15, ciclo del 16 dic al 15 ene.
+
+| | Antes | Después |
 |---|---|---|
 | Visa, sin extracto pendiente | 5 movimientos, de octubre a diciembre | 1: el pago de $ 350.000 del 23 dic |
 | Mastercard, extracto del 29 nov al 28 dic | 1 movimiento | Igual |
 | Título | «Movimientos del periodo» | Añade las fechas: «16 dic – 15 ene» |
 
-Sin día de corte se usa el mes en curso, como ya hace el extracto. No cambia ningún dato guardado; las compras anteriores siguen en Movimientos. Alternativa: dejar la lista completa y titularla «Movimientos de la tarjeta».
+Sin día de corte se usa el mes en curso, como ya hace el extracto. No cambia ningún dato guardado; las compras anteriores siguen en Movimientos.
+Requisitos para la 4.2: el título muestra las fechas del ciclo y, si no hay movimientos, un estado vacío que también las nombra. Probar el día de corte, el día siguiente, corte 31 en meses cortos y tarjeta sin día de corte.
 
-### 2.2 «Guardar regla automática»: opciones (pendiente)
+### 2.2 «Guardar regla automática» (aprobada: opción 2)
 
 Hoy viene activada: cambia la categoría de todos los movimientos con el mismo comercio o descripción, sin avisar cuántos ni poder deshacer, y guarda una regla que nadie lee. Con los datos de 4.1, recategorizar un «Mercado La Esquina» cambia 3 de 32; un «Salario», 99 de 1.000. Los saldos no cambian.
 
 | Opción | Movimientos ya guardados | Reglas ya guardadas | Coste |
 |---|---|---|---|
 | **1. Quitarla** | No se tocan: cambia solo el movimiento elegido | Quedan sin uso | Bajo |
-| **2. Solo próximos (recomendada)** | No se tocan | Empiezan a **proponer** categoría al registrar; vale la más reciente por comercio | Medio |
+| **2. Solo próximos (elegida)** | No se tocan | Empiezan a **proponer** categoría al registrar; vale la más reciente por comercio | Medio |
 | **3. Próximos y, aparte, anteriores** | Cambian solo tras confirmar «Cambiar también los 3 anteriores»; su categoría previa se pierde salvo que se añada deshacer | Como en 2 | Medio-alto |
 | **4. Igual, pero desactivada** | Cambian todos si se activa, sin aviso | Siguen sin uso | Mínimo; no corrige el defecto |
 
 En 2 y 3 el interruptor viene desactivado y la categoría propuesta es visible y editable. Ninguna opción necesita migración ni recupera las categorías que ya se cambiaron: no quedó registro de ellas.
+
+Requisitos para la 4.2: la regla solo rellena la categoría cuando la persona no ha elegido ninguna; si ya eligió, no la toca, aunque cambie después el comercio. Guardar una regla no modifica ningún movimiento, salvo el que se está categorizando.
 
 ## 3. Invariantes
 
@@ -89,6 +99,10 @@ En 2 y 3 el interruptor viene desactivado y la categoría propuesta es visible y
 - Importes, saldos y formularios van sobre **superficie opaca**. Nunca sobre glass.
 - Contraste de texto ≥ 4,5:1 (≥ 3:1 en texto grande e iconos), medido en claro, oscuro y sobre el peor fondo posible del glass.
 - Áreas táctiles ≥ 48 dp. Con letra y tamaño de pantalla al máximo no se corta ni se tapa ninguna acción.
+- Excepciones aprobadas (2026-12-23):
+  - A letra grande, la barra inferior muestra solo iconos, con su nombre para TalkBack.
+  - Una categoría que está detrás de «Más» cuesta 4 toques; el objetivo de 3 rige para las visibles.
+- Los importes pueden encoger hasta un mínimo, pero nunca se truncan. El mínimo se fija en 4.4; propuesta: el tamaño del texto normal, y si aún no cabe, el importe baja a su propia línea.
 - `minSdk` 24 se mantiene: blur real desde API 31, shader AGSL desde API 33; por debajo, fallback A.
 - Interruptor «Reducir transparencia» en Ajustes (usa `app_settings`, sin migración) y respeto a reducir movimiento.
 - El color nunca es la única señal de ingreso, gasto o deuda.
@@ -202,10 +216,10 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 **Subidos a alta por el propietario (2026-12-23), en este orden:**
 1. Punto decimal: al escribir «1500.75» el importe queda en «150.075» (dinero: exige reproducción y `financial-reviewer`).
 2. El carrusel de débito abre otra cuenta en «Modificar»; «Eliminar» usa la misma selección.
-3. «Guardar regla automática» viene activada, cambia la categoría de todo el historial del comercio y la regla guardada no se lee. Falta elegir opción (§2.2).
+3. «Guardar regla automática» viene activada, cambia la categoría de todo el historial del comercio y la regla guardada no se lee. Se corrige con D-U11 (§2.2).
 
 **B. Media:**
-- Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados (aprobado, §2.1).
+- Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados. Los tres se corrigen según §2.1.
 
 **C. Baja:**
 - Últimos 4 dígitos de débito inestables; cuentas de origen del pago sin banco.
@@ -236,7 +250,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
 | 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9) | `fase-4-1-linea-base` | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
-| 4.2 Correcciones | Pendiente | | Antes de empezar: decidir tasa, periodo (§2.1) y regla automática (§2.2) |
+| 4.2 Correcciones | Pendiente | | Decisiones listas (§2.1 y §2.2). Falta D-U6 para la 4.2B |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |
