@@ -39,7 +39,7 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 | **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
 | **D-U6** Backlog IA | Entran los de severidad media: 31 (resto), 45 y 51. El 6 (logcat de voz) exige parchear la librería: decisión aparte. Los bajos se aplazan | Pendiente |
 | **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después | Pendiente |
-| **D-U8** MCP | Evaluar primero la skill `agent-device`, que ya existe. Añadir un MCP solo si cubre algo que ella no | Pendiente |
+| **D-U8** MCP | Evaluar primero la skill `agent-device`, que ya existe. Añadir un MCP solo si cubre algo que ella no. **Decisión: no se añade ninguno** (`INVESTIGACION.md` §4) | Aprobada (2026-12-23) |
 
 ## 3. Invariantes
 
@@ -187,7 +187,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 
 | Etapa | Estado | Rama / commit | Notas |
 |---|---|---|---|
-| 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Recomienda no añadir MCP (D-U8, pendiente); 4 ajustes de 4.0B aprobados |
+| 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Pendiente | | PR propio |
 | 4.1 Línea base y diseño | Pendiente | | |
 | 4.2 Correcciones | Pendiente | | |
