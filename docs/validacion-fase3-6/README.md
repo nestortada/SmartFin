@@ -1,8 +1,8 @@
 # Validación en emulador de la prueba manual de la Fase 3 (etapa 3.6)
 
-2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([3.5H](#prueba-en-el-teléfono-con-35h), [3.5I](#repetición-en-el-teléfono-con-35i) y [3.5J](#comprobación-en-el-teléfono-con-35j)). Autorizada por el propietario; datos sintéticos y una clave inventada.
+2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([3.5H](#prueba-en-el-teléfono-con-35h), [3.5I](#repetición-en-el-teléfono-con-35i), [3.5J](#comprobación-en-el-teléfono-con-35j), [3.5K](#comprobación-en-el-teléfono-con-35k) y [confirmación del propietario](#confirmación-del-propietario-en-el-teléfono)). Autorizada por el propietario; datos sintéticos y una clave inventada.
 
-**Veredicto de la fase (2026-12-23):** lista para fusionar, a falta de la confirmación de los pasos 9, 11, 12 y 14 del teléfono. Los cuatro quedan pendientes del propietario. Los riesgos que siguen abiertos están en el [backlog de la Fase 4](../cierre-fase3.md#backlog-de-la-fase-4) por decisión del propietario y no bloquean la fusión.
+**Veredicto de la fase (2026-12-23):** lista para fusionar. El propietario [confirmó en el teléfono](#confirmación-del-propietario-en-el-teléfono) los pasos 9, 11, 12 y 14; los pasos 5 (resto), 10, 13 y 15 (resto) quedan sin probar por decisión suya. Los riesgos que siguen abiertos están en el [backlog de la Fase 4](../cierre-fase3.md#backlog-de-la-fase-4) por decisión del propietario y no bloquean la fusión.
 
 **Resultado en el emulador:** 12 pasos ejecutados (3 de ellos con una parte pendiente y uno con fallo), 1 no automatizable, 2 requieren teléfono y 5 requieren clave real. Aparecieron dos problemas: el [micrófono tras el bloqueo](#hallazgos) y un [botón tapado con letra y pantalla al máximo](#hallazgos).
 
@@ -83,12 +83,12 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 | 5 (resto) | sin probar (decisión del propietario, 2026-12-23) | El teclado no sugiere la clave | — |
 | 7 | ejecutado | Borrador de $50.000 sin pregunta de importe; nada se guarda | Sí. Hizo 4 preguntas, ninguna de importe. Una fue la cuenta, aunque el texto decía «Cuenta Prueba». Cancelado; el saldo no cambió |
 | 8 | ejecutado | Pregunta el importe y permite escribir otro | «¿Cuál es el importe? «10,005» se puede leer de más de una forma.» Aceptó 12.000. Cancelado; el saldo no cambió |
-| 9 | pendiente para el propietario | Pide permiso y transcribe | Necesita voz |
+| 9 | pasa después (propietario, 2026-12-23) | Pide permiso y transcribe | No se ejecutó en esta prueba: necesita voz |
 | 10 (resto) | sin probar (decisión del propietario, 2026-12-23) | Mensajes sin conexión | Necesita voz y el modo avión |
-| 11 (repetición) | pendiente para el propietario | El dictado no arranca tras el bloqueo | Necesita PIN y huella |
-| 12 | pendiente para el propietario | El micrófono se apaga al salir | Necesita voz |
+| 11 (repetición) | pasa después (propietario, 2026-12-23) | El dictado no arranca tras el bloqueo | No se ejecutó en esta prueba: necesita PIN o huella |
+| 12 | pasa después (propietario, 2026-12-23) | El micrófono se apaga al salir | No se ejecutó en esta prueba: necesita voz |
 | 13 | sin probar (decisión del propietario, 2026-12-23) | Recorrido con TalkBack | — |
-| 14 (repetición) | pendiente para el propietario | Botones visibles con letra y pantalla al máximo | Hay que juzgar el tamaño táctil. **Con el tamaño actual (letra 0,85) y el teclado abierto, «Interpretar» queda tapado** (hallazgo 5) |
+| 14 (repetición) | pasa después (propietario, 2026-12-23) | Botones visibles con letra y pantalla al máximo | Hay que juzgar el tamaño táctil. **Con el tamaño actual (letra 0,85) y el teclado abierto, «Interpretar» queda tapado** (hallazgo 5) |
 | 15 | ejecutado (parcial) | IA activa y clave guardada tras reabrir; la solicitud funciona | Las tres cosas, tras forzar el cierre. Cerrarla desde recientes queda sin probar (decisión del propietario, 2026-12-23) |
 | 16 | ejecutado | Se puede confirmar con la IA desactivada; «Responder/Corregir» pide activar | Sí: corregir abre la divulgación y el borrador se confirmó con la IA apagada. Después se activó de nuevo |
 | 19 | ejecutado | El borrador desaparece y no vuelve | Sí, con 5 preguntas pendientes |
@@ -167,6 +167,19 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 | Formulario de tarjeta de crédito (ventana aparte) | No medido | El último campo sube solo y se ve. No se guardó nada |
 
 **Límites:** de las 15 aperturas de «Hablar con IA», 13 son de la primera compilación y 2 de la definitiva. No se probaron Android 14 o anterior, rotación, pantalla dividida, teclado flotante, otros teclados, bloqueo con el teclado abierto, letra al máximo ni los formularios de Suscripciones. No se leyó ni se tocó la clave, y no se añadieron datos.
+
+## Confirmación del propietario en el teléfono
+
+2026-12-23. Pasos hechos a mano por el propietario, que comunicó solo el resultado de cada uno. La última versión instalada en el teléfono era la definitiva de [3.5K](#comprobación-en-el-teléfono-con-35k).
+
+| Paso | Resultado | Sin anotar |
+|---|---|---|
+| 9 Dictado con red | OK | — |
+| 11 Permiso de micrófono | OK | Si se hizo con PIN, con huella o con ambos |
+| 12 Revocar durante el dictado | OK | Segundos que tarda en apagarse el micrófono: no medido |
+| 14 Letra grande | OK | — |
+
+No hay capturas ni registro de estos pasos. Los pasos 5 (resto), 10, 13 y 15 (resto) siguen sin probar por decisión del propietario.
 
 ## Registro del dispositivo
 
