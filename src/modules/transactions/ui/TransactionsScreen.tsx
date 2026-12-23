@@ -986,7 +986,7 @@ export function TransactionsScreen({
           setAddTxModalVisible(true);
         }}
         style={[styles.fabButton, { backgroundColor: themeColors.primary }]}>
-        <Text style={styles.fabIcon}>+</Text>
+        <Text style={[styles.fabIcon, { color: themeColors.background }]}>+</Text>
       </Pressable>
 
       {/* MODALs: Filtering and manual creation */}
@@ -1414,7 +1414,6 @@ const styles = StyleSheet.create({
     zIndex: 99,
   },
   fabIcon: {
-    color: '#001d93',
     fontSize: 28,
     fontWeight: '600',
   },

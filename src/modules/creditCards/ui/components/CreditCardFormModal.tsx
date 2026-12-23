@@ -180,9 +180,9 @@ export function CreditCardFormModal({
                 accessibilityState={{ busy: saving, disabled: saving }}
                 disabled={saving}
                 onPress={onSave}
-                style={[styles.saveButton, { backgroundColor: palette.primaryStrong, opacity: saving ? 0.6 : 1 }]}>
-                <Text style={[styles.actionIcon, { color: palette.text }]}>[]</Text>
-                <Text style={[styles.saveButtonText, { color: palette.text }]}>
+                style={[styles.saveButton, { backgroundColor: palette.primary, opacity: saving ? 0.6 : 1 }]}>
+                <Text style={[styles.actionIcon, { color: palette.inverseText }]}>[]</Text>
+                <Text style={[styles.saveButtonText, { color: palette.inverseText }]}>
                   {saving ? 'Guardando...' : 'Guardar Tarjeta'}
                 </Text>
               </Pressable>

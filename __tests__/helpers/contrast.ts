@@ -24,6 +24,16 @@ function over(top: Rgba, bottom: Rgba): Rgba {
   return [mix(top[0], bottom[0]), mix(top[1], bottom[1]), mix(top[2], bottom[2]), 1];
 }
 
+/** Opaque colour of translucent layers, from the top one to the opaque one at the bottom. */
+export function flattenColors(layers: string[]): string {
+  const [bottom, ...rest] = layers.map(parseColor).reverse();
+  if (!bottom || bottom[3] < 1) {
+    throw new Error(`The last layer must be opaque: ${layers.join(' / ')}`);
+  }
+  const [red, green, blue] = rest.reduce((below, layer) => over(layer, below), bottom).map(Math.round);
+  return `rgb(${red}, ${green}, ${blue})`;
+}
+
 function luminance([red, green, blue]: Rgba): number {
   const linear = (value: number) => {
     const channel = value / 255;

@@ -48,7 +48,7 @@ export function PersonalizationSection({
           <View
             style={[
               styles.segmentedControl,
-              { backgroundColor: '#201f20', borderColor: palette.border },
+              { backgroundColor: palette.background, borderColor: palette.border },
             ]}>
             <SegmentButton
               isActive={theme === 'dark'}

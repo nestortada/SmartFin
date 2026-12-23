@@ -32,7 +32,7 @@ export function DashboardHeader({ currency, onOpenAiAssistant, palette }: Dashbo
           accessibilityRole="button"
           onPress={onOpenAiAssistant}
           style={[styles.aiButton, { backgroundColor: palette.primary, borderColor: palette.primary }]}>
-          <Text style={styles.aiButtonText}>Hablar con IA</Text>
+          <Text style={[styles.aiButtonText, { color: palette.background }]}>Hablar con IA</Text>
         </Pressable>
         <View
           style={[
@@ -56,7 +56,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   aiButtonText: {
-    color: '#ffffff',
     fontSize: 12,
     fontWeight: '900',
   },

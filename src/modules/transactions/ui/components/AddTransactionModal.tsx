@@ -310,7 +310,7 @@ export function AddTransactionModal({
                   styles.typeOption,
                   !isIncome && !isTransfer && { backgroundColor: themeColors.primary },
                 ]}>
-                <Text style={[styles.typeText, { color: !isIncome && !isTransfer ? '#f1f0ff' : themeColors.muted }]}>Gasto</Text>
+                <Text style={[styles.typeText, { color: !isIncome && !isTransfer ? themeColors.background : themeColors.muted }]}>Gasto</Text>
               </Pressable>
               <Pressable
                 onPress={() => selectType('income')}
@@ -318,7 +318,7 @@ export function AddTransactionModal({
                   styles.typeOption,
                   isIncome && { backgroundColor: themeColors.primary },
                 ]}>
-                <Text style={[styles.typeText, { color: isIncome ? '#f1f0ff' : themeColors.muted }]}>Ingreso</Text>
+                <Text style={[styles.typeText, { color: isIncome ? themeColors.background : themeColors.muted }]}>Ingreso</Text>
               </Pressable>
               <Pressable
                 onPress={() => selectType('internalTransfer')}
@@ -326,7 +326,7 @@ export function AddTransactionModal({
                   styles.typeOption,
                   isTransfer && { backgroundColor: themeColors.primary },
                 ]}>
-                <Text style={[styles.typeText, { color: isTransfer ? '#f1f0ff' : themeColors.muted }]}>Transferir</Text>
+                <Text style={[styles.typeText, { color: isTransfer ? themeColors.background : themeColors.muted }]}>Transferir</Text>
               </Pressable>
             </View>
 
@@ -433,7 +433,7 @@ export function AddTransactionModal({
                           ]}>
                           <Text style={[
                             styles.paymentText,
-                            { color: newOperationType === option ? '#f1f0ff' : themeColors.muted },
+                            { color: newOperationType === option ? themeColors.background : themeColors.muted },
                           ]}>
                             {option}
                           </Text>
@@ -485,7 +485,7 @@ export function AddTransactionModal({
                               {
                                 color:
                                   creditInstallmentCount === option
-                                    ? '#001d93'
+                                    ? themeColors.background
                                     : themeColors.text,
                               },
                             ]}>
@@ -517,13 +517,14 @@ export function AddTransactionModal({
                               styles.switchPill,
                               {
                                 backgroundColor: hasInterestFreeInstallments
-                                  ? themeColors.tertiary
+                                  ? themeColors.primary
                                   : themeColors.border,
                               },
                             ]}>
                             <View
                               style={[
                                 styles.switchKnob,
+                                { backgroundColor: hasInterestFreeInstallments ? themeColors.background : themeColors.muted },
                                 hasInterestFreeInstallments && styles.switchKnobOn,
                               ]}
                             />
@@ -544,11 +545,11 @@ export function AddTransactionModal({
                                   {
                                     backgroundColor:
                                       interestFreeInstallmentCount === option
-                                        ? 'rgba(0, 228, 117, 0.18)'
+                                        ? themeColors.primary
                                         : 'rgba(255,255,255,0.04)',
                                     borderColor:
                                       interestFreeInstallmentCount === option
-                                        ? themeColors.tertiary
+                                        ? themeColors.primary
                                         : themeColors.border,
                                   },
                                 ]}>
@@ -558,7 +559,7 @@ export function AddTransactionModal({
                                     {
                                       color:
                                         interestFreeInstallmentCount === option
-                                          ? themeColors.tertiary
+                                          ? themeColors.background
                                           : themeColors.text,
                                     },
                                   ]}>
@@ -644,9 +645,15 @@ export function AddTransactionModal({
                   <View
                     style={[
                       styles.switchPill,
-                      { backgroundColor: transferTaxCharged ? themeColors.tertiary : themeColors.border },
+                      { backgroundColor: transferTaxCharged ? themeColors.primary : themeColors.border },
                     ]}>
-                    <View style={[styles.switchKnob, transferTaxCharged && styles.switchKnobOn]} />
+                    <View
+                      style={[
+                        styles.switchKnob,
+                        { backgroundColor: transferTaxCharged ? themeColors.background : themeColors.muted },
+                        transferTaxCharged && styles.switchKnobOn,
+                      ]}
+                    />
                   </View>
                 </Pressable>
                 <PickerField
@@ -689,7 +696,7 @@ export function AddTransactionModal({
                           ]}>
                           <Text style={[
                             styles.paymentText,
-                            { color: newOperationType === option ? '#f1f0ff' : themeColors.muted },
+                            { color: newOperationType === option ? themeColors.background : themeColors.muted },
                           ]}>
                             {option}
                           </Text>
@@ -737,7 +744,7 @@ export function AddTransactionModal({
                     key={label}
                     onPress={() => setNewMerchant(label)}
                     style={[styles.suggestionChip, { backgroundColor: label === 'Venta' ? 'rgba(0, 228, 117, 0.12)' : themeColors.card }]}>
-                    <Text style={[styles.suggestionText, { color: label === 'Venta' ? themeColors.tertiary : themeColors.muted }]}>
+                    <Text style={[styles.suggestionText, { color: label === 'Venta' ? themeColors.text : themeColors.muted }]}>
                       {label}
                     </Text>
                   </Pressable>
@@ -751,9 +758,9 @@ export function AddTransactionModal({
               onPress={onSave}
               style={[
                 styles.saveButton,
-                { backgroundColor: isIncome ? '#bbc3ff' : themeColors.primary },
+                { backgroundColor: themeColors.primary },
               ]}>
-              <Text style={[styles.saveText, { color: isIncome ? '#001d93' : '#f1f0ff' }]}>
+              <Text style={[styles.saveText, { color: themeColors.background }]}>
                 {mode === 'edit' ? 'Guardar Cambios' : `Guardar ${isCardPayment ? 'Pago de tarjeta' : isTransfer ? 'Transferencia' : isIncome ? 'Ingreso' : 'Gasto'}`}
               </Text>
             </Pressable>
@@ -927,7 +934,7 @@ function CreateInline({
         value={value}
       />
       <Pressable onPress={onSubmit} style={[styles.createButton, { backgroundColor: palette.primary }]}>
-        <Text style={styles.createButtonText}>{buttonLabel}</Text>
+        <Text style={[styles.createButtonText, { color: palette.background }]}>{buttonLabel}</Text>
       </Pressable>
     </View>
   );
@@ -944,7 +951,7 @@ function CreateCreditCardButton({
     <Pressable
       onPress={onPress}
       style={[styles.createCreditCardButton, { backgroundColor: palette.primary }]}>
-      <Text style={styles.createButtonText}>Crear tarjeta</Text>
+      <Text style={[styles.createButtonText, { color: palette.background }]}>Crear tarjeta</Text>
     </Pressable>
   );
 }
@@ -1006,7 +1013,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   createButtonText: {
-    color: '#001d93',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1244,7 +1250,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   switchKnob: {
-    backgroundColor: '#f1f0ff',
     borderRadius: 9,
     height: 18,
     width: 18,

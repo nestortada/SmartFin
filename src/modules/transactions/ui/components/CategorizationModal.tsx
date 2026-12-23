@@ -293,7 +293,7 @@ export function CategorizationModal({
                 ))}
                 <CategoryTile
                   active={false}
-                  color="#c5c5d9"
+                  color={themeColors.muted}
                   icon="..."
                   label="Otros"
                   onPress={() => setShowAllCategories(true)}
@@ -355,7 +355,7 @@ export function CategorizationModal({
                         style={[
                           styles.colorCircle,
                           { backgroundColor: color },
-                          selectedColor === color && styles.colorCircleActive,
+                          selectedColor === color && [styles.colorCircleActive, { borderColor: themeColors.text }],
                         ]}
                       />
                     ))}
@@ -376,7 +376,7 @@ export function CategorizationModal({
               style={[styles.ruleCard, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
               <View style={styles.ruleLeft}>
                 <View style={[styles.ruleIcon, { backgroundColor: 'rgba(0, 228, 117, 0.12)' }]}>
-                  <Text style={[styles.ruleIconText, { color: themeColors.tertiary }]}>AI</Text>
+                  <Text style={[styles.ruleIconText, { color: themeColors.text }]}>AI</Text>
                 </View>
                 <View style={styles.ruleText}>
                   <Text style={[styles.ruleTitle, { color: themeColors.text }]}>Guardar regla automática</Text>
@@ -386,8 +386,8 @@ export function CategorizationModal({
               <Switch
                 accessibilityLabel="Guardar regla automática, solo para los próximos movimientos"
                 onValueChange={setApplyToFuture}
-                thumbColor={applyToFuture ? '#003918' : '#f1f0ff'}
-                trackColor={{ false: themeColors.border, true: themeColors.tertiary }}
+                thumbColor={applyToFuture ? themeColors.background : themeColors.muted}
+                trackColor={{ false: themeColors.border, true: themeColors.primary }}
                 value={applyToFuture}
               />
             </Pressable>
@@ -395,7 +395,7 @@ export function CategorizationModal({
             <Pressable
               onPress={confirmCategory}
               style={[styles.primaryButton, { backgroundColor: themeColors.primary }]}>
-              <Text style={styles.primaryButtonText}>
+              <Text style={[styles.primaryButtonText, { color: themeColors.background }]}>
                 {selectedCategory ? `Confirmar ${selectedCategory.name}` : 'Confirmar Seleccion'}
               </Text>
             </Pressable>
@@ -507,7 +507,6 @@ const styles = StyleSheet.create({
     width: 28,
   },
   colorCircleActive: {
-    borderColor: '#ffffff',
     borderWidth: 2,
     transform: [{ scale: 1.14 }],
   },
@@ -655,7 +654,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryButtonText: {
-    color: '#001d93',
     fontSize: 20,
     fontWeight: '900',
   },

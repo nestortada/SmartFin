@@ -58,9 +58,9 @@ export function SecuritySection({
             disabled={disabled}
             ios_backgroundColor="rgba(120, 120, 130, 0.2)"
             onValueChange={onToggleBiometrics}
-            thumbColor={biometricsEnabled ? '#ffffff' : '#f4f2f8'}
+            thumbColor={biometricsEnabled ? palette.background : palette.muted}
             trackColor={{
-              false: 'rgba(255, 255, 255, 0.12)',
+              false: palette.border,
               true: palette.primary,
             }}
             value={biometricsEnabled}
@@ -90,9 +90,9 @@ export function SecuritySection({
                 disableCredential();
               }
             }}
-            thumbColor={localCredentialEnabled ? '#ffffff' : '#f4f2f8'}
+            thumbColor={localCredentialEnabled ? palette.background : palette.muted}
             trackColor={{
-              false: 'rgba(255, 255, 255, 0.12)',
+              false: palette.border,
               true: palette.primary,
             }}
             value={localCredentialEnabled}

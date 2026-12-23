@@ -338,6 +338,32 @@ pulgar con su pista. Fuera de la tabla: controles desactivados, sombras y los br
 | Barra inferior | Pestaña sin elegir (icono, peor fondo) | 3,75 | **2,93** | 3 |
 | Barra inferior | Menú «Más» (texto) | 16,07 | 13,04 | 4,5 |
 
+**Después de corregir** (mismos colores del tema, sin literales nuevos; lo comprueba `__tests__/controlContrast.test.tsx` con los componentes reales):
+
+| Elemento (colores usados) | Claro | Oscuro | Mínimo |
+|---|---|---|---|
+| Agregar, Categorizar y Movimientos: tipo, «Débito»/«Crédito» y cuotas elegidas; «Guardar…», «Crear…», «Confirmar…», «Guardar cuotas» y «+» (`background` sobre `primary`) | 5,84 | 11,49 | 4,5 |
+| Agregar: interruptores 4x1000 y sin intereses, apagados (pulgar `muted` sobre pista `border`) | 4,32 | 7,32 | 3 |
+| Agregar y Categorizar: interruptores encendidos (pulgar `background` sobre pista `primary`) | 5,84 | 11,49 | 3 |
+| Categorizar: regla automática apagada (pulgar `muted`) | 4,32 | 6,68 | 3 |
+| Agregar: sugerencia «Venta» (`text`) | 14,72 | 14,34 | 4,5 |
+| Movimientos: sin intereses «Si» (`primary`) | 6,45 | 10,70 | 4,5 |
+| Categorizar: color elegido (borde `text`) | 15,87 | 16,48 | 3 |
+| Tarjetas: «Registrar pago» y «Guardar» (`inverseText` sobre `primary`) | 6,45 | 7,74 | 4,5 |
+| Tarjetas: opción de pago sin elegir (círculo `muted`) | 5,49 | 8,90 | 3 |
+| Inicio: «Hablar con IA» (`background` sobre `primary`) | 6,05 | 10,93 | 4,5 |
+| Ajustes: interruptores apagados (pulgar `muted` sobre pista `border`) | 4,40 | 6,49 | 3 |
+| Ajustes: interruptores encendidos (pulgar `background` sobre pista `primary`) | 6,09 | 10,93 | 3 |
+| Ajustes: tema elegido (sobre `background`) | 5,17 | 7,02 | 4,5 |
+| Ajustes: tema sin elegir (sobre `background`) | 5,26 | 10,93 | 4,5 |
+| Suscripciones: recordatorios apagados (pulgar `muted`) | 4,11 | 5,47 | 3 |
+| Suscripciones: recordatorios encendidos (pulgar `background`) | 6,05 | 10,93 | 3 |
+
+Quedan por debajo del mínimo, sin corregir en esta etapa:
+- **Siglas de la categoría rápida sin elegir, en claro (1,65):** llevan el color que la persona eligió para la categoría (dato, no tema). El nombre de al lado sí cumple (5,44) e identifica la opción. Corregirlo exige rediseñar la ficha: 4.6.
+- **Icono sin elegir de la barra inferior, en oscuro (2,93):** solo si detrás hubiera blanco puro; sobre el fondo de la app da 5,16. La barra se rediseña en 4.5.
+- **Verde `tertiary` de Movimientos en claro (≈1,5–1,7):** saldo e importes de ingreso. Es texto, no acción ni control, y exige cambiar el valor del token: decidir en 4.4.
+
 ## 8. Prueba manual (datos sintéticos)
 
 1. Instalar limpio: se entiende qué hacer sin ayuda.

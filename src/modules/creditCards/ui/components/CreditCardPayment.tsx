@@ -41,11 +41,11 @@ export function CreditCardPaymentAction({
         style={[
           styles.paymentActionButton,
           {
-            backgroundColor: disabled ? palette.cardStrong : palette.primaryStrong,
+            backgroundColor: disabled ? palette.cardStrong : palette.primary,
             opacity: disabled ? 0.62 : 1,
           },
         ]}>
-        <Text style={[styles.paymentActionButtonText, { color: disabled ? palette.muted : palette.text }]}>
+        <Text style={[styles.paymentActionButtonText, { color: disabled ? palette.muted : palette.inverseText }]}>
           Pago de tarjeta de credito
         </Text>
       </Pressable>
@@ -139,7 +139,7 @@ export function CreditCardPaymentModal({
               <View
                 style={[
                   styles.paymentAccountRadio,
-                  { borderColor: fullDebtSelected ? palette.primary : palette.border },
+                  { borderColor: fullDebtSelected ? palette.primary : palette.muted },
                   fullDebtSelected ? { backgroundColor: palette.primary } : null,
                 ]}
               />
@@ -185,7 +185,7 @@ export function CreditCardPaymentModal({
                     <View
                       style={[
                         styles.paymentAccountRadio,
-                        { borderColor: active ? palette.primary : palette.border },
+                        { borderColor: active ? palette.primary : palette.muted },
                         active ? { backgroundColor: palette.primary } : null,
                       ]}
                     />
@@ -199,8 +199,8 @@ export function CreditCardPaymentModal({
             accessibilityRole="button"
             disabled={saving}
             onPress={onSave}
-            style={[styles.paymentSaveButton, { backgroundColor: palette.primaryStrong, opacity: saving ? 0.6 : 1 }]}>
-            <Text style={[styles.paymentSaveButtonText, { color: palette.text }]}>
+            style={[styles.paymentSaveButton, { backgroundColor: palette.primary, opacity: saving ? 0.6 : 1 }]}>
+            <Text style={[styles.paymentSaveButtonText, { color: palette.inverseText }]}>
               {saving ? 'Registrando...' : 'Registrar pago'}
             </Text>
           </Pressable>
