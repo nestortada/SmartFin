@@ -268,7 +268,7 @@ function buildTransferTaxTransaction({
     description: 'Impuesto 4x1000',
     direction: 'outflow',
     merchantName: 'Impuesto 4x1000',
-    notes: 'DÃ©bito â€¢ Cobro 4x1000 por transferencia',
+    notes: 'Débito • Cobro 4x1000 por transferencia',
     paymentMethod: 'debit',
     status: sourceTransaction.status,
     type: 'expense',

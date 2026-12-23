@@ -41,6 +41,18 @@ beforeAll(() => {
   for (const [name, component] of Object.entries(lazy)) if (component == null) throw new Error(`react-native ${name} missing`);
 }, 30_000);
 
+// Fase 4.2A2: taxes saved before the correction keep the note with broken encoding; the form still reads it.
+test.each(['Débito • Cobro 4x1000 por transferencia', 'DÃ©bito â€¢ Cobro 4x1000 por transferencia'])(
+  'the edit form shows the note of the 4x1000 without its prefix: %s', async notes => {
+    const f = await setup([movement('tax', '2026-10-06T12:00:00.000Z', { amount: 800, notes })]);
+    try {
+      const card = f.view.root.findAllByType(TransactionCard)[0]!;
+      await act(async () => card.props.onPress(card.props.tx));
+      await act(async () => f.view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
+      expect(f.view.root.findByType(AddTransactionModal).props.newNotes).toBe('Cobro 4x1000 por transferencia');
+    } finally { f.close(); }
+  });
+
 test('editing the date and optional hour through form inputs preserves the amount and bank balance', async () => {
   const f = await setup([movement('dated', '2026-10-06T00:00:00.000Z', { amount: 15000.25 })]);
   try {
