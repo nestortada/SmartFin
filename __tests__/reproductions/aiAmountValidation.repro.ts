@@ -1,6 +1,5 @@
 // Phase 0 · 4.6 Amounts accepted by the AI assistant executor. Synthetic in-memory SQLite only.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from '../helpers/financialIntegrityFixture';
 import { executeAiCommandPlan } from '../../src/modules/transactions/useCases/executeAiCommandPlan';
 import type { AiCommandPlan } from '../../src/modules/transactions/types';

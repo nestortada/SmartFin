@@ -1,5 +1,4 @@
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';

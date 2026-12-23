@@ -5,8 +5,11 @@ import { getFinancialDataRevision } from '../../../database/sqliteDatabase';
 import { withDatabaseMaintenance } from '../../../database/databaseCoordination';
 import { borrowSQLiteDatabase } from '../../../database/managedSQLite';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
+import { aiPlanIdentity } from '../repositories/aiCommandReceipt';
 import { saveAiDraftForReview } from '../repositories/sqliteAiDraftRepository';
 import { createGeminiCommandService } from '../../../services';
+import { getGeminiApiKey } from '../../../native/geminiApiKey';
+import { createSqliteAiConsentRepository, isAiConsentCurrent } from '../../settings';
 import { createSqliteAccountRepository } from '../../accounts';
 import { createSqliteCategoryRepository, createSqliteSubcategoryRepository } from '../../categories';
 import {
@@ -25,9 +28,19 @@ import {
   normalizeAiCommandPlan,
   updateAiActionField,
 } from '../useCases';
+import { normalized } from '../useCases/aiCommandPlanner';
+import { AI_AMOUNT_GUARD_FIELDS } from '../useCases/aiAmountFormat';
 import type { AiEditableField } from '../types';
 
 type ReviewContext = AiPlanningContext & { financialRevision: number };
+// D-G2 (fase 3): read at each call, so a revoked consent stops the very next request.
+async function createConsentedGeminiService(database: SmartFinSQLiteDatabase) {
+  const version = await createSqliteAiConsentRepository(database).getAiConsentVersion();
+  if (!isAiConsentCurrent(version)) return createGeminiCommandService({ enabled: false });
+  // D-G3: the key is read from the Keystore right before each request; never kept in state or SQLite.
+  return createGeminiCommandService({ enabled: true, apiKey: await getGeminiApiKey() });
+}
+
 async function loadContext(database: SmartFinSQLiteDatabase): Promise<ReviewContext> {
   return withDatabaseMaintenance(async permit => {
   const owned = borrowSQLiteDatabase(database, permit);
@@ -41,15 +54,66 @@ async function loadContext(database: SmartFinSQLiteDatabase): Promise<ReviewCont
   });
 }
 
-function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiCommandDraft['plan']): void {
+function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiCommandDraft['plan'], context: AiPlanningContext): void {
   const aliases: Record<string, string[]> = {
     accountId: ['accountRef', 'accountName', 'pendingAccountName', 'pendingAccountKind'],
     categoryId: ['categoryRef', 'categoryName'],
     subcategoryId: ['subcategoryRef', 'subcategoryName'],
     targetAccountId: ['targetAccountRef', 'targetAccountName'],
   };
+  // Risks 41 and 43: a correction that links or names another record replaces the answer. Neither the answer nor its ID,
+  // link or name repeated by Gemini may come back, and an old subcategory would bring its own category with it.
+  const replaced = new Set<string>();
+  for (const action of revised.actions) {
+    const previous = current.actions.find(item => item.id === action.id)?.fields as Record<string, unknown> | undefined;
+    if (!previous) continue;
+    const fields = action.fields as Record<string, unknown>;
+    for (const field of Object.keys(aliases)) {
+      const reference = field.replace(/Id$/, 'Ref');
+      const name = field.replace(/Id$/, 'Name');
+      // Gemini may repeat the current ID in the link field: it is the same ID, not another record.
+      if (previous[field] && fields[reference] === previous[field] && (fields[field] == null || fields[field] === previous[field])) {
+        fields[field] = previous[field];
+        fields[reference] = undefined;
+      }
+      const saved = field === 'categoryId' ? context.categories : field === 'subcategoryId' ? context.subcategories : context.accounts;
+      // A record created by the plan may be named by its bank, or renamed by this correction.
+      const created = [current, revised].flatMap(plan => {
+        const record = plan.actions.find(item => item.clientRef && item.clientRef === previous[reference])?.fields as Record<string, unknown> | undefined;
+        return [record?.name, record?.institutionName, record?.bankName];
+      });
+      const oldNames = [saved.find(item => item.id === previous[field])?.name, previous[name], ...created]
+        .filter((item): item is string => typeof item === 'string' && item !== '').map(normalized);
+      const relinked = Boolean(fields[reference]) && fields[reference] !== previous[reference];
+      const moved = Boolean(fields[field]) && fields[field] !== previous[field];
+      const renamed = !relinked && Boolean(fields[name]) && !oldNames.includes(normalized(fields[name] as string))
+        && (fields[field] == null || fields[field] === previous[field]);
+      const ofOldCategory = field === 'subcategoryId' && replaced.has(`${action.id}.categoryId`) && previous[field] !== null;
+      if (!relinked && !moved && !renamed && !ofOldCategory) continue;
+      replaced.add(`${action.id}.${field}`);
+      if (renamed) fields[field] = undefined;
+      // A new name next to the link stays: if they contradict each other, the planner asks or decides by the name.
+      const linksNewRecord = relinked && revised.actions.some(item => item.clientRef === fields[reference]);
+      if (linksNewRecord || oldNames.includes(normalized(fields[name] as string | undefined))) fields[name] = undefined;
+      for (const key of [field, ...(aliases[field] ?? [])]) {
+        if (fields[key] === previous[key]) fields[key] = undefined;
+      }
+    }
+  }
   const revisedIds = new Set(revised.actions.map(action => action.id));
-  revised.answeredFields = current.answeredFields.filter(answered => revisedIds.has(answered.split('.')[0] ?? ''));
+  const fieldValue = (plan: AiCommandDraft['plan'], actionId: string, field: string) =>
+    (plan.actions.find(action => action.id === actionId)?.fields as Record<string, unknown> | undefined)?.[field];
+  revised.answeredFields = current.answeredFields.filter(answered => {
+    const actionId = answered.split('.')[0] ?? '';
+    if (!revisedIds.has(actionId)) return false;
+    const field = answered.slice(actionId.length + 1);
+    if (replaced.has(answered)) return false;
+    const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
+    if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
+    // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.
+    const proposed = fieldValue(revised, actionId, field);
+    return proposed === undefined || proposed === fieldValue(current, actionId, field);
+  });
   for (const answered of revised.answeredFields) {
     const separator = answered.indexOf('.');
     if (separator < 1) continue;
@@ -76,6 +140,7 @@ export function useAiAssistantController(
   onCommitted: () => void,
 ) {
   const confirmationActive = useRef(false);
+  const cancelledDraftId = useRef<string | undefined>(undefined);
   const [busyMessage, setBusyMessage] = useState<string>();
   const [context, setContext] = useState<ReviewContext>();
   const [draft, setDraft] = useState<AiCommandDraft>();
@@ -97,9 +162,10 @@ export function useAiAssistantController(
   const currentQuestion = questions[0];
 
   const persistDraft = useCallback(async (next: AiCommandDraft) => {
-    if (!database) return;
+    // A revision or an answer still running must not bring back a cancelled draft.
+    if (!database || cancelledDraftId.current === next.id) return;
     await saveAiDraftForReview(database, next, context?.financialRevision);
-    setDraft(next);
+    if (cancelledDraftId.current !== next.id) setDraft(next);
   }, [context, database]);
 
   useEffect(() => {
@@ -108,7 +174,7 @@ export function useAiAssistantController(
     Promise.all([
       loadContext(database),
       createSqliteAiDraftRepository(database).loadActiveDraft(),
-    ]).then(([nextContext, savedDraft]) => {
+    ]).then(async ([nextContext, savedDraft]) => {
       if (!mounted) return;
       setContext(nextContext);
       if (savedDraft) {
@@ -117,7 +183,15 @@ export function useAiAssistantController(
           { createdAt, id: `${savedDraft.id}-user`, role: 'user' as const, text: savedDraft.rawInput },
           { createdAt, id: `${savedDraft.id}-assistant`, role: 'assistant' as const, text: savedDraft.plan.summary },
         ];
-        setDraft({ ...savedDraft, messages, plan: normalizeAiCommandPlan(savedDraft.plan, nextContext) });
+        const nextDraft = { ...savedDraft, messages, plan: normalizeAiCommandPlan(savedDraft.plan, nextContext) };
+        // Confirming compares the plan with its stored row, so a plan repaired on load is stored too.
+        if (aiPlanIdentity(nextDraft.plan) !== aiPlanIdentity(savedDraft.plan)) {
+          await saveAiDraftForReview(database, nextDraft).catch((error: unknown) => {
+            if (mounted) setErrorMessage(error instanceof Error ? error.message : 'No se pudo abrir el asistente.');
+          });
+          if (!mounted) return;
+        }
+        setDraft(nextDraft);
         setInput('');
       }
     }).catch(error => {
@@ -137,7 +211,7 @@ export function useAiAssistantController(
     setResultMessages([]);
     try {
       const nextContext = await loadContext(database);
-      const interpreted = await createGeminiCommandService().interpret({
+      const interpreted = await (await createConsentedGeminiService(database)).interpret({
         catalog: nextContext,
         now: new Date(),
         text: input,
@@ -206,12 +280,19 @@ export function useAiAssistantController(
 
   const cancelDraft = useCallback(async () => {
     if (confirmationActive.current) return;
-    if (database) await createSqliteAiDraftRepository(database).clearActiveDraft();
+    cancelledDraftId.current = draft?.id;
+    try {
+      if (database) await createSqliteAiDraftRepository(database).clearActiveDraft();
+    } catch {
+      cancelledDraftId.current = undefined;
+      setErrorMessage('No se pudo cancelar el borrador. Intenta de nuevo.');
+      return;
+    }
     setDraft(undefined);
     setInput('');
     setCorrectionComposerOpen(false);
     setErrorMessage(undefined);
-  }, [database]);
+  }, [database, draft?.id]);
 
   const correctDraft = useCallback(() => {
     if (confirmationActive.current) return;
@@ -231,7 +312,7 @@ export function useAiAssistantController(
     setErrorMessage(undefined);
     try {
       const correction = input.trim();
-      const revised = await createGeminiCommandService().revise({
+      const revised = await (await createConsentedGeminiService(database)).revise({
         catalog: context,
         clarificationHistory: draft.clarificationHistory,
         correction,
@@ -240,7 +321,7 @@ export function useAiAssistantController(
         text: correction,
         timeZone: 'America/Bogota',
       });
-      preserveAnsweredValues(draft.plan, revised);
+      preserveAnsweredValues(draft.plan, revised, context);
       const plan = normalizeAiCommandPlan(revised, context);
       const updatedAt = new Date().toISOString();
       const messages = [

@@ -2,7 +2,7 @@
 
 ## Base del proyecto
 
-`package.json` declara React Native 0.85.3, React 19.2.3, `react-native-sqlite-storage ^6.0.1`, `react-native-config`, `rn-speech-recognition` y Node `>=24.16.0 <25`. Comprueba siempre versiones resueltas en `package-lock.json` y el paquete instalado: un rango no prueba una versión.
+`package.json` declara React Native 0.85.3, React 19.2.3, `react-native-sqlite-storage ^6.0.1`, `rn-speech-recognition` y Node `>=24.16.0 <25`. Comprueba siempre versiones resueltas en `package-lock.json` y el paquete instalado: un rango no prueba una versión.
 
 `postinstall` ejecuta `scripts/patchReactNativeSqliteStorage.js`: modifica repositorio/AGP del paquete Android y llama `scripts/sqliteAndroidRecoveryPatch.js`; exige driver 6.0.1. No es suficiente actualizar npm y conservar el parche sin revisarlo. Gradle incorpora WorkManager 2.11.2 y dependencias transitivas de RN; SDK 36 no es la versión del SQLite efectivo del SO.
 

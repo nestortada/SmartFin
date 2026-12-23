@@ -1,0 +1,103 @@
+--------- beginning of main
+12-20 23:32:54.274  3914  3914 I apshot5b2.tests: Late-enabling -Xcheck:jni
+12-20 23:32:54.292  3914  3914 I apshot5b2.tests: Using CollectorTypeCMC GC.
+12-20 23:32:54.293  3914  3914 W apshot5b2.tests: Unexpected CPU variant for x86: x86_64.
+12-20 23:32:54.293  3914  3914 W apshot5b2.tests: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-20 23:32:54.299  3914  3914 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-20 23:32:54.337  3914  3914 W ziparchive: Unable to open '/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.dm': No such file or directory
+12-20 23:32:54.338  3914  3914 W ziparchive: Unable to open '/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.dm': No such file or directory
+12-20 23:32:54.510  3914  3914 D nativeloader: Configuring clns-7 for other apk /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/lib/x86_64:/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.smartfin.snapshot5b2.tests
+12-20 23:32:54.525  3914  3914 V GraphicsEnvironment: Currently set values for:
+12-20 23:32:54.525  3914  3914 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-20 23:32:54.525  3914  3914 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-20 23:32:54.525  3914  3914 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-20 23:32:54.525  3914  3914 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-20 23:32:54.543  3914  3914 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-20 23:32:54.583  3914  3914 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+12-20 23:32:54.583  3914  3914 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+12-20 23:32:54.586  3914  3928 D WM-ForceStopRunnable: The default process name was not specified.
+12-20 23:32:54.587  3914  3928 D WM-ForceStopRunnable: Performing cleanup operations.
+12-20 23:32:54.595  3914  3914 W SoLoader: Initializing SoLoader: 0
+12-20 23:32:54.596  3914  3914 W SoLoader: Recording new base apk path: /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk
+12-20 23:32:54.596  3914  3914 W SoLoader: Previously recorded 0 base apk paths.
+12-20 23:32:54.599  3914  3914 I SoLoader: Preparing SO source: DirectorySoSource[root = /vendor/lib64 flags = 2]
+12-20 23:32:54.599  3914  3914 I SoLoader: Preparing SO source: DirectorySoSource[root = /system/lib64 flags = 2]
+12-20 23:32:54.599  3914  3914 I SoLoader: Preparing SO source: DirectApkSoSource[root = [/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64]]
+12-20 23:32:54.618  3914  3928 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+12-20 23:32:54.625  3914  3914 I SoLoader: Preparing SO source: ApplicationSoSource[DirectorySoSource[root = /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/lib/x86_64 flags = 0]]
+12-20 23:32:54.625  3914  3914 I SoLoader: init finish: 4 SO sources prepared
+12-20 23:32:54.625  3914  3914 W SoLoader: SoLoader initialized: 8
+12-20 23:32:54.661  3914  3930 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+12-20 23:32:54.673  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libc++_shared.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.696  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libjsi.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.718  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libfbjni.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.727  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libreactnative.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Entering merged library JNI_OnLoad.
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing 12 pre-merged libs (including stub)
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libfabricjni_so.  onload_func: 0x723050d83a20
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libreact_devsupportjni_so.  onload_func: 0x723050e68550
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libreact_featureflagsjni_so.  onload_func: 0x723050e7aa90
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libreact_newarchdefaults_so.  onload_func: 0x723050eb55a0
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libreactnativeblob_so.  onload_func: 0x723050fab870
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libreactnativejni_so.  onload_func: 0x723050fb7db0
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libreactnativejni_common_so.  onload_func: 0x723050fbac20
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register librninstance_so.  onload_func: 0x723050fe2af0
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libturbomodulejsijni_so.  onload_func: 0x723051089d70
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libuimanagerjni_so.  onload_func: 0x723051090cd0
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: Preparing to register libyoga_so.  onload_func: 0x723051098350
+12-20 23:32:54.727  3914  3914 D jni_lib_merge: About to register 11 actual methods.
+12-20 23:32:54.767  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libreact_codegen_safeareacontext.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.770  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libappmodules.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.807  3914  3914 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-20 23:32:54.851  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libhermesvm.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.853  3914  3914 D nativeloader: Load /data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk!/lib/x86_64/libhermestooling.so using ns clns-7 from class loader (caller=/data/app/~~j-77pYtjM0z4MwC7GYX_ug==/com.smartfin.snapshot5b2.tests-DK-iSvlfQo94t1JwYoL6FA==/base.apk): ok
+12-20 23:32:54.853  3914  3914 D jni_lib_merge: Entering merged library JNI_OnLoad.
+12-20 23:32:54.853  3914  3914 D jni_lib_merge: Preparing 4 pre-merged libs (including stub)
+12-20 23:32:54.853  3914  3914 D jni_lib_merge: Preparing to register libhermes_executor_so.  onload_func: 0x7230d6e97990
+12-20 23:32:54.853  3914  3914 D jni_lib_merge: Preparing to register libhermesinstancejni_so.  onload_func: 0x7230d6e9f0f0
+12-20 23:32:54.853  3914  3914 D jni_lib_merge: Preparing to register libjsijniprofiler_so.  onload_func: 0x7230d6e9f880
+12-20 23:32:54.853  3914  3914 D jni_lib_merge: About to register 3 actual methods.
+12-20 23:32:54.920  3914  3914 W unknown:BridgelessReact: ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-20 23:32:54.920  3914  3914 W unknown:BridgelessReact: ReactHost{0}.attachSurface(surfaceId = 0)
+12-20 23:32:54.922  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask()
+12-20 23:32:54.923  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-20 23:32:54.923  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getJSBundleLoader()
+12-20 23:32:54.924  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating BridgelessReactContext
+12-20 23:32:54.926  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-20 23:32:54.939  3914  3914 W apshot5b2.tests: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-20 23:32:54.944  3914  3914 W unknown:BridgelessReact: ReactHost{0}.onHostResume(activity)
+12-20 23:32:54.944  3914  3914 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+12-20 23:32:54.948  3914  3914 W HWUI    : Unknown dataspace 0
+12-20 23:32:54.966  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-20 23:32:54.968  3914  3937 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): DevSupportManager.onNewReactContextCreated()
+12-20 23:32:54.971  3914  3937 W unknown:BridgelessReact: ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-20 23:32:54.983  3914  3938 I ReactNativeJS: Running "SmartFin"
+12-20 23:32:54.991  3914  3932 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+12-20 23:32:54.994  3914  3932 I EGL_emulation: Opening libGLESv2_emulation.so
+12-20 23:32:55.027  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-20 23:32:55.035  3914  3932 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-20 23:32:55.035  3914  3932 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-20 23:32:55.039  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.uimanager.LayoutShadowNode
+12-20 23:32:55.045  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-20 23:32:55.050  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewShadowNode
+12-20 23:32:55.066  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-20 23:32:55.075  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-20 23:32:55.082  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-20 23:32:55.085  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-20 23:32:55.087  3914  3932 I Gralloc4: mapper 4.x is not supported
+12-20 23:32:55.094  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-20 23:32:55.099  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-20 23:32:55.107  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-20 23:32:55.116  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-20 23:32:55.124  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-20 23:32:55.134  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-20 23:32:55.139  3914  3914 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+12-20 23:32:55.139  3914  3914 W unknown:BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-20 23:32:55.161  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-20 23:32:55.167  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-20 23:32:55.181  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-20 23:32:55.190  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-20 23:32:55.208  3914  3938 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.SelectableTextViewManager
+12-20 23:32:55.264  3914  3938 I ReactNativeJS: SMARTFIN34_RESULT {"campaign":"keystore-corrupt","passed":true,"cases":[{"name":"corrupt-entry-is-no-key","passed":true,"detail":{"has":false}}]}
+12-20 23:32:55.395  3914  3919 I apshot5b2.tests: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-20 23:32:55.541  3914  3919 I apshot5b2.tests: Compiler allocated 4219KB to compile void android.widget.TextView.<init>(android.content.Context, android.util.AttributeSet, int, int)

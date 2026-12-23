@@ -10,16 +10,17 @@ Superficies de almacenamiento actuales:
 |---|---|---|
 | `smartfin.db` | Información financiera y preferencias | Sandbox de la aplicación; base no cifrada |
 | Preferencias privadas Android | Credencial cifrada y URI de respaldo | Sandbox; credencial cifrada con clave del Keystore |
-| Android Keystore | Clave AES local | Administrada por el sistema |
+| Preferencias privadas `smartfin_secrets` | Clave de Gemini del usuario, cifrada | Sandbox; AES-GCM con una clave propia del Keystore |
+| Android Keystore | Claves AES locales (PIN y clave de Gemini, separadas) | Administrada por el sistema |
 | Carpeta de respaldo | Copia SQLite, CSV y manifiesto | Acceso del proveedor; archivos no cifrados |
 | Memoria de la app | Estado visible y formularios | Protegida solo por el ciclo de vida del proceso |
 
 ## 2. Garantías actuales
 
-- No hay llamadas de red en el código TypeScript ni en los módulos nativos del proyecto.
+- La única llamada de red del código propio es la del asistente de IA a Gemini API (`src/services/geminiCommandService.ts`). Está desactivada por defecto y exige aceptar la divulgación y guardar una clave propia (§11). Los módulos nativos del proyecto no usan la red. El dictado usa el reconocedor de voz del sistema, que puede enviar audio a su proveedor.
 - No hay telemetría, analítica ni publicidad.
 - No se usa una API financiera ni un agregador bancario.
-- La persistencia principal es local y funciona sin conexión.
+- La persistencia principal es local y todo, salvo el asistente de IA, funciona sin conexión.
 - El usuario inicia y elige el destino de cada configuración de respaldo.
 - La credencial local no se guarda en texto plano.
 - Las respuestas de módulos nativos se validan antes de convertirse a tipos de dominio.
@@ -78,14 +79,14 @@ Los archivos se exportan **sin cifrar**. Cualquier persona, aplicación o servic
 
 ## 7. Borrado de datos
 
-La zona de peligro elimina filas de todas las tablas financieras conocidas con claves foráneas desactivadas temporalmente. Después se reactivan y se vuelven a crear cuentas base con saldo cero y categorías.
+La zona de peligro elimina filas de todas las tablas financieras conocidas, en orden y en una transacción, con las claves foráneas habilitadas. Después se vuelven a asegurar las categorías base; no se crean cuentas.
 
 Límites:
 
 - no es un borrado criptográfico del archivo SQLite;
 - páginas libres, WAL, respaldos externos o copias del sistema podrían conservar datos;
 - los archivos ya exportados no se eliminan de la carpeta elegida;
-- el PIN, el tema y otras preferencias permanecen.
+- el PIN, el tema, el consentimiento del asistente de IA, la clave de Gemini y otras preferencias permanecen.
 
 No debe etiquetarse como “borrado seguro” hasta implementar y verificar garantías adicionales.
 
@@ -100,6 +101,9 @@ No debe etiquetarse como “borrado seguro” hasta implementar y verificar gara
 | Media | Borrado no criptográfico | Documentar retención y añadir estrategia de compactación/clave destruible |
 | Media | Metadatos en `description` | Crear columnas o tabla versionada para reducir parsing implícito |
 | Media | Semillas demo | Separar con claridad demo, desarrollo y primera ejecución de producción |
+| Media | Lo enviado a Gemini con cuota gratuita puede usarse para mejorar productos y leerlo un revisor | Declarado en la divulgación; el propietario usa solo datos sintéticos mientras siga en cuota gratuita |
+| Media | Al salir de «Hablar con IA» mientras se dicta, la app no detiene el reconocedor | Detenerlo al desmontar la pantalla ([cierre de la fase 3](cierre-fase3.md), riesgo 1) |
+| Media | La librería de dictado escribe la transcripción en el logcat | Cambiar o parchear la librería (mismo cierre, riesgo 6) |
 | Baja | PIN mínimo de cuatro caracteres | Ofrecer política configurable y retraso ante intentos fallidos |
 
 ## 9. Reglas para cambios futuros
@@ -120,3 +124,23 @@ Toda capacidad debe ser opt-in si transmite datos financieros y debe quedar detr
 ## 10. Reporte de vulnerabilidades
 
 El repositorio no define todavía un canal público de seguridad. Hasta establecerlo, una vulnerabilidad no debe publicarse con datos reales ni incluir bases de usuario en un issue. El propietario del proyecto debe definir un contacto privado antes de una distribución pública.
+
+## 11. Asistente de IA
+
+Responde a cada punto de §9. El texto que ve el usuario es `AI_DISCLOSURE` (`AiDisclosureModal.tsx`), aprobado por el propietario; su versión vigente es `2026-12-20`.
+
+| Punto de §9 | Situación actual |
+|---|---|
+| Datos que salen | **Siempre:** la solicitud tal como se escribe o dicta, fecha, hora y zona; cuentas activas (id, nombre, tipo, institución), categorías (id, nombre, tipo) y subcategorías activas (id, nombre, categoría). **Al corregir, además:** el borrador completo, las preguntas y sus respuestas. Si edita un registro existente, el borrador incluye su identificador interno. |
+| Datos que no salen por sí solos | Saldos, deuda, movimientos, extractos, cuotas, notas guardadas, PIN, respaldos, cuentas cerradas y «Tarjeta por clasificar». Sí salen si el usuario los escribe o los dicta. |
+| Finalidad y consentimiento | Convertir texto en un borrador de operaciones. Desactivado por defecto; se activa tras leer la divulgación. El consentimiento es versionado (`aiConsentVersion`): si cambia el texto, se vuelve a pedir. |
+| Proveedor y jurisdicción | Google, Gemini API, con la clave del usuario. Puede procesar los datos fuera de Colombia. Con cuota gratuita, Google puede usar el contenido para mejorar sus productos y revisores humanos pueden leerlo; con facturación activa, no los usa para mejorar productos; el plazo de conservación lo fijan sus condiciones ([condiciones](https://ai.google.dev/gemini-api/terms), revisadas en la etapa 3.0). |
+| Cifrado | En tránsito, HTTPS; la clave va en la cabecera `x-goog-api-key`, nunca en la URL. En reposo, la clave está cifrada (§1); los borradores están en SQLite sin cifrar, como el resto de la base. |
+| Retención y eliminación | En Google, según las condiciones del plan de la clave; la app no puede retirar lo enviado. En el dispositivo, cancelar borra el borrador; al confirmarlo queda su fila como comprobante, con el texto de la solicitud, los mensajes y las respuestas, hasta el borrado financiero. Una copia SQLite de la base incluye los borradores. |
+| Sin conexión o con fallos | El resto de la app no depende de la IA. Un fallo de red, un tiempo agotado o un error 5xx se reintenta una vez y da un mensaje fijo. El cuerpo de una respuesta de error nunca se muestra. |
+| Revocación | Ajustes → «Asistente de IA». Se comprueba en cada solicitud: la siguiente ya no sale. Una solicitud en curso no se cancela y su único reintento puede salir. «Quitar clave de Gemini» borra la clave del dispositivo; para anularla hay que revocarla en la cuenta de Google. |
+| Pruebas | `aiConsentPhase3`, `aiConsentScreenPhase3`, `aiDataContract` (contenido exacto de la petición), `geminiKeyKeystorePhase3`, `geminiKeySettingsPhase3` y `geminiCommandService`, siempre con un `fetch` falso. Keystore real en emuladores API 24 y API 35: [campaña 3.4](validacion-fase3-4/README.md). |
+
+**Voz.** El dictado solo funciona con el asistente activo. Usa el reconocedor del sistema sin exigir el modo en el dispositivo, así que el audio puede ir a los servidores de su proveedor (normalmente Google). La app no guarda la grabación, pero la librería de dictado escribe la transcripción en el registro del sistema (logcat), también en release.
+
+Los riesgos abiertos están en el [cierre de la fase 3](cierre-fase3.md).

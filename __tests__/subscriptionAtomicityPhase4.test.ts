@@ -1,5 +1,4 @@
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { financialState, requireIntegralRollback } from './helpers/financialState';
 import * as sqliteDatabase from '../src/database/sqliteDatabase';

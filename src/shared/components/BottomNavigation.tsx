@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import {
   Animated,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -97,6 +98,16 @@ export function BottomNavigation({
 }: BottomNavigationProps) {
   const isDark = colorScheme === 'dark';
   const [moreMenuVisible, setMoreMenuVisible] = React.useState(false);
+  const [keyboardVisible, setKeyboardVisible] = React.useState(false);
+
+  // The screen shrinks above the keyboard, so the floating bar would cover the focused field (risk 47, fase 3).
+  React.useEffect(() => {
+    const subscriptions = [
+      Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true)),
+      Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false)),
+    ];
+    return () => subscriptions.forEach(subscription => subscription.remove());
+  }, []);
 
   const handleTabPress = (tab: BottomNavigationTab) => {
     if (tab === 'more' && onMoreActionPress) {
@@ -112,6 +123,10 @@ export function BottomNavigation({
     setMoreMenuVisible(false);
     onMoreActionPress?.(action);
   };
+
+  if (keyboardVisible) {
+    return null;
+  }
 
   return (
     <View

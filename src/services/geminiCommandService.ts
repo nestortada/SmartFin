@@ -1,12 +1,18 @@
-import Config from 'react-native-config';
-
 import type { Account } from '../modules/accounts';
+import { isSystemAccount } from '../modules/accounts/useCases/systemAccounts';
 import type { Category, Subcategory } from '../modules/categories';
+import { findInvalidAiAmountText } from '../modules/transactions/useCases/aiAmountFormat';
 import { parseAiCommandPlan } from '../modules/transactions/useCases/aiCommandPlanner';
+import { INVALID_COP_AMOUNT_MESSAGE } from '../shared/utils/copAmountValidation';
 import type { AiClarificationExchange, AiCommandPlan } from '../modules/transactions/types';
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_INPUT_CHARACTERS = 4000;
+export const AI_ASSISTANT_DISABLED_MESSAGE = 'El asistente de IA está desactivado. Actívalo en Ajustes para enviar solicitudes.';
+export const GEMINI_API_KEY_MISSING_MESSAGE = 'Configura tu clave de Gemini en Ajustes.';
+// D-G3 (fase 3): the quota belongs to the user's key, not to a free tier of the app.
+export const GEMINI_QUOTA_MESSAGE = 'Se alcanzó el límite de uso de tu clave de Gemini. Intenta más tarde.';
+export const GEMINI_KEY_REJECTED_MESSAGE = 'Gemini rechazó la clave. Revisa tu clave de Gemini en Ajustes.';
 
 export type GeminiCatalog = {
   accounts: Account[];
@@ -28,6 +34,9 @@ export type GeminiRevisionInput = GeminiInterpretationInput & {
 };
 
 type GeminiServiceOptions = {
+  /** D-G2 (fase 3): only `true` allows a request; the caller derives it from the stored consent. */
+  enabled?: boolean;
+  /** D-G3 (fase 3): the user's key, read from the Keystore by the caller right before the request. */
   apiKey?: string;
   fetcher?: typeof fetch;
   timeoutMs?: number;
@@ -65,7 +74,8 @@ export function buildGeminiPrompt(input: GeminiInterpretationInput): string {
   const civilParts = new Intl.DateTimeFormat('en-CA', { timeZone: input.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(input.now);
   const civilToday = ['year', 'month', 'day'].map(type => civilParts.find(part => part.type === type)?.value).join('-');
   const accounts = input.catalog.accounts
-    .filter(account => account.status === 'active')
+    // D-G4 (fase 3): closed accounts and system accounts («Tarjeta por clasificar») are not sent.
+    .filter(account => account.status === 'active' && !isSystemAccount(account))
     .map(account => [account.id, account.name, account.type, account.institutionName ?? '']);
   const categories = input.catalog.categories.map(category => [category.id, category.name, category.type]);
   const subcategories = input.catalog.subcategories
@@ -78,6 +88,7 @@ export function buildGeminiPrompt(input: GeminiInterpretationInput): string {
     'Campos de subscription: name, merchantName opcional, amount en COP, accountId/accountName/accountRef opcionales, categoryId/categoryName/categoryRef de gasto, subcategoryId/subcategoryName/subcategoryRef, anchorDate civil YYYY-MM-DD, billingDay opcional 1–31, periodicity weekly/biweekly/monthly/bimonthly/quarterly/semiannual/yearly/custom, customInterval entero positivo y customUnit days/weeks/months si custom, remindersEnabled boolean, reminderOffsets como string de días separados por comas, reminderHour 0–23 y reminderMinute 0–59 en la zona del dispositivo. Biweekly son 14 días. Para cada N días usa custom. Días 29–31 conservan el anclaje en meses cortos. Moneda COP y estado activo al crear.',
     'No inventes parámetros de suscripción faltantes: la app preguntará antes de confirmar. Los recordatorios habituales son 3,1,0 a las 09:00, pero solo asigna esos valores si el usuario pide la configuración habitual. Solo crea cuentas/categorías adicionales si el usuario lo solicita explícitamente; enlázalas mediante Ref si se crean antes en el mismo lote.',
     'No inventes datos. Usa null cuando falte un dato y conserva varias operaciones en el orden solicitado.',
+    'Los importes del usuario siguen el formato de Colombia: el punto separa miles y la coma separa decimales ("50.000" es 50000; "1.250,50" es 1250.5; "10,50" es 10.5). "mil" y "k" multiplican por 1000; "millón" y "millones", por 1000000. En fieldsJson, amount es un número JSON sin separadores de miles. SmartFin confirmará con el usuario los importes ambiguos como "10,005".',
     'Un ingreso recibido una sola vez NO es recurrente. Solo activa recurrencia si el usuario expresa que se repetirá, por ejemplo cada mes o cada quincena.',
     'Una transferencia entre cuentas es una unica accion transaction de tipo internalTransfer con cuenta origen y destino; nunca la dupliques como otro ingreso.',
     'Cuando se creen cuentas y movimientos en el mismo plan, enlazalos con clientRef, accountRef y targetAccountRef.',
@@ -124,8 +135,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** JSON.parse errors quote the model output (which may echo the user's text): replaced by a fixed message. */
+function parseModelJson(text: string): unknown {
+  try { return JSON.parse(text) as unknown; } catch { throw new SyntaxError('Gemini devolvio un plan no valido.'); }
+}
+
 function parseModelPlan(text: string): AiCommandPlan {
-  const decoded = JSON.parse(text) as unknown;
+  const decoded = parseModelJson(text);
   if (!isRecord(decoded) || !Array.isArray(decoded.actions)) {
     return parseAiCommandPlan(decoded);
   }
@@ -134,7 +150,7 @@ function parseModelPlan(text: string): AiCommandPlan {
     if (typeof action.fieldsJson !== 'string') return action;
     return {
       ...action,
-      fields: JSON.parse(action.fieldsJson) as unknown,
+      fields: parseModelJson(action.fieldsJson),
     };
   });
   return parseAiCommandPlan({ ...decoded, actions });
@@ -158,23 +174,40 @@ function readResponseText(value: unknown): string {
   return text;
 }
 
+/**
+ * 3.5B (f): whether a 400 body carries the reason API_KEY_INVALID. Only that flag leaves this function: the body may
+ * echo the key or the request, so no part of it reaches a message, the state, a draft or a log.
+ */
+async function isInvalidApiKeyResponse(response: Response): Promise<boolean> {
+  try {
+    const body = await response.json() as unknown;
+    const details = isRecord(body) && isRecord(body.error) ? body.error.details : undefined;
+    return Array.isArray(details) && details.some(detail => isRecord(detail) && detail.reason === 'API_KEY_INVALID');
+  } catch {
+    return false; // a body that is not JSON keeps the generic 400 message; its parse error may quote the body
+  }
+}
+
 async function waitBriefly(): Promise<void> {
   await new Promise<void>(resolve => setTimeout(resolve, 500));
 }
 
 export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
-  const apiKey = options.apiKey ?? Config.GEMINI_API_KEY;
+  const apiKey = options.apiKey;
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? 20000;
 
   const generate = async (input: GeminiInterpretationInput, prompt: string): Promise<AiCommandPlan> => {
+      if (options.enabled !== true) throw new Error(AI_ASSISTANT_DISABLED_MESSAGE);
       if (!apiKey?.trim()) {
-        throw new Error('Falta GEMINI_API_KEY en el secreto de compilacion.');
+        throw new Error(GEMINI_API_KEY_MISSING_MESSAGE);
       }
       if (!input.text.trim()) throw new Error('Escribe o dicta una solicitud.');
       if (input.text.length > MAX_INPUT_CHARACTERS) {
         throw new Error(`La solicitud supera ${MAX_INPUT_CHARACTERS} caracteres. Dividela en varios lotes.`);
       }
+      // D-G6 (fase 3): a number with no reading that meets D5 («0,004») is rejected before any request.
+      if (findInvalidAiAmountText(input.text)) throw new Error(INVALID_COP_AMOUNT_MESSAGE);
 
       const body = {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -209,7 +242,15 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
             },
           );
           if (response.status === 429) {
-            throw new Error('Se alcanzo el limite gratuito de Gemini. Intenta mas tarde.');
+            throw new Error(GEMINI_QUOTA_MESSAGE);
+          }
+          // An error body is never shown: it may echo the request, and the message never repeats the key.
+          if (response.status === 401 || response.status === 403) {
+            throw new Error(`Gemini rechazó la clave (HTTP ${response.status}). Revisa tu clave de Gemini en Ajustes.`);
+          }
+          // 400 may also be a bad request or an unsupported region: the key hint needs the reason API_KEY_INVALID.
+          if (response.status === 400) {
+            throw new Error(await isInvalidApiKeyResponse(response) ? GEMINI_KEY_REJECTED_MESSAGE : 'Gemini rechazó la solicitud (HTTP 400).');
           }
           if (!response.ok) {
             if (response.status >= 500 && attempt === 0) {
@@ -221,7 +262,7 @@ export function createGeminiCommandService(options: GeminiServiceOptions = {}) {
           const payload = await response.json() as unknown;
           return parseModelPlan(readResponseText(payload));
         } catch (error) {
-          if (error instanceof Error && error.message.includes('limite gratuito')) throw error;
+          if (error instanceof Error && error.message === GEMINI_QUOTA_MESSAGE) throw error;
           const isTimeout = error instanceof Error && error.name === 'AbortError';
           const isNetworkFailure = error instanceof TypeError;
           if (attempt === 0 && (isTimeout || isNetworkFailure)) {

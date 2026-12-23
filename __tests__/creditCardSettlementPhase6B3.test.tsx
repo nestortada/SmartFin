@@ -24,7 +24,6 @@ import {
 import { centsText, textCents } from '../scripts/phase6b/probes';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));

@@ -15,8 +15,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database';
 import type { AppTheme } from '../../settings';
+import { AiDisclosureModal } from '../../settings/ui/components/AiDisclosureModal';
 import { useAiAssistantController } from '../hooks/useAiAssistantController';
-import { useAiSpeechInput } from '../hooks/useAiSpeechInput';
+import { SPEECH_NEEDS_AI_MESSAGE, useAiSpeechInput } from '../hooks/useAiSpeechInput';
 import type {
   AiClarificationQuestion,
   AiClarificationExchange,
@@ -26,8 +27,11 @@ import type {
 import { buildEditableFields, describeAiAction, resolveNamedColor } from '../useCases';
 
 type AiAssistantScreenProps = {
+  accessLocked: boolean;
   activeTheme: AppTheme;
+  aiEnabled: boolean;
   database?: SmartFinSQLiteDatabase;
+  onAiConsentChange: (enabled: boolean) => Promise<void>;
   onBack: () => void;
   onCommitted: () => void;
 };
@@ -59,8 +63,11 @@ const palettes: Record<AppTheme, Palette> = {
 };
 
 export function AiAssistantScreen({
+  accessLocked,
   activeTheme,
+  aiEnabled,
   database,
+  onAiConsentChange,
   onBack,
   onCommitted,
 }: AiAssistantScreenProps) {
@@ -71,7 +78,17 @@ export function AiAssistantScreen({
   const scrollRef = useRef<ScrollView>(null);
   const { setInput } = controller;
   const onTranscript = useCallback((text: string) => setInput(text), [setInput]);
-  const speech = useAiSpeechInput(onTranscript);
+  const speech = useAiSpeechInput(onTranscript, aiEnabled, accessLocked);
+  // 'consent' asks [Activar]/[Ahora no]; 'info' only shows what is sent.
+  const [disclosure, setDisclosure] = useState<'consent' | 'info'>();
+  const [consentError, setConsentError] = useState<string>();
+  // D-G2 (fase 3): with the AI disabled, network actions ask for activation; local draft actions stay available.
+  const requireAi = (action: () => void) => { if (aiEnabled) action(); else setDisclosure('consent'); };
+  const acceptConsent = () => {
+    setDisclosure(undefined);
+    setConsentError(undefined);
+    onAiConsentChange(true).catch(() => setConsentError('No se pudo activar el asistente. Intenta de nuevo.'));
+  };
   const [questionsVisible, setQuestionsVisible] = useState(false);
   const [editingField, setEditingField] = useState<AiEditableField>();
   const sourceText = controller.draft ? [
@@ -92,7 +109,7 @@ export function AiAssistantScreen({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: palette.background }]}>
       <View style={[styles.header, { borderColor: palette.border, paddingTop: insets.top + 8 }]}>
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.headerButton}>
@@ -110,15 +127,29 @@ export function AiAssistantScreen({
       <ScrollView
         ref={scrollRef}
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={[styles.content, { paddingBottom: showComposer ? 180 : Math.max(insets.bottom + 24, 32) }]}
+        contentContainerStyle={[styles.content, { paddingBottom: showComposer ? 16 : Math.max(insets.bottom + 24, 32) }]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled">
-        <View style={[styles.notice, { backgroundColor: palette.primarySoft, borderColor: palette.border }]}>
-          <Text style={[styles.noticeTitle, { color: palette.text }]}>Tus datos siguen bajo tu control</Text>
-          <Text style={[styles.noticeText, { color: palette.muted }]}>
-            Al interpretar se envía tu mensaje y nombres mínimos de tus catálogos. Al corregir también se envían el borrador activo y sus respuestas. Nunca se envían saldos ni historial financiero.
-          </Text>
-        </View>
+        {aiEnabled ? (
+          <View style={[styles.notice, { backgroundColor: palette.primarySoft, borderColor: palette.border }]}>
+            <Text style={[styles.noticeText, { color: palette.muted }]}>
+              Asistente activo: lo que escribes o dictas se envía a Google tal como lo escribes, junto con tus cuentas y categorías activas. Puedes desactivarlo en Ajustes → «Asistente de IA».
+            </Text>
+            <Pressable accessibilityRole="button" onPress={() => setDisclosure('info')} style={styles.cancelButton}>
+              <Text style={[styles.cancelText, { color: palette.primary }]}>Qué se envía</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={[styles.notice, { backgroundColor: palette.card, borderColor: palette.primary }]}>
+            <Text accessibilityRole="header" style={[styles.noticeTitle, { color: palette.text }]}>El asistente de IA está desactivado</Text>
+            <Text style={[styles.noticeText, { color: palette.muted }]}>
+              Para interpretar o corregir con IA, actívalo después de leer qué se envía a Google. Si tienes un borrador, puedes confirmarlo o cancelarlo sin activarlo.
+            </Text>
+            <Pressable accessibilityRole="button" onPress={() => setDisclosure('consent')} style={[styles.primaryButton, { backgroundColor: palette.primary }]}>
+              <Text style={[styles.primaryButtonText, { color: palette.inverse }]}>Revisar y activar</Text>
+            </Pressable>
+          </View>
+        )}
 
         {controller.draft ? <ConversationTimeline draft={controller.draft} palette={palette} /> : null}
 
@@ -150,7 +181,7 @@ export function AiAssistantScreen({
                     <Text style={[styles.reviewIndexText, { color: palette.primary }]}>{index + 1}</Text>
                   </View>
                   <View style={styles.reviewCopy}>
-                    <Text style={[styles.reviewText, { color: palette.text }]}>{describeAiAction(action)}</Text>
+                    <Text style={[styles.reviewText, { color: palette.text }]}>{describeAiAction(action, controller.context)}</Text>
                     {controller.context ? buildEditableFields(action, controller.draft!.plan, controller.context, sourceText).map(field => (
                       <EditableReviewValue
                         field={field}
@@ -163,7 +194,7 @@ export function AiAssistantScreen({
                 </View>
               ))}
               <View style={styles.reviewActions}>
-                <Pressable onPress={() => { controller.correctDraft(); }} style={[styles.secondaryButton, { borderColor: palette.border }]}>
+                <Pressable accessibilityRole="button" onPress={() => requireAi(controller.correctDraft)} style={[styles.secondaryButton, { borderColor: palette.border }]}>
                   <Text style={[styles.secondaryButtonText, { color: palette.text }]}>Responder/Corregir</Text>
                 </Pressable>
                 <Pressable
@@ -173,11 +204,15 @@ export function AiAssistantScreen({
                   <Text style={[styles.primaryButtonText, { color: palette.inverse }]}>Confirmar todo</Text>
                 </Pressable>
               </View>
-              <Pressable onPress={() => { controller.cancelDraft(); }} style={styles.cancelButton}>
-                <Text style={[styles.cancelText, { color: palette.danger }]}>Cancelar borrador</Text>
-              </Pressable>
             </View>
           </>
+        ) : null}
+
+        {/* D-G7 7(c): outside the review card, so a draft with pending questions can be cancelled too. */}
+        {controller.draft ? (
+          <Pressable accessibilityRole="button" onPress={() => { controller.cancelDraft(); }} style={styles.cancelButton}>
+            <Text style={[styles.cancelText, { color: palette.danger }]}>Cancelar borrador</Text>
+          </Pressable>
         ) : null}
 
         {controller.resultMessages.length > 0 ? (
@@ -195,8 +230,8 @@ export function AiAssistantScreen({
             <Text style={[styles.statusText, { color: palette.muted }]}>{controller.busyMessage}</Text>
           </View>
         ) : null}
-        {controller.errorMessage || speech.error ? (
-          <Text style={[styles.errorText, { color: palette.danger }]}>{controller.errorMessage ?? speech.error}</Text>
+        {controller.errorMessage || speech.error || consentError ? (
+          <Text style={[styles.errorText, { color: palette.danger }]}>{controller.errorMessage ?? speech.error ?? consentError}</Text>
         ) : null}
       </ScrollView>
 
@@ -218,15 +253,18 @@ export function AiAssistantScreen({
               </Pressable>
             ) : null}
             <Pressable
+              accessibilityHint={aiEnabled ? undefined : SPEECH_NEEDS_AI_MESSAGE}
               accessibilityLabel={speech.listening ? 'Detener dictado' : 'Iniciar dictado'}
               accessibilityRole="button"
+              accessibilityState={{ disabled: !aiEnabled }}
+              disabled={!aiEnabled}
               onPress={() => { speech.toggleListening(); }}
-              style={[styles.micButton, { backgroundColor: speech.listening ? palette.danger : palette.primarySoft }]}>
+              style={[styles.micButton, { backgroundColor: speech.listening ? palette.danger : palette.primarySoft }, aiEnabled ? null : styles.disabled]}>
               <Text style={[styles.micText, { color: speech.listening ? palette.inverse : palette.primary }]}>{speech.listening ? '■' : '🎙'}</Text>
             </Pressable>
             <Pressable
               disabled={!controller.input.trim() || Boolean(controller.busyMessage)}
-              onPress={() => { controller.draft ? controller.reviseDraft() : controller.submit(); }}
+              onPress={() => requireAi(() => { controller.draft ? controller.reviseDraft() : controller.submit(); })}
               style={[
                 styles.sendButton,
                 { backgroundColor: palette.primary },
@@ -235,9 +273,16 @@ export function AiAssistantScreen({
               <Text style={[styles.sendText, { color: palette.inverse }]}>{controller.draft ? 'Enviar corrección' : 'Interpretar'}</Text>
             </Pressable>
           </View>
+          {aiEnabled ? null : <Text style={[styles.noticeText, { color: palette.muted }]}>{SPEECH_NEEDS_AI_MESSAGE}</Text>}
         </View>
       ) : null}
 
+      <AiDisclosureModal
+        colors={{ border: palette.border, card: palette.card, muted: palette.muted, onPrimary: palette.inverse, primary: palette.primary, text: palette.text }}
+        onAccept={disclosure === 'consent' ? acceptConsent : undefined}
+        onClose={() => setDisclosure(undefined)}
+        visible={disclosure !== undefined}
+      />
       {controller.draft ? (
         <QuestionsModal
           history={controller.draft.clarificationHistory}
@@ -412,7 +457,7 @@ function EditFieldModal({ field, onClose, onSave, palette }: {
                 placeholder={field.field === 'color' ? 'Ej.: azul, morado o #3b82f6' : field.valueType === 'date' ? 'AAAA-MM-DD' : 'Nuevo valor'}
                 placeholderTextColor={palette.muted}
                 style={[styles.editInput, { borderColor: palette.border, color: palette.text }]}
-                value={value === '__none__' ? '' : value}
+                value={value === '__none__' || value.startsWith('__ref__') ? '' : value}
               />
             </View>
           ) : null}
@@ -471,7 +516,9 @@ function QuestionCard({
               ? 'AAAA-MM-DD'
               : question.field === 'accountId' || question.field === 'categoryId' || question.field === 'subcategoryId'
                 ? 'Nombre existente o nuevo'
-                : 'Otra respuesta'}
+                : question.field === 'amount'
+                  ? question.options.length > 0 ? 'Otro importe' : 'Escribe el importe'
+                  : 'Otra respuesta'}
             placeholderTextColor={palette.muted}
             style={[styles.customInput, { borderColor: palette.border, color: palette.text }]}
             value={custom}
@@ -491,10 +538,10 @@ const styles = StyleSheet.create({
   assistantBubble: { alignSelf: 'flex-start', borderRadius: 18, borderWidth: 1, gap: 5, maxWidth: '92%', padding: 14 },
   assistantLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.7, textTransform: 'uppercase' },
   assistantText: { fontSize: 15, lineHeight: 21 },
-  cancelButton: { alignItems: 'center', paddingTop: 4 },
+  cancelButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   cancelText: { fontSize: 13, fontWeight: '800' },
   colorSwatch: { borderRadius: 8, borderWidth: 1, height: 16, width: 16 },
-  composer: { borderTopWidth: 1, bottom: 0, gap: 10, left: 0, paddingHorizontal: 16, paddingTop: 12, position: 'absolute', right: 0 },
+  composer: { borderTopWidth: 1, gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   composerActions: { flexDirection: 'row', gap: 10 },
   composerCancelButton: { alignItems: 'center', borderRadius: 14, borderWidth: 1, height: 48, justifyContent: 'center', paddingHorizontal: 16 },
   content: { alignSelf: 'center', gap: 16, maxWidth: 620, padding: 16, width: '100%' },

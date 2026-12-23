@@ -2,7 +2,7 @@
 
 ## 1. Resumen
 
-SmartFin es una aplicación React Native con dominio y persistencia escritos en TypeScript, SQLite local y dos puentes nativos Kotlin para Android. La arquitectura se organiza por capacidades de negocio y separa interfaz, coordinación, reglas y almacenamiento.
+SmartFin es una aplicación React Native con dominio y persistencia escritos en TypeScript, SQLite local y cinco módulos nativos Kotlin para Android (§8). El único punto de red de `src/` es el asistente de IA, desactivado por defecto (§8, «Asistente de IA»). La arquitectura se organiza por capacidades de negocio y separa interfaz, coordinación, reglas y almacenamiento.
 
 ```mermaid
 flowchart TB
@@ -15,6 +15,7 @@ flowchart TB
     Native[Módulos Kotlin Android]
     SAF[Selector de documentos / proveedor Drive]
     Keystore[Android Keystore y biometría]
+    Gemini[Gemini API: solo con consentimiento y clave del usuario]
 
     UI --> Hooks
     UI --> UseCases
@@ -26,6 +27,7 @@ flowchart TB
     Services --> Native
     Native --> SAF
     Native --> Keystore
+    Services -->|HTTPS| Gemini
 ```
 
 ## 2. Capas y reglas
@@ -171,12 +173,60 @@ esquema y dependencias permanecen sin cambios. [Evidencia y límites](atomicidad
 - Cifra y descifra la credencial local con AES-GCM.
 - Mantiene la clave en Android Keystore y el valor cifrado en preferencias privadas.
 
+### `SmartFinSecrets`
+
+- Guarda la clave de Gemini del usuario cifrada con AES-GCM y una clave propia del Android Keystore (alias `smartfin_secrets_key`), en el archivo de preferencias privadas `smartfin_secrets`. Alias y archivo son distintos de los del PIN.
+- Métodos: `saveGeminiApiKey`, `hasGeminiApiKey`, `getGeminiApiKey` y `clearGeminiApiKey`, que borra la entrada y el alias.
+- Una entrada que no se puede descifrar se elimina y se lee como «sin clave»; un Keystore no disponible por un momento da un error y no borra nada.
+- El puente es `src/native/geminiApiKey.ts`: valida cada respuesta como `unknown` y solo expone errores de texto fijo, sin la clave ni la causa. `getGeminiApiKey` no se reexporta en `src/native/index.ts`; solo lo usa el controlador del asistente.
+
 ### `SmartFinDriveBackup`
 
 - Abre `ACTION_OPEN_DOCUMENT_TREE`.
 - Conserva el permiso URI cuando el proveedor lo permite.
 - Escribe SQLite, CSV y manifiesto mediante `DocumentsContract`.
 - No usa OAuth ni la API de Google Drive.
+
+### `SmartFinDatabaseLifecycle` y `SmartFinSubscriptionReminders`
+
+El primero entrega la base activa y coordina su apertura y captura; el segundo programa los recordatorios. Se describen en las secciones de coordinación, base activa y suscripciones.
+
+### Asistente de IA (fase 3)
+
+`src/services/geminiCommandService.ts` es el único `fetch` de `src/`. El servicio no lee ajustes ni claves: los recibe del controlador.
+
+```mermaid
+sequenceDiagram
+    participant UI as AiAssistantScreen
+    participant C as useAiAssistantController
+    participant DB as app_settings
+    participant K as SmartFinSecrets
+    participant S as geminiCommandService
+    participant G as Gemini API
+
+    UI->>C: submit / reviseDraft
+    C->>DB: leer aiConsentVersion
+    alt ausente o distinta de AI_DISCLOSURE_VERSION
+        C->>S: enabled false
+        S-->>C: error antes de fetch
+    else consentimiento vigente
+        C->>K: getGeminiApiKey
+        C->>S: enabled true y apiKey
+        S->>S: sin clave o importe sin lectura válida: error antes de fetch
+        S->>G: POST HTTPS, clave en x-goog-api-key
+        G-->>S: plan JSON
+        S-->>C: plan validado
+        C->>C: normalizar, preguntar y guardar el borrador local
+    end
+```
+
+- **Consentimiento.** `createSqliteAiConsentRepository` lee y escribe `aiConsentVersion` por su cuenta. La IA está activa solo si la versión guardada es igual a `AI_DISCLOSURE_VERSION`; cambiar el texto de la divulgación (`AI_DISCLOSURE`) obliga a cambiar la versión y se vuelve a pedir. `AppNavigator` mantiene un solo `useAiConsent` para Ajustes y «Hablar con IA».
+- **Orden: consentimiento → clave → red.** El controlador repite las dos lecturas en cada solicitud. `createGeminiCommandService()` sin `enabled: true` no llama a la red.
+- **Resultado.** La IA solo propone un borrador. Guardarlo en el libro exige la confirmación del usuario y pasa por los casos de uso de siempre. Confirmar, cancelar y responder preguntas de un borrador no usan red.
+- **Dictado.** `useAiSpeechInput` usa el reconocedor del sistema y no arranca sin consentimiento.
+- **Sin secreto de compilación.** La fase 3 retiró `react-native-config`, `dotenv.gradle` y `.env.example`. Ninguna clave entra en el APK y compilar no necesita un `.env`.
+
+Los datos exactos que salen están en [Seguridad y privacidad](SEGURIDAD_Y_PRIVACIDAD.md#11-asistente-de-ia).
 
 Los servicios TypeScript comprueban plataforma, presencia de métodos y forma de las respuestas antes de exponer resultados tipados.
 

@@ -1,0 +1,810 @@
+// Phase 3, risks 41 to 43 of docs/cierre-fase3.md, found by the owner on the phone: Gemini linked a new movement to a category
+// that its plan never created. SmartFin asked for the category, kept the dead reference and rejected the plan on confirm.
+// Synthetic data and real SQLite in Node (never the real Gemini or the Android driver).
+jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+import React from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { AI_DISCLOSURE_VERSION, createSqliteAiConsentRepository } from '../src/modules/settings';
+import {
+  applyClarificationAnswer, buildClarificationQuestions, buildEditableFields, normalizeAiCommandPlan, type AiCommandPlan, type AiPlanningContext,
+} from '../src/modules/transactions';
+import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
+import { useAiAssistantController } from '../src/modules/transactions/hooks/useAiAssistantController';
+import { createSqliteAiDraftRepository } from '../src/modules/transactions/repositories/sqliteAiDraftRepository';
+import type { AiCommandDraft } from '../src/modules/transactions/types';
+import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
+import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
+
+const REJECTED = 'La referencia del plan todavía no existe. Revisa el orden de las acciones.';
+const ANSWERS: Record<string, string> = {
+  accountId: 'bank', categoryId: 'food', color: '#ffffff', initialBalance: '100000', institutionName: 'Davivienda', notes: '__none__',
+  recurringIncomeEnabled: 'false', subcategoryId: '__none__', targetAccountId: 'target', transferTaxCharged: 'false',
+};
+
+async function setup() {
+  const f = await financialIntegrityFixture({ managed: true });
+  f.native.exec("INSERT INTO categories (id,name,type,macro_category,color) VALUES ('food','Alimentación','expense','Vida','#ffffff')");
+  f.native.exec("INSERT INTO categories (id,name,type,macro_category,color) VALUES ('home','Hogar','expense','Vida','#ffffff')");
+  f.native.exec("INSERT INTO subcategories (id,category_id,name,created_at,updated_at) VALUES ('rest','food','Restaurante','2026-10-01','2026-10-01')");
+  const context = {
+    accounts: await f.accountRepository.getAccounts(), categories: [{ id: 'food', name: 'Alimentación', type: 'expense' }],
+    subcategories: [], transactions: [],
+  } as unknown as AiPlanningContext;
+  const answerAll = (start: AiCommandPlan) => {
+    const asked: string[] = [];
+    let plan = normalizeAiCommandPlan(start, context);
+    for (let [question] = buildClarificationQuestions(plan, context); question; [question] = buildClarificationQuestions(plan, context)) {
+      asked.push(question.field);
+      if (asked.length > 12) throw new Error(`Questions never end: ${asked.join()}`);
+      plan = normalizeAiCommandPlan(applyClarificationAnswer(plan, question, ANSWERS[question.field]!, context), context);
+    }
+    return { asked, plan };
+  };
+  const balance = (name: string) => (f.native.prepare('SELECT balance_amount AS b FROM accounts WHERE name = ?').all(name) as { b: number }[])[0]?.b;
+  const movements = () => f.native.prepare('SELECT type, amount, category_id AS category, subcategory_id AS subcategory FROM transactions ORDER BY id').all();
+  return { ...f, answerAll, balance, context, movements };
+}
+
+const planOf = (...actions: Record<string, unknown>[]) => ({ actions, answeredFields: [], summary: 'Plan', version: 1 }) as unknown as AiCommandPlan;
+const newAccount = { clientRef: 'account-1', entity: 'debitAccount', fields: { name: 'Cuenta de prueba' }, id: 'a1', operation: 'create' };
+const movement = (fields: Record<string, unknown>, rest: Record<string, unknown> = {}) => ({
+  entity: 'transaction', id: 'a2', operation: 'create', ...rest,
+  fields: { amount: 2005, date: '2026-10-11', description: 'Comidas', transactionType: 'expense', ...fields },
+});
+
+describe('risk 41: a new record never keeps a reference that no action of its plan creates', () => {
+  test.each([
+    ['category', { categoryRef: 'category-1' }],
+    ['subcategory', { subcategoryRef: 'subcategory-1' }],
+    ['category and subcategory', { categoryRef: 'category-1', subcategoryRef: 'subcategory-1' }],
+  ])('acceptance: with a dead %s reference, the answered plan is saved with the chosen category', async (_label, refs) => {
+    const s = await setup();
+    try {
+      const { asked, plan } = s.answerAll(planOf(newAccount, movement({ accountRef: 'account-1', ...refs })));
+      expect(asked).toEqual(['institutionName', 'initialBalance', 'recurringIncomeEnabled', 'categoryId', 'subcategoryId', 'notes']);
+      await executeAiCommandPlan(s.database, 'draft', plan);
+      expect(s.movements()).toEqual([{ amount: 2005, category: 'food', subcategory: null, type: 'expense' }]);
+      expect(s.balance('Cuenta de prueba')).toBe(97995);
+      expect(s.balance('Banco')).toBe(1000000);
+    } finally { s.native.close(); }
+  });
+
+  test('acceptance: a dead reference next to a category resolved by name does not block it', async () => {
+    const s = await setup();
+    try {
+      const { asked, plan } = s.answerAll(planOf(movement({ accountId: 'bank', categoryName: 'Alimentación', categoryRef: 'category-1' })));
+      expect(asked).not.toContain('categoryId');
+      await executeAiCommandPlan(s.database, 'draft', plan);
+      expect(s.movements()).toEqual([{ amount: 2005, category: 'food', subcategory: null, type: 'expense' }]);
+    } finally { s.native.close(); }
+  });
+
+  test('acceptance: dead account references are asked for and the transfer moves the money once', async () => {
+    const s = await setup();
+    try {
+      const { asked, plan } = s.answerAll(planOf(movement({ accountRef: 'x', targetAccountRef: 'y', transactionType: 'internalTransfer' })));
+      expect(asked).toEqual(['accountId', 'targetAccountId', 'transferTaxCharged', 'notes']);
+      await executeAiCommandPlan(s.database, 'draft', plan);
+      expect([s.balance('Banco'), s.balance('Destino')]).toEqual([997995, 2005]);
+    } finally { s.native.close(); }
+  });
+
+  test('a reference that the plan does create is kept', async () => {
+    const s = await setup();
+    try {
+      const { asked, plan } = s.answerAll(planOf(
+        { clientRef: 'category-1', entity: 'category', fields: { color: '#ffffff', name: 'Comidas', type: 'expense' }, id: 'a1', operation: 'create' },
+        movement({ accountId: 'bank', categoryRef: 'category-1' }),
+      ));
+      expect(asked).not.toContain('categoryId');
+      await executeAiCommandPlan(s.database, 'draft', plan);
+      const created = s.native.prepare("SELECT id FROM categories WHERE name = 'Comidas'").all() as { id: string }[];
+      expect(s.movements()).toEqual([{ amount: 2005, category: created[0]!.id, subcategory: null, type: 'expense' }]);
+    } finally { s.native.close(); }
+  });
+
+  test('editing a saved movement with a dead reference is still rejected without writing, never silently ignored', async () => {
+    const s = await setup();
+    try {
+      const { transaction } = await s.save();
+      s.context.transactions.push(transaction);
+      const before = [s.movements(), s.balance('Banco')];
+      const plan = normalizeAiCommandPlan(planOf({ entity: 'transaction', fields: { accountRef: 'x' }, id: 'a1', operation: 'update', targetId: transaction.id }), s.context);
+      await expect(executeAiCommandPlan(s.database, 'draft', plan)).rejects.toThrow(REJECTED);
+      expect([s.movements(), s.balance('Banco')]).toEqual(before);
+    } finally { s.native.close(); }
+  });
+});
+
+describe('risks 41 to 43 through the assistant, with the draft stored in SQLite', () => {
+  const realFetch = globalThis.fetch;
+  let secrets: ReturnType<typeof installFakeSecretsModule>;
+  beforeEach(() => {
+    secrets = installFakeSecretsModule('test-key');
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });
+    jest.setSystemTime(FINANCIAL_TEST_DATE);
+  });
+  afterEach(() => { globalThis.fetch = realFetch; secrets.uninstall(); jest.useRealTimers(); });
+
+  type Setup = Awaited<ReturnType<typeof setup>>;
+  async function open(start: AiCommandPlan | ((s: Setup) => Promise<AiCommandPlan>)) {
+    const s = await setup();
+    const plan = typeof start === 'function' ? await start(s) : start;
+    await createSqliteAiConsentRepository(s.database).saveAiConsentVersion(AI_DISCLOSURE_VERSION);
+    const at = FINANCIAL_TEST_DATE.toISOString();
+    const draft: AiCommandDraft = { clarificationHistory: [], createdAt: at, id: 'draft', messages: [], phase: 'review', plan, rawInput: 'gasto 2005', updatedAt: at };
+    await createSqliteAiDraftRepository(s.database).saveActiveDraft(draft);
+    let controller!: ReturnType<typeof useAiAssistantController>;
+    function Probe() { controller = useAiAssistantController(s.database, jest.fn()); return null; }
+    let renderer!: ReactTestRenderer;
+    await act(async () => { renderer = create(<Probe />); });
+    const correct = async (fields: Record<string, unknown>, ...created: Record<string, unknown>[]) => {
+      const { operation, targetId } = controller.draft!.plan.actions.find(action => action.id === 'a2')!;
+      const actions = [...created, { entity: 'transaction', fieldsJson: JSON.stringify(fields), id: 'a2', operation, targetId }];
+      globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ actions, summary: 'Plan' }) }] } }] }),
+        ok: true, status: 200 })) as unknown as typeof fetch;
+      await act(async () => { controller.setInput('no, usa otra nueva'); });
+      await act(async () => { await controller.reviseDraft(); });
+      expect(controller.errorMessage).toBeUndefined();
+    };
+    const edit = async (field: string, value: string) => {
+      const action = controller.draft!.plan.actions.find(item => item.id === 'a2')!;
+      const editable = buildEditableFields(action, controller.draft!.plan, controller.context!).find(item => item.field === field)!;
+      await act(async () => { await controller.editField(editable, value); });
+    };
+    const answerRest = async (answers: Record<string, string> = {}) => {
+      const asked: string[] = [];
+      for (let [question] = controller.questions; question; [question] = controller.questions) {
+        asked.push(question.field);
+        if (asked.length > 12) throw new Error(`Questions never end: ${asked.join()}`);
+        const next = question;
+        await act(async () => { await controller.answerQuestion(next, answers[next.field] ?? ANSWERS[next.field]!); });
+        expect(controller.errorMessage).toBeUndefined();
+      }
+      await act(async () => { await controller.confirm(); });
+      expect(controller.errorMessage).toBeUndefined();
+      return asked;
+    };
+    const names = (table: string) => (s.native.prepare(`SELECT name FROM ${table} ORDER BY name`).all() as { name: string }[]).map(row => row.name);
+    const links = () => s.native.prepare(`SELECT a.name AS account, c.name AS category, s.name AS subcategory FROM transactions t
+      JOIN accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN subcategories s ON s.id = t.subcategory_id ORDER BY t.id`).all();
+    return { ...s, answerRest, edit, links, names, close: async () => { await act(async () => renderer.unmount()); s.native.close(); }, confirm: () => act(async () => { await controller.confirm(); }), correct, current: () => controller };
+  }
+  const base = { amount: 2005, date: '2026-10-11', description: 'Comidas', transactionType: 'expense' };
+  const answered = (fields: Record<string, unknown>) => ({ ...planOf(movement({ accountId: 'bank', categoryId: 'food', notes: null, subcategoryId: null, ...fields })),
+    answeredFields: ['a2.accountId', 'a2.categoryId', 'a2.subcategoryId', 'a2.notes'] }) as AiCommandPlan;
+
+  test('acceptance: a draft answered and stored by the previous version can be reopened and confirmed once', async () => {
+    const s = await open(answered({ categoryRef: 'category-1', subcategoryRef: 'subcategory-1' }));
+    try {
+      expect(s.current().questions).toEqual([]);
+      await s.confirm();
+      expect(s.current().errorMessage).toBeUndefined();
+      await s.confirm();
+      expect(s.movements()).toEqual([{ amount: 2005, category: 'food', subcategory: null, type: 'expense' }]);
+      expect(s.balance('Banco')).toBe(997995);
+    } finally { await s.close(); }
+  });
+
+  test.each([
+    ['account', 'accountId', {}, { accountRef: 'account-9', categoryId: 'food' }],
+    ['category', 'categoryId', {}, { accountId: 'bank', categoryRef: 'category-9' }],
+    ['«Sin categoría»', 'categoryId', { categoryId: null }, { accountId: 'bank', categoryRef: 'category-9' }],
+    ['account next to the repeated old one', 'accountId', {}, { accountId: 'bank', accountRef: 'account-9', categoryId: 'food' }],
+    ['category next to the repeated old one', 'categoryId', {}, { accountId: 'bank', categoryId: 'food', categoryName: 'Alimentación', categoryRef: 'category-9' }],
+    ['category with an answered subcategory', 'categoryId', { subcategoryId: 'rest' }, { accountId: 'bank', categoryRef: 'category-9' }],
+    ['category next to the repeated old subcategory', 'categoryId', { subcategoryId: 'rest' }, { accountId: 'bank', categoryRef: 'category-9', subcategoryId: 'rest' }],
+  ])('acceptance: a correction to a dead %s asks again instead of saving the previous answer', async (_label, field, before, after) => {
+    const s = await open(answered(before));
+    try {
+      expect(s.current().questions).toEqual([]);
+      await s.correct({ ...base, ...after });
+      expect(s.current().questions.map(question => question.field)).toContain(field);
+      await s.confirm();
+      expect(s.current().errorMessage).toBe('Responde todas las preguntas antes de confirmar.');
+      expect(s.movements()).toEqual([]);
+      expect(s.balance('Banco')).toBe(1000000);
+    } finally { await s.close(); }
+  });
+
+  test('acceptance: a correction to a new category never keeps the subcategory of the previous one', async () => {
+    const s = await open(answered({ subcategoryId: 'rest' }));
+    try {
+      await s.correct({ ...base, accountId: 'bank', categoryRef: 'trips' },
+        { clientRef: 'trips', entity: 'category', fieldsJson: JSON.stringify({ color: '#ffffff', name: 'Viajes', type: 'expense' }), id: 'a1', operation: 'create' });
+      const [question, ...others] = s.current().questions;
+      expect([question?.field, others]).toEqual(['subcategoryId', []]);
+      await act(async () => { await s.current().answerQuestion(question!, '__none__'); });
+      await s.confirm();
+      const created = s.native.prepare("SELECT id FROM categories WHERE name = 'Viajes'").all() as { id: string }[];
+      expect(s.movements()).toEqual([{ amount: 2005, category: created[0]!.id, subcategory: null, type: 'expense' }]);
+    } finally { await s.close(); }
+  });
+
+  test('a correction that names no other record keeps the previous answers', async () => {
+    const s = await open(answered({}));
+    try {
+      await s.correct({ ...base, description: 'Almuerzo' });
+      expect(s.current().questions).toEqual([]);
+      await s.confirm();
+      expect(s.movements()).toEqual([{ amount: 2005, category: 'food', subcategory: null, type: 'expense' }]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42, acceptance: a new category typed while editing is created and linked', async () => {
+    const s = await open(answered({}));
+    try {
+      await s.edit('categoryId', 'Viajes');
+      expect(await s.answerRest()).toEqual(['color']);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Viajes', subcategory: null }]);
+      expect(s.balance('Banco')).toBe(997995);
+    } finally { await s.close(); }
+  });
+
+  test.each([
+    ['another new one', 'Mascotas', 'Mascotas', ['color']],
+    ['an existing one', 'food', 'Alimentación', []],
+    ['«Sin categoría»', '__none__', null, []],
+  ])('risk 42, acceptance: replacing the typed category with %s does not create the first one', async (_label, value, category, questions) => {
+    const s = await open(answered({}));
+    try {
+      const before = s.names('categories');
+      await s.edit('categoryId', 'Viajes');
+      await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, '#ffffff'); });
+      await s.edit('categoryId', value);
+      expect(await s.answerRest()).toEqual(questions);
+      expect(s.links()).toEqual([{ account: 'Banco', category, subcategory: null }]);
+      expect(s.names('categories')).toEqual([...before, ...(value === 'Mascotas' ? ['Mascotas'] : [])].sort());
+    } finally { await s.close(); }
+  });
+
+  test('risk 42, acceptance: a new category typed while editing never keeps the subcategory of the previous one', async () => {
+    const s = await open(answered({ subcategoryId: 'rest' }));
+    try {
+      await s.edit('categoryId', 'Viajes');
+      expect(await s.answerRest()).toEqual(['color', 'subcategoryId']);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Viajes', subcategory: null }]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42, acceptance: a new subcategory typed twice while editing is created once and linked', async () => {
+    const s = await open(answered({}));
+    try {
+      await s.edit('subcategoryId', 'Mercado');
+      await s.edit('subcategoryId', 'Panadería');
+      expect(await s.answerRest({ color: '__none__' })).toEqual(['color']);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: 'Panadería' }]);
+      expect(s.names('subcategories')).toEqual(['Panadería', 'Restaurante']);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42, acceptance: a new account typed twice while editing is created once and pays the movement', async () => {
+    const s = await open(answered({}));
+    try {
+      const before = s.names('accounts');
+      for (const name of ['Nequi', 'Lulo']) {
+        await s.edit('accountId', name);
+        expect(s.current().questions[0]?.field).toBe('pendingAccountKind');
+        await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'debitAccount'); });
+      }
+      expect(await s.answerRest({ name: 'Cuenta Lulo' })).toEqual(['name', 'initialBalance', 'recurringIncomeEnabled']);
+      expect(s.links()).toEqual([{ account: 'Cuenta Lulo', category: 'Alimentación', subcategory: null }]);
+      expect(s.names('accounts')).toEqual([...before, 'Cuenta Lulo'].sort());
+      expect([s.balance('Cuenta Lulo'), s.balance('Banco')]).toEqual([97995, 1000000]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42: a typed category that another movement also uses is kept when the first one changes', async () => {
+    const plan = answered({});
+    const other = { ...plan.actions[0]!, id: 'a3' };
+    const s = await open({ ...plan, actions: [...plan.actions, other], answeredFields: [...plan.answeredFields, 'a3.notes', 'a3.subcategoryId'] } as AiCommandPlan);
+    try {
+      await s.edit('categoryId', 'Viajes');
+      const second = s.current().draft!.plan.actions.find(action => action.id === 'a3')!;
+      const field = buildEditableFields(second, s.current().draft!.plan, s.current().context!).find(item => item.field === 'categoryId')!;
+      await act(async () => { await s.current().editField(field, field.options.find(option => option.value.startsWith('__ref__'))!.value); });
+      await s.edit('categoryId', 'Mascotas');
+      expect(await s.answerRest()).toEqual(['color', 'color']);
+      expect((s.links() as { category: string }[]).map(row => row.category).sort()).toEqual(['Mascotas', 'Viajes']);
+    } finally { await s.close(); }
+  });
+
+  test.each([
+    ['only the name', {}],
+    ['the name and the previous ID', { accountId: 'bank' }],
+    ['the name and an empty ID', { accountId: null }],
+  ])('risk 43: a correction to another account with %s uses the new account', async (_label, id) => {
+    const s = await open(answered({}));
+    try {
+      await s.correct({ ...base, ...id, accountName: 'Destino' });
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Destino', category: 'Alimentación', subcategory: null }]);
+      expect(s.balance('Banco')).toBe(1000000);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: a correction to an account name that does not exist asks again and writes nothing', async () => {
+    const s = await open(answered({}));
+    try {
+      await s.correct({ ...base, accountName: 'Cuenta desconocida' });
+      expect(s.current().questions.map(question => question.field)).toEqual(['accountId']);
+      await s.confirm();
+      expect(s.movements()).toEqual([]);
+      expect(s.balance('Banco')).toBe(1000000);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: a correction that names another category drops the previous one and its subcategory', async () => {
+    const s = await open(answered({ subcategoryId: 'rest' }));
+    try {
+      await s.correct({ ...base, categoryName: 'hogar', subcategoryId: 'rest' });
+      expect(await s.answerRest()).toEqual(['subcategoryId']);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Hogar', subcategory: null }]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: a correction from a new account to a saved one by name creates no account', async () => {
+    const s = await open(answered({}));
+    try {
+      const before = s.names('accounts');
+      await s.edit('accountId', 'Nequi');
+      await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'debitAccount'); });
+      const created = s.current().draft!.plan.actions[0]!;
+      await s.correct({ ...base, accountName: 'Destino' }, { clientRef: created.clientRef, entity: created.entity, fieldsJson: JSON.stringify(created.fields), id: created.id, operation: 'create' });
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Destino', category: 'Alimentación', subcategory: null }]);
+      expect(s.names('accounts')).toEqual(before);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43: a correction that repeats the current names keeps every answer', async () => {
+    const s = await open(answered({ subcategoryId: 'rest' }));
+    try {
+      await s.correct({ ...base, accountName: 'banco', categoryName: 'alimentacion', subcategoryName: 'Restaurante' });
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42: choosing a category that the plan creates drops the subcategory of the previous one', async () => {
+    const plan = answered({ subcategoryId: 'rest' });
+    const trips = { clientRef: 'c1', entity: 'category', fields: { color: '#ffffff', name: 'Viajes', type: 'expense' }, id: 'a1', operation: 'create' };
+    const s = await open({ ...plan, actions: [trips, ...plan.actions] } as unknown as AiCommandPlan);
+    try {
+      await s.edit('categoryId', '__ref__c1');
+      expect(await s.answerRest()).toEqual(['subcategoryId']);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Viajes', subcategory: null }]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42: choosing a saved account after typing a new one forgets the new one', async () => {
+    const s = await open(answered({}));
+    try {
+      const before = s.names('accounts');
+      await s.edit('accountId', 'Nequi');
+      await s.edit('accountId', 'target');
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Destino', category: 'Alimentación', subcategory: null }]);
+      expect(s.names('accounts')).toEqual(before);
+    } finally { await s.close(); }
+  });
+
+  test('risk 42: an unused answer record is dropped even when Gemini returns it without its reference', () => {
+    const orphan = { entity: 'category', fields: { color: '#ffffff', name: 'Viajes', type: 'expense' }, id: 'a2-create-category', operation: 'create' };
+    const context = { accounts: [], categories: [], subcategories: [], transactions: [] } as AiPlanningContext;
+    expect(normalizeAiCommandPlan(planOf(orphan, movement({ categoryId: null })), context).actions.map(action => action.id)).toEqual(['a2']);
+    // Without its movement the category is what the user asked for.
+    expect(normalizeAiCommandPlan(planOf(orphan), context).actions).toHaveLength(1);
+  });
+
+  test.each([
+    ['a saved one', 'Ahorro', []],
+    ['an unknown one', 'Rara', ['targetAccountId']],
+  ])('risk 43: correcting the target of a transfer to %s never keeps the previous target', async (_label, targetAccountName, asked) => {
+    const transfer = { ...base, transactionType: 'internalTransfer', transferTaxCharged: false, notes: null };
+    const plan = { ...planOf(movement({ ...transfer, accountId: 'bank', targetAccountId: 'target' })),
+      answeredFields: ['a2.accountId', 'a2.targetAccountId', 'a2.notes', 'a2.transferTaxCharged'] } as AiCommandPlan;
+    const s = await open(async prepared => {
+      const accounts = await prepared.accountRepository.getAccounts();
+      await prepared.accountRepository.saveAccounts([...accounts, { ...accounts.find(item => item.id === 'target')!, id: 'savings', name: 'Ahorro' }]);
+      return plan;
+    });
+    try {
+      const balances = () => ['Banco', 'Destino', 'Ahorro'].map(s.balance);
+      const before = balances();
+      await s.correct({ ...transfer, accountId: 'bank', targetAccountName });
+      expect(s.current().questions.map(question => question.field)).toEqual(asked);
+      await s.confirm();
+      expect(balances()).toEqual(asked.length ? before : [before[0]! - 2005, before[1], before[2]! + 2005]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: a name that was never found and comes back in a correction asks again', async () => {
+    const plan = { ...answered({ accountId: undefined, accountName: 'Lulo' }), answeredFields: ['a2.categoryId', 'a2.subcategoryId', 'a2.notes'] } as AiCommandPlan;
+    const s = await open(plan);
+    try {
+      await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'bank'); });
+      expect(s.current().questions).toEqual([]);
+      await s.correct({ ...base, accountName: 'Lulo' });
+      expect(s.current().questions.map(question => question.field)).toEqual(['accountId']);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: a correction from a new account to a saved one by ID uses the saved one', async () => {
+    const s = await open(answered({}));
+    try {
+      const before = s.names('accounts');
+      await s.edit('accountId', 'Nequi');
+      await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'debitAccount'); });
+      const created = s.current().draft!.plan.actions[0]!;
+      await s.correct({ ...base, accountId: 'target' }, { clientRef: created.clientRef, entity: created.entity, fieldsJson: JSON.stringify(created.fields), id: created.id, operation: 'create' });
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Destino', category: 'Alimentación', subcategory: null }]);
+      expect(s.names('accounts')).toEqual(before);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: a correction that only renames the new account keeps it', async () => {
+    const s = await open(answered({}));
+    try {
+      await s.edit('accountId', 'Nequi');
+      await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'debitAccount'); });
+      const created = s.current().draft!.plan.actions[0]!;
+      await s.correct({ ...base, accountName: 'Nequi Ahorros' }, { clientRef: created.clientRef, entity: created.entity,
+        fieldsJson: JSON.stringify({ ...created.fields, name: 'Nequi Ahorros' }), id: created.id, operation: 'create' });
+      expect(await s.answerRest()).toEqual(['initialBalance', 'recurringIncomeEnabled']);
+      expect(s.links()).toEqual([{ account: 'Nequi Ahorros', category: 'Alimentación', subcategory: null }]);
+    } finally { await s.close(); }
+  });
+
+  describe('an edit of a saved movement', () => {
+    const openEdit = (fields: Record<string, unknown>, saved: Parameters<Setup['save']>[0] = {}) => open(async s => {
+      const { transaction } = await s.save({ categoryId: 'food', subcategoryId: 'rest', ...saved });
+      return planOf({ entity: 'transaction', fields, id: 'a2', operation: 'update', targetId: transaction.id });
+    });
+
+    test.each([
+      ['account', 'accountId', { accountId: 'target' }, { accountName: 'Rara' }, 'target', { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }, [1000000, -250000]],
+      ['category', 'categoryId', { categoryId: 'home' }, { categoryName: 'Rara' }, 'home', { account: 'Banco', category: 'Hogar', subcategory: null }, [750000, 0]],
+    ])('risk 43, acceptance: an unknown %s in a correction is asked for, never ignored', async (_label, field, before, after, answer, saved, balances) => {
+      const s = await openEdit(before);
+      try {
+        const start = s.links();
+        await s.correct(after);
+        expect(s.current().questions.map(question => question.field)).toEqual([field]);
+        await s.confirm();
+        expect(s.links()).toEqual(start);
+        // Leaving it empty would not change the saved record, so it is not offered.
+        expect(s.current().questions[0]!.options.map(option => option.value)).not.toContain('__none__');
+        expect(await s.answerRest({ [field]: answer })).toEqual([field]);
+        expect(s.links()).toEqual([saved]);
+        expect([s.balance('Banco'), s.balance('Destino')]).toEqual(balances);
+      } finally { await s.close(); }
+    });
+
+    test('risk 42, acceptance: an unknown account typed while editing is created, never ignored', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('accountId', 'Nequi');
+        expect(await s.answerRest({ name: 'Nequi', pendingAccountKind: 'debitAccount' })).toEqual(['pendingAccountKind', 'name', 'initialBalance', 'recurringIncomeEnabled']);
+        expect(s.links()).toEqual([{ account: 'Nequi', category: 'Alimentación', subcategory: 'Restaurante' }]);
+        expect([s.balance('Banco'), s.balance('Nequi')]).toEqual([1000000, -150000]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 43, acceptance: a new category typed for a saved income is an income category', async () => {
+      const s = await openEdit({ description: 'Pago' }, { categoryId: undefined, subcategoryId: undefined, transactionType: 'income' });
+      try {
+        await s.correct({ categoryName: 'Rara', description: 'Pago' });
+        expect(s.current().questions[0]!.options.map(option => option.value)).not.toContain('food');
+        expect(await s.answerRest({ categoryId: 'Bonos' })).toEqual(['categoryId', 'color']);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Bonos', subcategory: null }]);
+        expect(s.native.prepare("SELECT type FROM categories WHERE name = 'Bonos'").all()).toEqual([{ type: 'income' }]);
+        expect(s.balance('Banco')).toBe(1250000);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['an income', 'income', 'Salario', 0, 1250000],
+      ['an expense', 'expense', 'Salario', 1, 750000],
+    ] as const)('risk 42, acceptance: a category typed while editing %s only matches its own type', async (_label, transactionType, category, created, balance) => {
+      const s = await open(async prepared => {
+        prepared.native.exec("INSERT INTO categories (id,name,type,macro_category,color) VALUES ('salary','Salario','income','Ingresos','#ffffff')");
+        const { transaction } = await prepared.save({ categoryId: undefined, transactionType });
+        return planOf({ entity: 'transaction', fields: { description: 'Pago' }, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        const before = s.names('categories').length;
+        await s.edit('categoryId', category);
+        await s.answerRest();
+        expect(s.links()).toEqual([{ account: 'Banco', category, subcategory: null }]);
+        expect(s.names('categories')).toHaveLength(before + created);
+        expect(s.native.prepare('SELECT c.type FROM categories c JOIN transactions t ON t.category_id = c.id').all()).toEqual([{ type: transactionType }]);
+        expect(s.balance('Banco')).toBe(balance);
+      } finally { await s.close(); }
+    });
+
+    test('risk 43, acceptance: a new subcategory typed for a saved movement belongs to its category', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.correct({ description: 'Cena', subcategoryName: 'Rara' });
+        expect(await s.answerRest({ color: '__none__', subcategoryId: 'Mercado' })).toEqual(['subcategoryId', 'color']);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: 'Mercado' }]);
+        expect(s.native.prepare("SELECT category_id AS category FROM subcategories WHERE name = 'Mercado'").all()).toEqual([{ category: 'food' }]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['another category drops the saved subcategory', { categoryName: 'Hogar' }, 'Hogar', null],
+      ['the same category keeps the saved subcategory', { categoryName: 'Alimentación' }, 'Alimentación', 'Restaurante'],
+    ])('risk 43, acceptance: %s', async (_label, after, category, subcategory) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.correct({ description: 'Cena', ...after });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category, subcategory }]);
+      } finally { await s.close(); }
+    });
+
+    // Seen on the phone with 3.5H: Gemini put the ID of a saved account in the link field.
+    test.each([
+      ['account', { accountRef: 'target' }, { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }, [1000000, -250000]],
+      ['account, with the prefix', { accountRef: '__ref__target' }, { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }, [1000000, -250000]],
+      ['account, with the prefix in the ID', { accountId: '__ref__target' }, { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }, [1000000, -250000]],
+      ['account, repeated in the ID', { accountId: 'target', accountRef: 'target' }, { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }, [1000000, -250000]],
+      ['category', { categoryRef: 'home' }, { account: 'Banco', category: 'Hogar', subcategory: null }, [750000, 0]],
+      ['same category', { categoryRef: 'food' }, { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }, [750000, 0]],
+    ])('risk 43, acceptance: a link with the ID of a saved %s uses it', async (_label, after, saved, balances) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.correct({ description: 'Cena', ...after });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+        expect([s.balance('Banco'), s.balance('Destino')]).toEqual(balances);
+      } finally { await s.close(); }
+    });
+
+    test('risk 43, acceptance: a link with the ID of a saved target account moves the transfer there', async () => {
+      const s = await open(async prepared => {
+        prepared.native.exec("INSERT INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('third','Tercera','bankAccount','active','COP',0,'2026-10-01','2026-10-01')");
+        const { transaction } = await prepared.save({ targetAccountId: 'target', transactionType: 'internalTransfer', accounts: await prepared.accountRepository.getAccounts() });
+        return planOf({ entity: 'transaction', fields: { description: 'Paso' }, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        await s.correct({ description: 'Paso', targetAccountRef: 'third' });
+        expect(await s.answerRest()).toEqual([]);
+        expect([s.balance('Banco'), s.balance('Destino'), s.balance('Tercera')]).toEqual([750000, 0, 250000]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['an unknown account', { accountRef: 'x' }, 'accountId', 'target', { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['an account that contradicts the ID', { accountId: 'bank', accountRef: 'target' }, 'accountId', 'target', { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['a closed account', { accountRef: 'closed' }, 'accountId', 'target', { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['an unknown category', { categoryRef: 'x' }, 'categoryId', 'home', { account: 'Banco', category: 'Hogar', subcategory: null }],
+      ['a category of the other type', { categoryRef: 'salary' }, 'categoryId', 'home', { account: 'Banco', category: 'Hogar', subcategory: null }],
+      ['a subcategory of another category', { categoryName: 'Hogar', subcategoryRef: 'rest' }, 'subcategoryId', 'yard', { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
+    ])('risk 43, acceptance: a link to %s is asked for, and nothing is written before the answer', async (_label, after, field, answer, saved) => {
+      const s = await open(async prepared => {
+        prepared.native.exec("INSERT INTO categories (id,name,type,macro_category,color) VALUES ('salary','Salario','income','Ingresos','#ffffff')");
+        prepared.native.exec("INSERT INTO subcategories (id,category_id,name,created_at,updated_at) VALUES ('yard','home','Patio','2026-10-01','2026-10-01')");
+        prepared.native.exec("INSERT INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('closed','Vieja','bankAccount','closed','COP',0,'2026-10-01','2026-10-01')");
+        const { transaction } = await prepared.save({ categoryId: 'food', subcategoryId: 'rest' });
+        return planOf({ entity: 'transaction', fields: { description: 'Cena' }, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        const start = [s.links(), s.movements(), s.balance('Banco')];
+        await s.correct({ description: 'Cena', ...after });
+        expect(s.current().questions.map(question => question.field)).toEqual([field]);
+        expect(s.current().questions[0]!.prompt).not.toMatch(/__ref__|undefined/);
+        await s.confirm();
+        expect([s.links(), s.movements(), s.balance('Banco')]).toEqual(start);
+        expect(await s.answerRest({ [field]: answer })).toEqual([field]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 43, acceptance: a new account typed for an unknown link is created and linked', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.correct({ accountRef: 'x', description: 'Cena' });
+        expect(await s.answerRest({ accountId: 'Nequi', name: 'Nequi', pendingAccountKind: 'debitAccount' }))
+          .toEqual(['accountId', 'pendingAccountKind', 'name', 'initialBalance', 'recurringIncomeEnabled']);
+        expect(s.links()).toEqual([{ account: 'Nequi', category: 'Alimentación', subcategory: 'Restaurante' }]);
+        expect([s.balance('Banco'), s.balance('Nequi')]).toEqual([1000000, -150000]);
+      } finally { await s.close(); }
+    });
+  });
+
+  test('risk 43, acceptance: a correction whose links repeat the current IDs keeps every answer', async () => {
+    const s = await open(answered({ subcategoryId: 'rest' }));
+    try {
+      await s.correct({ ...base, accountRef: 'bank', categoryRef: 'food' });
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }]);
+    } finally { await s.close(); }
+  });
+
+  test('risk 43, acceptance: the name in a correction wins over a link that repeats the current ID', async () => {
+    const s = await open(answered({}));
+    try {
+      await s.correct({ ...base, accountName: 'Destino', accountRef: 'bank' });
+      expect(await s.answerRest()).toEqual([]);
+      expect(s.links()).toEqual([{ account: 'Destino', category: 'Alimentación', subcategory: null }]);
+      expect([s.balance('Banco'), s.balance('Destino')]).toEqual([1000000, -2005]);
+    } finally { await s.close(); }
+  });
+
+  describe('risk 43: a link never beats a name that contradicts it, nor brings a record of the wrong kind', () => {
+    // Expense subcategories «Patio» and «Vieja» (inactive), and an income category with its subcategory «Bono».
+    const EXTRA = `INSERT INTO categories (id,name,type,macro_category,color) VALUES ('salary','Salario','income','Ingresos','#ffffff');
+      INSERT INTO subcategories (id,category_id,name,is_active,created_at,updated_at) VALUES ('yard','home','Patio',1,'2026-10-01','2026-10-01'),
+        ('old','food','Vieja',0,'2026-10-01','2026-10-01'), ('bonus','salary','Bono',1,'2026-10-01','2026-10-01');
+      INSERT INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('closed','Cerrada','bankAccount','closed','COP',0,'2026-10-01','2026-10-01');`;
+    const openEdit = (saved: Parameters<Setup['save']>[0] = {}) => open(async s => {
+      s.native.exec(EXTRA);
+      const { transaction } = await s.save({ categoryId: 'food', subcategoryId: 'rest', ...saved });
+      return planOf({ entity: 'transaction', fields: { description: 'Cena' }, id: 'a2', operation: 'update', targetId: transaction.id });
+    });
+
+    test.each([
+      ['an account with its own name', {}, { accountName: 'Destino', accountRef: 'target' }, { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }, 1000000],
+      ['a category and its subcategory', {}, { categoryRef: 'home', subcategoryRef: 'yard' }, { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }, 750000],
+      ['a subcategory alone', { categoryId: undefined, subcategoryId: undefined }, { subcategoryRef: 'rest' }, { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }, 750000],
+      ['a category named without accents or capitals', {}, { categoryName: 'alimentacion', categoryRef: 'food' }, { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }, 750000],
+      ['a category of the corrected type', {}, { categoryRef: 'salary', transactionType: 'income' }, { account: 'Banco', category: 'Salario', subcategory: null }, 1250000],
+    ])('acceptance: an edit linked to %s uses it', async (_label, saved, after, expected, balance) => {
+      const s = await openEdit(saved);
+      try {
+        await s.correct({ description: 'Cena', ...after });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([expected]);
+        expect(s.balance('Banco')).toBe(balance);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['another account than the one it names', { accountName: 'Destino', accountRef: 'bank' }, ['accountId'], { accountId: 'target' }, ['accountId'], { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['a saved account but names an unknown one', { accountName: 'Nequi', accountRef: 'bank' }, ['accountId'], { accountId: 'target' }, ['accountId'], { account: 'Destino', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['another category than the one it names', { categoryName: 'Hogar', categoryRef: 'food' }, ['categoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: null }],
+      ['a subcategory of the other type', { subcategoryRef: 'bonus' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['an inactive subcategory', { subcategoryRef: 'old' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
+      // Once the category is answered, the subcategory link is valid and is not asked for.
+      ['a subcategory but names an unknown category', { categoryName: 'Rara', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
+      ['a subcategory next to an unknown category ID', { categoryId: 'x', subcategoryRef: 'yard' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
+      ['a subcategory and an unknown category', { categoryRef: 'x', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
+    ])('acceptance: an edit that links %s asks, and writes nothing before the answer', async (_label, after, questions, answers, asked, expected) => {
+      const s = await openEdit();
+      try {
+        const start = [s.links(), s.movements(), s.balance('Banco')];
+        await s.correct({ description: 'Cena', ...after });
+        expect(s.current().questions.map(question => question.field)).toEqual(questions);
+        await s.confirm();
+        expect([s.links(), s.movements(), s.balance('Banco')]).toEqual(start);
+        expect(await s.answerRest(answers)).toEqual(asked);
+        expect(s.links()).toEqual([expected]);
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: the question for a link that contradicts the name does not say that the named account is missing', async () => {
+      const s = await openEdit();
+      try {
+        await s.correct({ accountName: 'Destino', accountRef: 'bank', description: 'Cena' });
+        expect(s.current().questions[0]!.prompt).toBe('No está claro qué quieres usar en Cuenta origen. ¿Cuál es?');
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: a correction linked to a category that the plan creates wins over the name of a saved one', async () => {
+      const s = await open(answered({}));
+      try {
+        await s.correct({ ...base, categoryName: 'Hogar', categoryRef: 'trips' },
+          { clientRef: 'trips', entity: 'category', fieldsJson: JSON.stringify({ color: '#ffffff', name: 'Viajes', type: 'expense' }), id: 'a1', operation: 'create' });
+        await s.answerRest();
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Viajes', subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: an edit that links a closed target account asks for the target of the transfer', async () => {
+      const s = await openEdit({ categoryId: undefined, subcategoryId: undefined, targetAccountId: 'target', transactionType: 'internalTransfer' });
+      try {
+        await s.correct({ description: 'Cena', targetAccountRef: 'closed' });
+        expect(s.current().questions.map(question => question.field)).toEqual(['targetAccountId']);
+        await s.answerRest();
+        expect([s.balance('Banco'), s.balance('Destino'), s.balance('Cerrada')]).toEqual([750000, 250000, 0]);
+      } finally { await s.close(); }
+    });
+
+    test.each(['target', 'x'])('acceptance: a target account linked to an expense (%s) is rejected, never ignored', async targetAccountRef => {
+      const s = await openEdit();
+      try {
+        const start = [s.links(), s.movements(), s.balance('Banco')];
+        await s.correct({ description: 'Otra', targetAccountRef });
+        expect(s.current().questions).toEqual([]);
+        await s.confirm();
+        expect(s.current().errorMessage).toBe(REJECTED);
+        expect([s.links(), s.movements(), s.balance('Banco')]).toEqual(start);
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: a correction to another account by ID wins over a link that repeats the current one', async () => {
+      const s = await open(answered({}));
+      try {
+        await s.correct({ ...base, accountId: 'target', accountRef: 'bank' });
+        expect(await s.answerRest()).toEqual([]);
+        expect([s.balance('Banco'), s.balance('Destino')]).toEqual([1000000, -2005]);
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: repeating the category in its ID and its link keeps the answered subcategory', async () => {
+      const s = await open(answered({ subcategoryId: 'rest' }));
+      try {
+        await s.correct({ ...base, categoryId: 'food', categoryRef: 'food' });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }]);
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: a link that repeats an account nobody was asked for keeps it', async () => {
+      const s = await open({ ...answered({}), answeredFields: ['a2.categoryId', 'a2.subcategoryId', 'a2.notes'] } as AiCommandPlan);
+      try {
+        await s.correct({ ...base, accountRef: 'bank' });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.balance('Banco')).toBe(997995);
+      } finally { await s.close(); }
+    });
+
+    test('acceptance: a new record is decided by its name, or asked for, when the link contradicts it', async () => {
+      const s = await setup();
+      try {
+        const context = { ...s.context, categories: [...s.context.categories, { id: 'home', name: 'Hogar', type: 'expense' }, { id: 'salary', name: 'Salario', type: 'income' }],
+          subcategories: [{ categoryId: 'food', id: 'rest', isActive: true, name: 'Restaurante' }, { categoryId: 'salary', id: 'bonus', isActive: true, name: 'Bono' }] } as AiPlanningContext;
+        const fieldsOf = (action: Record<string, unknown>) => normalizeAiCommandPlan(planOf(action), context).actions[0]!.fields;
+        const subscription = (fields: Record<string, unknown>) => ({ entity: 'subscription', fields, id: 's1', operation: 'create' });
+        for (const action of [movement, subscription]) {
+          expect(fieldsOf(action({ accountName: 'Destino', accountRef: 'bank' }))).toMatchObject({ accountId: 'target', accountRef: undefined });
+          expect(fieldsOf(action({ accountName: 'Nequi', accountRef: 'bank' }))).toMatchObject({ accountId: undefined, accountRef: undefined });
+          expect(fieldsOf(action({ subcategoryRef: 'rest' }))).toMatchObject({ categoryId: 'food', subcategoryId: 'rest', subcategoryRef: undefined });
+          expect(fieldsOf(action({ subcategoryRef: 'bonus' }))).toMatchObject({ categoryId: undefined, subcategoryId: undefined, subcategoryRef: undefined });
+          expect(fieldsOf(action({ categoryName: 'Rara', subcategoryRef: 'rest' }))).toMatchObject({ categoryId: undefined, subcategoryId: undefined, subcategoryRef: undefined });
+        }
+        expect(fieldsOf({ entity: 'subcategory', fields: { categoryName: 'Hogar', categoryRef: 'food', name: 'Rara' }, id: 's2', operation: 'create' }))
+          .toMatchObject({ categoryId: 'home', categoryRef: undefined });
+      } finally { s.native.close(); }
+    });
+
+    test('acceptance: a saved ID that ends in a number is not taken for a new account of the plan', async () => {
+      const s = await setup();
+      try {
+        const context = { ...s.context, accounts: [...s.context.accounts, { ...s.context.accounts.find(item => item.id === 'bank')!, id: 'debit-card-banco-2', name: 'Banco dos' }] };
+        const { actions } = normalizeAiCommandPlan(planOf({ entity: 'debitAccount', fields: { name: 'Nueva' }, id: 'action-2', operation: 'create' },
+          movement({ accountRef: 'debit-card-banco-2' })), context);
+        expect(actions[1]!.fields).toMatchObject({ accountId: 'debit-card-banco-2', accountRef: undefined });
+      } finally { s.native.close(); }
+    });
+  });
+});
+
+describe('risk 43: links with the ID of a saved record in new records', () => {
+  test('acceptance: a new movement uses them without asking', async () => {
+    const s = await setup();
+    try {
+      const { asked, plan } = s.answerAll(planOf(movement({ accountRef: 'bank', categoryRef: 'food' })));
+      expect(asked).toEqual(['subcategoryId', 'notes']);
+      await executeAiCommandPlan(s.database, 'draft', plan);
+      expect(s.movements()).toEqual([{ amount: 2005, category: 'food', subcategory: null, type: 'expense' }]);
+      expect(s.balance('Banco')).toBe(997995);
+    } finally { s.native.close(); }
+  });
+
+  test('acceptance: a new subscription and a new subcategory use them', async () => {
+    const s = await setup();
+    try {
+      const { actions } = normalizeAiCommandPlan(planOf(
+        { entity: 'subscription', fields: { accountRef: 'bank', categoryRef: 'food' }, id: 's1', operation: 'create' },
+        { entity: 'subcategory', fields: { categoryRef: 'food', name: 'Rara' }, id: 's2', operation: 'create' },
+      ), s.context);
+      expect(actions[0]!.fields).toMatchObject({ accountId: 'bank', accountRef: undefined, categoryId: 'food', categoryRef: undefined });
+      expect(actions[1]!.fields).toMatchObject({ categoryId: 'food', categoryRef: undefined });
+    } finally { s.native.close(); }
+  });
+});

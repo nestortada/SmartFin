@@ -1,5 +1,4 @@
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
-jest.mock('react-native-config', () => ({}));
 
 const { mkdtempSync, rmSync, writeFileSync } = require('node:fs') as { mkdtempSync: (prefix: string) => string; rmSync: (path: string, options: { recursive: boolean; force: boolean }) => void; writeFileSync: (path: string, text: string) => void };
 const { tmpdir } = require('node:os') as { tmpdir: () => string };

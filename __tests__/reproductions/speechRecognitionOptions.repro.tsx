@@ -11,6 +11,7 @@ jest.mock('rn-speech-recognition', () => {
   return {
     listeners,
     RNSpeechRecognitionModule: {
+      abort: jest.fn(),
       isRecognitionAvailable: jest.fn(() => true),
       requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
       start: jest.fn(),
@@ -27,7 +28,8 @@ const { listeners, RNSpeechRecognitionModule: speech } = jest.requireMock('rn-sp
 const evidence = phase0Evidence('speechRecognition');
 
 function useProbe() {
-  const state = useAiSpeechInput(() => undefined);
+  // Fase 3 · 3.3B (D-G5): dictation needs the AI consent; this evidence is about the start options, so it is enabled.
+  const state = useAiSpeechInput(() => undefined, true);
   probe.current = state;
   return null;
 }
@@ -43,9 +45,10 @@ test('SmartFin starts the default system recognizer without requesting on-device
   expect(options).not.toHaveProperty('requiresOnDeviceRecognition');
   expect(options).not.toHaveProperty('androidRecognitionServicePackage');
 
-  // A network failure of the recognizer service reaches the user as a generic message.
+  // A network failure of the recognizer service reaches the user with a specific message since fase 3 · 3.3B (D-G5);
+  // before, it was the generic «No se pudo reconocer la voz. Puedes continuar escribiendo.».
   await act(async () => listeners.get('error')!({ error: 'network', message: 'Other network related errors.' }));
-  expect(probe.current!.error).toBe('No se pudo reconocer la voz. Puedes continuar escribiendo.');
+  expect(probe.current!.error).toBe('El dictado necesita conexión. Escribe tu solicitud.');
   evidence.startOptions = { status: 'notExecutable', observed: { options, networkErrorMessage: probe.current!.error },
     note: 'Without requiresOnDeviceRecognition the library calls SpeechRecognizer.createSpeechRecognizer (system default service), which may use the network. Offline behavior requires a controlled device test.' };
 });

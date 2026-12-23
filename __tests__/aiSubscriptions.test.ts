@@ -2,7 +2,6 @@ jest.mock('react-native-sqlite-storage', () => ({
   enablePromise: jest.fn(),
   openDatabase: jest.fn(),
 }));
-jest.mock('react-native-config', () => ({}));
 
 import { realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
