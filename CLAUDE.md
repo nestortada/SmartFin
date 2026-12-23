@@ -16,6 +16,8 @@
 - `/smartfin-sqlite-architecture`: Consultas, índices, migraciones, transacciones entre repositorios, concurrencia, recuperación, respaldos y driver Android.
 - `/smartfin-security-privacy`: Amenazas, exposición de datos, credenciales, Keystore/biometría, respaldos, IA e integraciones externas.
 - `/smartfin-testing-qa`: Diseño y evaluación de pruebas Jest, React Native, SQLite y Android; regresiones financieras, atomicidad y rendimiento con datos sintéticos.
+- `/smartfin-design-system`: Sistema de diseño único (Material 3 Expressive y glass solo en la capa flotante): invariantes, tokens, componentes, estados y lista de comprobación.
+- `/smartfin-design-validation`: Protocolo de capturas, letra máxima, TalkBack, contraste y frames en emulador autorizado con datos sintéticos.
 - `/react-native-best-practices`: Guías de rendimiento, FlashList, optimizaciones Hermes y evitar re-renders.
 - `/agent-device`: Automatización de dispositivos y emuladores (navegar, tocar, capturas, evidencia de UI).
 - `/smartfin-phase-delivery`: Protocolo de una fase numerada: estado inicial, reproducción, decisión, invariantes, atomicidad, pruebas, revisores, documento de fase, índice y pendientes.
@@ -27,11 +29,13 @@
 - Antes de dar por terminado un cambio en `useCases`, repositorios, SQL, migraciones, tipos de dominio o utilidades monetarias y de fecha (`exactCopCents`, `copAmountInput`, `transactionDate`), invoca `financial-reviewer`.
 - Antes de dar por terminado un cambio en `android/`, servicios de plataforma, `databaseCoordination.ts` o los parches del driver SQLite (`scripts/*Patch.js`), invoca `android-native-reviewer`.
 - Antes de dar por terminado un cambio en respaldo, restauración, exportación, autenticación, permisos o servicios externos, invoca `security-privacy-reviewer`.
+- Antes de dar por terminado un cambio en `src/modules/*/ui/`, `src/shared/components/`, `src/shared/theme/`, `src/navigation/` o `src/app/`, invoca `design-reviewer` con la lista de archivos cambiados y su estado (A, M o D): es de solo lectura y no ve el diff.
 - Antes de dar por terminado un cambio que modifique o elimine pruebas, reproducciones, helpers u oráculos existentes en `__tests__/`, invoca `test-reviewer`.
 - Antes de dar por terminado un cambio de código no trivial en `src/`, `android/`, `scripts/` o `__tests__/`, invoca `code-quality-reviewer` con la lista de archivos cambiados y su estado (A, M o D): es de solo lectura y no ve el diff. Complementa a los especialistas; no los sustituye.
 - El hook `Stop` (`.claude/hooks/reviewer-reminder.cjs`) recuerda estos revisores cuando cambian esas áreas durante la sesión, `npm run skills:sync` cuando las copias de skills difieren, y typecheck, Jest o las pruebas de hooks cuando cambiaste código después de la última vez que se ejecutaron; no repite un revisor que ya invocaste con `Agent` sobre la misma versión de los archivos (`PostToolUse` lo registra). No sustituye el criterio de invocarlos ni de verificar.
 - El hook `SessionStart` avisa si el checkout principal, desde el que la app carga agentes, hooks, workflows y settings, tiene `main` por detrás de `origin/main`: díselo al usuario, enséñale qué configuración de agentes entraría y actualízalo solo con su aprobación (`pull --ff-only`).
 - Para tareas que necesitan exploración, un escritor y varios revisores, existe el workflow `/smartfin-development` (`audit` por defecto, `implement` con comportamiento esperado verificable). Por decisión del propietario, `implement` todavía no se usa sobre código financiero.
+- Para auditar el diseño de una pantalla con capturas ya hechas existe `/smartfin-design audit <capturas> <archivos>`: solo lectura, sin modo `implement`.
 
 ## Autonomía: cuándo actuar y cuándo preguntar
 

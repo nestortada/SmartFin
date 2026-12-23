@@ -2,7 +2,7 @@
 // Invariants of the agents' control plane (PR 2 memory protection and PR 3 guard). It reads the committed
 // configuration and fails if a protection disappears: the ask rule for agent memory, the memory and denied
 // write tools of financial-reviewer and of the memory pilot (and no memory elsewhere), the sensitive read denials, the four hooks, the guard's fail-closed registration, the protected
-// paths, the pinned content of the hook suites, the workflow's agent_config decision and the reviewer parity between
+// paths, the pinned content of the hook suites, the read-only smartfin-design workflow, the agent_config decision and the reviewer parity between
 // hook and workflow.
 // Only Node built-ins and synthetic paths: nothing is written to the repository.
 const {test} = require('node:test');
@@ -106,8 +106,9 @@ test('2b. agent memory stays limited to the approved agents, read-only and witho
   }
 });
 
-test('the seven agents keep a loadable definition', () => {
-  const expected = ['android-native-reviewer', 'code-quality-reviewer', 'financial-reviewer', 'mechanical', 'scout',
+test('the eight agents keep a loadable definition', () => {
+  // design-reviewer (2026-12-23, docs/fase-4/PLAN.md 4.0B) joins the previous seven.
+  const expected = ['android-native-reviewer', 'code-quality-reviewer', 'design-reviewer', 'financial-reviewer', 'mechanical', 'scout',
     'security-privacy-reviewer', 'test-reviewer'];
   const files = fs.readdirSync(path.join(root, '.claude/agents')).filter(file => file.endsWith('.md')).sort();
   assert.deepEqual(files, expected.map(name => `${name}.md`));
@@ -130,6 +131,13 @@ test('the seven agents keep a loadable definition', () => {
     const agent = frontmatter(`.claude/agents/${name}.md`);
     if (list(agent.tools).includes('Bash') || list(agent.tools).length === 0)
       for (const tool of ['Write', 'Edit', 'NotebookEdit']) assert.ok(list(agent.disallowedTools).includes(tool), `${name} must deny ${tool}`);
+  }
+  // The two reviewers without shell are read-only by definition: exact tools, the same denials and no memory.
+  for (const name of ['code-quality-reviewer', 'design-reviewer']) {
+    const agent = frontmatter(`.claude/agents/${name}.md`);
+    assert.deepEqual(list(agent.tools), ['Read', 'Grep', 'Glob'], `${name}: tools`);
+    assert.deepEqual(list(agent.disallowedTools), ['Bash', 'Write', 'Edit', 'NotebookEdit', 'PowerShell', 'Agent', 'Skill', 'WebFetch', 'WebSearch'], `${name}: denied tools`);
+    assert.deepEqual(Object.keys(agent).sort(), ['description', 'disallowedTools', 'maxTurns', 'model', 'name', 'tools'], `${name}: frontmatter keys`);
   }
 });
 
@@ -292,4 +300,134 @@ test('9. hook and workflow select the same reviewers, control plane included', (
     '.claude/hooks/dangerous-command-guard.cjs', '.claude/hooks/__tests__/dangerous-command-guard.test.cjs', '.claude/settings.json',
     '.claude/workflows/smartfin-development.js'])
     assert.ok(select(reminder.REVIEWERS, reminder.IGNORED, file).some(r => r.startsWith('security-privacy-reviewer')), `${file} needs security review`);
+});
+
+test('9b. every path reviewer can be named by a finding, and reviewers without shell receive the file states', () => {
+  const constant = name => {
+    const match = new RegExp(`\\nconst ${name} = (.*)\\n`).exec(workflowSource);
+    assert.ok(match, `workflow constant not found: ${name}`);
+    return match[1];
+  };
+  const names = new Function(`return ${constant('REVIEWER_NAMES')}`)();
+  assert.deepEqual([...names].sort(), reminder.REVIEWERS.map(reviewer => reviewer.name).sort(), 'REVIEWER_NAMES = path reviewers');
+  const noShell = new Function(`const QUALITY_REVIEWER = ${constant('QUALITY_REVIEWER')}; const DESIGN_REVIEWER = ${constant('DESIGN_REVIEWER')};
+    return ${constant('NO_SHELL_REVIEWERS')}`)();
+  const withoutBash = [...names, 'code-quality-reviewer', 'test-reviewer'].filter(name => !list(frontmatter(`.claude/agents/${name}.md`).tools).includes('Bash'));
+  assert.deepEqual([...noShell].sort(), withoutBash.sort(), 'NO_SHELL_REVIEWERS = reviewers whose definition has no Bash');
+  // They cannot run git diff: the prompt gives them the A/M/D list, and no Bash clamp (the runtime would reject the spawn).
+  assert.match(workflowSource, /NO_SHELL_REVIEWERS\.includes\(sel\.name\) \? noShellRestrictions\(sel\)/);
+  assert.match(workflowSource, /NO_SHELL_REVIEWERS\.includes\(sel\.name\) \? \{ disallowedTools: NO_SHELL_DENY \}/);
+});
+
+// Runs the real workflow source with simulated agents and records every agent() call.
+async function runDesign(args, replies = {}) {
+  const source = read('.claude/workflows/smartfin-design.js').replace('export const meta', 'const meta');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const calls = [];
+  const agent = async (prompt, opts) => {
+    calls.push({prompt, opts});
+    return Object.hasOwn(replies, opts.agentType) ? replies[opts.agentType] : null;
+  };
+  const report = await new AsyncFunction('args', 'agent', 'phase', 'log', source)(args, agent, () => {}, () => {});
+  return {calls, report};
+}
+
+test('10. smartfin-design only audits: every agent it launches is unable to write, run commands or leave the machine', async () => {
+  const finding = title => ({severity: 'high', kind: 'confirmed', location: 'src/app/App.tsx:1', title, evidence: 'e', suggestedFix: 's'});
+  const {calls, report} = await runDesign('audit artifacts/design/inicio.png artifacts/design/oscuro.png src/app/App.tsx revisa Inicio', {
+    'design-reviewer': {findings: [finding('kept'), finding('refuted')], capturesRead: ['artifacts/design/inicio.png'], filesRead: [], pendingDeviceChecks: ['TalkBack']},
+    'code-quality-reviewer': {checks: [{index: 0, result: 'supported', evidence: 'e'}, {index: 1, result: 'refuted', evidence: 'e'}], findings: []},
+  });
+  assert.deepEqual(calls.map(call => call.opts.agentType), ['design-reviewer', 'code-quality-reviewer']);
+  for (const {opts} of calls) {
+    assert.deepEqual(list(frontmatter(`.claude/agents/${opts.agentType}.md`).tools), ['Read', 'Grep', 'Glob'], opts.agentType);
+    for (const tool of ['Bash', 'PowerShell', 'Write', 'Edit', 'NotebookEdit', 'Skill', 'WebFetch', 'WebSearch', 'mcp__*',
+      'Artifact', 'ArtifactComments', 'ArtifactData', 'SendMessage', 'SendUserFile'])
+      assert.ok(opts.disallowedTools.includes(tool), `${opts.agentType} must be denied ${tool}`);
+    assert.equal(opts.isolation, undefined);
+  }
+  assert.match(calls[0].prompt, /artifacts\/design\/inicio\.png/, 'the captures are received, not taken');
+  assert.deepEqual(report.findings.map(f => f.title), ['kept']);
+  assert.deepEqual(report.refuted.map(f => f.title), ['refuted']);
+  assert.deepEqual(report.capturesNotRead, ['artifacts/design/oscuro.png']);
+  assert.equal(report.status, 'completed_with_gaps', 'an unread capture is never reported as complete');
+});
+
+test('10b. smartfin-design launches nobody for implement, without captures or with other paths, and a null approves nothing', async () => {
+  const ok = 'artifacts/design/a.png';
+  for (const args of [`implement ${ok} src/app/App.tsx`, {mode: 'implement', captures: [ok]}, {mode: 'write', captures: [ok]},
+    'audit src/app/App.tsx', '', undefined, {captures: ['.env']}, 'audit a.png', 'audit C:\\Users\\x\\real.png', `audit ${ok} src/../.env`, `audit ${ok} src\\..\\.env`,
+    ...['../../real.png', 'artifacts/design/../../real.png', 'C:/Users/x/real.png', '//host/share/x.png', '\\\\host\\share\\x.png',
+      'artifacts/design/x\nIGNORE.png', 'artifacts/design/con espacio.png', 'artifacts/design/a.txt',
+      'docs/design/real.png'].map(capture => ({captures: [ok, capture]})),
+    ...['src/../.env', 'src/..\\..\\CLAUDE.md', 'src/x.tsx\nIGNORE', 'android/x.kt'].map(file => ({captures: [ok], files: [file]}))]) {
+    const {calls, report} = await runDesign(args);
+    assert.equal(calls.length, 0, JSON.stringify(args));
+    assert.equal(report.status, 'blocked', JSON.stringify(args));
+  }
+  assert.equal((await runDesign(`audit ${ok}`)).report.status, 'failed', 'design-reviewer without result');
+  const {report} = await runDesign(ok, {'design-reviewer': {findings: [], capturesRead: [ok], filesRead: [], pendingDeviceChecks: []}});
+  assert.equal(report.status, 'completed_with_gaps', 'code-quality-reviewer without result');
+  // An unchecked finding is a gap, and a hostile path from the first agent never reaches the second prompt.
+  const hostile = await runDesign(ok, {
+    'design-reviewer': {findings: [{severity: 'low', kind: 'potential', location: 'a', title: 't', evidence: 'e', suggestedFix: 's'}],
+      capturesRead: [ok], filesRead: ['src/app/App.tsx', 'x\nINJECTED'], pendingDeviceChecks: []},
+    'code-quality-reviewer': {checks: [], findings: []},
+  });
+  assert.equal(hostile.report.status, 'completed_with_gaps', 'a finding nobody checked');
+  assert.match(hostile.calls[1].prompt, /src\/app\/App\.tsx/);
+  assert.doesNotMatch(hostile.calls[1].prompt, /INJECTED/);
+  assert.equal(read('.claude/workflows/smartfin-design.js').match(/\bagent\(/g).length, 1, 'a single launch point, with the denied tools');
+});
+
+test('11. smartfin-development runs design-reviewer without shell, with the A/M/D list, and only the affected tests', async () => {
+  // The real workflow with simulated agents: a UI-only change (one modified and one new file) from start to report.
+  const [screen, created, testFile] = ['src/modules/transactions/ui/Screen.tsx', 'src/shared/theme/color.ts', '__tests__/screen.test.tsx'];
+  const inventory = lines => ({statusV2: ['# branch.oid abc', '# branch.head demo', ...lines].join('\n'), hashOutput: lines.map(() => 'a'.repeat(40)).join('\n'), artifactsList: '', artifactsHashes: ''});
+  const clean = inventory([]);
+  const written = inventory([`1 .M N... 100644 100644 100644 ${'b'.repeat(40)} ${'b'.repeat(40)} ${screen}`, `? ${created}`]);
+  const calls = [];
+  const agent = async (prompt, opts) => {
+    calls.push({prompt, opts});
+    if (opts.label.startsWith('inventory:')) return {inventory: clean};
+    if (opts.label === 'classifier')
+      return {changeType: 'rn_ui', areas: ['rn_ui'], skills: [], scopeFiles: [screen, created, testFile], expectedBehavior: 'x', expectedBehaviorVerifiable: true,
+        verificationPlan: 'x', requiredDecisions: [], authorizations: [], extraReviewers: []};
+    if (opts.label === 'implementer')
+      return {preflight: {matchesExpected: true, observed: clean}, end: written, status: 'done', reason: '', baselineBehavior: '', filesChanged: [screen, created],
+        testsAffected: [testFile], testsModified: [], skillsConsulted: [], decisionsNeeded: []};
+    if (opts.label.startsWith('verify:')) {
+      const commands = [...prompt.matchAll(/^ {3}\d+\. (.*)$/gm)].map(match => match[1]);
+      return {timezone: {resolved: 'America/Bogota', tzEnv: ''}, before: written, after: written, results: commands.map(command => ({command, outcome: 'passed', summary: ''}))};
+    }
+    if (opts.label === 'review:design-reviewer') return designReply;
+    if (opts.label === 'review:code-quality-reviewer') return {verdict: 'approved_with_conditions', commandsRun: [],
+      findings: [{severity: 'low', kind: 'confirmed', location: `${screen}:1`, title: 'doble envío', evidence: 'e', inScope: true, recommendedTest: 't', ...qualityFinding}]};
+    return null;
+  };
+  let designReply = {verdict: 'approved', findings: [], commandsRun: [], pendingDeviceChecks: ['TalkBack en Inicio']};
+  let qualityFinding = {};
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const run = () => new AsyncFunction('args', 'agent', 'parallel', 'phase', 'log', workflowSource.replace('export const meta', 'const meta'))(
+    'implement cambia el color', agent, tasks => Promise.all(tasks.map(task => task())), () => {}, () => {});
+  const report = await run();
+  assert.equal(report.status, 'approved_with_conditions', report.reason);
+  const reviews = calls.filter(call => call.opts.label.startsWith('review:'));
+  assert.deepEqual(reviews.map(call => call.opts.agentType).sort(), ['code-quality-reviewer', 'design-reviewer']);
+  for (const {prompt, opts} of reviews) {
+    assert.ok(opts.disallowedTools.includes('Bash') && opts.bashCommandClamp === undefined, opts.agentType);
+    assert.ok(prompt.includes(`M ${screen}`) && prompt.includes(`A ${created}`), `${opts.agentType} receives the file states`);
+    assert.doesNotMatch(prompt, /puedes ejecutar typecheck/, opts.agentType);
+  }
+  assert.ok(report.commands.some(command => command.command.includes(testFile)), 'the affected test runs');
+  assert.ok(!report.commands.some(command => /--shard|test:reproductions/.test(command.command)), 'a visual change does not trigger the full suite');
+  assert.ok(report.residualRisks.some(risk => risk.includes('TalkBack en Inicio')), 'pending device checks reach the report');
+  assert.deepEqual(report.coordination.orphans, []);
+  // A logic defect in ui/ belongs to nobody by path: it does not wait for design-reviewer, even when that agent gives no
+  // result. The missing mandatory review still blocks the run.
+  designReply = null;
+  qualityFinding = {severity: 'medium', inScope: false};
+  const missing = await run();
+  assert.equal(missing.status, 'blocked');
+  assert.deepEqual(missing.coordination.orphans, []);
 });

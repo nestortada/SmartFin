@@ -72,14 +72,37 @@ test('stop_hook_active never blocks, so the hook cannot loop', () => {
   git('checkout', '--', '.');
 });
 
-test('UI, docs and tests alone need no reviewer', () => {
+test('docs and tests alone need no reviewer', () => {
   baseline('s4');
-  write('src/modules/transactions/ui/Screen.tsx', 'ui\n');
   write('docs/fase.md', 'doc\n');
   write('__tests__/newPhase.test.ts', 'test\n');
   assert.equal(stop('s4'), null);
   git('checkout', '--', '.');
   fs.rmSync(path.join(repo, '__tests__'), {recursive: true, force: true});
+});
+
+test('interface changes ask for design-reviewer with their state; shared utilities, hooks and use cases do not', () => {
+  // Owner decision (docs/fase-4/PLAN.md, 4.0B, adjustment 1): only module ui/, shared components and theme, navigation and app.
+  const {REVIEWERS} = require(script);
+  const design = REVIEWERS.find(reviewer => reviewer.name === 'design-reviewer');
+  for (const file of ['src/modules/transactions/ui/Screen.tsx', 'src/modules/settings/ui/components/primitives.tsx',
+    'src/shared/components/BottomNavigation.tsx', 'src/shared/theme/color.ts', 'src/navigation/AppNavigator.tsx', 'src/app/App.tsx'])
+    assert.ok(design.test(file), file);
+  for (const file of ['src/shared/utils/exactCopCents.ts', 'src/shared/hooks/index.ts', 'src/shared/types/finance.ts',
+    'src/modules/transactions/hooks/useTransactions.ts', 'src/modules/transactions/useCases/ui.ts', 'src/services/app/x.ts',
+    'android/app/src/main/java/com/smartfin/Module.kt', '__tests__/ui/x.test.tsx', 'docs/src/app/x.ts'])
+    assert.ok(!design.test(file), file);
+  baseline('s4b');
+  write('src/modules/transactions/ui/Screen.tsx', 'ui\n');
+  const result = stop('s4b');
+  assert.deepEqual(reviewers(result), ['design-reviewer']);
+  assert.match(result.reason, /no ve el diff: pásale los archivos con su estado \(A, M o D\)/);
+  write('src/modules/transactions/useCases/save.ts', 'logic\n');
+  assert.doesNotMatch(stop('s4b').reason, /no ve el diff/, 'the note appears only with design-reviewer');
+  write('src/modules/transactions/ui/Screen.tsx', 'ui v2\n');
+  run('reviewed', {session_id: 's4b', cwd: repo, tool_input: {subagent_type: 'design-reviewer', prompt: 'M src/modules/transactions/ui/Screen.tsx'}});
+  assert.equal(stop('s4b'), null, 'an invoked design-reviewer is recorded like the others');
+  git('checkout', '--', '.');
 });
 
 test('Kotlin, backup services and coordination map to their reviewers', () => {
@@ -192,7 +215,7 @@ test('the smartfin-development workflow selects exactly the same reviewers as th
   assert.ok(tracked.some(file => file.startsWith('.claude/agent-memory/')), 'expected the agent memory in the file list');
   const samples = ['src/shared/utils/copAmountInput.ts', 'src/shared/utils/transactionDate.ts', 'src/shared/types/finance.ts',
     'src/modules/loans/types/Loan.ts', 'scripts/patchReactNativeSqliteStorage.js', 'scripts/sqliteAndroidRecoveryPatch.js',
-    'android/app/src/main/AndroidManifest.xml', 'src/modules/settings/ui/DriveBackupSection.tsx', '__tests__/x.test.ts', 'docs/a.md',
+    'android/app/src/main/AndroidManifest.xml', 'src/modules/settings/ui/DriveBackupSection.tsx', 'src/shared/theme/color.ts', '__tests__/x.test.ts', 'docs/a.md',
     '.claude/agent-memory/financial-reviewer/nuevo-tema.md', '.claude/agents/nuevo.md', '.claude/rules/nueva.md',
     '.claude/hooks/__tests__/nuevo.test.cjs', '.claude/settings.local.json', '.claude/workflows/otro.js', '.claude/skills/x/SKILL.md'];
   for (const file of [...tracked, ...samples])
@@ -267,7 +290,7 @@ test('code changed in the session asks for typecheck and Jest once per version, 
   const first = rawStop('v1');
   assert.equal(first.decision, 'block');
   assert.deepEqual(checks(first), ['typecheck', 'jest']);
-  assert.deepEqual(reviewers(first), [], 'checks are not reviewers');
+  assert.deepEqual(reviewers(first), ['design-reviewer'], 'checks are not reviewers: only the one for ui/ is listed');
   assert.match(first.reason, /ui\/Screen\.tsx/);
   assert.match(first.reason, /code-quality-reviewer/, 'production code mentions the quality reviewer');
   assert.equal(rawStop('v1'), null, 'the same version is not reminded again even if no check ran');
@@ -287,6 +310,7 @@ test('a check that ran after the last edit is not reminded; one that ran before 
   write('src/modules/transactions/ui/Screen.tsx', 'c\n');
   verify('v2', 'npx tsc --noEmit');
   verify('v2', 'npm run test:reproductions -- --runInBand');
+  invoke('v2', 'design-reviewer'); // ui/ also asks for it: without this, only that request would remain.
   assert.equal(rawStop('v2'), null);
   git('checkout', '--', '.');
 });
