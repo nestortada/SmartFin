@@ -37,7 +37,7 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 | **D-U3** Material | Tokens y componentes propios en React Native, sin UI kit. `react-native-nitro-ui` exige RN ≥ 0.88 y el proyecto usa 0.85.3 | Pendiente |
 | **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback | Pendiente (tras 4.3) |
 | **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
-| **D-U6** Backlog IA | Entran los de severidad media: 31 (resto), 45 y 51. El 6 (logcat de voz) exige parchear la librería: decisión aparte. Los bajos se aplazan | Pendiente |
+| **D-U6** Backlog IA | Entran, en este orden, 51, el residuo del 31 y 45 (alcance en §7). Los bajos se aplazan. El 6 (logcat de voz) queda como tarea aparte de privacidad: exige cambiar o parchear la librería | Aprobada (2026-12-23) |
 | **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después (§2.1) | Aprobada (2026-12-23): centavos, tasa vacía y periodo por ciclo |
 | **D-U8** MCP | Evaluar primero la skill `agent-device`, que ya existe. Añadir un MCP solo si cubre algo que ella no. **Decisión: no se añade ninguno** (`INVESTIGACION.md` §4) | Aprobada (2026-12-23) |
 | **D-U9** Dirección visual | **A «Saldo claro»** ([LINEA_BASE.md](LINEA_BASE.md) §4), con dos ajustes: el botón de pago nombra la tarjeta («Pagar Visa») y, en Agregar movimiento, la rejilla de categorías de B aparece solo detrás de «Más». Inicio conserva «Patrimonio neto» y «Ahorro neto» como datos secundarios; solo se descarta el concepto «Te queda / si pagas todo hoy» | Aprobada (2026-12-23) |
@@ -60,7 +60,7 @@ Cifras calculadas con el código actual y los datos sintéticos de 4.1 (hoy = 20
 
 Saldos, deuda y extractos no usan la tasa: no cambian. Una tasa de 39,29 % ya guardada se conserva: no se distingue de una escrita a mano.
 
-Requisitos para la 4.2 (sin migración):
+Requisitos para la 4.2A2 (sin migración):
 - «Sin tasa» es no tener fila en `credit_card_profiles`. Borrar la tasa elimina la fila, en la misma transacción que guarda la tarjeta. El 0 sigue siendo una tasa válida.
 - El formulario debe mostrar el 0 como «0». Hoy lo muestra vacío (`creditCardFormatters.ts:101`), y con la regla nueva guardar borraría esa tasa.
 - Hoy `undefined` significa «no cambiar la tasa», y así lo usa el asistente (`executeAiCommandPlan.ts:213`). Borrarla necesita una señal distinta, para que el asistente no la borre por omisión.
@@ -76,7 +76,7 @@ Requisitos para la 4.2 (sin migración):
 | Título | «Movimientos del periodo» | Añade las fechas: «16 dic – 15 ene» |
 
 Sin día de corte se usa el mes en curso, como ya hace el extracto. No cambia ningún dato guardado; las compras anteriores siguen en Movimientos.
-Requisitos para la 4.2: el título muestra las fechas del ciclo y, si no hay movimientos, un estado vacío que también las nombra. Probar el día de corte, el día siguiente, corte 31 en meses cortos y tarjeta sin día de corte.
+Requisitos para la 4.2A2: el título muestra las fechas del ciclo y, si no hay movimientos, un estado vacío que también las nombra. Probar el día de corte, el día siguiente, corte 31 en meses cortos y tarjeta sin día de corte.
 
 ### 2.2 «Guardar regla automática» (aprobada: opción 2)
 
@@ -91,7 +91,7 @@ Hoy viene activada: cambia la categoría de todos los movimientos con el mismo c
 
 En 2 y 3 el interruptor viene desactivado y la categoría propuesta es visible y editable. Ninguna opción necesita migración ni recupera las categorías que ya se cambiaron: no quedó registro de ellas.
 
-Requisitos para la 4.2: la regla solo rellena la categoría cuando la persona no ha elegido ninguna; si ya eligió, no la toca, aunque cambie después el comercio. Guardar una regla no modifica ningún movimiento, salvo el que se está categorizando.
+Requisitos para la 4.2A1: la regla solo rellena la categoría cuando la persona no ha elegido ninguna; si ya eligió, no la toca, aunque cambie después el comercio. Guardar una regla no modifica ningún movimiento, salvo el que se está categorizando.
 
 ## 3. Invariantes
 
@@ -182,8 +182,13 @@ auditoría con `design-reviewer`. Entregable: 2 o 3 propuestas visuales de Inici
 **Tú eliges una antes de escribir código.**
 
 ### 4.2 Correcciones funcionales
-En este orden: §7.A (alta), §7.B, §7.C y backlog IA según D-U6. Primero la reproducción, luego la corrección.
-Puede dividirse en 4.2A (UI) y 4.2B (IA).
+Dividida por el propietario (2026-12-23) en tres etapas, en este orden. En cada una, primero la reproducción y luego la corrección.
+
+- **4.2A1 Altas:** §7.A completo: «Registrar pago», punto decimal, carrusel de débito y «Guardar regla automática» (D-U11).
+- **4.2A2 Cambios observables:** centavos, tasa y «Movimientos del periodo» (§7.B, con los requisitos de §2.1).
+- **4.2B IA:** riesgos 51, 31 (residuo) y 45, en ese orden (D-U6).
+
+§7.C no está en ninguna de las tres. Propuesta, por confirmar: corregir cada punto al migrar su pantalla en 4.6.
 
 ### 4.3 Spike de glass (rama desechable)
 Barra inferior y FAB con A, B y C sobre una lista sintética de 1.000 movimientos, build release.
@@ -230,7 +235,12 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
-**Backlog IA (D-U6):** riesgos 31, 45 y 51 de `docs/cierre-fase3.md`.
+**Backlog IA (D-U6), en este orden.** Detalle en `docs/cierre-fase3.md`:
+1. **51:** al editar, preguntar cuando el ID y el nombre de la cuenta se contradicen, y cuando el ID de categoría no existe. Hoy el primero usa el ID y el segundo pierde el cambio, ambos sin avisar. Los casos que `cierre-fase3.md` marca como bajos se aplazan.
+2. **31 (residuo):** el formulario manual y el cambio rápido leen las cuotas del plan (`installment_purchases`), no de la nota (`TransactionsScreen.tsx:277`, `TransactionCard.tsx:114`, `updateTransactionQuickly.ts:69`). No se reescribe ningún dato guardado. Comprobar primero qué pasa con una compra que solo tiene cuotas en la nota, sin plan.
+3. **45:** «Sin categoría» necesita una señal explícita, distinta de «no indicado», para quitar la categoría sin que un dato ausente la borre.
+
+**Tarea aparte (privacidad):** riesgo 6, la librería de voz escribe la transcripción del dictado en el logcat.
 
 ## 8. Prueba manual (datos sintéticos)
 
@@ -249,8 +259,10 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 |---|---|---|---|
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
-| 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9) | `fase-4-1-linea-base` | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
-| 4.2 Correcciones | Pendiente | | Decisiones listas (§2.1 y §2.2). Falta D-U6 para la 4.2B |
+| 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9). PR abierto, sin fusionar | `fase-4-1-linea-base` | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
+| 4.2A1 Altas | Pendiente | | Decisiones listas (§7.A, D-U11) |
+| 4.2A2 Centavos, tasa y periodo | Pendiente | | Decisiones listas (§2.1) |
+| 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6) |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |
