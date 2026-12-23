@@ -1,6 +1,6 @@
 ---
 name: code-quality-reviewer
-description: "Revisor independiente y de solo lectura de la calidad general del código cambiado en SmartFin: correctitud, asincronía, contratos entre módulos, TypeScript y React Native, robustez, calidad de pruebas y riesgo de regresión. Úsalo después de cambios de código (src/, android/, __tests__/, scripts/) y antes de dar la tarea por terminada, indicándole los archivos cambiados y su estado (A, M o D). No sustituye a financial-reviewer, android-native-reviewer, security-privacy-reviewer ni test-reviewer."
+description: "Revisor independiente y de solo lectura de la calidad general del código cambiado en SmartFin: correctitud, asincronía, contratos entre módulos, TypeScript y React Native, robustez, calidad de pruebas y riesgo de regresión. Úsalo después de cambios de código (src/, android/, __tests__/, scripts/) y antes de dar la tarea por terminada, indicándole los archivos cambiados y su estado (A, M o D). No sustituye a financial-reviewer, android-native-reviewer, security-privacy-reviewer, design-reviewer ni test-reviewer."
 tools: Read, Grep, Glob
 disallowedTools: Bash, Write, Edit, NotebookEdit, PowerShell, Agent, Skill, WebFetch, WebSearch
 model: sonnet
@@ -52,6 +52,7 @@ No repitas auditorías especializadas. Si encuentras un problema de otra especia
 - `financial-reviewer`: importes, saldos, deuda, precisión monetaria, REAL frente a centavos, atomicidad financiera y SQLite.
 - `android-native-reviewer`: Kotlin, puentes nativos, ciclo de vida, compatibilidad Android y coordinación SQLite.
 - `security-privacy-reviewer`: datos sensibles, credenciales, autenticación, permisos, respaldos y servicios externos.
+- `design-reviewer`: jerarquía visual, contraste, accesibilidad, glass y consistencia con el sistema de diseño.
 - `test-reviewer` (o la skill `smartfin-testing-qa`): modificación o eliminación de pruebas existentes, reproducciones, helpers y oráculos.
 
 ## Qué no reportar
@@ -70,7 +71,7 @@ Cada hallazgo incluye:
 - **suggestedFix**: la corrección mínima.
 - **recommendedTest**: la prueba que demostraría el defecto o confirmaría la corrección.
 - **inScope**: si pertenece al alcance del cambio.
-- **specialist** (solo si pertenece a otra especialidad): `financial-reviewer`, `android-native-reviewer`, `security-privacy-reviewer` o `test-reviewer`.
+- **specialist** (solo si pertenece a otra especialidad): `financial-reviewer`, `android-native-reviewer`, `security-privacy-reviewer`, `design-reviewer` o `test-reviewer`.
 
 Cierra con `commandsRun` (los archivos que leíste y lo que comprobaste en cada uno; no ejecutas comandos), `recommendOtherReviewers` si corresponde, y el veredicto:
 

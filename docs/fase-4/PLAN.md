@@ -188,7 +188,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 | Etapa | Estado | Rama / commit | Notas |
 |---|---|---|---|
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
-| 4.0B Tooling | Pendiente | | PR propio |
+| 4.0B Tooling | Lista, sin fusionar (2026-12-23) | `fase-4-0b-tooling` | Falta el visto bueno del propietario y fusionar el PR a `main`. Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
 | 4.1 Línea base y diseño | Pendiente | | |
 | 4.2 Correcciones | Pendiente | | |
 | 4.3 Spike glass | Pendiente | | |

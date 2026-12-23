@@ -4,7 +4,7 @@
 //             never triggers a reminder by itself.
 //   stop:     on Stop, finds files changed since then and, once per content version, asks Claude before finishing
 //             (decision "block" with the reason) to:
-//               - run financial-reviewer, android-native-reviewer and/or security-privacy-reviewer for changes in
+//               - run financial-reviewer, android-native-reviewer, security-privacy-reviewer and/or design-reviewer for changes in
 //                 their areas (REVIEWERS, by path; the smartfin-development workflow replicates these rules);
 //               - run test-reviewer when an existing tracked test under __tests__/ was modified or deleted
 //                 (new test files alone do not trigger it);
@@ -55,6 +55,11 @@ const REVIEWERS = [
     test: file => /^src\/modules\/security\//.test(file) || /AndroidManifest\.xml$/.test(file) || /^src\/services\//.test(file) ||
       (/^(?:src|android)\//.test(file) && /backup|snapshot|restor|security|csv|drive|gemini|publication|deletion/i.test(path.basename(file))) ||
       CONTROL_REVIEW(file),
+  },
+  {
+    name: 'design-reviewer',
+    why: 'pantallas, componentes y tema compartidos, navegación o arranque de la interfaz',
+    test: file => /^src\/(?:modules\/[^/]+\/ui|shared\/(?:components|theme)|navigation|app)\//.test(file),
   },
 ];
 // Tests and documentation never need a path reviewer by themselves, except in the control plane: agent memory,
@@ -257,7 +262,8 @@ function run(mode, event) {
       '\nInvoca esos revisores sobre el diff antes de terminar (este recordatorio ya descuenta los archivos de las ' +
       'invocaciones con la herramienta Agent sobre estas mismas versiones: los que nombraba el prompt o, si no nombraba ' +
       'ninguno, todos los cambiados). Si los invocaste por otra vía (por ejemplo, dentro de ' +
-      '/smartfin-development), o el cambio es puramente mecánico y no altera comportamiento, termina indicando al usuario cuál es el caso.');
+      '/smartfin-development), o el cambio es puramente mecánico y no altera comportamiento, termina indicando al usuario cuál es el caso.' +
+      (due.some(r => r.name === 'design-reviewer') ? ' design-reviewer no ve el diff: pásale los archivos con su estado (A, M o D).' : ''));
   }
   if (controlFiles.length) {
     parts.push(`Cambiaron archivos del plano de control de los agentes (protegidos por el guard): ${shown(controlFiles)}. ` +

@@ -24,7 +24,7 @@ export const meta = {
 
 const SEVERITY_RANK = { critical: 3, high: 2, medium: 1, low: 0 }
 const SEVERITIES = ['critical', 'high', 'medium', 'low']
-const REVIEWER_NAMES = ['financial-reviewer', 'android-native-reviewer', 'security-privacy-reviewer']
+const REVIEWER_NAMES = ['financial-reviewer', 'android-native-reviewer', 'security-privacy-reviewer', 'design-reviewer']
 const SKILLS = ['smartfin-financial-domain', 'smartfin-sqlite-architecture', 'react-native-best-practices',
   'smartfin-security-privacy', 'smartfin-testing-qa', 'smartfin-phase-delivery']
 const CHANGE_TYPES = ['mechanical', 'rn_ui', 'financial_domain', 'sqlite_persistence', 'android_native', 'security_privacy', 'mixed']
@@ -70,6 +70,11 @@ const REVIEWER_RULES = [
       (/^(?:src|android)\//.test(file) && /backup|snapshot|restor|security|csv|drive|gemini|publication|deletion/i.test(baseName(file))) ||
       CONTROL_REVIEW(file),
   },
+  {
+    name: 'design-reviewer',
+    why: 'pantallas, componentes y tema compartidos, navegación o arranque de la interfaz',
+    test: file => /^src\/(?:modules\/[^/]+\/ui|shared\/(?:components|theme)|navigation|app)\//.test(file),
+  },
 ]
 const IGNORED = file => !CONTROL_REVIEW(file) && (/(?:^|\/)__tests__\//.test(file) || /\.(?:md|test\.tsx?)$/.test(file))
 
@@ -83,15 +88,19 @@ const QUALITY_REVIEWER = 'code-quality-reviewer'
 const QUALITY_CODE = f => (/^(?:src|android|__tests__|scripts)\//.test(f) && /\.(?:[cm]?[jt]sx?|kts?|java|gradle)$/.test(f)) ||
   /^android\/.*AndroidManifest\.xml$/.test(f) || /^\.claude\/(?:workflows|hooks)\/.*\.[cm]?js$/.test(f)
 const qualityFiles = files => files.filter(QUALITY_CODE)
+// Revisores sin Bash (frontmatter Read, Grep, Glob): no ven el diff, así que reciben los archivos con su estado A/M/D.
+const DESIGN_REVIEWER = 'design-reviewer'
+const NO_SHELL_REVIEWERS = [QUALITY_REVIEWER, DESIGN_REVIEWER]
 
 // --- Coordinación con especialistas -------------------------------------------------------------------
 // Lógica aparte de REVIEWER_RULES, IGNORED y REVIEWER_NAMES (la equivalencia con el hook no cambia). Un hallazgo
-// pertenece a un especialista (i) por la ruta de su archivo, según REVIEWER_RULES o el contrato de test-reviewer, o
+// pertenece a un especialista (i) por la ruta de su archivo, según REVIEWER_RULES (salvo design-reviewer, que solo es
+// dueño por etiqueta: en ui/ también hay lógica que él no juzga) o el contrato de test-reviewer, o
 // (ii) por la etiqueta «specialist» que su revisor le pone junto con la evidencia (recomendación fundamentada; la de
 // un especialista solo puede nombrar REVIEWER_NAMES). Un dueño que no se lanzó en la ronda se lanza una sola vez,
 // acotado a esos hallazgos; lo que él derive o recomiende no lanza a nadie más (condición). Sin resultado de su
 // especialista, un hallazgo no se corrige y: high o critical → blocked (cualquier especialidad); medium de finanzas o
-// seguridad → rejected; medium de Android o pruebas → approved_with_conditions. Hay un tope absoluto de lanzamientos
+// seguridad → rejected; medium de Android, diseño o pruebas → approved_with_conditions. Hay un tope absoluto de lanzamientos
 // obligatorios (MAX_MANDATORY_LAUNCHES); superarlo → blocked.
 const TEST_REVIEWER_NAME = 'test-reviewer'
 // FUENTE: TEST_REVIEWER de .claude/hooks/reviewer-reminder.cjs: prueba existente bajo __tests__/ modificada o
@@ -141,7 +150,7 @@ const MAX_TARGETED_TESTS = 25
 const SUITE_SHARDS = 3
 
 // Revisión del script: aparece en el informe para comprobar qué copia se ejecutó (por nombre o por ruta).
-const WORKFLOW_REVISION = '2026-11-16.1'
+const WORKFLOW_REVISION = '2026-12-23.1'
 
 // Evidencia de Jest: __tests__/setup/redirectEvidenceWrites.js redirige a artifacts/jest-evidence toda escritura
 // dirigida a docs/, sobrescribiendo evidencia que el usuario puede querer conservar. El workflow ejecuta Jest con
@@ -187,7 +196,7 @@ const TOLERATED_IGNORED = p => /^artifacts(?:\/|$)/.test(p)
 // (detectan escrituras dentro del repositorio, no fuera). El JS del workflow no puede ejecutar git ni procesos. El
 // guard PreToolUse (.claude/hooks/dangerous-command-guard.cjs) pide aprobación ante redirecciones y otras escrituras
 // hacia el plano de control de los agentes (memoria, agentes, reglas, hooks, workflows, skills, settings); las
-// redirecciones a otras rutas siguen sin bloquearse. El revisor de calidad no tiene Bash.
+// redirecciones a otras rutas siguen sin bloquearse. Los revisores de calidad y de diseño no tienen Bash.
 const EXTERNAL_TOOLS = ['mcp__*', 'Artifact', 'ArtifactComments', 'ArtifactData', 'WebFetch', 'WebSearch', 'SendUserFile',
   'SendMessage', 'PushNotification', 'RemoteTrigger', 'CronCreate', 'CronDelete', 'EnterWorktree', 'ExitWorktree', 'DesignSync']
 const READONLY_DENY = [...EXTERNAL_TOOLS, 'Edit', 'Write', 'NotebookEdit', 'PowerShell', 'Skill', 'Monitor', 'TaskStop', 'ToolSearch']
@@ -197,14 +206,14 @@ const TZ_CMD = 'node -p "Intl.DateTimeFormat().resolvedOptions().timeZone"'
 // redirigida. Sin git diff/log/show (admiten --output=<archivo>) ni node -e/-p arbitrarios.
 const AUDIT_CLAMP = ['Bash(pwd)', 'Bash(git status *)', 'Bash(git ls-files *)', 'Bash(npm run typecheck)', 'Bash(npx tsc --noEmit)',
   `Bash(${EVIDENCE_ENV} npm test -- --runInBand __tests__/*)`]
-// Revisor de calidad: solo lectura (Read, Grep, Glob). Sin Bash no hay clamp que aplicar (un clamp sobre un agente sin
+// Revisores de calidad y de diseño: solo lectura (Read, Grep, Glob). Sin Bash no hay clamp que aplicar (un clamp sobre un agente sin
 // Bash hace que el runtime rechace el spawn). Recibe en el prompt los archivos cambiados con su estado, no el diff.
-const QUALITY_DENY = [...READONLY_DENY, 'Bash']
+const NO_SHELL_DENY = [...READONLY_DENY, 'Bash']
 // Tope absoluto de lanzamientos de revisores obligatorios en una ejecución (primera ronda, derivaciones y
-// re-revisión). Por construcción son como mucho 10: cinco revisores distintos (tres de ruta, calidad y pruebas), una
-// vez en la primera ronda o la derivación y otra en la re-revisión. El tope 8 limita el coste y la ejecución que lo
+// re-revisión). Por construcción son como mucho 12: seis revisores distintos (cuatro de ruta, calidad y pruebas), una
+// vez en la primera ronda o la derivación y otra en la re-revisión. El tope 10 limita el coste y la ejecución que lo
 // superaría queda blocked sin lanzar el lote.
-const MAX_MANDATORY_LAUNCHES = 8
+const MAX_MANDATORY_LAUNCHES = 10
 // Presupuesto mínimo de tokens de salida antes de cada etapa (solo si el usuario fijó un presupuesto «+Nk»).
 const STAGE_RESERVE = { inventory: 4000, scout: 10000, classifier: 10000, analyst: 40000, implementer: 60000, verify: 12000, review: 30000 }
 
@@ -448,7 +457,7 @@ function requiredReviewers(files) {
 }
 // Analista del audit con restricción efectiva por frontmatter (verificado 2026-11-08): Plan y Explore NO sirven
 // (sin Edit/Write, pero con Bash, PowerShell y herramientas MCP que escriben). Solo scout (Read/Grep/Glob) y los
-// tres revisores (Read/Grep/Glob/Bash, sin Edit/Write ni MCP) limitan herramientas. Se usa el revisor del área del
+// tres revisores con Bash (Read/Grep/Glob/Bash, sin Edit/Write ni MCP) limitan herramientas. Se usa el revisor del área del
 // alcance como auditor de solo lectura (no como revisión de un diff); sin área, scout. Bash sigue pudiendo
 // escribir: lo cubren el guard y los inventarios independientes antes y después.
 function auditAnalyst(scopeFiles) {
@@ -456,7 +465,7 @@ function auditAnalyst(scopeFiles) {
   const pick = ['financial-reviewer', 'security-privacy-reviewer', 'android-native-reviewer'].find(n => matches.includes(n))
   return pick
     ? { agentType: pick, why: `el alcance incluye rutas de su área (${REVIEWER_RULES.find(r => r.name === pick).why}); sin Edit/Write ni MCP` }
-    : { agentType: 'scout', why: 'ninguna ruta del alcance pertenece a un revisor; scout es el único agente sin Bash (análisis limitado, sin comprobaciones ejecutables)' }
+    : { agentType: 'scout', why: 'ninguna ruta del alcance pertenece a un revisor con comprobaciones ejecutables; scout es el único agente sin Bash (análisis limitado, sin comprobaciones ejecutables)' }
 }
 function decisionsForPaths(files) {
   return uniq(PATH_DECISIONS.filter(d => files.some(d.test)).map(d => d.key))
@@ -973,11 +982,11 @@ async function implement() {
     const d = diffInventory(baseline, current)
     return (d.ok ? d.changed : changed).map(f => `${d.ok && d.created.includes(f) ? 'A' : d.ok && d.deleted.includes(f) ? 'D' : 'M'} ${f}`)
   }
-  const qualityRestrictions = () => [
+  const noShellRestrictions = sel => [
     'Eres de solo lectura: tienes Read, Grep y Glob; no tienes shell, no ejecutas git ni Jest y no ves el diff. La verificación del workflow ya ejecutó typecheck y las pruebas afectadas.',
     `Archivos cambiados con su estado respecto al inicio del workflow (A nuevo, M modificado, D eliminado):\n${changedWithState().map(l => '  ' + l).join('\n')}`,
-    `Revisa con prioridad el código: ${qualityFiles(changed).join(', ') || '(ningún archivo de código)'}. En un archivo M no atribuyas un defecto al cambio sin evidencia directa; si no puedes distinguir introducido de preexistente, márcalo potential, inScope false y «Confianza menor». No inventes hallazgos por no ver el diff.`,
-    'No recibes la explicación del implementador: juzga el código. No dupliques la auditoría de los revisores especializados; si un problema es de su área, indícalo en «specialist». No edites archivos.',
+    `Revisa con prioridad: ${(sel.quality ? qualityFiles(changed) : sel.files).join(', ') || '(ningún archivo de código)'}. En un archivo M no atribuyas un defecto al cambio sin evidencia directa; si no puedes distinguir introducido de preexistente, márcalo potential, inScope false y «Confianza menor». No inventes hallazgos por no ver el diff.`,
+    'No recibes la explicación del implementador: juzga el código. No dupliques la auditoría de los demás revisores; si un problema es de su área, indícalo en «specialist». No edites archivos.',
   ].join('\n')
   const reviewPrompt = (sel, extra) => [
     `Revisión independiente solicitada por el workflow smartfin-development. Tarea implementada: ${input.task}`,
@@ -985,7 +994,7 @@ async function implement() {
     `Archivos cambiados por el workflow (incluye archivos nuevos sin seguimiento; revísalos aunque git diff no los muestre): ${changed.join(', ')}`,
     'Alcance de la tarea: ' + scopeFiles.join(', '),
     extra || '',
-    sel.quality ? qualityRestrictions() : `Restricciones de este workflow: no edites archivos; NO ejecutes la suite completa de Jest ni test:reproductions (la verificación final las ejecuta en secuencia y otros revisores trabajan en paralelo); puedes ejecutar typecheck o Jest de archivos concretos para confirmar un hallazgo, siempre con el prefijo «${EVIDENCE_ENV}» (la evidencia preexistente de artifacts/ no debe cambiar). No toques dispositivos.`,
+    NO_SHELL_REVIEWERS.includes(sel.name) ? noShellRestrictions(sel) : `Restricciones de este workflow: no edites archivos; NO ejecutes la suite completa de Jest ni test:reproductions (la verificación final las ejecuta en secuencia y otros revisores trabajan en paralelo); puedes ejecutar typecheck o Jest de archivos concretos para confirmar un hallazgo, siempre con el prefijo «${EVIDENCE_ENV}» (la evidencia preexistente de artifacts/ no debe cambiar). No toques dispositivos.`,
     'Devuelve cada hallazgo con severidad, ruta:línea, evidencia, si es confirmado o riesgo potencial, si está dentro del alcance y la prueba recomendada. Si un hallazgo pertenece a otra especialidad, indica su revisor en «specialist».',
   ].join('\n')
 
@@ -1005,7 +1014,7 @@ async function implement() {
     mandatoryLaunches += mandatoryCount
     return parallel(list.map(sel => () =>
       run(reviewPrompt(sel, extraFor ? extraFor(sel) : ''), { label: `review:${sel.name}`, phase: 'Revisión', agentType: sel.name, schema: REVIEW_SCHEMA,
-        ...(sel.quality ? { disallowedTools: QUALITY_DENY } : {}) }, null, sel.mandatory ? null : 'review')
+        ...(NO_SHELL_REVIEWERS.includes(sel.name) ? { disallowedTools: NO_SHELL_DENY } : {}) }, null, sel.mandatory ? null : 'review')
         .then(value => ({ sel, value }))))
   }
   const capStop = () => finish('blocked', `Tope absoluto de revisores obligatorios alcanzado: ${capExceeded}.`, 'Revisar por qué la ejecución necesita tantas revisiones; invocar manualmente los revisores pendientes sobre el diff actual.')
@@ -1054,10 +1063,10 @@ async function implement() {
   }
   let merged = consolidate()
 
-  // Dueños de un hallazgo: por ruta (REVIEWER_RULES o contrato de test-reviewer) y por etiqueta fundamentada.
+  // Dueños de un hallazgo: por ruta (REVIEWER_RULES sin design-reviewer, o contrato de test-reviewer) y por etiqueta.
   const ownersOf = f => {
     const file = findingFile(f)
-    return uniq([...requiredReviewers([file]).map(r => r.name), ...(isExistingTestChange(file, xyOf(file)) ? [TEST_REVIEWER_NAME] : []), ...(f.specialists || [])])
+    return uniq([...requiredReviewers([file]).map(r => r.name).filter(n => n !== DESIGN_REVIEWER), ...(isExistingTestChange(file, xyOf(file)) ? [TEST_REVIEWER_NAME] : []), ...(f.specialists || [])])
   }
   // Derivación única: especialistas dueños de algún hallazgo que no se lanzaron en esta ronda. Se lanzan una vez, en
   // paralelo y acotados a esos hallazgos; lo que ellos deriven queda como condición (sin recursión).
@@ -1156,7 +1165,7 @@ async function implement() {
   report.findings.potential = merged.list.filter(f => f.kind === 'potential')
   // Hallazgos ≥ medium sin resultado de algún especialista dueño: no se corrigieron (ver fixable).
   //   high o critical, cualquier especialidad → blocked (prevalece);
-  //   medium de finanzas o seguridad → rejected;   medium de Android o pruebas → condición.
+  //   medium de finanzas o seguridad → rejected;   medium de Android, diseño o pruebas → condición.
   const orphans = merged.list.filter(f => SEVERITY_RANK[f.severity] >= SEVERITY_RANK.medium)
     .map(f => ({ location: f.location, title: f.title, severity: f.severity, kind: f.kind, reviewers: f.reviewers, missing: ownersOf(f).filter(n => !hasResult(n)) }))
     .filter(o => o.missing.length)
@@ -1179,7 +1188,8 @@ async function implement() {
   phase('Verificación final')
   const domain = ['financial_domain', 'sqlite_persistence', 'android_native', 'security_privacy', 'mixed'].includes(classification.changeType) ||
     classification.areas.some(a => a !== 'mechanical' && a !== 'rn_ui')
-  const significant = domain || changed.filter(f => !IGNORED(f)).length > 5 || required.length > 0
+  const significant = domain || changed.filter(f => !IGNORED(f)).length > 5 ||
+    required.some(r => r.name !== DESIGN_REVIEWER) // un cambio solo visual conserva la verificación de sus pruebas afectadas
   const persistence = changed.some(f => /^src\/database\//.test(f) || /^src\/modules\/[^/]+\/(?:repositories|database)\//.test(f) ||
     f === 'scripts/patchReactNativeSqliteStorage.js' || /^android\/.*sqlite/i.test(f))
   const skillsTouched = changed.some(f => /^\.(?:claude|agents)\/skills\//.test(f))
@@ -1228,6 +1238,7 @@ async function implement() {
   if (report.filesModified.filter(f => !IGNORED(f)).length <= 1 && report.reviewers.filter(r => !r.quality).length === 0)
     report.efficiencyNote = 'Cambio de un archivo sin revisores: una sesión normal habría sido más eficiente que el workflow.'
   for (const f of report.findings.potential) report.residualRisks.push(`[potencial ${f.severity}] ${f.location}: ${f.title}`)
+  for (const [name, value] of byReviewer) for (const check of (value && value.pendingDeviceChecks) || []) report.residualRisks.push(`[pendiente en dispositivo, ${name}] ${check}`)
   report.residualRisks.push('comportamiento en dispositivo (Kotlin, permisos, proveedor real, API 24 frente a 34+) no validado: el workflow no ejecuta campañas Android')
 
   if (final.failed.length) return finish('failed', `Verificaciones obligatorias fallidas: ${final.failed.map(f => f.command).join('; ')}.`, 'Corregir los fallos y repetir la verificación final.')
@@ -1240,7 +1251,7 @@ async function implement() {
   }
   if (reviewersMissing.some(r => r.expansion)) conditions.push(`especialistas derivados sin resultado: ${reviewersMissing.filter(r => r.expansion).map(r => r.name).join(', ')}`)
   if (report.coordination.orphans.length)
-    conditions.push(`hallazgos medium de Android o pruebas sin su especialista, no corregidos: ${report.coordination.orphans.map(o => `${o.location} (${o.missing.join(', ')})`).join('; ')}`)
+    conditions.push(`hallazgos medium de Android, diseño o pruebas sin su especialista, no corregidos: ${report.coordination.orphans.map(o => `${o.location} (${o.missing.join(', ')})`).join('; ')}`)
   // Recomendaciones sin hallazgo que las fundamente (recommendOtherReviewers) y derivaciones de segundo nivel: nunca
   // lanzan revisores; si el recomendado no se ejecutó, quedan como condición. Un especialista solo nombra REVIEWER_NAMES.
   const recommendedNotRun = uniq([...report.coordination.secondLevel, ...[...byReviewer].flatMap(([name, value]) =>
