@@ -1,4 +1,4 @@
-// Phase 3, risks 32 and 39 of docs/cierre-fase3.md, both found on the API 35 emulator (docs/validacion-fase3-6).
+// Phase 3, risks 32, 39 and 47 of docs/cierre-fase3.md: the first two found on the API 35 emulator, 47 on a phone (docs/validacion-fase3-6).
 // Mocked native recognizer (never a device); Jest has no layout engine, so risk 39 is pinned by style only.
 // The lock is passed as a prop: AppNavigator, which owns it, is not rendered here.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -19,7 +19,7 @@ jest.mock('rn-speech-recognition', () => {
   };
 });
 import React from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { financialIntegrityFixture } from './helpers/financialIntegrityFixture';
 import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
@@ -121,4 +121,15 @@ test('acceptance: risk 39, the composer takes its own space instead of covering 
     while (node) { positions.push(StyleSheet.flatten(node.props.style)?.position); node = node.parent; }
     expect(positions).not.toContain('absolute');
   } finally { await s.close(); }
+});
+
+// MainActivity makes room for the keyboard on Android; the real layout is only checked on a phone.
+test.each([['android', undefined], ['ios', 'padding']] as const)('acceptance: risk 47, on %s KeyboardAvoidingView uses behavior %s', async (os, behavior) => {
+  const platform = jest.replaceProperty(Platform, 'OS', os);
+  try {
+    const s = await openScreen();
+    try {
+      expect(s.view.root.findByType(KeyboardAvoidingView).props.behavior).toBe(behavior);
+    } finally { await s.close(); }
+  } finally { platform.restore(); }
 });

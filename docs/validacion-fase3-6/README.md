@@ -151,6 +151,21 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 - Tras cambiar el gasto a mano, el borrador pendiente pidió generar la solicitud de nuevo, como está previsto cuando cambian los datos.
 - Se añadieron a la app de prueba 1 categoría, 1 subcategoría y 1 movimiento inventados. Sin borrador pendiente.
 
+## Comprobación en el teléfono con 3.5K
+
+2026-12-22, autorizada por el propietario: dos compilaciones arm64 de 3.5K, sobre `d0063fe0` y antes de su commit, instaladas con `adb install -r` en el mismo HONOR CRT-NX3 (Android 15, 1080 × 2388, Gboard). La primera (SHA-256 `b2acab160d299f8d3a851a2377393ae8aaf6628a5efde7460de75cbe1c5b6476`) no ocultaba la barra inferior. La definitiva, igual en el teléfono: `726b5c140f0159f3205b2b8b036cfc6dfbc49bb6c26bb6a4128000efc5753cf0`. Posiciones leídas con `uiautomator`. El teclado empieza en y=1557.
+
+| Comprobación | Antes (`ac4cd7b6`) | Con 3.5K |
+|---|---|---|
+| «Hablar con IA», primera apertura tras arrancar | Campo tapado en 3 de 4 | Visible en 9 de 9: campo en y=1170–1347, «Interpretar» también encima del teclado |
+| «Hablar con IA», siguientes aperturas | Visible en 7 de 7 | Visible en 6 de 6 |
+| «Hablar con IA», al cerrar el teclado | Hueco de 174 px | Sin hueco, 15 de 15 |
+| Ajustes, campo con contraseña enfocado | No medido | Con la primera compilación lo tapaba la barra inferior (y=1320–1506). Con la definitiva la barra se oculta y el campo se ve |
+| Movimientos, búsqueda | No medido | La barra se oculta y vuelve al cerrar el teclado, también tras pasar la app a segundo plano |
+| Formulario de tarjeta de crédito (ventana aparte) | No medido | El último campo sube solo y se ve. No se guardó nada |
+
+**Límites:** de las 15 aperturas de «Hablar con IA», 13 son de la primera compilación y 2 de la definitiva. No se probaron Android 14 o anterior, rotación, pantalla dividida, teclado flotante, otros teclados, bloqueo con el teclado abierto, letra al máximo ni los formularios de Suscripciones. No se leyó ni se tocó la clave, y no se añadieron datos.
+
 ## Registro del dispositivo
 
 Solo del emulador.

@@ -109,7 +109,7 @@ export function AiAssistantScreen({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: palette.background }]}>
       <View style={[styles.header, { borderColor: palette.border, paddingTop: insets.top + 8 }]}>
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.headerButton}>
