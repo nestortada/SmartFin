@@ -236,6 +236,15 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - Pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505; `20.50` sobre `20.000,50` → 2.050). El resultado se ve antes de guardar.
 - La regla automática no iguala las mayúsculas acentuadas: «Éxito» y «éxito» cuentan como comercios distintos (`COLLATE NOCASE` solo cubre ASCII).
 - **(4.2B)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`.
+- **Hallazgos de la 4.2A2, sin corregir:**
+  - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
+  - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
+  - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue: `themeColors.text` pisa `modalOptionActive`. `FilterModals.tsx:260` compara además con «CrÃ©d».
+  - Riesgos por comprobar (`design-reviewer`): en oscuro, el aro del color elegido casi no contrasta con la muestra pastel (≈1,2–1,5), aunque sí con el fondo; «Guardar cuotas» puede salirse con 36 cuotas sin intereses (`InstallmentPickerModal` sin scroll); la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima.
+  - El asistente acepta una tasa negativa (no valida el signo). El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
+  - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas, la fila «Pago de tarjeta» deja un bloque vacío enorme y el saldo de Movimientos se corta. Con centavos, el texto partido es más largo.
+  - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
+  - «Adjuntar Recibo» no hace nada al tocarlo; `AddTransactionModal.tsx` conserva un bloque muerto `{false ? …}`.
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
@@ -338,7 +347,7 @@ pulgar con su pista. Fuera de la tabla: controles desactivados, sombras y los br
 | Barra inferior | Pestaña sin elegir (icono, peor fondo) | 3,75 | **2,93** | 3 |
 | Barra inferior | Menú «Más» (texto) | 16,07 | 13,04 | 4,5 |
 
-**Después de corregir** (mismos colores del tema, sin literales nuevos; lo comprueba `__tests__/controlContrast.test.tsx` con los componentes reales):
+**Después de corregir** (mismos colores del tema, sin literales nuevos; lo comprueba `__tests__/controlContrast.test.tsx` con los componentes reales, salvo el «+» de Movimientos, solo calculado):
 
 | Elemento (colores usados) | Claro | Oscuro | Mínimo |
 |---|---|---|---|
@@ -360,9 +369,9 @@ pulgar con su pista. Fuera de la tabla: controles desactivados, sombras y los br
 | Suscripciones: recordatorios encendidos (pulgar `background`) | 6,05 | 10,93 | 3 |
 
 Quedan por debajo del mínimo, sin corregir en esta etapa:
-- **Siglas de la categoría rápida sin elegir, en claro (1,65):** llevan el color que la persona eligió para la categoría (dato, no tema). El nombre de al lado sí cumple (5,44) e identifica la opción. Corregirlo exige rediseñar la ficha: 4.6.
+- **Siglas de la categoría rápida sin elegir, en claro (1,65):** llevan el color de la categoría, elegido por la persona, o el de respaldo de `quickCategorySpecs` (no son del tema). El nombre de al lado sí cumple (5,44) e identifica la opción. Corregirlo exige rediseñar la ficha: 4.6.
 - **Icono sin elegir de la barra inferior, en oscuro (2,93):** solo si detrás hubiera blanco puro; sobre el fondo de la app da 5,16. La barra se rediseña en 4.5.
-- **Verde `tertiary` de Movimientos en claro (≈1,5–1,7):** saldo e importes de ingreso. Es texto, no acción ni control, y exige cambiar el valor del token: decidir en 4.4.
+- **Verde `tertiary` de Movimientos en claro (≈1,5–1,7):** saldo e importes de ingreso. También el «+» del importe (`AddTransactionModal.tsx:347`) y el importe de `CategorizationModal.tsx:263`. Es texto, no acción ni control, y exige cambiar el valor del token: decidir en 4.4.
 
 ## 8. Prueba manual (datos sintéticos)
 
