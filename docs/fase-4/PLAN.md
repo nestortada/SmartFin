@@ -181,7 +181,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 
 | Etapa | Estado | Rama / commit | Notas |
 |---|---|---|---|
-| 4.0A Investigación | Pendiente | | |
+| 4.0A Investigación | Hecha (2026-12-23), pendiente de tu revisión | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8); 4 ajustes propuestos para 4.0B |
 | 4.0B Tooling | Pendiente | | PR propio |
 | 4.1 Línea base y diseño | Pendiente | | |
 | 4.2 Correcciones | Pendiente | | |
