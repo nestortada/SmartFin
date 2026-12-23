@@ -38,8 +38,10 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 | **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback | Pendiente (tras 4.3) |
 | **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
 | **D-U6** Backlog IA | Entran los de severidad media: 31 (resto), 45 y 51. El 6 (logcat de voz) exige parchear la librería: decisión aparte. Los bajos se aplazan | Pendiente |
-| **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después | Pendiente |
+| **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después | Pendiente. El antes y después de los centavos se presentó el 2026-12-23 |
 | **D-U8** MCP | Evaluar primero la skill `agent-device`, que ya existe. Añadir un MCP solo si cubre algo que ella no. **Decisión: no se añade ninguno** (`INVESTIGACION.md` §4) | Aprobada (2026-12-23) |
+| **D-U9** Dirección visual | **A «Saldo claro»** ([LINEA_BASE.md](LINEA_BASE.md) §4), con dos ajustes: el botón de pago nombra la tarjeta («Pagar Visa») y, en Agregar movimiento, la rejilla de categorías de B aparece solo detrás de «Más». La cifra «Te queda» de C queda fuera | Aprobada (2026-12-23) |
+| **D-U10** Cuenta propuesta | Al registrar un movimiento se propone la última cuenta usada, siempre visible en «Pagas con». Nunca se propone una eliminada | Aprobada (2026-12-23) |
 
 ## 3. Invariantes
 
@@ -157,9 +159,12 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 
 **A. Alta (Fase 1b):** «Registrar pago» tapado por la barra inferior y sin scroll (falta confirmarlo en el teléfono).
 
+**Subidos a alta por el propietario (2026-12-23), en este orden:**
+1. Punto decimal: al escribir «1500.75» el importe queda en «150.075» (dinero: exige reproducción y `financial-reviewer`).
+2. El carrusel de débito abre otra cuenta en «Modificar»; «Eliminar» usa la misma selección.
+3. «Guardar regla automática» viene activada, cambia la categoría de todo el historial del comercio y la regla guardada no se lee. Falta decidir el comportamiento correcto.
+
 **B. Media:**
-- El carrusel de débito abre otra cuenta en «Modificar».
-- Teclado sin coma: «1500.50» se ve como «150.050» (dinero: exige reproducción y `financial-reviewer`).
 - Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados (D-U7).
 
 **C. Baja:**
@@ -190,7 +195,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 |---|---|---|---|
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
-| 4.1 Línea base y diseño | Hecha (2026-12-23); falta que el propietario elija dirección visual | `fase-4-1-linea-base` | [LINEA_BASE.md](LINEA_BASE.md): recomienda A «Saldo claro». Propone subir a alta el punto decimal (`1500.75` → 150.075). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
+| 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9) | `fase-4-1-linea-base` | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
 | 4.2 Correcciones | Pendiente | | |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
