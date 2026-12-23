@@ -13,7 +13,9 @@ import Toast from 'react-native-toast-message';
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
-import { formatCopAmountInput, formatExactCopAmountInput, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
+import { useCopAmountEdit } from '../../../shared/hooks';
+import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
+import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { formatCurrencyWithCents } from '../../../shared/utils/formatCurrency';
 import type { Account } from '../../accounts';
 import type { AppTheme } from '../../settings';
@@ -95,6 +97,7 @@ export function CreditCardsScreen({
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
   const [paymentAmount, setPaymentAmount] = useState('');
+  const editPaymentAmount = useCopAmountEdit(paymentAmount);
   // 6B.3: the debt captured when the user explicitly chose "Pagar deuda total"; undefined = partial.
   const [paymentFullDebt, setPaymentFullDebt] = useState<number>();
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
@@ -174,6 +177,11 @@ export function CreditCardsScreen({
     }
     if (!database) {
       Alert.alert('SmartFin', 'La base de datos local no esta disponible.');
+      return;
+    }
+
+    if (hasTooManyCopDecimals(formState.creditLimit) || hasTooManyCopDecimals(formState.managementFee)) {
+      Alert.alert('SmartFin', TOO_MANY_DECIMALS_MESSAGE);
       return;
     }
 
@@ -315,7 +323,7 @@ export function CreditCardsScreen({
   const changePaymentAmount = (value: string) => {
     // Typing any amount is a partial payment, even if it equals the debt.
     setPaymentFullDebt(undefined);
-    setPaymentAmount(formatCopAmountInput(value));
+    setPaymentAmount(editPaymentAmount(value));
   };
 
   const closePaymentModal = () => {
@@ -335,6 +343,10 @@ export function CreditCardsScreen({
     }
 
     const fullDebt = paymentFullDebt !== undefined;
+    if (!fullDebt && hasTooManyCopDecimals(paymentAmount)) {
+      Alert.alert('SmartFin', TOO_MANY_DECIMALS_MESSAGE);
+      return;
+    }
     const amount = fullDebt ? paymentFullDebt : parseCopAmountDraft(paymentAmount);
     if (!paymentSourceAccountId || amount <= 0) {
       Alert.alert('SmartFin', 'Selecciona una cuenta origen e ingresa un monto valido.');

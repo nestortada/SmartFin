@@ -5,6 +5,9 @@ import { formatExactCopAmountInput } from './copAmountInput';
 export const INVALID_COP_AMOUNT_MESSAGE =
   'El importe debe ser mayor que cero y tener como máximo dos decimales.';
 
+/** 4.2A1 (owner): shown by the forms when the typed text has more than two decimals («1,500»). */
+export const TOO_MANY_DECIMALS_MESSAGE = 'Usa máximo 2 decimales; no escribas los puntos de miles';
+
 /** A rejected amount or installment count. Its message is meant for the user (the UI shows it as is). */
 export class CopAmountValidationError extends Error {}
 

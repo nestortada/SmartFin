@@ -21,7 +21,8 @@ import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsLi
 import { deleteManualTransactionSafely, getManualTransactionFormOptions, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
-import { CopAmountValidationError } from '../../../shared/utils/copAmountValidation';
+import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
+import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
 import { bogotaToday, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
@@ -592,6 +593,11 @@ export function TransactionsScreen({
       return;
     }
 
+    if (hasTooManyCopDecimals(creditCardFormState.creditLimit) || hasTooManyCopDecimals(creditCardFormState.managementFee)) {
+      Alert.alert('SmartFin', TOO_MANY_DECIMALS_MESSAGE);
+      return;
+    }
+
     const input = toFormInput(creditCardFormState);
     if (!input.name) {
       Alert.alert('SmartFin', 'Ingresa el nombre de la tarjeta.');
@@ -682,7 +688,7 @@ export function TransactionsScreen({
       const cleanAmount = editingTransaction && newAmount === formatAmountInputForForm(editingTransaction.amount)
         ? editingTransaction.amount : parseAmountInput(newAmount);
       if (!cleanAmount) {
-        Alert.alert('Error', 'Monto inválido.');
+        Alert.alert('Error', hasTooManyCopDecimals(newAmount) ? TOO_MANY_DECIMALS_MESSAGE : 'Monto inválido.');
         return;
       }
 

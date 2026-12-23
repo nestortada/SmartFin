@@ -10,7 +10,8 @@ import {
 
 import type { DebitCardIncomeFrequency, DebitCardIncomeType } from '../../useCases';
 import type { DebitCardFormState } from '../debitCardForm';
-import { formatCopAmountInput, formatStoredCopBalance } from '../../../../shared/utils/copAmountInput';
+import { useCopAmountEdit } from '../../../../shared/hooks';
+import { formatStoredCopBalance } from '../../../../shared/utils/copAmountInput';
 import { debitCardsStyles as styles } from '../debitCardsStyles';
 import type { DebitCardsPalette } from '../debitCardsPalette';
 
@@ -38,6 +39,8 @@ export function DebitCardFormModal({
   visible,
 }: DebitCardFormModalProps) {
   const isEdit = input.accountId !== undefined;
+  const editBalance = useCopAmountEdit(input.balanceText);
+  const editIncome = useCopAmountEdit(input.incomeAmountText);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -82,7 +85,7 @@ export function DebitCardFormModal({
               <FormField
                 keyboardType="numeric"
                 label="Saldo actual"
-                onChangeText={value => onChange({ ...input, balanceText: formatCopAmountInput(value) })}
+                onChangeText={value => onChange({ ...input, balanceText: editBalance(value) })}
                 palette={palette}
                 placeholder="0"
                 value={input.balanceText}
@@ -117,7 +120,7 @@ export function DebitCardFormModal({
                 <FormField
                   keyboardType="decimal-pad"
                   label="Monto esperado"
-                  onChangeText={value => onChange({ ...input, incomeAmountText: formatCopAmountInput(value) })}
+                  onChangeText={value => onChange({ ...input, incomeAmountText: editIncome(value) })}
                   palette={palette}
                   placeholder="0"
                   value={input.incomeAmountText}

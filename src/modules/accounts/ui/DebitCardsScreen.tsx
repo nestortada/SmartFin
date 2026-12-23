@@ -10,6 +10,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
+import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
+import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import type { AppTheme } from '../../settings';
 import type { TransactionsInitialDraft } from '../../transactions/ui/TransactionsScreen';
@@ -137,6 +139,12 @@ export function DebitCardsScreen({
     }
     if (!database) {
       Alert.alert('SmartFin', 'La base de datos local no esta disponible.');
+      return;
+    }
+
+    if (hasTooManyCopDecimals(formInput.balanceText)
+      || (formInput.incomeFrequency !== 'none' && hasTooManyCopDecimals(formInput.incomeAmountText))) {
+      Alert.alert('SmartFin', TOO_MANY_DECIMALS_MESSAGE);
       return;
     }
 

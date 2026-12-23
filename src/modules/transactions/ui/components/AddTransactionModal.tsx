@@ -14,7 +14,8 @@ import type { Account } from '../../../accounts';
 import { isSelectableDebitAccount } from '../../../accounts/useCases/systemAccounts';
 import type { Category } from '../../../categories';
 import type { Transaction, TransactionType } from '../../types';
-import { formatCopAmountInput, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
+import { useCopAmountEdit } from '../../../../shared/hooks';
+import { formatCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
 
 type ThemeColors = {
   background: string;
@@ -180,8 +181,10 @@ export function AddTransactionModal({
   const isCreditPayment = !isCardPayment && !isIncome && !isTransfer && isCreditOperation(newOperationType);
 
   const normalizedAmount = formatAmountInput(newAmount);
+  const editAmount = useCopAmountEdit(normalizedAmount);
   const amountNumber = parseAmountInput(normalizedAmount);
-  const amountDisplay = amountNumber
+  // An amount that cannot be saved is shown as typed, not as 0.
+  const amountDisplay = hasTooManyCopDecimals(normalizedAmount) ? normalizedAmount : amountNumber
     ? amountNumber.toLocaleString('es-CO')
     : '0';
   const isCompactPhone = windowWidth < 360;
@@ -348,8 +351,8 @@ export function AddTransactionModal({
                 <Text style={[styles.currencyText, { color: themeColors.muted }]}> COP</Text>
               </Text>
               <TextInput
-                keyboardType="number-pad"
-                onChangeText={value => setNewAmount(formatAmountInput(value))}
+                keyboardType="decimal-pad"
+                onChangeText={value => setNewAmount(editAmount(value))}
                 placeholder="Toque para editar monto"
                 placeholderTextColor={themeColors.muted}
                 style={[styles.amountInput, { borderColor: themeColors.border, color: themeColors.text }]}

@@ -22,6 +22,7 @@ import type {
   SubscriptionInput,
   SubscriptionStatus,
 } from '../types';
+import { useCopAmountEdit } from '../../../shared/hooks';
 import { useSubscriptionsController } from '../hooks/useSubscriptionsController';
 import {
   subscriptionDate,
@@ -94,6 +95,7 @@ function SubscriptionContent(props: Props) {
   const [filter, setFilter] = useState<SubscriptionStatus | 'all'>('all');
   const [notes, setNotes] = useState('');
   const [chargeAmount, setChargeAmount] = useState('');
+  const editChargeAmount = useCopAmountEdit(formatSubscriptionAmountInput(chargeAmount));
   const [amountError, setAmountError] = useState<string>();
   const [paymentManual, setPaymentManual] = useState(false);
   const { initialPaymentCharge, onInitialPaymentConsumed } = props;
@@ -562,7 +564,7 @@ function SubscriptionContent(props: Props) {
             accessibilityLabel="Importe esperado de este cobro"
             value={formatSubscriptionAmountInput(chargeAmount)}
             onChangeText={value =>
-              setChargeAmount(formatSubscriptionAmountInput(value))
+              setChargeAmount(editChargeAmount(value))
             }
             keyboardType="decimal-pad"
             style={[s.input, { color: p.text, borderColor: p.border }]}
