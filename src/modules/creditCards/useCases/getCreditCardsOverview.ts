@@ -16,7 +16,6 @@ import { buildInstallmentPlan, INSTALLMENT_PLAN_TIME_ZONE } from './installmentP
 import { cardInstallmentSettlementDates, isCardDebtPurchase } from './installmentSettlement';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
 
-export const DEFAULT_MONTHLY_INTEREST_RATE = 0.028;
 /** Share of the statement balance used as minimum payment; single source for statements and the overview. */
 export const DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1;
 const MAX_SIMULATION_MONTHS = 600;
@@ -255,11 +254,9 @@ export function buildCreditCardsOverview({
       const balance = currentStatement?.totalAmount ?? usedCredit;
       const minimumPayment =
         currentStatement?.minimumPaymentAmount ?? Math.round(balance * DEFAULT_MINIMUM_PAYMENT_RATIO);
-      const minimumPaymentSimulation = simulateMinimumPayment(
-        balance,
-        minimumPayment,
-        profile?.monthlyInterestRate ?? DEFAULT_MONTHLY_INTEREST_RATE,
-      );
+      const minimumPaymentSimulation = profile
+        ? simulateMinimumPayment(balance, minimumPayment, profile.monthlyInterestRate)
+        : undefined;
       const recentTransactions = getStatementTransactions(
         account.id,
         currentStatement,

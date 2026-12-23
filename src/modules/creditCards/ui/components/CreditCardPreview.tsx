@@ -92,13 +92,6 @@ export function buildPreviewCardFromForm(form: CreditCardFormState): CreditCardS
     },
     availableCredit: previewAmount(form.creditLimit),
     installments: [],
-    minimumPaymentSimulation: {
-      additionalInterest: 0,
-      amortizable: true,
-      balance: 0,
-      minimumPayment: 0,
-      monthlyInterestRate: 0,
-    },
     nextPaymentAmount: 0,
     recentTransactions: [],
     totalLimit: previewAmount(form.creditLimit),

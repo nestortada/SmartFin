@@ -6,13 +6,13 @@ import { isSQLiteParticipant } from '../../../database/managedSQLite';
 import { withCreditCardManagementScope } from './creditCardManagementScope';
 import { associatePendingTransactionsForCreditCard, reconcileCreditCardTransactions } from './creditCardTransactionRelations';
 import { deleteCreditCard, requireCurrentCreditCard, saveCreditCardFromForm } from './manageCreditCards';
-import { DEFAULT_MONTHLY_INTEREST_RATE } from './getCreditCardsOverview';
 
 type SaveCardCommand = {
   repository: CreditCardRepository;
   input: CreditCardFormInput;
   existingAccount?: Account;
-  expectedMonthlyInterestRate?: number;
+  /** Rate the user saw: null means the card had none; undefined skips the check. */
+  expectedMonthlyInterestRate?: number | null;
   pendingAlertName?: string;
 };
 type SaveCardResult = { account: Account; associatedCount: number };
@@ -37,7 +37,7 @@ export async function saveCreditCardWithAssociations(command: SaveCardCommand): 
     if (!dependencies) throw new Error('La gestión compuesta de tarjetas requiere repositorios SQLite.');
     if (expected && expectedRate !== undefined) {
       const [profile] = await repository.getProfiles([expected.id]);
-      if ((profile?.monthlyInterestRate ?? DEFAULT_MONTHLY_INTEREST_RATE) !== expectedRate) {
+      if ((profile?.monthlyInterestRate ?? null) !== expectedRate) {
         throw new Error('La tasa de la tarjeta cambió. Actualiza las tarjetas antes de volver a editarla.');
       }
     }

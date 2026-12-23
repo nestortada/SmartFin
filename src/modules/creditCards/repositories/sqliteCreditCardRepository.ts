@@ -23,6 +23,7 @@ import type {
 
 export type CreditCardRepository = {
   closeCreditCardAccount: (accountId: string) => Promise<void>;
+  deleteProfile: (accountId: string) => Promise<void>;
   getCreditCardAccounts: () => Promise<Account[]>;
   getStatements: (accountIds: string[]) => Promise<CreditCardStatement[]>;
   getInstallmentPurchases: (accountIds: string[]) => Promise<InstallmentPurchase[]>;
@@ -130,6 +131,9 @@ export function createSqliteCreditCardRepository(
         WHERE id = ? AND type = ?;`,
         ['closed', new Date().toISOString(), accountId, 'creditCard'],
       );
+    },
+    deleteProfile: async accountId => {
+      await database.executeSql('DELETE FROM credit_card_profiles WHERE account_id = ?;', [accountId]);
     },
     getCreditCardAccounts: async () => {
       const [resultSet] = await database.executeSql(

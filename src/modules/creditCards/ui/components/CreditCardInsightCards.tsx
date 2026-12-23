@@ -120,9 +120,7 @@ export function MinimumPaymentCard({
   palette: CreditCardsPalette;
 }) {
   const simulation = card.minimumPaymentSimulation;
-  const monthsText = simulation.monthsToPayOff ?? 36;
-  const additionalInterest = simulation.additionalInterest ?? 1240000;
-  const minAmount = simulation.minimumPayment ?? 84000;
+  const monthsText = simulation?.monthsToPayOff ?? 36;
 
   return (
     <View style={[styles.simulationCard, { backgroundColor: palette.card, borderColor: palette.border, borderLeftColor: palette.danger }]}>
@@ -132,9 +130,13 @@ export function MinimumPaymentCard({
         </View>
         <View style={styles.simulationTextContainer}>
           <Text style={[styles.simulationTitle, { color: palette.danger }]}>Simulacion de Pago</Text>
-          <Text style={[styles.simulationBody, { color: palette.muted }]}>
-            Si pagas solo el <Text style={styles.boldText}>minimo ({formatCurrency(minAmount, card.account.currency)})</Text>, el tiempo de deuda aumentara a <Text style={styles.boldText}>{monthsText} meses</Text> y pagaras <Text style={[styles.boldText, { color: palette.danger }]}>{formatCurrency(additionalInterest, card.account.currency)} adicionales</Text> en intereses.
-          </Text>
+          {simulation ? <Text style={[styles.simulationBody, { color: palette.muted }]}>
+            Si pagas solo el <Text style={styles.boldText}>minimo ({formatCurrency(simulation.minimumPayment, card.account.currency)})</Text>, el tiempo de deuda aumentara a <Text style={styles.boldText}>{monthsText} meses</Text> y pagaras <Text style={[styles.boldText, { color: palette.danger }]}>{formatCurrency(simulation.additionalInterest, card.account.currency)} adicionales</Text> en intereses.
+          </Text> : (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              Agrega la tasa de tu tarjeta para simular
+            </Text>
+          )}
         </View>
       </View>
     </View>

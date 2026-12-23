@@ -48,7 +48,7 @@ async function setup(count: number, parameterLimit = 999) {
     const result = await runSharedSQLiteTransaction(database, async participant => {
       const accountRepository = createSqliteAccountRepository(participant);
       return associatePendingTransactionsForCreditCard({ accountRepository,
-        creditCardRepository: (historical ? baselineCards : createSqliteCreditCardRepository)(participant),
+        creditCardRepository: (historical ? baselineCards as unknown as typeof createSqliteCreditCardRepository : createSqliteCreditCardRepository)(participant),
         transactionRepository: createSqliteTransactionRepository(participant),
         account: (await accountRepository.getAccounts()).find(card => card.id === 'card')!,
       });

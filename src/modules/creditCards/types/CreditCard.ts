@@ -52,7 +52,8 @@ export type CreditCardVisualMetadata = {
 
 export type CreditCardFormInput = {
   accountId?: string;
-  annualEffectiveInterestRate?: number;
+  /** undefined keeps the stored rate; null deletes it. 0 is a rate. */
+  annualEffectiveInterestRate?: number | null;
   bankName?: string;
   closingDay?: number;
   creditLimit: number;
@@ -85,7 +86,8 @@ export type CreditCardSummary = {
   availableCredit: number;
   currentStatement?: CreditCardStatement;
   installments: CreditCardInstallmentSummary[];
-  minimumPaymentSimulation: CreditCardMinimumPaymentSimulation;
+  /** Undefined when the card has no rate: there is nothing to simulate with. */
+  minimumPaymentSimulation?: CreditCardMinimumPaymentSimulation;
   nextPaymentAmount: number;
   recentTransactions: Transaction[];
   totalLimit: number;

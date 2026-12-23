@@ -7,7 +7,6 @@ export {
   type MissingCreditCardAlert,
 } from './repositories';
 export {
-  DEFAULT_MONTHLY_INTEREST_RATE,
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID,
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME,
   associatePendingTransactionsForCreditCard,

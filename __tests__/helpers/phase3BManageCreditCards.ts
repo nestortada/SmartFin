@@ -106,7 +106,7 @@ export async function saveCreditCardFromForm(
       {
         accountId: account.id,
         createdAt: existingAccount?.createdAt ?? now,
-        monthlyInterestRate: annualEffectiveRateToMonthly(input.annualEffectiveInterestRate),
+        monthlyInterestRate: annualEffectiveRateToMonthly(input.annualEffectiveInterestRate as number),
         updatedAt: now,
       },
     ]);

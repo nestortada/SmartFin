@@ -1,7 +1,6 @@
 import type { Account } from '../src/modules/accounts';
 import {
   buildCreditCardsOverview,
-  DEFAULT_MONTHLY_INTEREST_RATE,
   deleteCreditCard,
 } from '../src/modules/creditCards';
 import type {
@@ -88,6 +87,7 @@ function createCreditCardRepository({
     closeCreditCardAccount: async accountId => {
       closedAccountIds.push(accountId);
     },
+    deleteProfile: async () => undefined,
     getCreditCardAccounts: async () => accounts,
     getInstallmentPurchases: async accountIds =>
       installments.filter(purchase => accountIds.includes(purchase.accountId)),
@@ -221,9 +221,8 @@ test('filters and summarizes installment purchases by credit card', () => {
   expect(overview.cards[0]?.installments).toHaveLength(1);
   expect(overview.cards[0]?.installments[0]?.pendingInstallments).toBe(12);
   expect(overview.cards[0]?.installments[0]?.progressRatio).toBe(0.5);
-  expect(overview.cards[0]?.minimumPaymentSimulation.monthlyInterestRate).toBe(
-    DEFAULT_MONTHLY_INTEREST_RATE,
-  );
+  // 4.2A2 (§2.1): a card without a profile has no rate, so there is nothing to simulate.
+  expect(overview.cards[0]?.minimumPaymentSimulation).toBeUndefined();
 });
 
 // 1b.1 (D-B) replaced the former rule «blocks deleting a credit card with active installment purchases»: the gate is

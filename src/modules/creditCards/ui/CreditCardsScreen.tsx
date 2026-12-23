@@ -92,7 +92,7 @@ export function CreditCardsScreen({
   const [formMode, setFormMode] = useState<CreditCardFormMode>('create');
   const [formCardId, setFormCardId] = useState<string>();
   const formAccount = useRef<Account | undefined>(undefined);
-  const formMonthlyRate = useRef<number | undefined>(undefined);
+  const formMonthlyRate = useRef<number | null | undefined>(undefined);
   const [formState, setFormState] = useState<CreditCardFormState>(EMPTY_FORM_STATE);
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
@@ -149,7 +149,7 @@ export function CreditCardsScreen({
     setFormMode('edit');
     setFormCardId(card.account.id);
     formAccount.current = card.account;
-    formMonthlyRate.current = card.minimumPaymentSimulation.monthlyInterestRate;
+    formMonthlyRate.current = card.minimumPaymentSimulation?.monthlyInterestRate ?? null;
     setFormState(formStateFromCard(card));
     setIsFormVisible(true);
   };

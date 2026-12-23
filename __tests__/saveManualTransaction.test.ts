@@ -87,6 +87,7 @@ function createRepositories(initialAccounts: Account[]) {
         account.id === accountId ? { ...account, status: 'closed' } : account,
       );
     },
+    deleteProfile: async () => undefined,
     getCreditCardAccounts: async () =>
       accounts.filter(account => account.type === 'creditCard' && account.status === 'active'),
     getInstallmentPurchases: async accountIds =>

@@ -100,6 +100,7 @@ function createRepositories(initialAccounts: Account[], initialTransactions: Tra
 
   const creditCardRepository: CreditCardRepository = {
     closeCreditCardAccount: async () => undefined,
+    deleteProfile: async () => undefined,
     getCreditCardAccounts: async () => accounts.filter(account => account.type === 'creditCard'),
     getInstallmentPurchases: async accountIds =>
       installments.filter(installment => accountIds.includes(installment.accountId)),

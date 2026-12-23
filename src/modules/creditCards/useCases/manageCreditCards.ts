@@ -107,7 +107,9 @@ async function saveCreditCardFromFormInScope(
 
   await repository.saveCreditCardAccount(account);
 
-  if (input.annualEffectiveInterestRate !== undefined) {
+  if (input.annualEffectiveInterestRate === null) {
+    await repository.deleteProfile(account.id);
+  } else if (input.annualEffectiveInterestRate !== undefined) {
     await repository.saveProfiles([
       {
         accountId: account.id,
