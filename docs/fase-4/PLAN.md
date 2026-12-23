@@ -226,16 +226,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 **B. Media:**
 - Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados. Los tres se corrigen según §2.1.
 - **(4.2A2)** Contraste, con colores del tema y sin literales nuevos (propietario, 2026-12-23). Mínimos: 4,5:1 en texto y 3:1 en controles.
-  - **Primero, medir:** antes de corregir, medir en ambos temas todas las acciones principales y controles (botones, interruptores y opciones seleccionables).
-  - Ya medidos, todos anteriores a la 4.2A1:
-
-    | Tema | Elemento | Hoy | Mínimo |
-    |---|---|---|---|
-    | Oscuro | Texto de «Gasto» y «Guardar Gasto» | 1,5:1 (aprox.) | 4,5:1 |
-    | Claro | Texto de «Confirmar [categoría]» (modal de categorización) | 2,04:1 | 4,5:1 |
-    | Claro | Texto de «Registrar pago» | 3,42:1 | 4,5:1 |
-    | Claro | Interruptor de la regla automática, apagado | 1,30:1 | 3:1 |
-    | Claro | Opción sin elegir en la hoja de pago | 1,27:1 | 3:1 |
+  - **Medido antes de corregir** todas las acciones principales y controles (botones, interruptores y opciones seleccionables) en ambos temas: tabla completa en §7.D.
 
 **C. Baja** (en 4.6, salvo lo marcado):
 - Últimos 4 dígitos de débito inestables; cuentas de origen del pago sin banco.
@@ -254,6 +245,98 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 3. **45:** «Sin categoría» necesita una señal explícita, distinta de «no indicado», para quitar la categoría sin que un dato ausente la borre.
 
 **Tarea aparte (privacidad):** riesgo 6, la librería de voz escribe la transcripción del dictado en el logcat.
+
+### D. Contraste de acciones y controles (medido el 2026-12-23, antes de corregir)
+
+Calculado con los colores del código y `contrastRatio` (WCAG 2.x), componiendo las capas translúcidas sobre el fondo opaco de su
+pantalla. En **negrita**, lo que no llega al mínimo. En un interruptor cuenta la mejor de dos parejas: pista con su fondo y
+pulgar con su pista. Fuera de la tabla: controles desactivados, sombras y los brillos decorativos del tema oscuro.
+
+| Pantalla | Elemento | Claro | Oscuro | Mínimo |
+|---|---|---|---|---|
+| Agregar | Tipo elegido: «Gasto», «Ingreso», «Transferir» (texto) | 5,73 | **1,50** | 4,5 |
+| Agregar | Tipo sin elegir (texto) | 4,54 | 8,44 | 4,5 |
+| Agregar | Tipo elegido frente a su fondo | 5,26 | 8,44 | 3 |
+| Agregar | «Débito»/«Crédito» elegido (texto) | 5,73 | **1,50** | 4,5 |
+| Agregar | «Débito»/«Crédito» sin elegir (texto) | 5,44 | 9,13 | 4,5 |
+| Agregar | Cuotas: opción elegida (texto) | **2,03** | 7,74 | 4,5 |
+| Agregar | Cuotas: opción sin elegir (texto) | 17,09 | 14,27 | 4,5 |
+| Agregar | Cuotas sin intereses: opción elegida (texto) | **1,46** | 7,18 | 4,5 |
+| Agregar | Cuotas sin intereses: opción elegida (borde) | **1,65** | 10,42 | 3 |
+| Agregar | Interruptor (4x1000, sin intereses), apagado | **1,25** | 11,04 | 3 |
+| Agregar | Interruptor (4x1000, sin intereses), encendido | **1,65** | 10,42 | 3 |
+| Agregar | Opción elegida en listas (borde) | 6,29 | 10,43 | 3 |
+| Agregar | Opción en listas (texto) | 13,66 | 13,63 | 4,5 |
+| Agregar | «Crear categoria», «Crear banco», «Crear tarjeta» (texto) | **2,03** | 7,74 | 4,5 |
+| Agregar | «Agregar hora» (texto) | 15,87 | 17,34 | 4,5 |
+| Agregar | Sugerencia «Venta» (texto) | **1,42** | 9,50 | 4,5 |
+| Agregar | Sugerencias restantes (texto) | 5,44 | 10,43 | 4,5 |
+| Agregar | «Guardar Gasto», «Guardar Transferencia» (texto) | 5,73 | **1,50** | 4,5 |
+| Agregar | «Guardar Ingreso» (texto) | 7,74 | 7,74 | 4,5 |
+| Agregar | «Guardar Ingreso»: botón frente al fondo | 1,53 | 11,49 | — |
+| Categorizar | «Confirmar [categoría]» (texto) | **2,03** | 7,74 | 4,5 |
+| Categorizar | «Editar Detalles» (texto) | 5,44 | 9,69 | 4,5 |
+| Categorizar | «Eliminar Transaccion» (texto) | 5,30 | 9,04 | 4,5 |
+| Categorizar | «Crear y seleccionar» (texto) | 15,87 | 16,48 | 4,5 |
+| Categorizar | «Volver a categorias rapidas» (texto) | 5,84 | 10,93 | 4,5 |
+| Categorizar | Regla automática, apagada | **1,25** | 10,08 | 3 |
+| Categorizar | Regla automática, encendida | 7,72 | 9,68 | 3 |
+| Categorizar | Categoría rápida elegida (borde y texto) | 6,29 | 9,69 | 4,5 |
+| Categorizar | Categoría rápida sin elegir (nombre) | 5,44 | 9,69 | 4,5 |
+| Categorizar | Categoría rápida sin elegir (siglas, peor color) | **1,65** | 6,87 | 3 |
+| Categorizar | Color elegido (borde blanco frente al fondo) | **1,10** | 18,56 | 3 |
+| Movimientos | Botón «+» (texto grande) | **2,03** | 7,74 | 3 |
+| Movimientos | Filtros (texto) | 17,09 | 15,74 | 4,5 |
+| Movimientos | «✕» de búsqueda (texto) | 5,44 | 10,43 | 4,5 |
+| Movimientos | Opción en filtros (texto) | 17,52 | 16,14 | 4,5 |
+| Movimientos | Cuotas: opción elegida (texto) | **2,03** | 7,74 | 4,5 |
+| Movimientos | Cuotas sin intereses: opción elegida (texto) | **1,52** | 7,84 | 4,5 |
+| Movimientos | Cuotas sin intereses: opción elegida (borde) | **1,69** | 10,69 | 3 |
+| Movimientos | Cuotas sin intereses: estado encendido (texto) | **1,69** | 10,69 | 4,5 |
+| Movimientos | «Guardar cuotas» (texto) | **2,03** | 7,74 | 4,5 |
+| Tarjetas | «Registrar pago» (abre la hoja y la confirma) (texto) | **3,41** | 4,55 | 4,5 |
+| Tarjetas | «Guardar» del formulario (texto) | **3,41** | 4,55 | 4,5 |
+| Tarjetas | «Guardar» del formulario abierto desde Movimientos (texto) | **2,71** | 4,55 | 4,5 |
+| Tarjetas | «Eliminar Tarjeta» (texto) | 5,21 | 8,67 | 4,5 |
+| Tarjetas | Botón «+» (texto grande) | 6,45 | 7,74 | 3 |
+| Tarjetas | Hoja de pago: opción sin elegir (círculo) | **1,26** | **1,56** | 3 |
+| Tarjetas | Hoja de pago: opción elegida (círculo) | 6,45 | 7,87 | 3 |
+| Tarjetas | Agregar tarjeta del carrusel («+») | 5,23 | 10,44 | 3 |
+| Tarjetas | Tarjeta elegida en el carrusel (borde) | 6,05 | 10,93 | 3 |
+| Débito | «Guardar» y opción elegida (texto) | 6,45 | 7,74 | 4,5 |
+| Débito | Opción sin elegir (texto) | 17,24 | 13,42 | 4,5 |
+| Débito | «Modificar» (texto) | 6,35 | 8,90 | 4,5 |
+| Débito | «Eliminar» (texto) | 6,22 | 8,90 | 4,5 |
+| Débito | Accesos rápidos (símbolo y texto, el menor) | 5,23 | 8,90 | 4,5 |
+| Inicio | «Hablar con IA» (texto) | 6,45 | **1,69** | 4,5 |
+| Categorías | «Añadir Nueva Categoria», «Guardar», tipo elegido (texto) | 6,45 | 7,74 | 4,5 |
+| Categorías | Tipo sin elegir y «Cancelar» (texto) | 5,58 | 9,67 | 4,5 |
+| Categorías | «Editar» (texto) | 6,45 | 9,58 | 4,5 |
+| Categorías | «Eliminar» (texto) | 6,45 | 9,58 | 4,5 |
+| Ajustes | Interruptores (biometría, PIN, IA), apagados | **1,11** | 9,32 | 3 |
+| Ajustes | Interruptores, encendidos | 6,45 | 8,90 | 3 |
+| Ajustes | Tema elegido (texto) | **2,30** | 6,02 | 4,5 |
+| Ajustes | Tema sin elegir (texto) | **2,94** | 9,67 | 4,5 |
+| Ajustes | Botón principal (texto) | 6,45 | 7,74 | 4,5 |
+| Ajustes | Botón suave (texto) | 5,45 | 5,57 | 4,5 |
+| Ajustes | «Crear PIN»/«Cambiar PIN» (texto) | 6,45 | 8,90 | 4,5 |
+| Ajustes | Borrar datos financieros (texto) | 5,52 | 7,13 | 4,5 |
+| Acceso | «Usar huella» (texto) | 6,45 | 7,74 | 4,5 |
+| Acceso | «Entrar con PIN» y «Ver» (texto, el menor) | 5,58 | 9,33 | 4,5 |
+| Suscripciones | Botón principal, chip y día elegidos (texto) | 6,45 | 7,74 | 4,5 |
+| Suscripciones | Botón secundario (texto) | 5,57 | 8,44 | 4,5 |
+| Suscripciones | Botón de peligro (texto) | 5,45 | 8,44 | 4,5 |
+| Suscripciones | Chip sin elegir (texto) | 4,81 | 8,44 | 4,5 |
+| Suscripciones | Recordatorios, apagado | **1,35** | **1,76** | 3 |
+| Suscripciones | Recordatorios, encendido | 6,45 | 9,67 | 3 |
+| Asistente | Acciones principales (texto) | 6,45 | 7,74 | 4,5 |
+| Asistente | Secundarias y opciones (texto) | 15,05 | 11,27 | 4,5 |
+| Asistente | «Cancelar borrador» (texto) | 6,05 | 11,65 | 4,5 |
+| Asistente | Micrófono (icono) | 5,21 | 7,74 | 3 |
+| Barra inferior | Pestaña elegida (icono, peor fondo) | 4,11 | 8,37 | 3 |
+| Barra inferior | Pestaña sin elegir (icono, sobre el fondo de la app) | 3,89 | 5,16 | 3 |
+| Barra inferior | Pestaña sin elegir (icono, peor fondo) | 3,75 | **2,93** | 3 |
+| Barra inferior | Menú «Más» (texto) | 16,07 | 13,04 | 4,5 |
 
 ## 8. Prueba manual (datos sintéticos)
 
