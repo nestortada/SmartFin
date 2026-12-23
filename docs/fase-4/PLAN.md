@@ -1,0 +1,192 @@
+# Fase 4 — Diseño híbrido (Material 3 Expressive + Liquid Glass) e higiene de UX
+
+> Ruta en el repositorio: `docs/fase-4/PLAN.md`. Es la fuente de verdad de esta fase.
+> Claude Code lo lee al empezar cada sesión y actualiza el **tablero** (§9). Una etapa por sesión.
+> Solo el propietario modifica las secciones 1 a 4.
+> Base: `main` en `deecb13` (Fase 3 fusionada, PR #17). Estado: **aprobado por el propietario (2026-12-23)**; las decisiones marcadas «Pendiente» se deciden en su etapa.
+
+## 1. Objetivo y alcance
+
+Una app que se entienda sin explicación: registrar un gasto, ver cuánto hay y cuánto se debe, y pagar una tarjeta.
+Visualmente, Material 3 Expressive como sistema base y un efecto tipo Liquid Glass en la capa flotante.
+
+**Hallazgos de partida** (lectura estática de `main`; 4.1 los reconfirma):
+
+| # | Hallazgo | Evidencia |
+|---|---|---|
+| 1 | No hay sistema de tokens: unos 300 literales hex (63 distintos) en 29 archivos; temas por módulo | `transactionsTheme.ts`, `subscriptionDesign.tsx` |
+| 2 | Iconos como caracteres (`⌂ ▤ ▣ ↗ •••`, `CC`, `TD`) aunque ya existe `MaterialIcons` | `BottomNavigation.tsx` |
+| 3 | En Inicio, las pestañas «Presupuestos» y «Patrimonio» no hacen nada; cada pantalla maneja las pestañas por su cuenta | `DashboardScreen.tsx:86` y 6 pantallas más |
+| 4 | `BackHandler` solo en Suscripciones | `SubscriptionsScreen.tsx:128` |
+| 5 | No se consulta `AccessibilityInfo` (reducir movimiento) | `src/` |
+| 6 | Quedan literales con mojibake; algunos son lectura tolerante de datos ya guardados y **no se borran** | `TransactionCard.tsx:104`, `saveManualTransaction.ts:271` |
+| 7 | La regla vigente dice no imponer «un sistema de diseño nuevo» | `.claude/rules/react-native-ui.md` |
+
+**Dentro:** tooling de agentes para diseño (4.0), pendientes de UX de Fases 1b y 2, parte del backlog de la Fase 3,
+tokens y componentes base (se adelantan desde la Fase 6), navegación y capa glass.
+
+**Fuera:** presupuestos, patrimonio, UI de gastos compartidos (Fase 6), restauración y PIN (Fase 5), migraciones,
+esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
+
+## 2. Decisiones del propietario
+
+| Id | Propuesta | Estado |
+|---|---|---|
+| **D-U1** Reparto de estilos | Material 3 Expressive en color, tipografía, forma, movimiento y componentes de contenido. Glass **solo** en la capa de navegación y controles flotantes (§5) | Aprobada (2026-12-23) |
+| **D-U2** Regla de diseño | Cambiar `react-native-ui.md` para permitir un sistema único en `src/shared` | Aprobada (2026-12-23) |
+| **D-U3** Material | Tokens y componentes propios en React Native, sin UI kit. `react-native-nitro-ui` exige RN ≥ 0.88 y el proyecto usa 0.85.3 | Pendiente |
+| **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback | Pendiente (tras 4.3) |
+| **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
+| **D-U6** Backlog IA | Entran los de severidad media: 31 (resto), 45 y 51. El 6 (logcat de voz) exige parchear la librería: decisión aparte. Los bajos se aplazan | Pendiente |
+| **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después | Pendiente |
+| **D-U8** MCP | Evaluar primero la skill `agent-device`, que ya existe. Añadir un MCP solo si cubre algo que ella no | Pendiente |
+
+## 3. Invariantes
+
+- Ningún saldo, deuda, cuota, extracto ni regla contable cambia sin una decisión de D-U7.
+- Importes, saldos y formularios van sobre **superficie opaca**. Nunca sobre glass.
+- Contraste de texto ≥ 4,5:1 (≥ 3:1 en texto grande e iconos), medido en claro, oscuro y sobre el peor fondo posible del glass.
+- Áreas táctiles ≥ 48 dp. Con letra y tamaño de pantalla al máximo no se corta ni se tapa ninguna acción.
+- `minSdk` 24 se mantiene: blur real desde API 31, shader AGSL desde API 33; por debajo, fallback A.
+- Interruptor «Reducir transparencia» en Ajustes (usa `app_settings`, sin migración) y respeto a reducir movimiento.
+- El color nunca es la única señal de ingreso, gasto o deuda.
+- Ningún agente, MCP ni captura toca datos reales. Solo emulador o build `com.smartfin.prueba` con datos sintéticos.
+- Ninguna prueba se debilita para que pase.
+
+## 4. Proceso
+
+| Tipo de cambio | Se exige | No se exige |
+|---|---|---|
+| Tooling de agentes (4.0) | Pruebas de hooks, diff revisado por el propietario, `security-privacy-reviewer` | Jest de producto |
+| Bug de UI (4.2) | Reproducción que falla y luego pasa; `financial-reviewer` si toca casos de uso | Campaña Android |
+| Tokens y componentes (4.4) | Prueba de contraste y de render | Campaña Android |
+| Nativo o dependencia (4.3, 4.5) | Aprobación previa, `android-native-reviewer`, build release, API 24 y 35, rendimiento | Inyección de fallos |
+| Pantallas (4.6) | Capturas antes/después, pruebas de render existentes intactas | Informe por pantalla |
+
+Guía de ≤ 300 líneas de producción por etapa. Evidencia fuera de `docs/`. Un solo documento de cierre: `docs/cierre-fase4.md` (máximo 2 páginas).
+
+## 5. Regla de combinación
+
+| Elemento | Lenguaje | Material |
+|---|---|---|
+| Fondo, tarjetas de saldo, listas, gráficos | Material 3 Expressive | Opaco, `surface` / `surfaceContainer` |
+| Cifras de dinero | Material: jerarquía grande, cifras tabulares | Opaco |
+| Botones primarios, chips, segmentados | Material: forma y tamaño expresivos | Opaco, color con intención |
+| Formularios y hojas de captura | Material | Opaco |
+| Barra inferior, FAB, app bar al hacer scroll, menú «Más» | Apple: capa flotante | Glass variante «regular» |
+| Diálogos de confirmación | Material | Opaco, con scrim |
+
+Máximo 2 superficies glass visibles a la vez, nunca glass sobre glass y nunca dentro de una lista.
+
+Referencias:
+- Apple HIG, Materials: <https://developer.apple.com/design/human-interface-guidelines/materials.md> (no usar Liquid Glass en la capa de contenido; usarlo con moderación).
+- iOS 27 añadió un control de transparencia tras quejas de legibilidad: <https://www.macrumors.com/2026/06/10/how-liquid-glass-is-changing-in-ios-27/>
+- Material 3 Expressive, investigación: <https://design.google/library/expressive-material-design-google-research>
+
+## 6. Etapas
+
+### 4.0 Investigación y tooling de agentes (primero; no toca producto)
+
+**4.0A Investigación (solo lectura).** Entregable: `docs/fase-4/INVESTIGACION.md`, máximo 3 páginas.
+1. Guías vigentes: M3 Expressive (color, type scale, shapes, motion) y HIG (Materials, Accessibility).
+2. Candidatos externos, con licencia, mantenimiento, permisos, scripts que ejecutan y compatibilidad con RN 0.85.3 y New Architecture:
+   - Skills: `android/skills` (oficial, centrada en Compose: utilidad limitada en RN), `mfskys/M3E-Skills` (Compose: solo referencia).
+   - Glass: `react-native-liquid-glassmorphism`, `@uginy/react-native-liquid-glass`, `react-native-android-liquid-glass`, `@sbaiahmed1/react-native-blur` (en Android solo blur). `@callstack/liquid-glass` es solo iOS.
+   - MCP: `mobile-mcp`, Maestro MCP, frente a `agent-device`. Revisar la rama `feature/maestro-visual-isolated-20261101`, que ya tiene flujos y comparación visual.
+3. Matriz usar / adaptar / descartar. Nada se instala en 4.0A.
+
+**4.0B Generación** (cada archivo de `.claude/**` pide confirmación del guard):
+
+| Pieza | Contenido | Criterio de aceptación |
+|---|---|---|
+| Skill `smartfin-design-system` | §3 y §5, tokens, catálogo de componentes, estados, checklist. Referencias cargadas bajo demanda | `npm run skills:sync` y `skills:check` |
+| Skill `smartfin-design-validation` | Protocolo: capturas claro/oscuro, letra máxima, TalkBack, contraste, `gfxinfo` | Ejecutada una vez sobre Inicio: es la línea base |
+| Agente `design-reviewer` | Solo `Read`, `Grep`, `Glob`. Revisa jerarquía, accesibilidad, uso de glass y consistencia; hallazgos con `archivo:línea` | Detecta 3 defectos sembrados en un caso sintético y aprueba uno correcto |
+| Hook | **Ampliar** `reviewer-reminder.cjs` para pedir `design-reviewer` en cambios de `ui/` y `src/shared/`. Sin hook nuevo, sin bloquear | Prueba del hook, hash en `HOOK_SUITES` y réplica en `REVIEWER_RULES` del workflow |
+| Guardia determinista | Prueba Jest: sin colores literales nuevos (lista de excepciones que solo decrece) y contraste de los tokens | Falla con un caso sembrado |
+| Workflow `smartfin-design` | `audit` por defecto: capturas → `design-reviewer` → `code-quality-reviewer` → informe. `implement` con un único escritor | `audit` no escribe nada |
+| MCP (según D-U8) | `.mcp.json` con versión exacta, solo local, sin telemetría si es configurable | Ve el emulador; comprobado que no apunta al teléfono real |
+| Agent Memory | **No se crea todavía.** Se habilita al cierre si hay al menos 3 aprendizajes verificados y reutilizables | Si se habilita: `disallowedTools`, `MEMORY.md`, README de memoria y `agent-config-policy.test.cjs` |
+
+Puntos a respetar:
+- La app de escritorio carga agentes, hooks y settings desde el checkout principal: **4.0B va en un PR propio y se fusiona a `main` antes de 4.1**.
+- `agent-config-policy.test.cjs` fija la lista de agentes y de memorias: actualizarla en el mismo cambio y explicar por qué.
+- Las skills de terceros no se instalan en bloque. Se copia solo lo necesario, revisado y fijado en `skills-lock.json`.
+- Un MCP que manda capturas a un modelo expone lo que haya en pantalla: solo datos sintéticos.
+
+### 4.1 Línea base y diseño objetivo (solo lectura)
+`/verificar`; reconfirmar §1 y §7; capturas de todas las pantallas; `gfxinfo` de scroll en Movimientos e Inicio;
+auditoría con `design-reviewer`. Entregable: 2 o 3 propuestas visuales de Inicio, Movimientos y Agregar.
+**Tú eliges una antes de escribir código.**
+
+### 4.2 Correcciones funcionales
+En este orden: §7.A (alta), §7.B, §7.C y backlog IA según D-U6. Primero la reproducción, luego la corrección.
+Puede dividirse en 4.2A (UI) y 4.2B (IA).
+
+### 4.3 Spike de glass (rama desechable)
+Barra inferior y FAB con A, B y C sobre una lista sintética de 1.000 movimientos, build release.
+Medir en API 35: frames `p95`, % de janky frames, memoria y tamaño del APK; comprobar el fallback en API 24.
+**Criterio:** frente a la línea base, `p95` ≤ +2 ms y janky frames ≤ +2 puntos. Si ninguno cumple, se queda A.
+Entregable: tabla y recomendación para D-U4.
+
+### 4.4 Tokens y componentes base
+`src/shared/theme/`: `color` (claro y oscuro por rol), `typography` (Manrope en toda la app), `shape`, `spacing`, `motion`.
+`src/shared/components/`: `Button`, `Card`, `MoneyText`, `MoneyField`, `BottomSheet`, `GlassSurface`, `EmptyState`, `ErrorState`, `Icon`.
+`MoneyText` reutiliza `formatCurrency`; no introduce cálculo nuevo.
+
+### 4.5 Navegación
+Estado de ruta y barra en un solo lugar (`AppNavigator`), no por pantalla. Pila mínima: atrás cierra modal, vuelve a la
+pantalla anterior y solo sale desde Inicio; con borradores sin guardar, pregunta. Aplica D-U5 y el glass elegido.
+No se añade React Navigation salvo que 4.1 demuestre que la pila mínima no basta.
+
+### 4.6 Migración de pantallas, una por sesión
+4.6A Inicio · 4.6B Agregar movimiento · 4.6C Movimientos · 4.6D Tarjetas · 4.6E resto.
+Objetivos: registrar un gasto en ≤ 3 toques además del importe y la descripción; una acción primaria por pantalla;
+estados de carga, vacío y error. `TransactionsScreen` y `AddTransactionModal` se dividen cuando se toquen.
+
+### 4.7 Validación y cierre
+Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
+
+## 7. Pendientes heredados
+
+**A. Alta (Fase 1b):** «Registrar pago» tapado por la barra inferior y sin scroll (falta confirmarlo en el teléfono).
+
+**B. Media:**
+- El carrusel de débito abre otra cuenta en «Modificar».
+- Teclado sin coma: «1500.50» se ve como «150.050» (dinero: exige reproducción y `financial-reviewer`).
+- Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados (D-U7).
+
+**C. Baja:**
+- Últimos 4 dígitos de débito inestables; cuentas de origen del pago sin banco.
+- Mensaje de pago parcial sin sugerir «Pagar deuda total»; «10,01» sobre un 10,005 heredado sin aviso.
+- «Error guardando la transacción.» oculta el motivo; «Deudas» e «Inversiones» no se ven en Categorías.
+- Mojibake en la nota del 4x1000. Se corrige lo nuevo y se conserva la lectura tolerante de lo guardado.
+- `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`.
+- Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
+
+**Backlog IA (D-U6):** riesgos 31, 45 y 51 de `docs/cierre-fase3.md`.
+
+## 8. Prueba manual (datos sintéticos)
+
+1. Instalar limpio: se entiende qué hacer sin ayuda.
+2. Registrar un gasto, un ingreso, una transferencia y una compra a cuotas; saldos y deuda correctos.
+3. Pagar una tarjeta: «Registrar pago» visible con y sin teclado.
+4. Botón atrás en cada pantalla y modal.
+5. Claro y oscuro; letra y pantalla al máximo; TalkBack en Inicio, Agregar y Tarjetas.
+6. «Reducir transparencia» activado: todo se lee y no queda blur.
+7. Scroll largo en Movimientos sin tirones.
+8. Prueba de facilidad: una persona que no conozca la app hace los pasos 2 y 3 sin ayuda; anotar dónde duda.
+
+## 9. Tablero
+
+| Etapa | Estado | Rama / commit | Notas |
+|---|---|---|---|
+| 4.0A Investigación | Pendiente | | |
+| 4.0B Tooling | Pendiente | | PR propio |
+| 4.1 Línea base y diseño | Pendiente | | |
+| 4.2 Correcciones | Pendiente | | |
+| 4.3 Spike glass | Pendiente | | |
+| 4.4 Tokens y componentes | Pendiente | | |
+| 4.5 Navegación | Pendiente | | |
+| 4.6 Pantallas | Pendiente | | |
+| 4.7 Cierre | Pendiente | | |
