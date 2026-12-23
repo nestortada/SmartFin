@@ -2,7 +2,9 @@
 
 2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([3.5H](#prueba-en-el-teléfono-con-35h), [3.5I](#repetición-en-el-teléfono-con-35i) y [3.5J](#comprobación-en-el-teléfono-con-35j)). Autorizada por el propietario; datos sintéticos y una clave inventada.
 
-**Resultado:** 12 pasos ejecutados (3 de ellos con una parte pendiente y uno con fallo), 1 no automatizable, 2 requieren teléfono y 5 requieren clave real. Aparecieron dos problemas: el [micrófono tras el bloqueo](#hallazgos) y un [botón tapado con letra y pantalla al máximo](#hallazgos).
+**Veredicto de la fase (2026-12-23):** lista para fusionar, a falta de la confirmación de los pasos 9, 11, 12 y 14 del teléfono. Los cuatro quedan pendientes del propietario. Los riesgos que siguen abiertos están en el [backlog de la Fase 4](../cierre-fase3.md#backlog-de-la-fase-4) por decisión del propietario y no bloquean la fusión.
+
+**Resultado en el emulador:** 12 pasos ejecutados (3 de ellos con una parte pendiente y uno con fallo), 1 no automatizable, 2 requieren teléfono y 5 requieren clave real. Aparecieron dos problemas: el [micrófono tras el bloqueo](#hallazgos) y un [botón tapado con letra y pantalla al máximo](#hallazgos).
 
 ## Entorno
 
