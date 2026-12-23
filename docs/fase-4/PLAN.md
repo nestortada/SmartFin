@@ -190,7 +190,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 |---|---|---|---|
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
-| 4.1 Línea base y diseño | Pendiente | | |
+| 4.1 Línea base y diseño | Hecha (2026-12-23); falta que el propietario elija dirección visual | `fase-4-1-linea-base` | [LINEA_BASE.md](LINEA_BASE.md): recomienda A «Saldo claro». Propone subir a alta el punto decimal (`1500.75` → 150.075). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
 | 4.2 Correcciones | Pendiente | | |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
