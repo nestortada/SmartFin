@@ -1,6 +1,6 @@
 # Validación en emulador de la prueba manual de la Fase 3 (etapa 3.6)
 
-2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([resultados](#prueba-en-el-teléfono-con-35h)). Autorizada por el propietario; datos sintéticos y una clave inventada.
+2026-12-22. Ejecuta en un emulador los pasos de la [prueba manual](../fase-3/PLAN.md#7-prueba-manual-propietario-en-36) que no necesitan una clave real de Gemini ni un teléfono. **No sustituye la prueba en el teléfono**, que se hizo después y en parte ([3.5H](#prueba-en-el-teléfono-con-35h) y [3.5I](#repetición-en-el-teléfono-con-35i)). Autorizada por el propietario; datos sintéticos y una clave inventada.
 
 **Resultado:** 12 pasos ejecutados (3 de ellos con una parte pendiente y uno con fallo), 1 no automatizable, 2 requieren teléfono y 5 requieren clave real. Aparecieron dos problemas: el [micrófono tras el bloqueo](#hallazgos) y un [botón tapado con letra y pantalla al máximo](#hallazgos).
 
@@ -109,6 +109,28 @@ Los hallazgos 1 y 2 se corrigieron después, en 3.5E. Lo anterior describe `8ecb
 - **Incidencias de la automatización:** un toque abrió Ajustes sin cambiar nada; otro envió la solicitud del paso 7 antes de tiempo; «atrás» sacó la app una vez. El panel de notificaciones tapó la app una vez y la prueba se pausó hasta que el propietario lo cerró. La app no se cerró sola.
 - **Sin probar del riesgo 43:** la cuenta de destino, un nombre desconocido en un movimiento guardado, guardar el cambio de categoría y las suscripciones.
 - **Quedan en la app de prueba:** 2 cuentas, 1 categoría, 1 subcategoría, 3 movimientos inventados y el borrador rechazado.
+
+## Repetición en el teléfono con 3.5I
+
+2026-12-22, autorizada por el propietario: una compilación arm64 de `d41ae9e6`, instalada con `adb install -r` sobre `com.smartfin.prueba` en el mismo HONOR CRT-NX3 (Android 15, API 35). Misma firma que 3.5H; los datos y la activación de la IA se conservaron. SHA-256 del APK, igual en el teléfono: `be45dc94852730900dd434f979d90b67d1585a34b3fb43d5972ac05f000ac431`. Automatizada con `adb`, con datos inventados y Gemini real; la clave no se leyó ni se tocó. Las peticiones se escribieron sin tildes. En las capturas se tapó la barra de estado.
+
+| Prueba | Estado | Esperado | Observado |
+|---|---|---|---|
+| Riesgo 43, borrador guardado que 3.5H rechazaba | ejecutado | Usa la cuenta guardada y se confirma | Sí: «Cuenta Prueba · Banco Ficticio», sin `__ref__` ([captura](capturas/telefono-35i-43-borrador-guardado.png)). «croquetas» quedó en Salud y Cuenta Prueba; Cuenta Nueva recuperó $25.000 y el total no cambió |
+| Riesgo 43, edición nueva de un movimiento guardado | ejecutado | Usa la cuenta o categoría nombrada, o pregunta | Sí, en tres correcciones: «Cuenta Nueva» y «Transporte» se usaron; «Cuenta Fantasma» se preguntó ([captura](capturas/telefono-35i-43-cuenta-desconocida.png)). Al responder «Cuenta Nueva» y confirmar se guardó; total $1.135.000 |
+| Riesgo 43, movimiento nuevo | ejecutado | Usa la cuenta y la categoría nombradas | Sí: una sola corrección cambió Cuenta Prueba por Cuenta Nueva y Salud por Transporte. Guardado (−$15.000) |
+| Riesgo 42, enlaces | ejecutado | Lo nuevo queda enlazado | Sí: cuenta, categoría y subcategoría aparecen como «se creará con este lote» ([captura](capturas/telefono-35i-42-revision.png)). Guardado con Jardin y Cuenta Semilla ([captura](capturas/telefono-35i-42-movimientos.png)); total $1.208.000 (+100.000 − 12.000) |
+| Riesgo 42, ningún `__ref__` visible | ejecutado, **con fallo** | Ningún campo muestra `__ref__` | Las preguntas y la revisión no lo muestran. **Los editores de cuenta, categoría y subcategoría nuevas sí** (riesgo 49): `__ref__act-1-account-ref`, `__ref__act-1-category-ref` y `__ref__act-1-subcategory-ref` ([captura](capturas/telefono-35i-42-identificador-en-editor.png)). 3.5I no cambió esa parte |
+| Riesgo 47, teclado abierto | ejecutado, **con fallo** | El campo se ve | **No se ve.** Pantalla de 1080 × 2388: teclado desde y=1557; campo, y=1905–2082; «Interpretar», y=2112–2256. Los dos quedan tapados por completo ([captura](capturas/telefono-35i-47-teclado.png)) |
+
+**Visto además:** se repite el riesgo 48 («¿este ingreso de $12.000 COP…?» en un gasto). El editor de la subcategoría ofrece «Comida Perro», creada en la prueba anterior para otra categoría, aunque la categoría es la nueva «Jardin» (riesgo 52 del [cierre](../cierre-fase3.md)); no se eligió.
+
+**Límites:**
+
+- La app no muestra la subcategoría de un movimiento guardado: su enlace se vio en la revisión, no después de guardar.
+- No se probó «Guardar» en un editor que muestra `__ref__…`, la cuenta de destino, las suscripciones ni una categoría desconocida.
+- La prueba se pausó cuando un aviso de Bluetooth de Google tapó la app; siguió con permiso del propietario. «Atrás» sacó la app una vez.
+- Quedan en la app de prueba 3 cuentas, 2 categorías, 2 subcategorías y 5 movimientos inventados, sin borrador pendiente.
 
 ## Registro del dispositivo
 
