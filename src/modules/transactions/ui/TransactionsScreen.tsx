@@ -18,10 +18,11 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, getManualTransactionFormOptions, saveManualTransaction, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, getManualTransactionFormOptions, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
-import { CopAmountValidationError } from '../../../shared/utils/copAmountValidation';
+import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
+import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
 import { bogotaToday, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
@@ -190,6 +191,33 @@ export function TransactionsScreen({
     key: group.date,
   }));
 
+  // D-U11: a saved rule fills the category of a new movement only while the person has not chosen one.
+  const categoryChosen = useRef(false);
+  const categoryBeforeProposal = useRef<string | undefined>(undefined);
+  const resetCategoryProposal = (chosen: boolean) => {
+    categoryChosen.current = chosen;
+    categoryBeforeProposal.current = undefined;
+  };
+  useEffect(() => {
+    if (!database || !addTxModalVisible || editingTransaction || categoryChosen.current
+      || (newType !== 'income' && newType !== 'expense')) return undefined;
+    let current = true;
+    proposeMerchantCategory(createSqliteTransactionRepository(database), newMerchant, newType, categories)
+      .then(proposed => {
+        if (!current || categoryChosen.current) return;
+        if (proposed) {
+          categoryBeforeProposal.current ??= newCategory;
+          setNewCategory(proposed);
+        } else if (categoryBeforeProposal.current !== undefined) {
+          setNewCategory(categoryBeforeProposal.current);
+          categoryBeforeProposal.current = undefined;
+        }
+      })
+      // Without a proposal the person chooses the category, as always.
+      .catch(ruleError => console.error('Error reading the merchant rule:', ruleError));
+    return () => { current = false; };
+  }, [addTxModalVisible, categories, database, editingTransaction, newCategory, newMerchant, newType]);
+
   const themeColors = getTransactionsThemeColors(activeTheme);
   const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
 
@@ -303,6 +331,7 @@ export function TransactionsScreen({
       setNewAmount(initialDraft.amount ?? '');
       setNewMerchant(initialDraft.merchantName ?? '');
       setNewCategory(initialDraft.categoryId ?? '');
+      resetCategoryProposal(Boolean(initialDraft.categoryId));
       setNewAccount(account?.id ?? '');
       setNewTargetAccount('');
       setNewOperationType(account?.type === 'creditCard' ? 'Crédito' : 'Débito');
@@ -340,6 +369,7 @@ export function TransactionsScreen({
           : 'Transferencia desde tarjeta debito',
     );
     setNewCategory('');
+    resetCategoryProposal(false);
     setNewCreditCardHint('');
     setNewNotes('');
     setNewOperationType('Débito');
@@ -423,17 +453,16 @@ export function TransactionsScreen({
     try {
       const txRepo = createSqliteTransactionRepository(database);
       const merchantName = selectedTxForCategorization.merchantName || selectedTxForCategorization.description;
-      
+
+      await txRepo.updateTransactionCategory(selectedTxForCategorization.id, categoryId);
+      // D-U11: the rule only proposes the category of the next movements; the saved ones are not touched.
       if (applyToFuture) {
-        // Save the automatic rule in sqlite
-        await txRepo.saveMerchantMapping(merchantName, categoryId);
-        // Batch update all current transactions matching description/merchantName
-        await txRepo.updateTransactionsCategoryByDescription(merchantName, categoryId);
-      } else {
-        // Update only this single transaction category
-        await txRepo.updateTransactionCategory(selectedTxForCategorization.id, categoryId);
+        await txRepo.saveMerchantMapping(merchantName.trim(), categoryId).catch(ruleError => {
+          console.error('Error saving the merchant rule:', ruleError);
+          Alert.alert('SmartFin', 'La categoría se guardó, pero la regla no. Inténtalo de nuevo.');
+        });
       }
-      
+
       onForceRefresh(); // Trigger parent refresh
     } catch (err) {
       console.error('Error selecting category:', err);
@@ -592,6 +621,11 @@ export function TransactionsScreen({
       return;
     }
 
+    if (hasTooManyCopDecimals(creditCardFormState.creditLimit) || hasTooManyCopDecimals(creditCardFormState.managementFee)) {
+      Alert.alert('SmartFin', TOO_MANY_DECIMALS_MESSAGE);
+      return;
+    }
+
     const input = toFormInput(creditCardFormState);
     if (!input.name) {
       Alert.alert('SmartFin', 'Ingresa el nombre de la tarjeta.');
@@ -682,7 +716,7 @@ export function TransactionsScreen({
       const cleanAmount = editingTransaction && newAmount === formatAmountInputForForm(editingTransaction.amount)
         ? editingTransaction.amount : parseAmountInput(newAmount);
       if (!cleanAmount) {
-        Alert.alert('Error', 'Monto inválido.');
+        Alert.alert('Error', hasTooManyCopDecimals(newAmount) ? TOO_MANY_DECIMALS_MESSAGE : 'Monto inválido.');
         return;
       }
 
@@ -938,6 +972,7 @@ export function TransactionsScreen({
           setTransferTaxCharged(false);
           setNewCreditCardHint('');
           setNewNotes('');
+          resetCategoryProposal(false);
           setNewType('expense');
           setNewOperationType('Débito');
           resetInstallmentForm();
@@ -1000,7 +1035,7 @@ export function TransactionsScreen({
         newType={newType}
         setNewType={setNewType}
         newCategory={newCategory}
-        setNewCategory={setNewCategory}
+        setNewCategory={value => { resetCategoryProposal(value !== ''); setNewCategory(value); }}
         newAccount={newAccount}
         setNewAccount={setNewAccount}
         newTargetAccount={newTargetAccount}

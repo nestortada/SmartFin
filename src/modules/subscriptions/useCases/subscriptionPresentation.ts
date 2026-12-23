@@ -9,6 +9,8 @@ import type {
   SkipReason,
 } from '../types';
 import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
+import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
+import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import {
   addDays,
   civilDate,
@@ -175,7 +177,7 @@ export function parseSubscriptionAmount(value: string): number {
   const valid =
     /^\d+(?:[.,]\d{1,2})?$/.test(text) ||
     /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text);
-  if (!valid) throw new Error('Introduce un importe válido en COP.');
+  if (!valid) throw new Error(hasTooManyCopDecimals(text) ? TOO_MANY_DECIMALS_MESSAGE : 'Introduce un importe válido en COP.');
   const normalized =
     text.includes(',') || /^\d{1,3}(?:\.\d{3})+$/.test(text)
       ? text.replace(/\./g, '').replace(',', '.')

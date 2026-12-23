@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
+import { useCopAmountEdit } from '../../../shared/hooks';
 import type {
   Subscription,
   SubscriptionFormOptions,
@@ -144,6 +145,7 @@ export function SubscriptionForm({
 }) {
   const p = useSubscriptionPalette();
   const [draft, setDraft] = useState(() => subscriptionDraft(subscription));
+  const editAmount = useCopAmountEdit(formatSubscriptionAmountInput(draft.amount));
   const [error, setError] = useState<string>();
   const [creating, setCreating] = useState<'category' | 'subcategory'>();
   const [referenceName, setReferenceName] = useState('');
@@ -211,7 +213,7 @@ export function SubscriptionForm({
           number
           placeholder="38.900"
           onChange={value =>
-            update('amount', formatSubscriptionAmountInput(value))
+            update('amount', editAmount(value))
           }
         />
       </Card>

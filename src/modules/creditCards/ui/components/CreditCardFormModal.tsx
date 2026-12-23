@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { formatPercentageInput } from '../creditCardFormatters';
-import { formatCopAmountInput } from '../../../../shared/utils/copAmountInput';
+import { useCopAmountEdit } from '../../../../shared/hooks';
 import type {
   CreditCardFormMode,
   CreditCardFormState,
@@ -47,6 +47,8 @@ export function CreditCardFormModal({
   saving,
   visible,
 }: CreditCardFormModalProps) {
+  const editLimit = useCopAmountEdit(form.creditLimit);
+  const editFee = useCopAmountEdit(form.managementFee);
   const update = (key: keyof CreditCardFormState, value: string) => {
     onChange({
       ...form,
@@ -115,7 +117,7 @@ export function CreditCardFormModal({
                   <LiquidInput
                     keyboardType="decimal-pad"
                     label="Cupo Total"
-                    onChangeText={value => update('creditLimit', formatCopAmountInput(value))}
+                    onChangeText={value => update('creditLimit', editLimit(value))}
                     palette={palette}
                     placeholder="0"
                     prefix="$"
@@ -157,7 +159,7 @@ export function CreditCardFormModal({
                   <LiquidInput
                     keyboardType="decimal-pad"
                     label="Cuota de manejo"
-                    onChangeText={value => update('managementFee', formatCopAmountInput(value))}
+                    onChangeText={value => update('managementFee', editFee(value))}
                     palette={palette}
                     placeholder="0"
                     prefix="$"

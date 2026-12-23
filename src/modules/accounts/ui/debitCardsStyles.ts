@@ -1,5 +1,10 @@
 import { StyleSheet } from 'react-native';
 
+const CARD_WIDTH = 310;
+const CARD_GAP = 14;
+/** Distance between the starts of two consecutive cards of the rail. */
+export const DEBIT_CARD_INTERVAL = CARD_WIDTH + CARD_GAP;
+
 export const debitCardsStyles = StyleSheet.create({
   cardBalance: {
     fontSize: 12,
@@ -56,7 +61,7 @@ export const debitCardsStyles = StyleSheet.create({
     letterSpacing: 4,
   },
   cardRail: {
-    gap: 14,
+    gap: CARD_GAP,
     paddingRight: 20,
   },
   cardTopRow: {
@@ -88,7 +93,7 @@ export const debitCardsStyles = StyleSheet.create({
     justifyContent: 'space-between',
     overflow: 'hidden',
     padding: 20,
-    width: 310,
+    width: CARD_WIDTH,
   },
   emptyCard: {
     borderRadius: 22,

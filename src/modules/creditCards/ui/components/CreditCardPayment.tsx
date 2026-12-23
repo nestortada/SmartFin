@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -89,107 +90,113 @@ export function CreditCardPaymentModal({
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.paymentModalBackdrop}>
         <View style={[styles.paymentModalSheet, { backgroundColor: palette.background, borderColor: palette.border }]}>
-          <View style={styles.paymentModalHeader}>
-            <View style={styles.paymentModalTitleBlock}>
-              <Text style={[styles.paymentModalTitle, { color: palette.text }]}>Pago de tarjeta</Text>
-              <Text style={[styles.paymentModalSubtitle, { color: palette.muted }]}>
-                Registra el pago sin sumarlo como gasto del mes.
+          <ScrollView
+            contentContainerStyle={styles.paymentModalContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.paymentModalHeader}>
+              <View style={styles.paymentModalTitleBlock}>
+                <Text style={[styles.paymentModalTitle, { color: palette.text }]}>Pago de tarjeta</Text>
+                <Text style={[styles.paymentModalSubtitle, { color: palette.muted }]}>
+                  Registra el pago sin sumarlo como gasto del mes.
+                </Text>
+              </View>
+              <Pressable onPress={onClose} style={[styles.closeButton, { borderColor: palette.border }]}>
+                <Text style={[styles.closeButtonText, { color: palette.muted }]}>x</Text>
+              </Pressable>
+            </View>
+
+            <View style={[styles.paymentSummaryCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <Text style={[styles.overline, { color: palette.muted }]}>Tarjeta</Text>
+              <Text style={[styles.paymentSummaryTitle, { color: palette.text }]}>{card.account.name}</Text>
+              <Text style={[styles.paymentSummaryBody, { color: palette.muted }]}>
+                Deuda actual: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
               </Text>
             </View>
-            <Pressable onPress={onClose} style={[styles.closeButton, { borderColor: palette.border }]}>
-              <Text style={[styles.closeButtonText, { color: palette.muted }]}>x</Text>
-            </Pressable>
-          </View>
 
-          <View style={[styles.paymentSummaryCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-            <Text style={[styles.overline, { color: palette.muted }]}>Tarjeta</Text>
-            <Text style={[styles.paymentSummaryTitle, { color: palette.text }]}>{card.account.name}</Text>
-            <Text style={[styles.paymentSummaryBody, { color: palette.muted }]}>
-              Deuda actual: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
-            </Text>
-          </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: fullDebtSelected }}
+              disabled={saving}
+              onPress={onSelectFullDebt}
+              style={[
+                styles.paymentAccountOption,
+                {
+                  backgroundColor: fullDebtSelected ? palette.cardStrong : palette.card,
+                  borderColor: fullDebtSelected ? palette.primary : palette.border,
+                },
+              ]}>
+              <View style={styles.paymentAccountText}>
+                <Text style={[styles.paymentAccountName, { color: palette.text }]}>
+                  Pagar deuda total: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
+                </Text>
+                <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
+                  {fullDebtSelected
+                    ? 'Se pagara exactamente la deuda actual, incluidos los centavos.'
+                    : 'Liquida la deuda completa con centavos exactos.'}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.paymentAccountRadio,
+                  { borderColor: fullDebtSelected ? palette.primary : palette.border },
+                  fullDebtSelected ? { backgroundColor: palette.primary } : null,
+                ]}
+              />
+            </Pressable>
+
+            <View style={styles.paymentInputGroup}>
+              <Text style={[styles.inputLabel, { color: palette.primary }]}>Monto del pago</Text>
+              <View style={[styles.paymentInputShell, { borderColor: palette.border }]}>
+                <Text style={[styles.inputPrefix, { color: palette.muted }]}>$</Text>
+                <TextInput
+                  keyboardType="decimal-pad"
+                  onChangeText={onAmountChange}
+                  placeholder="0"
+                  placeholderTextColor={palette.muted}
+                  style={[styles.paymentInput, { color: palette.text }]}
+                  value={amount}
+                />
+              </View>
+            </View>
+
+            <View style={styles.paymentAccountsBlock}>
+              <Text style={[styles.inputLabel, { color: palette.primary }]}>Cuenta origen</Text>
+              {accounts.map(account => {
+                const active = account.id === selectedAccountId;
+
+                return (
+                  <Pressable
+                    key={account.id}
+                    onPress={() => onSelectAccount(account.id)}
+                    style={[
+                      styles.paymentAccountOption,
+                      {
+                        backgroundColor: active ? palette.cardStrong : palette.card,
+                        borderColor: active ? palette.primary : palette.border,
+                      },
+                    ]}>
+                    <View style={styles.paymentAccountText}>
+                      <Text style={[styles.paymentAccountName, { color: palette.text }]}>{account.name}</Text>
+                      <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
+                        {formatCurrency(account.balance.amount, account.currency)}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.paymentAccountRadio,
+                        { borderColor: active ? palette.primary : palette.border },
+                        active ? { backgroundColor: palette.primary } : null,
+                      ]}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ selected: fullDebtSelected }}
-            disabled={saving}
-            onPress={onSelectFullDebt}
-            style={[
-              styles.paymentAccountOption,
-              {
-                backgroundColor: fullDebtSelected ? palette.cardStrong : palette.card,
-                borderColor: fullDebtSelected ? palette.primary : palette.border,
-              },
-            ]}>
-            <View style={styles.paymentAccountText}>
-              <Text style={[styles.paymentAccountName, { color: palette.text }]}>
-                Pagar deuda total: {formatCurrencyWithCents(card.usedCredit, card.account.currency)}
-              </Text>
-              <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
-                {fullDebtSelected
-                  ? 'Se pagara exactamente la deuda actual, incluidos los centavos.'
-                  : 'Liquida la deuda completa con centavos exactos.'}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.paymentAccountRadio,
-                { borderColor: fullDebtSelected ? palette.primary : palette.border },
-                fullDebtSelected ? { backgroundColor: palette.primary } : null,
-              ]}
-            />
-          </Pressable>
-
-          <View style={styles.paymentInputGroup}>
-            <Text style={[styles.inputLabel, { color: palette.primary }]}>Monto del pago</Text>
-            <View style={[styles.paymentInputShell, { borderColor: palette.border }]}>
-              <Text style={[styles.inputPrefix, { color: palette.muted }]}>$</Text>
-              <TextInput
-                keyboardType="decimal-pad"
-                onChangeText={onAmountChange}
-                placeholder="0"
-                placeholderTextColor={palette.muted}
-                style={[styles.paymentInput, { color: palette.text }]}
-                value={amount}
-              />
-            </View>
-          </View>
-
-          <View style={styles.paymentAccountsBlock}>
-            <Text style={[styles.inputLabel, { color: palette.primary }]}>Cuenta origen</Text>
-            {accounts.map(account => {
-              const active = account.id === selectedAccountId;
-
-              return (
-                <Pressable
-                  key={account.id}
-                  onPress={() => onSelectAccount(account.id)}
-                  style={[
-                    styles.paymentAccountOption,
-                    {
-                      backgroundColor: active ? palette.cardStrong : palette.card,
-                      borderColor: active ? palette.primary : palette.border,
-                    },
-                  ]}>
-                  <View style={styles.paymentAccountText}>
-                    <Text style={[styles.paymentAccountName, { color: palette.text }]}>{account.name}</Text>
-                    <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
-                      {formatCurrency(account.balance.amount, account.currency)}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.paymentAccountRadio,
-                      { borderColor: active ? palette.primary : palette.border },
-                      active ? { backgroundColor: palette.primary } : null,
-                    ]}
-                  />
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Pressable
             disabled={saving}
             onPress={onSave}
             style={[styles.paymentSaveButton, { backgroundColor: palette.primaryStrong, opacity: saving ? 0.6 : 1 }]}>
@@ -317,6 +324,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.62)',
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  paymentModalContent: {
+    gap: 18,
   },
   paymentModalHeader: {
     alignItems: 'flex-start',

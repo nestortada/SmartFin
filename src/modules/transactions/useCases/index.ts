@@ -8,6 +8,7 @@ export {
   type SaveManualTransactionResult,
 } from './saveManualTransaction';
 export { updateTransactionQuickly } from './updateTransactionQuickly';
+export { proposeMerchantCategory } from './proposeMerchantCategory';
 export { getManualTransactionFormOptions } from './getManualTransactionFormOptions';
 export {
   applyClarificationAnswer,

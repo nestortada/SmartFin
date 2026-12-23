@@ -185,7 +185,7 @@ auditoría con `design-reviewer`. Entregable: 2 o 3 propuestas visuales de Inici
 Dividida por el propietario (2026-12-23) en tres etapas, en este orden. En cada una, primero la reproducción y luego la corrección.
 
 - **4.2A1 Altas:** §7.A completo: «Registrar pago», punto decimal, carrusel de débito y «Guardar regla automática» (D-U11).
-- **4.2A2 Cambios observables:** centavos, tasa y «Movimientos del periodo» (§7.B, con los requisitos de §2.1), y el mojibake de §7.C.
+- **4.2A2 Cambios observables:** centavos, tasa y «Movimientos del periodo» (§7.B, con los requisitos de §2.1), el contraste de acciones y controles en ambos temas, midiendo antes de corregir (§7.B), y el mojibake de §7.C.
 - **4.2B IA:** riesgos 51, 31 (residuo) y 45, en ese orden (D-U6), y el uso de `paymentMethod` de §7.C.
 
 El resto de §7.C se corrige al migrar cada pantalla en 4.6, con su reproducción y en un commit separado (propietario, 2026-12-23).
@@ -225,12 +225,25 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 
 **B. Media:**
 - Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados. Los tres se corrigen según §2.1.
+- **(4.2A2)** Contraste, con colores del tema y sin literales nuevos (propietario, 2026-12-23). Mínimos: 4,5:1 en texto y 3:1 en controles.
+  - **Primero, medir:** antes de corregir, medir en ambos temas todas las acciones principales y controles (botones, interruptores y opciones seleccionables).
+  - Ya medidos, todos anteriores a la 4.2A1:
+
+    | Tema | Elemento | Hoy | Mínimo |
+    |---|---|---|---|
+    | Oscuro | Texto de «Gasto» y «Guardar Gasto» | 1,5:1 (aprox.) | 4,5:1 |
+    | Claro | Texto de «Confirmar [categoría]» (modal de categorización) | 2,04:1 | 4,5:1 |
+    | Claro | Texto de «Registrar pago» | 3,42:1 | 4,5:1 |
+    | Claro | Interruptor de la regla automática, apagado | 1,30:1 | 3:1 |
+    | Claro | Opción sin elegir en la hoja de pago | 1,27:1 | 3:1 |
 
 **C. Baja** (en 4.6, salvo lo marcado):
 - Últimos 4 dígitos de débito inestables; cuentas de origen del pago sin banco.
 - Mensaje de pago parcial sin sugerir «Pagar deuda total»; «10,01» sobre un 10,005 heredado sin aviso.
 - «Error guardando la transacción.» oculta el motivo; «Deudas» e «Inversiones» no se ven en Categorías.
 - **(4.2A2)** Mojibake en la nota del 4x1000. Se corrige lo nuevo y se conserva la lectura tolerante de lo guardado.
+- Pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505; `20.50` sobre `20.000,50` → 2.050). El resultado se ve antes de guardar.
+- La regla automática no iguala las mayúsculas acentuadas: «Éxito» y «éxito» cuentan como comercios distintos (`COLLATE NOCASE` solo cubre ASCII).
 - **(4.2B)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`.
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
@@ -260,8 +273,8 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
 | 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9). Fusión autorizada con la CI en verde | PR #19 | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
-| 4.2A1 Altas | Pendiente | | Decisiones listas (§7.A, D-U11) |
-| 4.2A2 Centavos, tasa y periodo | Pendiente | | Decisiones listas (§2.1). Incluye el mojibake |
+| 4.2A1 Altas | Aprobada (2026-12-23); PR abierto, sin fusionar | `fase-4-2a1-altas`: `4af16d8e`, `261051b3`, `6ad9df96`, `fa3c95d5` | Los cuatro fallos corregidos, con prueba previa en rojo y antes/después en API 35. Regla del punto aprobada: al final del texto vale como coma; en medio se ignora; un tercer decimal se ve y se rechaza. Límites: pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505); una tilde distinta es otro comercio. Tema claro comprobado: funciona, con cuatro contrastes previos que pasan a la 4.2A2. Sin comprobar: TalkBack y teléfono |
+| 4.2A2 Centavos, tasa y periodo | Pendiente | | Decisiones listas (§2.1). Incluye el mojibake y el contraste de acciones y controles, con medición previa en ambos temas (§7.B) |
 | 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6). Incluye `paymentMethod`. Falta cerrar el límite del 31 (§7) |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
