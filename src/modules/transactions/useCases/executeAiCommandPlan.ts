@@ -253,6 +253,10 @@ async function executeAction(
   const subcategoryId = resolveId(action.fields.subcategoryId, action.fields.subcategoryRef, references)
     // The saved subcategory belongs to the saved category.
     ?? (categoryId === existing?.categoryId ? existing?.subcategoryId : undefined);
+  // Risk 52 (fase 3): never write a subcategory of another category; a stored pair that the edit does not change is kept.
+  if (subcategoryId && (subcategoryId !== existing?.subcategoryId || categoryId !== existing?.categoryId)
+    && (await subcategoryRepository.getSubcategories(true)).find(item => item.id === subcategoryId)?.categoryId !== categoryId)
+    throw new Error('La subcategoría no pertenece a la categoría elegida. Cámbiala en la revisión.');
   const transactionType = action.fields.transactionType ?? existing?.type;
   if (!transactionType || !['income', 'expense', 'internalTransfer'].includes(transactionType)) {
     throw new Error('Falta un tipo de movimiento compatible.');

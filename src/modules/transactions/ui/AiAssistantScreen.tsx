@@ -457,7 +457,7 @@ function EditFieldModal({ field, onClose, onSave, palette }: {
                 placeholder={field.field === 'color' ? 'Ej.: azul, morado o #3b82f6' : field.valueType === 'date' ? 'AAAA-MM-DD' : 'Nuevo valor'}
                 placeholderTextColor={palette.muted}
                 style={[styles.editInput, { borderColor: palette.border, color: palette.text }]}
-                value={value === '__none__' ? '' : value}
+                value={value === '__none__' || value.startsWith('__ref__') ? '' : value}
               />
             </View>
           ) : null}

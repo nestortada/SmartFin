@@ -490,6 +490,19 @@ function dropUnusedAnswerRecords(plan: AiCommandPlan): void {
   }
 }
 
+// Risk 52 (fase 3): a new movement loses a subcategory of another category, so it is asked for (a transfer has none). An
+// edit keeps it: confirming rejects it instead of silently losing the change.
+function dropForeignSubcategory(plan: AiCommandPlan, action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext): void {
+  const { fields } = action;
+  const linked = plan.actions.find(item => item.entity === 'subcategory' && item.clientRef && item.clientRef === fields.subcategoryRef);
+  const parent = fields.subcategoryId ? context.subcategories.find(item => item.id === fields.subcategoryId)?.categoryId
+    : linked?.entity === 'subcategory' ? linked.fields.categoryId ?? linked.fields.categoryRef : undefined;
+  const category = fields.categoryId ?? fields.categoryRef;
+  const undecided = !category && fields.transactionType !== 'internalTransfer' && !plan.answeredFields.includes(`${action.id}.categoryId`);
+  if (!parent || undecided || parent === category) return;
+  fields.subcategoryId = fields.subcategoryName = fields.subcategoryRef = undefined;
+}
+
 export function normalizeAiCommandPlan(
   plan: AiCommandPlan,
   context: AiPlanningContext,
@@ -508,7 +521,7 @@ export function normalizeAiCommandPlan(
       const category = findUnique(categories, fields.categoryId, fields.categoryName, item => item.name);
       const subcategories = context.subcategories.filter(item => item.isActive && (!category || item.categoryId === category.id));
       resolveSavedLink(clone, action, 'subcategoryId', linkableSubcategories(fields, category, categories, context.subcategories));
-      const subcategory = findUnique(subcategories, fields.subcategoryId, fields.subcategoryName, item => item.name);
+      const subcategory = findUnique(subcategories, fields.subcategoryId, fields.subcategoryRef ? undefined : fields.subcategoryName, item => item.name);
       fields.accountId = account?.id ?? (fields.accountId === null ? null : undefined);
       fields.categoryId = category?.id ?? subcategory?.categoryId ?? (fields.categoryId === null ? null : undefined);
       fields.subcategoryId = subcategory?.id ?? (fields.subcategoryId === null ? null : undefined);
@@ -544,7 +557,9 @@ export function normalizeAiCommandPlan(
       );
       const category = findUnique(compatibleCategories, action.fields.categoryId, action.fields.categoryName, item => item.name);
       resolveSavedLink(clone, action, 'subcategoryId', linkableSubcategories(action.fields, category, linkedCategories, context.subcategories));
-      const subcategory = findUnique(context.subcategories, action.fields.subcategoryId, action.fields.subcategoryName, item => item.name);
+      // Risk 52 (fase 3): a linked new subcategory may share its name with one of another category.
+      const subcategoryName = action.fields.subcategoryRef ? undefined : action.fields.subcategoryName;
+      const subcategory = findUnique(context.subcategories, action.fields.subcategoryId, subcategoryName, item => item.name);
       if (account) action.fields.accountId = account.id;
       else if (action.fields.accountId && !action.fields.accountRef) action.fields.accountId = undefined;
       if (target) action.fields.targetAccountId = target.id;
@@ -556,6 +571,7 @@ export function normalizeAiCommandPlan(
         if (!action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = subcategory.categoryId;
       }
       else if (action.fields.subcategoryId && !action.fields.subcategoryRef) action.fields.subcategoryId = undefined;
+      if (action.operation === 'create') dropForeignSubcategory(clone, action, context);
       // Keep invalid supplied dates so clarification cannot silently erase an edit.
       if (action.fields.amount !== undefined && action.fields.amount !== null && action.fields.amount <= 0) action.fields.amount = undefined;
     } else if (action.entity === 'subcategory') {
@@ -565,6 +581,8 @@ export function normalizeAiCommandPlan(
       else if (action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = undefined;
     }
   }
+  // Again: a link dropped above may leave its record unused, and a second pass must not change the plan.
+  dropUnusedAnswerRecords(clone);
   return clone;
 }
 
@@ -597,6 +615,7 @@ function categoryOptions(categories: Category[], transactionType?: TransactionTy
     .map(category => option(`${category.name} · ${category.type === 'income' ? 'Ingreso' : 'Gasto'}`, category.id));
 }
 
+/** A category the plan will create has no saved subcategories: its reference matches none (risk 52). */
 function subcategoryOptions(subcategories: Subcategory[], categoryId?: string | null): AiClarificationOption[] {
   return subcategories
     .filter(item => item.isActive && (!categoryId || item.categoryId === categoryId))
@@ -777,7 +796,7 @@ export function buildClarificationQuestions(
           ...categoryOptions(context.categories, action.fields.transactionType), option('Sin categoría', '__none__'),
         ]);
         addQuestion(questions, plan, action, 'subcategoryId', '¿Qué subcategoría corresponde? Si no aparece, escribe un nombre para crearla.', 'string', [
-          ...subcategoryOptions(context.subcategories, action.fields.categoryId), option('Sin subcategoría', '__none__'),
+          ...subcategoryOptions(context.subcategories, action.fields.categoryId ?? action.fields.categoryRef), option('Sin subcategoría', '__none__'),
         ], true);
       }
       addQuestion(questions, plan, action, 'notes', '¿Quieres agregar notas?', 'string', [option('No aplica', '__none__')], true);
@@ -945,10 +964,11 @@ export function applyClarificationAnswer(
       }
     } else {
       const { categoryId } = links;
+      const parent = categoryId ?? action.fields.categoryRef;
       const matches = context.subcategories.filter(subcategory =>
         subcategory.isActive &&
         normalized(subcategory.name) === normalizedName &&
-        (!categoryId || subcategory.categoryId === categoryId),
+        (!parent || subcategory.categoryId === parent),
       );
       if (matches.length === 1) {
         action.fields.subcategoryId = matches[0]?.id;
@@ -1137,13 +1157,19 @@ function editableOptions(
       : []),
     ...(action.entity === 'transaction' || action.entity === 'subscription' ? [option('Sin categoría', '__none__')] : []),
   ];
-  if (field === 'subcategoryId') return [
-    ...subcategoryOptions(context.subcategories, action.entity === 'transaction' || action.entity === 'subscription' ? action.fields.categoryId : undefined),
-    ...plan.actions.flatMap(candidate => candidate.entity === 'subcategory' && candidate.clientRef
-      ? [option(`${candidate.fields.name ?? 'Subcategoría nueva'} · se creará con este lote`, `__ref__${candidate.clientRef}`)]
-      : []),
-    option('Sin subcategoría', '__none__'),
-  ];
+  if (field === 'subcategoryId' && (action.entity === 'transaction' || action.entity === 'subscription')) {
+    const { categoryId, categoryRef, subcategoryId, subcategoryRef } = action.fields;
+    const parent = (action.entity === 'transaction' ? savedMovementLinks(action, context).categoryId : categoryId) ?? categoryRef;
+    return [
+      // The current one stays listed, or the review would show its internal ID.
+      ...subcategoryOptions(context.subcategories.filter(item => item.id === subcategoryId || !parent || item.categoryId === parent)),
+      ...plan.actions.flatMap(candidate => candidate.entity === 'subcategory' && candidate.clientRef
+        && (candidate.clientRef === subcategoryRef || (candidate.fields.categoryId ?? candidate.fields.categoryRef) === parent)
+        ? [option(`${candidate.fields.name ?? 'Subcategoría nueva'} · se creará con este lote`, `__ref__${candidate.clientRef}`)]
+        : []),
+      option('Sin subcategoría', '__none__'),
+    ];
+  }
   if (field === 'transferTaxCharged' || field === 'recurringIncomeEnabled') return [option('Sí', 'true'), option('No', 'false')];
   if (field === 'recurringIncomeFrequency') return [option('Quincenal', 'biweekly'), option('Mensual', 'monthly'), option('Día específico', 'specificDay')];
   if (field === 'recurringIncomeType') return [option('Salario', 'salary'), option('Mesada', 'allowance'), option('Negocio', 'business'), option('Otro', 'other')];

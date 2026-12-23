@@ -98,6 +98,10 @@ export async function readCurrentManualTransaction(
   return row ? rowToTransaction(row) : undefined;
 }
 
+// Risk 54 (fase 3): a subcategory of another category is dropped. Takes the new category twice.
+const SET_CATEGORY = `category_id = ?, subcategory_id = CASE
+  WHEN subcategory_id IN (SELECT id FROM subcategories WHERE category_id = ?) THEN subcategory_id END`;
+
 export function createSqliteTransactionRepository(
   database: SmartFinSQLiteDatabase,
 ): SqliteTransactionRepository {
@@ -271,14 +275,14 @@ export function createSqliteTransactionRepository(
     },
     updateTransactionCategory: async (id, categoryId) => {
       await database.executeSql(
-        'UPDATE transactions SET category_id = ?, updated_at = ? WHERE id = ?;',
-        [categoryId, new Date().toISOString(), id]
+        `UPDATE transactions SET ${SET_CATEGORY}, updated_at = ? WHERE id = ?;`,
+        [categoryId, categoryId, new Date().toISOString(), id]
       );
     },
     updateTransactionsCategoryByDescription: async (description, categoryId) => {
       await database.executeSql(
-        'UPDATE transactions SET category_id = ?, updated_at = ? WHERE description = ? OR merchant_name = ?;',
-        [categoryId, new Date().toISOString(), description, description]
+        `UPDATE transactions SET ${SET_CATEGORY}, updated_at = ? WHERE description = ? OR merchant_name = ?;`,
+        [categoryId, categoryId, new Date().toISOString(), description, description]
       );
     },
     saveMerchantMapping: async (rawMerchantText, categoryId) => {

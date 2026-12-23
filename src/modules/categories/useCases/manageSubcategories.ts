@@ -68,6 +68,10 @@ export async function updateSubcategory(
   if (!current) {
     throw new Error('No se encontro la subcategoria para modificar.');
   }
+  // Risk 53 (fase 3): its movements and subscriptions keep their category, so moving it would leave wrong pairs.
+  if (current.categoryId !== input.categoryId && await repository.isSubcategoryInUse(id)) {
+    throw new Error(`No se puede mover «${current.name}» a otra categoría: ya la usan movimientos o suscripciones.`);
+  }
   const updated: Subcategory = {
     ...current,
     categoryId: input.categoryId,
