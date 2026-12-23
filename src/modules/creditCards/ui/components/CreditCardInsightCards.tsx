@@ -181,10 +181,16 @@ export function StatementTransactionsSection({
   card: CreditCardSummary;
   palette: CreditCardsPalette;
 }) {
+  const start = formatShortDate(card.period.start).toLowerCase();
+  const end = formatShortDate(card.period.end).toLowerCase();
+
   return (
     <View style={styles.installmentsSection}>
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: palette.text }]}>Movimientos del periodo</Text>
+        <View style={styles.statementTransactionText}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Movimientos del periodo</Text>
+          <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>{start} – {end}</Text>
+        </View>
         <Text style={[styles.sectionAction, { color: palette.primary }]}>
           {card.recentTransactions.length}
         </Text>
@@ -192,7 +198,7 @@ export function StatementTransactionsSection({
       {card.recentTransactions.length === 0 ? (
         <View style={[styles.emptyInstallments, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.emptyBody, { color: palette.muted }]}>
-            No hay movimientos asociados a este periodo.
+            No hay movimientos entre el {start} y el {end}.
           </Text>
         </View>
       ) : (

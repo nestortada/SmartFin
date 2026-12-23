@@ -89,6 +89,8 @@ export type CreditCardSummary = {
   /** Undefined when the card has no rate: there is nothing to simulate with. */
   minimumPaymentSimulation?: CreditCardMinimumPaymentSimulation;
   nextPaymentAmount: number;
+  /** Dates of `recentTransactions`: the pending statement or, without one, the current billing cycle. */
+  period: { start: ISODateString; end: ISODateString };
   recentTransactions: Transaction[];
   totalLimit: number;
   usedCredit: number;

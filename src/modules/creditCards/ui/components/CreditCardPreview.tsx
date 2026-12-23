@@ -93,6 +93,7 @@ export function buildPreviewCardFromForm(form: CreditCardFormState): CreditCardS
     availableCredit: previewAmount(form.creditLimit),
     installments: [],
     nextPaymentAmount: 0,
+    period: { start: '', end: '' },
     recentTransactions: [],
     totalLimit: previewAmount(form.creditLimit),
     usedCredit: 0,
