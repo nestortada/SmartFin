@@ -7,7 +7,7 @@ description: Protocolo para validar el diseño de una pantalla de SmartFin en el
 
 Produce evidencia de cómo se ve y se comporta una pantalla. Las reglas que se comprueban están en `smartfin-design-system`.
 
-**Estado a 2026-12-23:** protocolo escrito y no ejecutado. Su primera ejecución, sobre Inicio, es la línea base de la etapa 4.1.
+**Estado a 2026-12-23:** ejecutado por primera vez en la etapa 4.1 (emulador API 35, claro y oscuro, letra 2,0): [línea base](../../../docs/fase-4/LINEA_BASE.md). TalkBack sigue sin hacerse.
 
 ## Antes de empezar
 
@@ -29,11 +29,11 @@ Los comandos exactos están en [comandos](references/commands.md). Repite por pa
 | 5 | Contraste | ≥ 4,5:1 en texto; ≥ 3:1 en texto grande e iconos |
 | 6 | Árbol de accesibilidad | Cada control tiene rol y etiqueta |
 | 7 | TalkBack, a mano | Orden lógico, importes con su significado, sin trampas de foco |
-| 8 | Frames al hacer scroll | Frente a la línea base: `p95` ≤ +2 ms y janky frames ≤ +2 puntos |
+| 8 | Frames al hacer scroll | Frente a la línea base: `p95` ≤ +2 ms y janky frames ≤ +2 puntos (en el emulador, ver «Frames») |
 
 - **Contraste:** calcula con los colores del código y `contrastRatio` de `__tests__/helpers/contrast.ts`. Un color tomado de un PNG incluye suavizado: sirve para localizar, no para aprobar.
 - **TalkBack** lo hace una persona. El árbol de accesibilidad no demuestra el orden de lectura ni lo que se oye.
-- **Frames:** solo valen en build release, con la misma lista sintética y el mismo recorrido que la línea base. Un número suelto o de debug no acepta ni rechaza nada.
+- **Frames:** solo valen en build release, con la misma lista sintética y el mismo recorrido que la línea base. Un número suelto o de debug no acepta ni rechaza nada. En el emulador de la 4.1, tres repeticiones seguidas ya variaban 8 ms en `p95` y 9 puntos en janky frames: ahí una diferencia menor que esa no demuestra nada; el umbral de +2 exige un dispositivo físico autorizado.
 
 ## Al terminar
 
