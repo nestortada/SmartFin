@@ -114,6 +114,12 @@ Puntos a respetar:
 - Las skills de terceros no se instalan en bloque. Se copia solo lo necesario, revisado y fijado en `skills-lock.json`.
 - Un MCP que manda capturas a un modelo expone lo que haya en pantalla: solo datos sintéticos.
 
+**Ajustes aprobados por el propietario (2026-12-23)**; prevalecen sobre la tabla anterior. Motivos en `INVESTIGACION.md` §3.
+1. El hook pide `design-reviewer` solo en `src/modules/*/ui/`, `src/shared/(components|theme)/`, `src/navigation/` y `src/app/`.
+2. En 4.0B entran la guardia de colores literales y la función de contraste con casos sembrados; el contraste de los tokens se mide en 4.4.
+3. `smartfin-design` tiene solo `audit`, con las capturas hechas antes por la sesión. Sin `implement`.
+4. La ejecución de `smartfin-design-validation` sobre Inicio pasa a 4.1.
+
 ### 4.1 Línea base y diseño objetivo (solo lectura)
 `/verificar`; reconfirmar §1 y §7; capturas de todas las pantallas; `gfxinfo` de scroll en Movimientos e Inicio;
 auditoría con `design-reviewer`. Entregable: 2 o 3 propuestas visuales de Inicio, Movimientos y Agregar.
@@ -181,7 +187,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 
 | Etapa | Estado | Rama / commit | Notas |
 |---|---|---|---|
-| 4.0A Investigación | Hecha (2026-12-23), pendiente de tu revisión | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8); 4 ajustes propuestos para 4.0B |
+| 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Recomienda no añadir MCP (D-U8, pendiente); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Pendiente | | PR propio |
 | 4.1 Línea base y diseño | Pendiente | | |
 | 4.2 Correcciones | Pendiente | | |
