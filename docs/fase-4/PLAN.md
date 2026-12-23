@@ -186,7 +186,7 @@ Dividida por el propietario (2026-12-23) en tres etapas, en este orden. En cada 
 
 - **4.2A1 Altas:** §7.A completo: «Registrar pago», punto decimal, carrusel de débito y «Guardar regla automática» (D-U11).
 - **4.2A2 Cambios observables:** centavos, tasa y «Movimientos del periodo» (§7.B, con los requisitos de §2.1), el contraste de acciones y controles en ambos temas, midiendo antes de corregir (§7.B), y el mojibake de §7.C.
-- **4.2B IA:** riesgos 51, 31 (residuo) y 45, en ese orden (D-U6), y el uso de `paymentMethod` de §7.C.
+- **4.2B IA:** riesgos 51, 31 (residuo) y 45, en ese orden (D-U6), y dos puntos de §7.C: el uso de `paymentMethod` y el rechazo de tasas negativas en el asistente.
 
 El resto de §7.C se corrige al migrar cada pantalla en 4.6, con su reproducción y en un commit separado (propietario, 2026-12-23).
 
@@ -241,7 +241,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
   - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue: `themeColors.text` pisa `modalOptionActive`. `FilterModals.tsx:260` compara además con «CrÃ©d».
   - Riesgos por comprobar (`design-reviewer`): en oscuro, el aro del color elegido casi no contrasta con la muestra pastel (≈1,2–1,5), aunque sí con el fondo; «Guardar cuotas» puede salirse con 36 cuotas sin intereses (`InstallmentPickerModal` sin scroll); la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima.
-  - El asistente acepta una tasa negativa (no valida el signo). El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
+  - **(4.2B)** El asistente acepta una tasa negativa (no valida el signo); debe rechazarla. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
   - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas, la fila «Pago de tarjeta» deja un bloque vacío enorme y el saldo de Movimientos se corta. Con centavos, el texto partido es más largo.
   - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
   - «Adjuntar Recibo» no hace nada al tocarlo; `AddTransactionModal.tsx` conserva un bloque muerto `{false ? …}`.
@@ -392,8 +392,8 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
 | 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9). Fusión autorizada con la CI en verde | PR #19 | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
 | 4.2A1 Altas | Fusionada (2026-12-23) | PR #20, `74c3f382`. `fase-4-2a1-altas`: `4af16d8e`, `261051b3`, `6ad9df96`, `fa3c95d5` | Los cuatro fallos corregidos, con prueba previa en rojo y antes/después en API 35. Regla del punto aprobada: al final del texto vale como coma; en medio se ignora; un tercer decimal se ve y se rechaza. Límites: pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505); una tilde distinta es otro comercio. Tema claro comprobado: funciona, con cuatro contrastes previos que pasan a la 4.2A2. Sin comprobar: TalkBack y teléfono |
-| 4.2A2 Centavos, tasa y periodo | Hecha (2026-12-23); sin PR ni fusión | `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 2 aprobados y 2 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
-| 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6). Incluye `paymentMethod`. Falta cerrar el límite del 31 (§7) |
+| 4.2A2 Centavos, tasa y periodo | Hecha (2026-12-23); en PR, sin fusionar | `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 1 aprobado y 3 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
+| 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6). Incluye `paymentMethod` y el rechazo de tasas negativas en el asistente (§7.C). Falta cerrar el límite del 31 (§7) |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |
