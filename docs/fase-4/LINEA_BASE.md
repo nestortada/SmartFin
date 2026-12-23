@@ -83,7 +83,13 @@ Las tres respetan D-U5, cifras tabulares (Manrope las incluye), contenido opaco 
 
 \* Sin contar importe y descripción: Agregar, categoría, Guardar. Suponen proponer la última cuenta usada, un comportamiento nuevo que debes aprobar.
 
-**Recomiendo A.** Responde a los tres objetivos del plan con el menor cambio y sus bloques aguantan mejor la letra grande. De B tomaría la rejilla de categorías, que enseña ocho sin desplazarse. Las maquetas no se han probado con letra máxima.
+**Recomiendo A.** Responde a los tres objetivos del plan con el menor cambio y sus bloques aguantan mejor la letra grande. De B tomaría la rejilla de categorías, que enseña ocho sin desplazarse.
+
+**Ajustes tras elegir A (2026-12-23).** `propuesta-a` incluye D-U9 y los centavos; `propuesta-a-max` es la misma con letra 2,0 y 320 dp. Una comprobación automática no encontró textos cortados ni controles menores de 48 dp (el carrusel de filtros se desplaza a propósito). Es HTML: falta repetirlo en la app. Lo que enseñó, para 4.4 a 4.6:
+- El importe grande debe encoger hasta caber: `$ 114.421.650,50` baja de 41 a 32 px con letra máxima.
+- Con letra máxima no caben los nombres en la barra: quedan solo iconos, con etiqueta para TalkBack.
+- Con letra máxima y teclado abierto hay que desplazarse para llegar a «Guardar gasto».
+- Una categoría de «Más» cuesta 4 toques: el objetivo de 3 se cumple solo con las que están a la vista.
 
 ## 5. No comprobado
 
