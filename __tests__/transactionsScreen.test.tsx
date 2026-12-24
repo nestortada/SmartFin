@@ -320,6 +320,35 @@ test.each([
   } finally { f.close(); }
 });
 
+// Stage 4.2B (§7.C): the payment method comes from paymentMethod, as in the balances, never from the prefix of the note. The
+// owner decided that an old movement without it counts as debit unless its account is a credit card.
+test.each([
+  ['credit whose note says debit', 'credit', 'Débito • Mercado', 'bank-a', 'Crédito'],
+  ['debit whose note says credit', 'debit', 'Crédito • Salario', 'bank-a', 'Débito'],
+  ['no method on a bank account, with a credit note', null, 'Crédito • Mercado', 'bank-a', 'Débito'],
+  ['no method on a bank account, with a note with broken encoding', null, 'CrÃ©dito â€¢ Mercado', 'bank-a', 'Débito'],
+  ['no method on a credit card', null, 'Débito • Mercado', 'card', 'Crédito'],
+])('the card, the quick picker and the form agree on a movement with %s', async (_label, paymentMethod, notes, accountId, expected) => {
+  const f = await setup([movement('method', '2026-10-10T12:00:00.000Z', { payment_method: paymentMethod, notes })], sql => {
+    sql.native.exec(`INSERT INTO accounts (id,name,type,status,currency,balance_amount,debt_balance_amount,created_at,updated_at)
+      VALUES ('card','Visa','creditCard','active','COP',0,0,'2026-01-01','2026-01-01');
+      UPDATE transactions SET account_id='${accountId}' WHERE id='method';`);
+  });
+  try {
+    const before = f.sqlite.query('SELECT * FROM transactions').rows.raw();
+    const card = f.view.root.findByType(TransactionCard);
+    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join('')).filter(text => /bito|dito/.test(text))).toEqual([`💳 ${expected}`]);
+    await act(async () => card.props.onShowOpTypeDropdown(card.props.tx));
+    const options = f.view.root.findByType(InlineOpTypeModal).findAll(node => typeof node.type === 'string' && node.props.accessibilityState);
+    expect(options.filter(node => node.props.accessibilityState?.selected).map(node => node.findByType(Text).props.children)).toEqual([`💳 ${expected}`]);
+    await act(async () => f.view.root.findByType(InlineOpTypeModal).props.onClose());
+    await act(async () => card.props.onPress(card.props.tx));
+    await act(async () => f.view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
+    expect(f.view.root.findByType(AddTransactionModal).props.newOperationType).toBe(expected);
+    expect(f.sqlite.query('SELECT * FROM transactions').rows.raw()).toEqual(before);
+  } finally { f.close(); }
+});
+
 test('an obsolete form explains the conflict without overwriting the changed movement', async () => {
   const alert = jest.spyOn(Alert, 'alert');
   const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);

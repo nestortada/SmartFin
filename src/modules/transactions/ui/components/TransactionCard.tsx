@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Transaction } from '../../types';
-import { formatCOP } from '../transactionsScreenFormatters';
+import { formatCOP, getOperationType } from '../transactionsScreenFormatters';
 
 type ThemeColors = {
   border: string;
@@ -92,30 +92,9 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
     return acc ? acc.name : 'Cuenta';
   };
 
-  const getOperationType = (transaction: Transaction) => {
-    if (transaction.paymentMethod === 'credit') {
-      return 'credit';
-    }
-    const account = accounts.find(candidate => candidate.id === transaction.accountId);
-    if (account?.type === 'creditCard') {
-      return 'credit';
-    }
-
-    if (
-      transaction.notes?.startsWith('Credito •') ||
-      transaction.notes?.startsWith('Crédito •') ||
-      transaction.notes?.startsWith('CrÃ©dito â€¢') ||
-      transaction.notes?.startsWith('CrÃƒÂ©dito Ã¢â‚¬Â¢')
-    ) {
-      return 'credit';
-    }
-
-    return 'debit';
-  };
-
   const catInfo = getCategoryInfo(tx.categoryId);
   const isIncome = tx.direction === 'inflow';
-  const operationType = getOperationType(tx);
+  const operationType = getOperationType(tx, accounts);
 
   return (
     <Pressable
@@ -161,11 +140,11 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
               },
             ]}>
             <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-              {operationType === 'credit' ? '💳 Crédito' : '💳 Débito'}
+              {`💳 ${operationType}`}
             </Text>
           </Pressable>
 
-          {operationType === 'credit' ? (
+          {operationType === 'Crédito' ? (
             <Pressable
               onPress={() => onEditInstallments(tx)}
               style={[

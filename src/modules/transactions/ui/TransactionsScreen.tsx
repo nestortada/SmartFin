@@ -62,6 +62,7 @@ import {
   formatAmountInputForForm,
   formatCOP,
   formatTransactionDateHeader,
+  getOperationType,
   groupTransactionsByDate,
   type TransactionDateGroup,
 } from './transactionsScreenFormatters';
@@ -407,18 +408,6 @@ export function TransactionsScreen({
     setInterestFreeInstallmentCount(installmentDetails.interestFreeInstallmentCount);
   };
 
-  const getOperationTypeFromTransaction = (tx: Transaction): 'Débito' | 'Crédito' => {
-    const account = accounts.find(candidate => candidate.id === tx.accountId);
-    if (tx.paymentMethod === 'credit') {
-      return 'Crédito';
-    }
-    if (account?.type === 'creditCard' || tx.notes?.startsWith('Crédito •')) {
-      return 'Crédito';
-    }
-
-    return 'Débito';
-  };
-
   const openEditTransactionForm = async (tx: Transaction) => {
     const formOptions = await readFormOptions(tx);
     if (!formOptions) return;
@@ -434,7 +423,7 @@ export function TransactionsScreen({
     setTransferTaxCharged(formOptions.transferTaxCharged);
     setNewCreditCardHint(tx.creditCardHint ?? '');
     setNewNotes(cleanNotesForForm(tx.notes));
-    setNewOperationType(getOperationTypeFromTransaction(tx));
+    setNewOperationType(getOperationType(tx, accounts));
     setCreditInstallmentCount(formOptions.installmentCount);
     setHasInterestFreeInstallments(Boolean(formOptions.interestFreeInstallmentCount));
     setInterestFreeInstallmentCount(formOptions.interestFreeInstallmentCount);
@@ -1137,6 +1126,7 @@ export function TransactionsScreen({
 
       <InlineOpTypeModal
         tx={selectedTxForOpType}
+        operationType={selectedTxForOpType ? getOperationType(selectedTxForOpType, accounts) : undefined}
         onClose={() => setSelectedTxForOpType(null)}
         isDark={isDark}
         themeColors={themeColors}
