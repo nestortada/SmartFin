@@ -16,7 +16,7 @@ jest.mock('rn-speech-recognition', () => ({
   useSpeechRecognitionEvent: jest.fn(),
 }));
 import React from 'react';
-import { AppState, Text, TextInput } from 'react-native';
+import { AppState, ScrollView, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { installFakeSecretsModule } from './helpers/fakeSecretsModule';
@@ -33,7 +33,7 @@ import { AiAssistantScreen } from '../src/modules/transactions/ui/AiAssistantScr
 import {
   applyClarificationAnswer, buildClarificationQuestions, describeAiAction, normalizeAiCommandPlan,
 } from '../src/modules/transactions/useCases/aiCommandPlanner';
-import { buildGeminiRevisionPrompt } from '../src/services/geminiCommandService';
+import { buildGeminiRevisionPrompt, GEMINI_QUOTA_MESSAGE } from '../src/services/geminiCommandService';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 
 jest.setTimeout(30000);
@@ -448,6 +448,22 @@ describe('7(c) a cancelled draft stays cancelled', () => {
       expect(textNodes(view, 'Gemini está revisando el borrador con el contexto anterior...')).toHaveLength(0);
       expect(textNodes(view, 'Cancelar borrador')).toHaveLength(0);
       expect(f.native.prepare('SELECT id FROM ai_command_drafts').all()).toEqual([]);
+    } finally { await act(async () => view.unmount()); f.native.close(); }
+  });
+
+  test('acceptance: a failed correction scrolls to its message, which is below the review, every time', async () => {
+    const { f, view } = await openReview();
+    try {
+      await press(view, 'Responder/Corregir');
+      await act(async () => { view.root.findByType(TextInput).props.onChangeText('cambia el nombre'); });
+      const scrollToEnd = jest.fn();
+      view.root.findAllByType(ScrollView)[0]!.instance.scrollToEnd = scrollToEnd;
+      for (const times of [1, 2]) {
+        await press(view, 'Enviar corrección');
+        await act(async () => { await new Promise<void>(resolve => { setTimeout(resolve, 400); }); });
+        expect(textNodes(view, GEMINI_QUOTA_MESSAGE)).toHaveLength(1);
+        expect(scrollToEnd).toHaveBeenCalledTimes(times);
+      }
     } finally { await act(async () => view.unmount()); f.native.close(); }
   });
 
