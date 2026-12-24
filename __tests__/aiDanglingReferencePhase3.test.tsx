@@ -907,6 +907,9 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
       test.each<[string, Record<string, unknown>, string[], string[]]>([
         ['an edit next to its new name does not ask', { fields: { description: 'Desayuno' }, targetName: 'Desayuno' }, ['Almuerzo', 'Cena'], []],
         ['an edit next to a new name that another one already has asks', { fields: { description: 'Cena' }, targetName: 'Cena' }, ['Almuerzo', 'Cena'], ['targetId']],
+        ['an edit next to part of the name of another one asks', { targetName: 'cena' }, ['Almuerzo', 'Cena con Ana'], ['targetId']],
+        ['an edit next to a new name that is part of another one does not ask', { fields: { description: 'Cena' }, targetName: 'Cena' }, ['Almuerzo', 'Cena con Ana'], []],
+        ['an edit next to part of its own name, shared by another one, does not ask', { targetName: 'Almuer' }, ['Almuerzo', 'Almuerzo con Ana'], []],
         ['an edit next to its own name, shared by another one, does not ask', { targetName: 'almuerzo' }, ['Almuerzo', 'Almuerzo'], []],
         ['a deletion next to its own name, shared by another one, does not ask', { ...removal, targetName: 'almuerzo' }, ['Almuerzo', 'Almuerzo'], []],
         ['a deletion next to a blank name does not ask', { ...removal, targetName: ' ' }, ['Almuerzo', 'Cena'], []],
@@ -941,6 +944,8 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         ['the name of several other movements asks', 'Cena', ['Almuerzo', 'Cena', 'Cena'], '', ['targetId']],
         ['the name of a movement the assistant cannot edit asks', 'Cena', ['Almuerzo', 'Cena'], "UPDATE transactions SET type = 'creditCardPayment' WHERE id = 'two'", ['targetId']],
         ['the merchant of another movement asks', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'two'", ['targetId']],
+        ['part of the merchant of another movement asks', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café Central' WHERE id = 'two'", ['targetId']],
+        ['part of its own merchant, shared by another one, does not ask', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café Central'", []],
         ['its own merchant does not ask', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'one'", []],
       ])('acceptance: a stored edit whose ID is next to %s', async (_label, targetName, names, sql, asked) => {
         const s = await openStored({ targetName }, names, sql);

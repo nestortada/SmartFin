@@ -379,8 +379,13 @@ function resolveTarget(action: AiCommandAction, context: AiPlanningContext, answ
       normalized(`${transaction.description} ${transaction.amount} ${transactionDateKey(transaction)}`) === expected;
     if (byId) {
       if (!normalized(action.targetName) || isNamed(byId)) return byId.id;
-      // Owner's rule (2026-12-24): a name of another movement asks which one. An unknown name may be the new one, except in a deletion.
-      return action.operation === 'delete' || context.transactions.some(isNamed) ? undefined : byId.id;
+      const isPartlyNamed = (transaction: Transaction) =>
+        normalized(transaction.description).includes(expected) || normalized(transaction.merchantName).includes(expected);
+      // Owner's rule (2026-12-24): a deletion asks unless the name is exactly its own. An edit asks if it is the name of another movement,
+      // or part of one and neither part of its own nor the new description.
+      const mayBePartial = normalized(action.fields.description) !== expected && !isPartlyNamed(byId);
+      const isAnother = (transaction: Transaction) => isNamed(transaction) || (mayBePartial && isPartlyNamed(transaction));
+      return action.operation === 'delete' || context.transactions.some(isAnother) ? undefined : byId.id;
     }
     if (!expected) return undefined;
     const matches = supported.filter(isNamed);
