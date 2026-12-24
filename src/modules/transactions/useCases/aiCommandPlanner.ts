@@ -770,6 +770,27 @@ export function movesAnsweredAction(
   });
 }
 
+/**
+ * Owner's rule (2026-12-24): Gemini may take «no, era Cena» as a new name. When a correction brings a description that is the exact name of
+ * another saved movement, the edit loses its target, so the app asks which one, or rejects the correction if the action has answers.
+ */
+export function clearTargetsRenamedToAnother(current: AiCommandPlan, revised: AiCommandPlan, context: AiPlanningContext): void {
+  for (const action of revised.actions) {
+    if (action.entity !== 'transaction' || action.operation !== 'update') continue;
+    const name = normalized(action.fields.description);
+    const before = current.actions.find(item => item.id === action.id);
+    const target = resolveTarget(action, context, revised.answeredFields);
+    if (!name || !target) continue;
+    // The draft already gave this name to this same movement.
+    if (before?.entity === 'transaction' && normalized(before.fields.description) === name
+      && resolveTarget(before, context, current.answeredFields) === target) continue;
+    const named = context.transactions.filter(item => normalized(item.description) === name || normalized(item.merchantName) === name);
+    if (!named.length || named.some(item => item.id === target)) continue;
+    action.targetId = undefined;
+    action.targetName = undefined;
+  }
+}
+
 function targetOptions(action: AiCommandAction, context: AiPlanningContext): AiClarificationOption[] {
   if (action.entity === 'transaction') return transactionOptions(context.transactions);
   if (action.entity === 'debitAccount') return accountOptions(context.accounts.filter(isAiDebitAccountTarget));

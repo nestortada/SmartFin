@@ -931,6 +931,88 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         } finally { await s.close(); }
       });
 
+      // The real Gemini took «no, era Cena» as a new name (2026-12-24): same ID, its own name and the other one's as description.
+      const amounts = (s: Opened) => s.native.prepare('SELECT id, description, amount FROM transactions ORDER BY id').all();
+      test.each<[string, string, unknown[]]>([
+        ['the other movement', 'two', [{ id: 'one', description: 'Almuerzo', amount: 250000 }, { id: 'two', description: 'Cena', amount: 2005 }]],
+        ['the same one, to rename it', 'one', [{ id: 'one', description: 'Cena', amount: 2005 }, { id: 'two', description: 'Cena', amount: 250000 }]],
+      ])('acceptance: a correction whose new description is the name of another movement asks once; answering %s', async (_label, answer, expected) => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          expect(s.current().questions).toEqual([]);
+          const before = ledger(s);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await act(async () => { await s.current().confirm(); });
+          expect(ledger(s)).toEqual(before);
+          await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, answer); });
+          expect(s.current().questions).toEqual([]);
+          await s.confirm();
+          expect(amounts(s)).toEqual(expected);
+          expect(s.balance('Banco')).toBe(747995);
+        } finally { await s.close(); }
+      });
+
+      test.each<[string, Record<string, unknown>, Record<string, unknown>, string[]]>([
+        ['is part of the name of another one', { amount: 2005 }, { amount: 2005, description: 'Cena' }, ['Almuerzo', 'Cena con Ana']],
+        ['is its own, shared by another one', { amount: 2005 }, { amount: 2005, description: 'almuerzo' }, ['Almuerzo', 'Almuerzo']],
+        ['was already in the draft', { description: 'Cena' }, { amount: 2005, description: 'Cena' }, ['Almuerzo', 'Cena']],
+      ])('a correction whose description %s does not ask', async (_label, fields, revised, names) => {
+        const start = { ...same, targetName: 'Almuerzo' };
+        const s = await openTwo({ ...start, fields }, names);
+        try {
+          await revise(s, { ...start, fields: revised });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions).toEqual([]);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a second correction does not remove the pending question about a description taken from another movement', async () => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          const before = ledger(s);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Cena' }, targetName: 'Cena' });
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await act(async () => { await s.current().confirm(); });
+          expect(ledger(s)).toEqual(before);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a correction that moves the edit to another movement but keeps the name of the previous one asks', async () => {
+        const start = { ...same, fields: { amount: 2005, description: 'Cena' }, targetId: 'two', targetName: 'Cena' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          expect(s.current().questions).toEqual([]);
+          await revise(s, { ...start, targetId: 'one', targetName: 'Almuerzo' });
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a correction whose new description is the merchant of another movement asks', async () => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openStored(start, ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'two'");
+        try {
+          expect(s.current().questions).toEqual([]);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Café' } });
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: with answers, a correction whose new description is the name of another movement is rejected', async () => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          await s.edit('accountId', 'target');
+          await expectRejected(s, { ...start, fields: { accountId: 'target', amount: 2005, description: 'Cena' } });
+        } finally { await s.close(); }
+      });
+
       // The draft opens with the contradiction already stored, as one saved before the rule would.
       const openStored = (action: Record<string, unknown>, names: string[], sql: string) => open(async s => {
         for (const [index, id] of ['one', 'two', 'three'].slice(0, names.length).entries()) {
