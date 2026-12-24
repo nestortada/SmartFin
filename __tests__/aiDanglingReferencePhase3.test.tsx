@@ -721,7 +721,8 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
 
     test.each([
       ['a movement to create', 'create', 'targetId'], ['another movement', 'update', 'targetId'], ['another movement, named without its ID,', 'update', 'targetName'],
-    ] as const)('risk 45, acceptance: «Sin categoría» chosen for %s does not empty this one', async (_label, operation, targetField) => {
+      ['another movement, with a deletion in between,', 'update', 'targetId'],
+    ] as const)('risk 45, acceptance: «Sin categoría» chosen for %s does not empty this one', async (label, operation, targetField) => {
       let savedId = '', other = '';
       const s = await open(async prepared => {
         savedId = (await prepared.save({ categoryId: 'food', subcategoryId: 'rest' })).transaction.id;
@@ -741,6 +742,7 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         await reply({ operation, targetId: operation === 'update' ? other : undefined,
           fieldsJson: JSON.stringify({ accountId: 'bank', amount: 2005, date: '2026-10-10', description: 'Cena', transactionType: 'expense' }) });
         await s.edit('categoryId', '__none__');
+        if (label.includes('deletion')) await reply({ operation: 'delete', targetId: savedId, fieldsJson: '{}' });
         await reply({ operation: 'update', [targetField]: targetField === 'targetId' ? savedId : 'Uno', fieldsJson: JSON.stringify({ description: 'Cena' }) });
         expect([shown(s, 'categoryId'), shown(s, 'subcategoryId')]).toEqual(['Alimentación · Gasto', 'Restaurante']);
       } finally { await s.close(); }
@@ -827,6 +829,39 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         { entity: 'transaction', fields: { categoryId: 'category-2' }, id: 'a2', operation: 'update', targetId: 't' },
       ] } as never, context);
       expect(normalizeAiCommandPlan(once, context)).toEqual(once);
+    });
+
+    // The answers belong to the movement that was going to be created: they moved another one to a different account and category.
+    // Gemini is asked for the whole revised plan, so it may leave them out or repeat them.
+    const repeatedAnswers = { accountId: 'target', categoryId: 'home', notes: 'Otra nota', amount: 70000 };
+    test.each([
+      ['left out', {}],
+      ['repeated', repeatedAnswers],
+      ['repeated in the link', { accountRef: 'target', categoryRef: 'home', notes: 'Otra nota', amount: 70000 }],
+      ['repeated by name', { accountName: 'Destino', categoryName: 'Hogar', notes: 'Otra nota', amount: 70000 }],
+      ['repeated by ID and name', { accountId: 'target', accountName: 'Destino', categoryId: 'home', categoryName: 'Hogar' }],
+      ['repeated by link and name', { accountRef: 'target', accountName: 'Destino', categoryRef: 'home', categoryName: 'Hogar' }],
+      ['repeated next to the name of another category', { categoryId: 'home', categoryName: 'Alimentación' }],
+    ])('acceptance: the answers given for a new movement, %s by Gemini, do not reach a saved one', async (_label, repeated) => {
+      let savedId = '';
+      const s = await open(async prepared => {
+        savedId = (await prepared.save({ categoryId: 'food', subcategoryId: 'rest' })).transaction.id;
+        return planOf(movement({ amount: 90000, date: '2026-10-11', description: 'Nuevo', transactionType: 'expense' }));
+      });
+      try {
+        for (const [field, answer] of [['accountId', 'target'], ['categoryId', 'home'], ['subcategoryId', '__none__'], ['notes', 'Otra nota'], ['amount', '70000']] as const) await s.edit(field, answer);
+        const row = () => s.native.prepare('SELECT amount, notes FROM transactions').all();
+        const before = [s.balance('Banco'), s.balance('Destino'), row()];
+        const reply = { summary: 'Plan', actions: [{ entity: 'transaction', id: 'a2', operation: 'update', targetId: savedId, fieldsJson: JSON.stringify({ description: 'Cena', ...repeated }) }] };
+        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
+        await act(async () => { s.current().setInput('no, era cambiar la descripción del guardado'); });
+        await act(async () => { await s.current().reviseDraft(); });
+        expect(s.current().errorMessage).toBeUndefined();
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+        expect([s.balance('Banco'), s.balance('Destino'), row()]).toEqual(before);
+        expect(s.native.prepare('SELECT description FROM transactions').all()).toEqual([{ description: 'Cena' }]);
+      } finally { await s.close(); }
     });
 
     test('risk 45, acceptance: choosing a category after «Sin categoría» saves it', async () => {

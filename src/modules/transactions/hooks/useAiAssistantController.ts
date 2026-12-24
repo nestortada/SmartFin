@@ -18,6 +18,7 @@ import {
 } from '../repositories';
 import type {
   AiClarificationQuestion,
+  AiCommandAction,
   AiCommandDraft,
   AiPlanningContext,
 } from '../types';
@@ -116,6 +117,22 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
       }
     }
   }
+  // What was answered for a new record is not about the saved one that a correction points to instead, and Gemini repeats it
+  // because it is asked for the whole plan: the saved value stays, and the review shows it.
+  // shortcut: the same value requested on purpose is dropped too, set it in the review; ask again if that happens in practice.
+  const leavesNewRecord = (before?: AiCommandAction, after?: AiCommandAction) => before?.operation === 'create' && after?.operation !== 'create';
+  for (const answered of current.answeredFields) {
+    const actionId = answered.split('.')[0] ?? '';
+    const [before, after] = [current, revised].map(plan => plan.actions.find(action => action.id === actionId));
+    if (!before || !after || !leavesNewRecord(before, after)) continue;
+    const field = answered.slice(actionId.length + 1);
+    const [previous, fields] = [before.fields, after.fields] as Record<string, unknown>[];
+    const name = field.replace(/Id$/, 'Name');
+    const catalog = field === 'categoryId' ? context.categories : field === 'subcategoryId' ? context.subcategories : context.accounts;
+    const answeredName = catalog.find(item => item.id === previous![field])?.name;
+    for (const key of [field, ...(aliases[field] ?? [])]) if (fields![key] === previous![key]) fields![key] = undefined;
+    if (aliases[field] && answeredName && !fields![field] && normalized(fields![name] as string | undefined) === normalized(answeredName)) fields![name] = undefined;
+  }
   const revisedIds = new Set(revised.actions.map(action => action.id));
   const fieldValue = (plan: AiCommandDraft['plan'], actionId: string, field: string) =>
     (plan.actions.find(action => action.id === actionId)?.fields as Record<string, unknown> | undefined)?.[field];
@@ -125,7 +142,8 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     const field = answered.slice(actionId.length + 1);
     if (replaced.has(answered)) return false;
     const [before, after] = [current, revised].map(plan => plan.actions.find(action => action.id === actionId));
-    // Risk 45: a «Sin categoría» chosen for another movement, or for a new one, never empties this one.
+    if (leavesNewRecord(before, after)) return false;
+    // Risk 45: a «Sin categoría» chosen for another movement never empties this one.
     if ((field === 'categoryId' || field === 'subcategoryId') && fieldValue(current, actionId, field) === null && after?.operation === 'update'
       && (before?.operation !== 'update' || (after.targetId ? after.targetId !== before.targetId
         : after.targetName && ![before.targetName, context.transactions.find(item => item.id === before.targetId)?.description]
