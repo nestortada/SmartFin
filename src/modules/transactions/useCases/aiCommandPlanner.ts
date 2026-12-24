@@ -227,7 +227,10 @@ export function parseAiCommandPlan(value: unknown): AiCommandPlan {
   if (!isRecord(value) || !Array.isArray(value.actions)) {
     throw new Error('Gemini no devolvio un plan estructurado valido.');
   }
-  if (value.actions.length === 0 || value.actions.length > 20) {
+  if (value.actions.length === 0) {
+    throw new Error('El asistente no encontró ninguna operación. Indica qué quieres crear, cambiar o eliminar y su nombre.');
+  }
+  if (value.actions.length > 20) {
     throw new Error('El plan debe contener entre 1 y 20 operaciones.');
   }
   const actions = value.actions.map(parseAction);
