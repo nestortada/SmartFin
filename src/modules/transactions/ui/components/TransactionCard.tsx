@@ -27,6 +27,8 @@ type TransactionCardProps = {
     name: string;
     type?: string;
   }>;
+  /** From the saved plan; 1 without one. */
+  installmentCount: number;
   onEditInstallments: (tx: Transaction) => void;
   onShowOpTypeDropdown: (tx: Transaction) => void;
   onPress?: (tx: Transaction) => void;
@@ -38,6 +40,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   themeColors,
   categories,
   accounts,
+  installmentCount,
   onEditInstallments,
   onShowOpTypeDropdown,
   onPress,
@@ -110,19 +113,9 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
     return 'debit';
   };
 
-  const getInstallmentDetails = (transaction: Transaction) => {
-    const installmentMatch = transaction.notes?.match(/Cuotas:\s*(\d+)/i);
-    const installmentCount = Number(installmentMatch?.[1]) || 1;
-
-    return {
-      installmentCount,
-    };
-  };
-
   const catInfo = getCategoryInfo(tx.categoryId);
   const isIncome = tx.direction === 'inflow';
   const operationType = getOperationType(tx);
-  const installmentDetails = getInstallmentDetails(tx);
 
   return (
     <Pressable
@@ -183,7 +176,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
                 },
               ]}>
               <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-                {installmentDetails.installmentCount}x
+                {installmentCount}x
               </Text>
               <Text style={[styles.cardOpDropdownArrow, { color: themeColors.muted }]}>▾</Text>
             </Pressable>

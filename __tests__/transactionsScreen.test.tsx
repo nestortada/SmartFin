@@ -298,6 +298,28 @@ test('saving unchanged quick installment details retains paid installments and f
   } finally { f.close(); }
 });
 
+// Stage 4.2B, risk 31: the chip, the quick editor and the form read the saved plan, whatever the note says.
+test.each([
+  ['a plan', 6, '6x', '6'],
+  // Without a plan the purchase is a single charge: the note only fills the editors, where its value is visible.
+  ['no plan', undefined, '1x', '3'],
+])('a purchase with an old note and %s shows its real installments', async (_label, count, chip, form) => {
+  const f = await setup([movement('purchase', '2026-10-10T12:00:00.000Z', { amount: 300000, payment_method: 'credit', notes: 'Crédito • Mercado | Cuotas: 3' })], sql => {
+    if (count) sql.native.exec(`INSERT INTO installment_purchases (id,transaction_id,account_id,total_amount,currency,installment_count,paid_installments,monthly_amount,first_due_date,status,created_at,updated_at)
+      VALUES ('installment-purchase','purchase','bank-a',300000,'COP',${count},1,50000,'2026-11-25','active','2026-10-10','2026-10-10');`);
+  });
+  try {
+    const card = f.view.root.findByType(TransactionCard);
+    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join(''))).toContain(chip);
+    await act(async () => card.props.onEditInstallments(card.props.tx));
+    expect(f.view.root.findByType(InstallmentPickerModal).props.installmentCount).toBe(form);
+    await act(async () => f.view.root.findByType(InstallmentPickerModal).props.onClose());
+    await act(async () => card.props.onPress(card.props.tx));
+    await act(async () => f.view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
+    expect(f.view.root.findByType(AddTransactionModal).props.creditInstallmentCount).toBe(form);
+  } finally { f.close(); }
+});
+
 test('an obsolete form explains the conflict without overwriting the changed movement', async () => {
   const alert = jest.spyOn(Alert, 'alert');
   const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
