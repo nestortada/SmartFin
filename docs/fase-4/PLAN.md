@@ -245,8 +245,9 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas y la fila «Pago de tarjeta» deja un bloque vacío enorme (el saldo de Movimientos, en «Pendientes visuales»). Con centavos, el texto partido es más largo.
   - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
   - «Adjuntar Recibo» no hace nada al tocarlo; `AddTransactionModal.tsx` conserva un bloque muerto `{false ? …}`.
-- **Hallazgos de la 4.2B, previos y sin corregir** (los tres primeros necesitan decisión del propietario):
-  - **Medio.** El asistente lee «0.125» como 125 (12.500 % E.A.), porque aplica la regla de miles a la tasa.
+- **Hallazgos de la 4.2B, previos** (sin corregir salvo el primero; la segunda media y el alta con categoría vacía necesitan decisión del propietario):
+  - **Medio, corregido en la 4.2B** (propietario, 2026-12-24). El asistente leía «0.125» como 125 (12.500 % E.A.), porque aplicaba la regla de miles a la tasa.
+  - **Bajo.** La tasa del asistente no tiene tope: escribir «24» por 24 % se acepta como 2.400 %. La pregunta pide el formato decimal.
   - **Medio.** Si el usuario responde preguntas de un movimiento nuevo y luego corrige que era editar uno guardado, las respuestas (cuenta, categoría) pasan a ese movimiento y pueden cambiar saldos. La revisión lo muestra antes de confirmar.
   - **Bajo.** En un movimiento nuevo, una corrección en la que Gemini devuelve la categoría vacía borra la ya respondida.
   - **Bajo.** Una subcategoría guardada pero inactiva se ve como «Sin subcategoría» en la revisión, aunque se conserva.
@@ -262,7 +263,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
    **Decisión (propietario, 2026-12-23):** sin plan, la nota solo rellena el formulario, donde el valor es visible y editable; el cambio rápido nunca crea un plan a partir de la nota. Motivo: una compra de 1 cuota tampoco guarda plan (`saveManualTransaction.ts:320`), así que una nota vieja con «Cuotas: 3» en una compra pasada a 1 no se distingue de una compra antigua sin plan, y un respaldo oculto recrearía el plan de 3.
 3. **45 (hecho en 4.2B):** «Sin categoría» necesita una señal explícita, distinta de «no indicado», para quitar la categoría sin que un dato ausente la borre.
    La señal es la elección del usuario en la revisión; lo que Gemini devuelve vacío cuenta como «no indicado». Pedirlo por texto («quita la categoría») no la activa.
-   Límites de las correcciones por texto (bajos; la revisión muestra el resultado antes de confirmar): «Sin categoría» se pierde si Gemini nombra el mismo movimiento por su comercio y sin ID; pedir que vuelva una subcategoría recién quitada no tiene efecto; y si Gemini devuelve una categoría concreta tras «Sin categoría», se usa esa.
+   Límites de las correcciones por texto (bajos; la revisión muestra el resultado antes de confirmar): «Sin categoría» se pierde si Gemini nombra el mismo movimiento por su comercio y sin ID; pedir que vuelva una subcategoría recién quitada no tiene efecto; y si Gemini devuelve una categoría concreta tras «Sin categoría», se usa esa; y si Gemini omite el movimiento y el usuario elige otro al preguntársele, ese otro hereda «Sin categoría».
 
 **Tarea aparte (privacidad):** riesgo 6, la librería de voz escribe la transcripción del dictado en el logcat.
 

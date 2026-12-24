@@ -226,6 +226,21 @@ describe('a negative rate in the assistant', () => {
     } finally { await s.close(); }
   });
 
+  // The thousands rule of the amounts read «0.125» as 125, which is 12,500 % a year.
+  test.each([['0.125', 0.125], ['0,125', 0.125], ['0.24', 0.24]])('acceptance: a rate typed as %s is a decimal, in the question and in the review', async (typed, expected) => {
+    const s = await open('update', -0.24);
+    try {
+      const [question] = s.questions(s.plan);
+      const field = buildEditableFields(s.plan.actions[0]!, s.plan, s.context).find(item => item.field === 'annualEffectiveInterestRate')!;
+      const answered = applyClarificationAnswer(s.plan, question!, typed, s.context);
+      const edited = updateAiActionField(s.plan, field, typed, s.context);
+      expect([answered, edited].map(plan => plan.actions[0]!.fields)).toEqual([
+        expect.objectContaining({ annualEffectiveInterestRate: expected }), expect.objectContaining({ annualEffectiveInterestRate: expected })]);
+      await executeAiCommandPlan(s.database, 'rate', edited);
+      expect(s.rates()).toEqual([{ rate: Math.pow(1 + expected, 1 / 12) - 1 }]);
+    } finally { await s.close(); }
+  });
+
   test('acceptance: it cannot be written in the review either', async () => {
     const s = await open('update', 0.24);
     try {

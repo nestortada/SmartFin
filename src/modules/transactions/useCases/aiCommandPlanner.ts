@@ -1068,7 +1068,8 @@ export function applyClarificationAnswer(
         : compact.replace(/,/g, '');
     } else if (hasComma) {
       normalizedNumber = compact.replace(',', '.');
-    } else if (hasDot && /^\d{1,3}(\.\d{3})+$/.test(compact)) {
+    // A rate has no thousands: «0.125» is 12.5 %, not 125.
+    } else if (hasDot && question.field !== 'annualEffectiveInterestRate' && /^\d{1,3}(\.\d{3})+$/.test(compact)) {
       normalizedNumber = compact.replace(/\./g, '');
     }
     const parsed = Number(normalizedNumber);
