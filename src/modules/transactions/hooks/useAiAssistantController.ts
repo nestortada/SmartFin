@@ -335,7 +335,7 @@ export function useAiAssistantController(
         text: correction,
         timeZone: 'America/Bogota',
       });
-      if (movesAnsweredAction(draft, revised, context)) throw new Error('Este cambio apunta a otro movimiento. Descarta el borrador y pídelo de nuevo.');
+      if (movesAnsweredAction(draft, revised, context)) throw new Error('Este cambio apunta a otro movimiento. Cancela el borrador y pídelo de nuevo.');
       preserveAnsweredValues(draft.plan, revised, context);
       const plan = normalizeAiCommandPlan(revised, context);
       const updatedAt = new Date().toISOString();

@@ -722,7 +722,7 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
     // Owner's rule (2026-12-24): an answer belongs to its action, on its own movement. A correction that takes the action to another
     // operation or movement, or drops it, is not applied, whatever Gemini repeats or leaves out.
     describe('a correction that points to another movement', () => {
-      const MOVED = 'Este cambio apunta a otro movimiento. Descarta el borrador y pídelo de nuevo.';
+      const MOVED = 'Este cambio apunta a otro movimiento. Cancela el borrador y pídelo de nuevo.';
       const repeated = { accountId: 'target', accountName: 'Destino', categoryId: 'home', description: 'Cena' };
       const same = { entity: 'transaction', id: 'a2', operation: 'update', targetId: 'one' };
       const added = { entity: 'transaction', id: 'a2', operation: 'create' };
