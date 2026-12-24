@@ -1274,6 +1274,10 @@ export function updateAiActionField(
 ): AiCommandPlan {
   const action = plan.actions.find(candidate => candidate.id === editableField.actionId);
   if (!action) throw new Error('La operación que quieres editar ya no existe.');
+  // The saved category shown by the review is not indicated: saving it unchanged adds nothing to the plan, which a correction sends.
+  if (action.entity === 'transaction' && rawValue === editableField.value
+    && rawValue === (savedMovementLinks(action, context, plan) as Record<string, unknown>)[editableField.field]
+    && (action.fields as Record<string, unknown>)[editableField.field] == null) return plan;
   const referenceField = REFERENCE_FIELDS[editableField.field];
   const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
   const fields = clone.actions.find(candidate => candidate.id === editableField.actionId)?.fields as Record<string, unknown>;

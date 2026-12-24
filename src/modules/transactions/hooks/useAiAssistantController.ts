@@ -69,9 +69,9 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     const previous = before?.fields as Record<string, unknown> | undefined;
     if (!before || !previous) continue;
     const fields = action.fields as Record<string, unknown>;
-    // Risk 45: the saved subcategory, repeated without a category, does not bring back the category that the user emptied.
-    if (action.operation === 'update' && isEmptiedByUser(before, 'categoryId', current.answeredFields)
-      && !fields.categoryId && !fields.categoryName && !fields.categoryRef) {
+    // Risk 45: the saved subcategory repeated by Gemini does not bring back what the user emptied, nor its category.
+    if (action.operation === 'update' && (isEmptiedByUser(before, 'subcategoryId', current.answeredFields)
+      || (isEmptiedByUser(before, 'categoryId', current.answeredFields) && !fields.categoryId && !fields.categoryName && !fields.categoryRef))) {
       const target = context.transactions.find(item => item.id === (action.targetId ?? before.targetId));
       const kept = context.subcategories.find(item => item.id === target?.subcategoryId);
       if (kept && (fields.subcategoryId === kept.id || fields.subcategoryRef === kept.id
@@ -127,7 +127,9 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     const [before, after] = [current, revised].map(plan => plan.actions.find(action => action.id === actionId));
     // Risk 45: a «Sin categoría» chosen for another movement, or for a new one, never empties this one.
     if ((field === 'categoryId' || field === 'subcategoryId') && fieldValue(current, actionId, field) === null && after?.operation === 'update'
-      && (before?.operation !== 'update' || (after.targetId && after.targetId !== before.targetId))) return false;
+      && (before?.operation !== 'update' || (after.targetId ? after.targetId !== before.targetId
+        : after.targetName && ![before.targetName, context.transactions.find(item => item.id === before.targetId)?.description]
+          .some(name => normalized(name) === normalized(after.targetName))))) return false;
     const entity = after?.entity ?? '';
     if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
     // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.

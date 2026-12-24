@@ -719,11 +719,18 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
       } finally { await s.close(); }
     });
 
-    test.each(['create', 'update'] as const)('risk 45, acceptance: «Sin categoría» chosen for a movement to %s does not empty another one', async operation => {
-      const s = await openEdit({ description: 'Cena' });
+    test.each([
+      ['a movement to create', 'create', 'targetId'], ['another movement', 'update', 'targetId'], ['another movement, named without its ID,', 'update', 'targetName'],
+    ] as const)('risk 45, acceptance: «Sin categoría» chosen for %s does not empty this one', async (_label, operation, targetField) => {
+      let savedId = '', other = '';
+      const s = await open(async prepared => {
+        savedId = (await prepared.save({ categoryId: 'food', subcategoryId: 'rest' })).transaction.id;
+        other = (await prepared.save({ categoryId: 'home', subcategoryId: undefined })).transaction.id;
+        for (const [id, name] of [[savedId, 'Uno'], [other, 'Dos']] as const) prepared.native.prepare('UPDATE transactions SET description = ? WHERE id = ?').run(name, id);
+        return planOf({ entity: 'transaction', fields: { description: 'Cena' }, id: 'a2', operation: 'update', targetId: other });
+      });
       try {
-        const savedId = (s.native.prepare('SELECT id FROM transactions').all() as { id: string }[])[0]!.id;
-        const other = (await s.save({ categoryId: 'home', subcategoryId: undefined })).transaction.id;
+        expect(savedId).not.toBe(other);
         const reply = async (action: Record<string, unknown>) => {
           globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'Plan',
             actions: [{ entity: 'transaction', id: 'a2', ...action }] }) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
@@ -734,7 +741,7 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         await reply({ operation, targetId: operation === 'update' ? other : undefined,
           fieldsJson: JSON.stringify({ accountId: 'bank', amount: 2005, date: '2026-10-10', description: 'Cena', transactionType: 'expense' }) });
         await s.edit('categoryId', '__none__');
-        await reply({ operation: 'update', targetId: savedId, fieldsJson: JSON.stringify({ description: 'Cena' }) });
+        await reply({ operation: 'update', [targetField]: targetField === 'targetId' ? savedId : 'Uno', fieldsJson: JSON.stringify({ description: 'Cena' }) });
         expect([shown(s, 'categoryId'), shown(s, 'subcategoryId')]).toEqual(['Alimentación · Gasto', 'Restaurante']);
       } finally { await s.close(); }
     });
@@ -749,6 +756,29 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         await s.correct({ categoryId: null, description: 'Cena', ...repeated });
         expect(await s.answerRest()).toEqual([]);
         expect(s.links()).toEqual([{ account: 'Banco', category: null, subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['its ID', { subcategoryId: 'rest' }],
+      ['its ID and category', { categoryId: 'food', subcategoryId: 'rest' }],
+      ['its name', { subcategoryName: 'Restaurante' }],
+    ])('risk 45, acceptance: the saved subcategory repeated by %s does not undo «Sin subcategoría»', async (_label, repeated) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('subcategoryId', '__none__');
+        await s.correct({ amount: 2005, description: 'Cena', ...repeated });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45: saving the shown category without changing it adds nothing to the plan sent to Gemini', async () => {
+      const s = await openEdit({ description: 'Cena', transactionType: 'income' });
+      try {
+        const before = s.current().draft!.plan;
+        await s.edit('categoryId', 'food');
+        expect(s.current().draft!.plan).toEqual(before);
       } finally { await s.close(); }
     });
 

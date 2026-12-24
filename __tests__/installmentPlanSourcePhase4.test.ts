@@ -100,7 +100,7 @@ describe('the quick change of payment method reads the saved plan', () => {
       expect(await getManualTransactionFormOptions(f, await read(f, id))).toMatchObject({ installmentCount: '6' });
       await quick(f, id, 'Crédito');
       expect(await state()).toEqual(before);
-      await expect(quick(f, id, 'Débito')).rejects.toThrow(/abono|cuotas/i);
+      await expect(quick(f, id, 'Débito')).rejects.toThrow(/abonos extraordinarios imputados/);
       expect(await state()).toEqual(before);
     } finally { f.native.close(); }
   });
