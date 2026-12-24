@@ -372,14 +372,18 @@ function resolveTarget(action: AiCommandAction, context: AiPlanningContext, answ
     const byId = action.targetId
       ? supported.find(transaction => transaction.id === action.targetId)
       : undefined;
-    if (byId) return byId.id;
     const expected = normalized(action.targetName ?? action.targetId);
-    if (!expected) return undefined;
-    const matches = supported.filter(transaction =>
+    const isNamed = (transaction: Transaction) =>
       normalized(transaction.description) === expected ||
       normalized(transaction.merchantName) === expected ||
-      normalized(`${transaction.description} ${transaction.amount} ${transactionDateKey(transaction)}`) === expected,
-    );
+      normalized(`${transaction.description} ${transaction.amount} ${transactionDateKey(transaction)}`) === expected;
+    if (byId) {
+      if (!normalized(action.targetName) || isNamed(byId)) return byId.id;
+      // Owner's rule (2026-12-24): a name of another movement asks which one. An unknown name may be the new one, except in a deletion.
+      return action.operation === 'delete' || context.transactions.some(isNamed) ? undefined : byId.id;
+    }
+    if (!expected) return undefined;
+    const matches = supported.filter(isNamed);
     return matches.length === 1 ? matches[0]?.id : undefined;
   }
   if (action.entity === 'debitAccount') {
@@ -544,12 +548,12 @@ export function normalizeAiCommandPlan(
       if (fields.reminderOffsets != null && (!/^\d+(?:\s*,\s*\d+)*$/.test(fields.reminderOffsets) || fields.reminderOffsets.split(',').length > 16 || fields.reminderOffsets.split(',').some(value => Number(value) > 365))) fields.reminderOffsets = undefined;
       continue;
     }
-    if (action.operation !== 'create') {
-      action.targetId = resolveTarget(action, context, clone.answeredFields) ?? action.targetId;
-    }
+    const targetId = action.operation === 'create' ? undefined : resolveTarget(action, context, clone.answeredFields);
+    if (targetId) action.targetId = targetId;
     if (action.entity === 'transaction') {
       // 3.5B (d): a new movement never resolves to a system or closed account; an edit keeps the movement's own ones.
-      const edited = action.operation === 'create' ? undefined : context.transactions.find(item => item.id === action.targetId);
+      // While the target is in doubt, the movement of its ID decides nothing.
+      const edited = targetId ? context.transactions.find(item => item.id === targetId) : undefined;
       const accounts = context.accounts.filter(item =>
         (item.status === 'active' && !isSystemAccount(item)) || item.id === edited?.accountId || item.id === edited?.targetAccountId);
       resolveSavedLink(clone, action, 'accountId', accounts);
@@ -754,7 +758,7 @@ export function movesAnsweredAction(
     const target = resolveTarget(before, context, plan.answeredFields);
     if (!target || (after.targetId && after.targetId !== target) || resolveTarget(after, context, plan.answeredFields) !== target) return true;
     if (!after.targetName || after.targetName === before.targetName) return false;
-    // The ID wins over the name in resolveTarget, so the name must describe that same record.
+    // The ID can win over the name in resolveTarget, so here the name must describe that same record.
     const only = <T extends { id: string }>(records: T[]) => records.filter(record => record.id === target);
     return !resolveTarget({ ...after, targetId: undefined }, { ...context, accounts: only(context.accounts), categories: only(context.categories),
       subcategories: only(context.subcategories), transactions: only(context.transactions) }, plan.answeredFields);

@@ -881,6 +881,89 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         } finally { await s.close(); }
       });
 
+      // Gemini keeps the ID of the draft next to the name of the movement the user meant.
+      test.each<[string, Record<string, unknown>, unknown[], number]>([
+        ['an edit', { fields: { description: 'Corregido' } }, [{ id: 'one', description: 'Almuerzo' }, { id: 'two', description: 'Corregido' }], 500000],
+        ['a deletion', { fields: {}, operation: 'delete' }, [{ id: 'one', description: 'Almuerzo' }], 750000],
+      ])('acceptance: without answers, %s that keeps its ID next to the name of another movement asks which one', async (_label, change, expected, balance) => {
+        const start = { ...same, ...change, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          expect(s.current().questions).toEqual([]);
+          const before = ledger(s);
+          await revise(s, { ...start, targetName: 'Cena' });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await act(async () => { await s.current().confirm(); });
+          expect(ledger(s)).toEqual(before);
+          await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'two'); });
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare('SELECT id, description FROM transactions ORDER BY id').all()).toEqual(expected);
+          expect(s.balance('Banco')).toBe(balance);
+        } finally { await s.close(); }
+      });
+
+      const removal = { fields: {}, operation: 'delete' };
+      test.each<[string, Record<string, unknown>, string[], string[]]>([
+        ['an edit next to its new name does not ask', { fields: { description: 'Desayuno' }, targetName: 'Desayuno' }, ['Almuerzo', 'Cena'], []],
+        ['an edit next to a new name that another one already has asks', { fields: { description: 'Cena' }, targetName: 'Cena' }, ['Almuerzo', 'Cena'], ['targetId']],
+        ['an edit next to its own name, shared by another one, does not ask', { targetName: 'almuerzo' }, ['Almuerzo', 'Almuerzo'], []],
+        ['a deletion next to its own name, shared by another one, does not ask', { ...removal, targetName: 'almuerzo' }, ['Almuerzo', 'Almuerzo'], []],
+        ['a deletion next to a blank name does not ask', { ...removal, targetName: ' ' }, ['Almuerzo', 'Cena'], []],
+        ['a deletion next to an unknown name asks', { ...removal, targetName: 'Desayuno' }, ['Almuerzo', 'Cena'], ['targetId']],
+      ])('acceptance: without answers, the ID of %s', async (_label, change, names, asked) => {
+        const start = { ...same, fields: { description: 'Corregido' }, ...change, targetName: 'Almuerzo' };
+        const s = await openTwo(start, names);
+        try {
+          expect(s.current().questions).toEqual([]);
+          await revise(s, { ...start, ...change });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(asked);
+          const before = ledger(s);
+          await s.confirm();
+          if (asked.length) expect(ledger(s)).toEqual(before);
+          const kept = s.native.prepare("SELECT description FROM transactions WHERE id = 'one'").all();
+          if (!asked.length) expect(kept).toEqual(change.operation === 'delete' ? [] : [{ description: (start.fields as { description: string }).description }]);
+          expect(s.native.prepare("SELECT description FROM transactions WHERE id = 'two'").all()).toEqual([{ description: names[1] }]);
+        } finally { await s.close(); }
+      });
+
+      // The draft opens with the contradiction already stored, as one saved before the rule would.
+      const openStored = (action: Record<string, unknown>, names: string[], sql: string) => open(async s => {
+        for (const [index, id] of ['one', 'two', 'three'].slice(0, names.length).entries()) {
+          const { transaction } = await s.save({ categoryId: 'food' });
+          s.native.prepare('UPDATE transactions SET id = ?, description = ? WHERE id = ?').run(id, names[index]!, transaction.id);
+        }
+        s.native.exec(sql);
+        return planOf({ ...same, fields: { description: 'Corregido' }, ...action });
+      });
+      test.each<[string, string, string[], string, string[]]>([
+        ['the name of several other movements asks', 'Cena', ['Almuerzo', 'Cena', 'Cena'], '', ['targetId']],
+        ['the name of a movement the assistant cannot edit asks', 'Cena', ['Almuerzo', 'Cena'], "UPDATE transactions SET type = 'creditCardPayment' WHERE id = 'two'", ['targetId']],
+        ['the merchant of another movement asks', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'two'", ['targetId']],
+        ['its own merchant does not ask', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'one'", []],
+      ])('acceptance: a stored edit whose ID is next to %s', async (_label, targetName, names, sql, asked) => {
+        const s = await openStored({ targetName }, names, sql);
+        try {
+          const before = ledger(s);
+          expect(s.current().questions.map(question => question.field)).toEqual(asked);
+          await s.confirm();
+          if (asked.length) expect(ledger(s)).toEqual(before);
+          else expect(s.native.prepare("SELECT description FROM transactions WHERE id = 'one'").all()).toEqual([{ description: 'Corregido' }]);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: while the movement is in doubt, a category name does not take the type of the discarded one', async () => {
+        const s = await openStored({ fields: { categoryName: 'Otros' }, targetName: 'Cena' }, ['Almuerzo', 'Cena'],
+          `INSERT INTO categories (id,name,type,macro_category,color) VALUES ('other-out','Otros','expense','Otros','#ffffff'), ('other-in','Otros','income','Otros','#ffffff');
+           UPDATE transactions SET type = 'income', category_id = NULL WHERE id = 'two';`);
+        try {
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          expect(await s.answerRest({ targetId: 'two' })).toEqual(['targetId']);
+          expect(s.native.prepare('SELECT id, category_id FROM transactions ORDER BY id').all()).toEqual([{ id: 'one', category_id: 'food' }, { id: 'two', category_id: 'other-in' }]);
+        } finally { await s.close(); }
+      });
+
       test('without answers, a correction may still point to another movement', async () => {
         const s = await openTwo(same);
         try {
