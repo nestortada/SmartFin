@@ -40,7 +40,7 @@ import {
   INVALID_CREDIT_LIMIT_MESSAGE, INVALID_INITIAL_BALANCE_MESSAGE, INVALID_RECURRING_INCOME_MESSAGE,
   requireExactCopAmountCents, requireValidCopAmountCents,
 } from '../../../shared/utils/copAmountValidation';
-import { isEmptiedByUser } from './aiCommandPlanner';
+import { isEmptiedByUser, NEGATIVE_RATE_MESSAGE } from './aiCommandPlanner';
 import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { aiPlanIdentity, readAiCommandReceipt, confirmAiCommandReceipt } from '../repositories/aiCommandReceipt';
 
@@ -210,6 +210,7 @@ async function executeAction(
     // H6 (fase 1b): a limit given by the AI, or the one of a card it creates, is exact to the cent and > 0.
     if (!existing || action.fields.creditLimit != null)
       requireValidCopAmountCents(action.fields.creditLimit ?? 0, INVALID_CREDIT_LIMIT_MESSAGE);
+    if ((action.fields.annualEffectiveInterestRate ?? 0) < 0) throw new Error(NEGATIVE_RATE_MESSAGE);
     const saved = await saveCreditCardFromForm(creditCardRepository, {
       accountId: existing?.id,
       annualEffectiveInterestRate: action.fields.annualEffectiveInterestRate ?? undefined,

@@ -636,6 +636,8 @@ function transactionOptions(transactions: Transaction[]): AiClarificationOption[
   );
 }
 
+export const NEGATIVE_RATE_MESSAGE = 'La tasa E.A. no puede ser negativa. Escribe 0 o un valor mayor, por ejemplo 0.24.';
+
 /** The user chose to leave the field empty. A null alone only means that Gemini did not indicate it (risk 45). */
 export function isEmptiedByUser(action: AiCommandAction, field: string, answeredFields: string[]): boolean {
   return (action.fields as Record<string, unknown>)[field] === null && answeredFields.includes(`${action.id}.${field}`);
@@ -780,6 +782,9 @@ export function buildClarificationQuestions(
           editableOptions(complete, field, plan, context, sourceText).filter(item => item.value !== '__none__'), false, true);
       }
       addPendingAccountQuestion(questions, plan, action);
+    }
+    if (action.entity === 'creditCard' && action.operation !== 'delete' && (action.fields.annualEffectiveInterestRate ?? 0) < 0) {
+      addQuestion(questions, plan, action, 'annualEffectiveInterestRate', NEGATIVE_RATE_MESSAGE, 'number', [option('No aplica', '__none__')], true, true);
     }
     if (action.operation !== 'create') continue;
 
@@ -1065,6 +1070,7 @@ export function applyClarificationAnswer(
     }
     const parsed = Number(normalizedNumber);
     if (!Number.isFinite(parsed)) throw new Error('Escribe un numero valido.');
+    if (question.field === 'annualEffectiveInterestRate' && parsed < 0) throw new Error(NEGATIVE_RATE_MESSAGE);
     value = parsed;
   } else if (question.valueType === 'boolean') {
     value = value === 'true' || normalized(String(value)) === 'si';

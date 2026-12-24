@@ -14,6 +14,9 @@ import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getC
 import { saveCreditCardWithAssociations } from '../src/modules/creditCards/useCases/creditCardManagementCommands';
 import * as creditCardHooks from '../src/modules/creditCards/hooks';
 import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
+import {
+  applyClarificationAnswer, buildClarificationQuestions, buildEditableFields, normalizeAiCommandPlan, updateAiActionField,
+} from '../src/modules/transactions/useCases/aiCommandPlanner';
 import type { AiCommandPlan } from '../src/modules/transactions/types';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -193,6 +196,62 @@ test.each([['omits it', {}], ['answers «No aplica»', { annualEffectiveInterest
       expect(s.rates()).toEqual([{ rate: 0.028 }]);
     } finally { await s.close(); }
   });
+
+// Stage 4.2B (§7.C): the assistant rejects a negative rate; 0 is a rate and an omitted one changes nothing.
+describe('a negative rate in the assistant', () => {
+  const MESSAGE = /tasa E\.A\. no puede ser negativa/;
+  const planOf = (operation: 'create' | 'update', rate?: number) => ({ version: 1, summary: 'IA sintética',
+    answeredFields: ['card', 'lastFourDigits', 'closingDay', 'paymentDay', 'managementFee'].map(field => `action.${field}`),
+    actions: [{ id: 'action', entity: 'creditCard', operation, targetId: operation === 'update' ? 'card' : undefined, fields: { name: 'Oro', bankName: 'Banco',
+      closingDay: null, creditLimit: 3000000, lastFourDigits: null, managementFee: null, paymentDay: null, annualEffectiveInterestRate: rate } }],
+  }) as unknown as AiCommandPlan;
+  const open = async (operation: 'create' | 'update', rate?: number) => {
+    const s = await cardScreen(setRate(0.028));
+    const context = { accounts: await s.accountRepository.getAccounts(), categories: [], subcategories: [], transactions: [] };
+    const plan = normalizeAiCommandPlan(planOf(operation, rate), context);
+    return { ...s, context, plan, questions: (current: AiCommandPlan) => buildClarificationQuestions(normalizeAiCommandPlan(current, context), context, 'cupo 3000000') };
+  };
+
+  test.each(['create', 'update'] as const)('acceptance: in a card to %s it is asked for, and only a valid answer is accepted', async operation => {
+    const s = await open(operation, -0.24);
+    try {
+      const [question, ...others] = s.questions(s.plan);
+      expect([question?.field, others]).toEqual(['annualEffectiveInterestRate', []]);
+      expect(question!.prompt).toMatch(MESSAGE);
+      expect(() => applyClarificationAnswer(s.plan, question!, '-0,1', s.context)).toThrow(MESSAGE);
+      const answered = applyClarificationAnswer(s.plan, question!, '0', s.context);
+      expect(s.questions(answered)).toEqual([]);
+      await executeAiCommandPlan(s.database, 'rate', answered);
+      expect(s.rates()).toContainEqual({ rate: 0 });
+    } finally { await s.close(); }
+  });
+
+  test('acceptance: it cannot be written in the review either', async () => {
+    const s = await open('update', 0.24);
+    try {
+      const field = buildEditableFields(s.plan.actions[0]!, s.plan, s.context).find(item => item.field === 'annualEffectiveInterestRate')!;
+      expect(() => updateAiActionField(s.plan, field, '-0.24', s.context)).toThrow(MESSAGE);
+    } finally { await s.close(); }
+  });
+
+  test.each(['create', 'update'] as const)('acceptance: a plan to %s a card that still has it is rejected without writing', async operation => {
+    const s = await open(operation, -0.24);
+    try {
+      const before = await financialState(s);
+      await expect(executeAiCommandPlan(s.database, 'rate', s.plan)).rejects.toThrow(MESSAGE);
+      requireIntegralRollback(before, await financialState(s));
+    } finally { await s.close(); }
+  });
+
+  test.each([['0 is saved', 0, 0], ['an omitted rate keeps the stored one', undefined, 0.028]])('%s without asking', async (_label, rate, stored) => {
+    const s = await open('update', rate);
+    try {
+      expect(s.questions(s.plan)).toEqual([]);
+      await executeAiCommandPlan(s.database, 'rate', s.plan);
+      expect(s.rates()).toEqual([{ rate: stored }]);
+    } finally { await s.close(); }
+  });
+});
 
 test('the rate changes no balance, debt, statement or dashboard figure', async () => {
   const s = await cardScreen(setRate(0.028));
