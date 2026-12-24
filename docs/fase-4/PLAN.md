@@ -235,26 +235,34 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - **(4.2A2)** Mojibake en la nota del 4x1000. Se corrige lo nuevo y se conserva la lectura tolerante de lo guardado.
 - Pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505; `20.50` sobre `20.000,50` → 2.050). El resultado se ve antes de guardar.
 - La regla automática no iguala las mayúsculas acentuadas: «Éxito» y «éxito» cuentan como comercios distintos (`COLLATE NOCASE` solo cubre ASCII).
-- **(4.2B)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`. **Decisión (propietario, 2026-12-23):** vacío cuenta como débito, salvo que la cuenta sea una tarjeta; no se reescribe ningún dato. Pasan de verse «Crédito» a «Débito» los movimientos en cuentas bancarias guardados antes de existir `paymentMethod` (17 a 20 de mayo de 2026) y los ingresos guardados con «Crédito» elegido. Su dinero ya se movió como débito.
+- **(4.2B, hecho)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`. **Decisión (propietario, 2026-12-23):** vacío cuenta como débito, salvo que la cuenta sea una tarjeta; no se reescribe ningún dato. Pasan de verse «Crédito» a «Débito» los movimientos en cuentas bancarias guardados antes de existir `paymentMethod` (17 a 20 de mayo de 2026) y los ingresos guardados con «Crédito» elegido. Su dinero ya se movió como débito.
 - **Hallazgos de la 4.2A2, sin corregir:**
   - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
   - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
-  - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue: `themeColors.text` pisa `modalOptionActive`. `FilterModals.tsx:260` compara además con «CrÃ©d».
+  - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue a la vista: `themeColors.text` pisa `modalOptionActive`. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
   - Riesgos por comprobar (`design-reviewer`): en oscuro, el aro del color elegido casi no contrasta con la muestra pastel (≈1,2–1,5), aunque sí con el fondo; «Guardar cuotas» puede salirse con 36 cuotas sin intereses (`InstallmentPickerModal` sin scroll); la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima.
-  - **(4.2B)** El asistente acepta una tasa negativa (no valida el signo); debe rechazarla. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
+  - **(4.2B, hecho)** El asistente aceptaba una tasa negativa; ahora la pregunta, no deja escribirla y la rechaza al confirmar. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
   - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas y la fila «Pago de tarjeta» deja un bloque vacío enorme (el saldo de Movimientos, en «Pendientes visuales»). Con centavos, el texto partido es más largo.
   - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
   - «Adjuntar Recibo» no hace nada al tocarlo; `AddTransactionModal.tsx` conserva un bloque muerto `{false ? …}`.
+- **Hallazgos de la 4.2B, previos y sin corregir** (los tres primeros necesitan decisión del propietario):
+  - **Medio.** El asistente lee «0.125» como 125 (12.500 % E.A.), porque aplica la regla de miles a la tasa.
+  - **Medio.** Si el usuario responde preguntas de un movimiento nuevo y luego corrige que era editar uno guardado, las respuestas (cuenta, categoría) pasan a ese movimiento y pueden cambiar saldos. La revisión lo muestra antes de confirmar.
+  - **Bajo.** En un movimiento nuevo, una corrección en la que Gemini devuelve la categoría vacía borra la ya respondida.
+  - **Bajo.** Una subcategoría guardada pero inactiva se ve como «Sin subcategoría» en la revisión, aunque se conserva.
+  - **Bajo.** El cambio rápido busca el plan por la cuenta del movimiento: si no coincidiera con la del plan, lo quitaría. No se encontró ningún escritor que las deje distintas.
 - **Pendientes visuales, en este orden** (4.6, sin corregir):
   1. El saldo de Movimientos se corta con letra máxima (propietario, 2026-12-23: es el primero).
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
 **Backlog IA (D-U6), en este orden.** Detalle en `docs/cierre-fase3.md`:
-1. **51:** al editar, preguntar cuando el ID y el nombre de la cuenta se contradicen, y cuando el ID de categoría no existe. Hoy el primero usa el ID y el segundo pierde el cambio, ambos sin avisar. Los casos que `cierre-fase3.md` marca como bajos se aplazan.
-2. **31 (residuo):** el formulario manual y el cambio rápido leen las cuotas del plan (`installment_purchases`), no de la nota (`TransactionsScreen.tsx:277`, `TransactionCard.tsx:114`, `updateTransactionQuickly.ts:69`). No se reescribe ningún dato guardado.
+1. **51 (hecho en 4.2B):** al editar, preguntar cuando el ID y el nombre de la cuenta se contradicen, y cuando el ID de categoría no existe. Hoy el primero usa el ID y el segundo pierde el cambio, ambos sin avisar. Los casos que `cierre-fase3.md` marca como bajos se aplazan.
+2. **31 (residuo, hecho en 4.2B):** el formulario manual y el cambio rápido leen las cuotas del plan (`installment_purchases`), no de la nota (`TransactionsScreen.tsx:277`, `TransactionCard.tsx:114`, `updateTransactionQuickly.ts:69`). No se reescribe ningún dato guardado.
    **Decisión (propietario, 2026-12-23):** sin plan, la nota solo rellena el formulario, donde el valor es visible y editable; el cambio rápido nunca crea un plan a partir de la nota. Motivo: una compra de 1 cuota tampoco guarda plan (`saveManualTransaction.ts:320`), así que una nota vieja con «Cuotas: 3» en una compra pasada a 1 no se distingue de una compra antigua sin plan, y un respaldo oculto recrearía el plan de 3.
-3. **45:** «Sin categoría» necesita una señal explícita, distinta de «no indicado», para quitar la categoría sin que un dato ausente la borre.
+3. **45 (hecho en 4.2B):** «Sin categoría» necesita una señal explícita, distinta de «no indicado», para quitar la categoría sin que un dato ausente la borre.
+   La señal es la elección del usuario en la revisión; lo que Gemini devuelve vacío cuenta como «no indicado». Pedirlo por texto («quita la categoría») no la activa.
+   Límites de las correcciones por texto (bajos; la revisión muestra el resultado antes de confirmar): «Sin categoría» se pierde si Gemini nombra el mismo movimiento por su comercio y sin ID; pedir que vuelva una subcategoría recién quitada no tiene efecto; y si Gemini devuelve una categoría concreta tras «Sin categoría», se usa esa.
 
 **Tarea aparte (privacidad):** riesgo 6, la librería de voz escribe la transcripción del dictado en el logcat.
 
@@ -396,7 +404,7 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9). Fusión autorizada con la CI en verde | PR #19 | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
 | 4.2A1 Altas | Fusionada (2026-12-23) | PR #20, `74c3f382`. `fase-4-2a1-altas`: `4af16d8e`, `261051b3`, `6ad9df96`, `fa3c95d5` | Los cuatro fallos corregidos, con prueba previa en rojo y antes/después en API 35. Regla del punto aprobada: al final del texto vale como coma; en medio se ignora; un tercer decimal se ve y se rechaza. Límites: pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505); una tilde distinta es otro comercio. Tema claro comprobado: funciona, con cuatro contrastes previos que pasan a la 4.2A2. Sin comprobar: TalkBack y teléfono |
 | 4.2A2 Centavos, tasa y periodo | Fusionada (2026-12-23) | PR #21, `34d1ff26`. `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 1 aprobado y 3 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
-| 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6). Incluye `paymentMethod` y el rechazo de tasas negativas en el asistente (§7.C). Límite del 31 decidido (§7) |
+| 4.2B IA | Hecha en rama (2026-12-24), sin PR | `fase-4-2b-ia`: `ee488a7b` (51), `b2db4be5` (31), `8047f5ee` (45), `5711041f` (`paymentMethod`), `dee5131e` (tasa); revisión: `5339ee28`, `831a5d43` | Cada punto con prueba previa en rojo. Cinco revisores, todos con condiciones: se corrigieron los defectos de la etapa y lo previo está en §7.C. API 35 sin red: cuotas con y sin plan, nota contradictoria, selector y formulario. Sin comprobar: asistente en dispositivo, registros antiguos sin `paymentMethod` en dispositivo, TalkBack y teléfono |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |
