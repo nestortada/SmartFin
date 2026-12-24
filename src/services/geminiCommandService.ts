@@ -153,7 +153,8 @@ function parseModelPlan(text: string): AiCommandPlan {
       fields: parseModelJson(action.fieldsJson),
     };
   });
-  return parseAiCommandPlan({ ...decoded, actions });
+  // Only the user answers questions: an answer declared by the model would empty a category or skip a check.
+  return parseAiCommandPlan({ ...decoded, actions, answeredFields: [] });
 }
 
 function readResponseText(value: unknown): string {

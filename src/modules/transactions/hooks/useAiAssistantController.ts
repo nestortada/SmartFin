@@ -128,9 +128,12 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     }
     const oldFields = oldAction.fields as Record<string, unknown>;
     const newFields = newAction.fields as Record<string, unknown>;
-    if (newFields[field] === undefined) newFields[field] = oldFields[field];
+    // Risk 45 (stage 4.2B): in an edit, an empty category from Gemini means «not indicated», never the user's «Sin categoría».
+    const missing = (value: unknown) => value === undefined
+      || (value === null && newAction.operation === 'update' && (field === 'categoryId' || field === 'subcategoryId'));
+    if (missing(newFields[field])) newFields[field] = oldFields[field];
     for (const alias of aliases[field] ?? []) {
-      if (newFields[alias] === undefined) newFields[alias] = oldFields[alias];
+      if (missing(newFields[alias])) newFields[alias] = oldFields[alias];
     }
   }
 }

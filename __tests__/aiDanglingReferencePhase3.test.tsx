@@ -474,7 +474,7 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         expect(s.current().questions.map(question => question.field)).toEqual([field]);
         await s.confirm();
         expect(s.links()).toEqual(start);
-        // Leaving it empty would not change the saved record, so it is not offered.
+        // The request names one, so leaving it empty is not offered here (it is in the review).
         expect(s.current().questions[0]!.options.map(option => option.value)).not.toContain('__none__');
         expect(await s.answerRest({ [field]: answer })).toEqual([field]);
         expect(s.links()).toEqual([saved]);
@@ -663,6 +663,81 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         return planOf({ entity: 'transaction', fields, id: 'a2', operation: 'update', targetId: transaction.id });
       });
       try {
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    // Risk 45 (stage 4.2B): only the user's own «Sin categoría» empties the category; data that Gemini omits or returns
+    // empty never does.
+    const saved = { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' };
+    const shown = (s: Awaited<ReturnType<typeof open>>, field: string) => {
+      const plan = s.current().draft!.plan;
+      const item = buildEditableFields(plan.actions.find(action => action.id === 'a2')!, plan, s.current().context!).find(value => value.field === field)!;
+      return item.options.find(option => option.value === item.value)?.label;
+    };
+    test.each([
+      ['«Sin categoría», with its subcategory', 'categoryId', { category: null, subcategory: null }],
+      ['«Sin subcategoría», and keeps the category', 'subcategoryId', { category: 'Alimentación', subcategory: null }],
+    ])('risk 45, acceptance: an edit saves %s', async (_label, field, expected) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit(field, '__none__');
+        expect(shown(s, 'categoryId')).toBe(expected.category ? 'Alimentación · Gasto' : 'Sin categoría');
+        expect(shown(s, 'subcategoryId')).toBe('Sin subcategoría');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', ...expected }]);
+        expect(s.balance('Banco')).toBe(750000);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['omitted', { description: 'Cena' }],
+      ['empty', { categoryId: null, categoryName: null, categoryRef: null, description: 'Cena', subcategoryId: null }],
+    ])('risk 45, acceptance: a category that Gemini returns %s keeps the saved one, and the review shows it', async (_label, fields) => {
+      const s = await openEdit(fields);
+      try {
+        expect([shown(s, 'categoryId'), shown(s, 'subcategoryId')]).toEqual(['Alimentación · Gasto', 'Restaurante']);
+        await s.correct(fields);
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['another category', 'home', { category: 'Hogar', subcategory: null }],
+      ['«Sin categoría»', '__none__', { category: null, subcategory: null }],
+    ])('risk 45, acceptance: a correction of another field that returns the category empty keeps the chosen %s', async (_label, value, expected) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('categoryId', value);
+        await s.correct({ amount: 2005, categoryId: null, description: 'Cena' });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', ...expected }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: choosing a category after «Sin categoría» saves it', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('categoryId', '__none__');
+        await s.edit('categoryId', 'home');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Hogar', subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: Gemini cannot declare that the user emptied the category', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.current().cancelDraft();
+        const id = (s.native.prepare('SELECT id FROM transactions').all() as { id: string }[])[0]!.id;
+        const reply = { actions: [{ entity: 'transaction', fieldsJson: JSON.stringify({ categoryId: null, description: 'Cena' }), id: 'a2', operation: 'update', targetId: id }],
+          answeredFields: ['a2.categoryId', 'a2.subcategoryId'], summary: 'Plan' };
+        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
+        await act(async () => { s.current().setInput('cambia la descripción a Cena'); });
+        await act(async () => { await s.current().submit(); });
+        expect(s.current().draft!.plan.answeredFields).toEqual([]);
         expect(await s.answerRest()).toEqual([]);
         expect(s.links()).toEqual([saved]);
       } finally { await s.close(); }

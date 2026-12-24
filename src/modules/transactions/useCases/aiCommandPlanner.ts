@@ -636,9 +636,14 @@ function transactionOptions(transactions: Transaction[]): AiClarificationOption[
   );
 }
 
+/** The user chose to leave the field empty. A null alone only means that Gemini did not indicate it (risk 45). */
+export function isEmptiedByUser(action: AiCommandAction, field: string, answeredFields: string[]): boolean {
+  return (action.fields as Record<string, unknown>)[field] === null && answeredFields.includes(`${action.id}.${field}`);
+}
+
 function hasValue(action: AiCommandAction, field: string, plan: AiCommandPlan): boolean {
   const fields = action.fields as Record<string, unknown>;
-  if (plan.answeredFields.includes(`${action.id}.${field}`) && fields[field] === null) return true;
+  if (isEmptiedByUser(action, field, plan.answeredFields)) return true;
   const aliases: Record<string, string[]> = {
     accountId: ['accountRef', 'pendingAccountName'],
     categoryId: ['categoryRef'],
@@ -696,12 +701,15 @@ function accountContradictsName(id: unknown, name: unknown, accounts: Account[])
   return normalized(account.institutionName) !== expected || accounts.some(item => normalized(item.name) === expected);
 }
 
-/** Type and category of a movement action; an edit that does not change them keeps those of the saved movement. */
-function savedMovementLinks(action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext) {
-  const { categoryId, categoryRef, transactionType } = action.fields;
+/** Type, category and subcategory of a movement action; an edit that does not change them keeps those of the saved movement. */
+function savedMovementLinks(action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext, { answeredFields }: AiCommandPlan) {
+  const { categoryId, categoryRef, subcategoryId, subcategoryRef, transactionType } = action.fields;
   const saved = action.operation === 'update' ? context.transactions.find(item => item.id === action.targetId) : undefined;
+  const category = categoryId ?? (categoryRef || isEmptiedByUser(action, 'categoryId', answeredFields) ? undefined : saved?.categoryId);
+  const keepsSubcategory = !categoryRef && category === saved?.categoryId && !subcategoryRef && !isEmptiedByUser(action, 'subcategoryId', answeredFields);
   return {
-    categoryId: categoryId ?? (categoryRef ? undefined : saved?.categoryId),
+    categoryId: category,
+    subcategoryId: subcategoryId ?? (keepsSubcategory ? saved?.subcategoryId : undefined),
     transactionType: transactionType ?? (saved?.type as TransactionType | undefined),
   };
 }
@@ -758,7 +766,7 @@ export function buildClarificationQuestions(
     if (action.entity === 'transaction' && action.operation === 'update') {
       // Risk 43 (fase 3): confirming would keep the saved record without saying that the named one was not found.
       const fields = action.fields as Record<string, unknown>;
-      const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context) } };
+      const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context, plan) } };
       for (const [field, reference] of Object.entries(REFERENCE_FIELDS)) {
         const name = fields[field.replace(/Id$/, 'Name')];
         const applies = field !== 'targetAccountId' || complete.fields.transactionType === 'internalTransfer';
@@ -768,7 +776,7 @@ export function buildClarificationQuestions(
         if (!unclear && (!name || fields[field] || fields[reference])) continue;
         addQuestion(questions, plan, action, field, unclear
           ? `No está claro qué quieres usar en ${FIELD_LABELS[field]}. ¿Cuál es?` : `No encuentro «${name}» en ${FIELD_LABELS[field]}. ¿Cuál quieres usar?`, 'string',
-          // «Sin categoría» would keep the saved one.
+          // The request names one: «Sin categoría» is chosen in the review.
           editableOptions(complete, field, plan, context, sourceText).filter(item => item.value !== '__none__'), false, true);
       }
       addPendingAccountQuestion(questions, plan, action);
@@ -956,7 +964,7 @@ export function applyClarificationAnswer(
   ) {
     const actionIndex = clone.actions.findIndex(candidate => candidate.id === action.id);
     const normalizedName = normalized(trimmedValue);
-    const links = action.entity === 'transaction' ? savedMovementLinks(action, context) : { categoryId: action.fields.categoryId, transactionType: undefined };
+    const links = action.entity === 'transaction' ? savedMovementLinks(action, context, clone) : { categoryId: action.fields.categoryId, transactionType: undefined };
     if (question.field === 'categoryId') {
       const expectedType = links.transactionType === 'income' ? 'income' : 'expense';
       const matches = context.categories.filter(category =>
@@ -1178,7 +1186,7 @@ function editableOptions(
   ];
   if (field === 'subcategoryId' && (action.entity === 'transaction' || action.entity === 'subscription')) {
     const { categoryId, categoryRef, subcategoryId, subcategoryRef } = action.fields;
-    const parent = (action.entity === 'transaction' ? savedMovementLinks(action, context).categoryId : categoryId) ?? categoryRef;
+    const parent = (action.entity === 'transaction' ? savedMovementLinks(action, context, plan).categoryId : categoryId) ?? categoryRef;
     return [
       // The current one stays listed, or the review would show its internal ID.
       ...subcategoryOptions(context.subcategories.filter(item => item.id === subcategoryId || !parent || item.categoryId === parent)),
@@ -1224,7 +1232,12 @@ export function buildEditableFields(
       accountId: 'accountRef', categoryId: 'categoryRef', subcategoryId: 'subcategoryRef', targetAccountId: 'targetAccountRef',
     };
     const reference = referenceAliases[field] ? fields[referenceAliases[field] as string] : undefined;
-    const rawValue = fields[field] ?? (typeof reference === 'string' ? `__ref__${reference}` : undefined);
+    const options = editableOptions(action, field, plan, context, sourceText);
+    // An edit that does not indicate the category keeps the saved one, so the review shows it instead of «Sin categoría».
+    const saved = action.entity === 'transaction' && (field === 'categoryId' || field === 'subcategoryId')
+      ? savedMovementLinks(action, context, plan)[field] : undefined;
+    const rawValue = fields[field] ?? (typeof reference === 'string' ? `__ref__${reference}`
+      : options.some(item => item.value === saved) ? saved : undefined);
     return {
       actionId: action.id,
       allowCustom: ![
@@ -1234,7 +1247,7 @@ export function buildEditableFields(
       ].includes(field),
       field,
       label: FIELD_LABELS[field] ?? field,
-      options: editableOptions(action, field, plan, context, sourceText),
+      options,
       value: rawValue === undefined || rawValue === null ? '__none__' : String(rawValue),
       valueType: editableValueType(field),
     };
