@@ -614,6 +614,59 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         expect([s.balance('Banco'), s.balance('Nequi')]).toEqual([1000000, -150000]);
       } finally { await s.close(); }
     });
+
+    // Risk 51 (stage 4.2B): Gemini gives data that contradict each other, and the edit used one of them without saying so.
+    const moved = (account: string, category = 'Alimentación', subcategory: string | null = 'Restaurante') => ({ account, category, subcategory });
+    test.each([
+      ['the ID of an account and the name of another', { accountId: 'bank', accountName: 'Destino' }, 'accountId', 'target', moved('Destino'), [1000000, -250000]],
+      ['the ID of an account and an unknown name', { accountId: 'target', accountName: 'Rara' }, 'accountId', 'bank', moved('Banco'), [750000, 0]],
+      ['a typed answer to that contradiction', { accountId: 'bank', accountName: 'Destino' }, 'accountId', 'destino', moved('Destino'), [1000000, -250000]],
+      ['an unknown category ID', { categoryId: 'x' }, 'categoryId', 'home', moved('Banco', 'Hogar', null), [750000, 0]],
+      ['the ID of a category of the other type', { categoryId: 'food', transactionType: 'income' }, 'categoryId', 'Bonos', moved('Banco', 'Bonos', null), [1250000, 0]],
+      ['an unknown category ID next to a saved subcategory', { categoryId: 'x', subcategoryId: 'rest' }, 'categoryId', 'food', moved('Banco'), [750000, 0]],
+    ])('risk 51, acceptance: %s is asked for, and nothing is written before the answer', async (_label, fields, field, answer, saved, balances) => {
+      const s = await openEdit(fields);
+      try {
+        const start = [s.links(), s.movements(), s.balance('Banco'), s.balance('Destino')];
+        expect(s.current().questions.map(question => question.field)).toEqual([field]);
+        expect(s.current().questions[0]!.prompt).toMatch(/^No está claro qué quieres usar en (Cuenta origen|Categoría)\. ¿Cuál es\?$/);
+        await s.confirm();
+        expect(s.current().errorMessage).toBe('Responde todas las preguntas antes de confirmar.');
+        expect([s.links(), s.movements(), s.balance('Banco'), s.balance('Destino')]).toEqual(start);
+        expect((await s.answerRest({ [field]: answer }))[0]).toBe(field);
+        expect(s.links()).toEqual([saved]);
+        expect([s.balance('Banco'), s.balance('Destino')]).toEqual(balances);
+      } finally { await s.close(); }
+    });
+
+    test('risk 51, acceptance: the target of a transfer is asked for when its ID and its name contradict each other', async () => {
+      const s = await open(async prepared => {
+        prepared.native.exec("INSERT INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('third','Tercera','bankAccount','active','COP',0,'2026-10-01','2026-10-01')");
+        const { transaction } = await prepared.save({ targetAccountId: 'target', transactionType: 'internalTransfer', accounts: await prepared.accountRepository.getAccounts() });
+        return planOf({ entity: 'transaction', fields: { targetAccountId: 'target', targetAccountName: 'Tercera' }, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        expect(await s.answerRest({ targetAccountId: 'third' })).toEqual(['targetAccountId']);
+        expect([s.balance('Banco'), s.balance('Destino'), s.balance('Tercera')]).toEqual([750000, 0, 250000]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['the ID and the name of the same account', { accountId: 'target', accountName: 'DESTINO' }, moved('Destino')],
+      ['the ID of an account and its bank', { accountId: 'target', accountName: 'Banco Sintético' }, moved('Destino')],
+      ['an unknown category ID with a known name', { categoryId: 'x', categoryName: 'Hogar' }, moved('Banco', 'Hogar', null)],
+      ['no account or category at all', { description: 'Cena' }, moved('Banco')],
+    ])('risk 51: %s does not ask', async (_label, fields, saved) => {
+      const s = await open(async prepared => {
+        prepared.native.exec("UPDATE accounts SET institution_name = 'Banco Sintético' WHERE id = 'target'");
+        const { transaction } = await prepared.save({ categoryId: 'food', subcategoryId: 'rest' });
+        return planOf({ entity: 'transaction', fields, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
   });
 
   test('risk 43, acceptance: a correction whose links repeat the current IDs keeps every answer', async () => {
@@ -671,7 +724,8 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
       ['an inactive subcategory', { subcategoryRef: 'old' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
       // Once the category is answered, the subcategory link is valid and is not asked for.
       ['a subcategory but names an unknown category', { categoryName: 'Rara', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
-      ['a subcategory next to an unknown category ID', { categoryId: 'x', subcategoryRef: 'yard' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
+      // Risk 51 (stage 4.2B): the unknown category ID was dropped without saying so; now it is asked for, like an unknown link.
+      ['a subcategory next to an unknown category ID', { categoryId: 'x', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
       ['a subcategory and an unknown category', { categoryRef: 'x', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
     ])('acceptance: an edit that links %s asks, and writes nothing before the answer', async (_label, after, questions, answers, asked, expected) => {
       const s = await openEdit();

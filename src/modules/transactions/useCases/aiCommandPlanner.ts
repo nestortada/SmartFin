@@ -569,7 +569,11 @@ export function normalizeAiCommandPlan(
       if (target) action.fields.targetAccountId = target.id;
       else if (action.fields.targetAccountId && !action.fields.targetAccountRef) action.fields.targetAccountId = undefined;
       if (category) action.fields.categoryId = category.id;
-      else if (action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = undefined;
+      else if (action.fields.categoryId && !action.fields.categoryRef) {
+        // Risk 51 (stage 4.2B): an edit keeps the unknown ID as a dead link, which is asked for and never saved.
+        if (action.operation === 'update' && !action.fields.categoryName && linkedType !== 'internalTransfer') action.fields.categoryRef = action.fields.categoryId;
+        action.fields.categoryId = undefined;
+      }
       if (subcategory && (!category || subcategory.categoryId === category.id)) {
         action.fields.subcategoryId = subcategory.id;
         if (!action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = subcategory.categoryId;
@@ -683,6 +687,15 @@ function addQuestion(
   });
 }
 
+/** Risk 51 (stage 4.2B): the ID points to one account and the name, which may also be its bank, to another. */
+function accountContradictsName(id: unknown, name: unknown, accounts: Account[]): boolean {
+  const account = accounts.find(item => item.id === id);
+  if (!account || typeof name !== 'string' || !name) return false;
+  const expected = normalized(name);
+  if (normalized(account.name) === expected) return false;
+  return normalized(account.institutionName) !== expected || accounts.some(item => normalized(item.name) === expected);
+}
+
 /** Type and category of a movement action; an edit that does not change them keeps those of the saved movement. */
 function savedMovementLinks(action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext) {
   const { categoryId, categoryRef, transactionType } = action.fields;
@@ -748,10 +761,12 @@ export function buildClarificationQuestions(
       const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context) } };
       for (const [field, reference] of Object.entries(REFERENCE_FIELDS)) {
         const name = fields[field.replace(/Id$/, 'Name')];
-        const deadLink = Boolean(fields[reference]) && (field !== 'targetAccountId' || complete.fields.transactionType === 'internalTransfer')
-          && !plan.actions.some(candidate => candidate.clientRef === fields[reference]);
-        if (!deadLink && (!name || fields[field] || fields[reference])) continue;
-        addQuestion(questions, plan, action, field, deadLink
+        const applies = field !== 'targetAccountId' || complete.fields.transactionType === 'internalTransfer';
+        const unclear = applies && (fields[reference]
+          ? !plan.actions.some(candidate => candidate.clientRef === fields[reference])
+          : /accountId$/i.test(field) && accountContradictsName(fields[field], name, context.accounts));
+        if (!unclear && (!name || fields[field] || fields[reference])) continue;
+        addQuestion(questions, plan, action, field, unclear
           ? `No está claro qué quieres usar en ${FIELD_LABELS[field]}. ¿Cuál es?` : `No encuentro «${name}» en ${FIELD_LABELS[field]}. ¿Cuál quieres usar?`, 'string',
           // «Sin categoría» would keep the saved one.
           editableOptions(complete, field, plan, context, sourceText).filter(item => item.value !== '__none__'), false, true);
