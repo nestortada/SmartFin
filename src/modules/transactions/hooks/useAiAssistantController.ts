@@ -18,7 +18,6 @@ import {
 } from '../repositories';
 import type {
   AiClarificationQuestion,
-  AiCommandAction,
   AiCommandDraft,
   AiPlanningContext,
 } from '../types';
@@ -29,7 +28,7 @@ import {
   normalizeAiCommandPlan,
   updateAiActionField,
 } from '../useCases';
-import { accountContradictsName, isEmptiedByUser, normalized } from '../useCases/aiCommandPlanner';
+import { accountContradictsName, isEmptiedByUser, movesAnsweredAction, normalized } from '../useCases/aiCommandPlanner';
 import { AI_AMOUNT_GUARD_FIELDS } from '../useCases/aiAmountFormat';
 import type { AiEditableField } from '../types';
 
@@ -73,7 +72,7 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     // Risk 45: the saved subcategory repeated by Gemini does not bring back what the user emptied, nor its category.
     if (action.operation === 'update' && (isEmptiedByUser(before, 'subcategoryId', current.answeredFields)
       || (isEmptiedByUser(before, 'categoryId', current.answeredFields) && !fields.categoryId && !fields.categoryName && !fields.categoryRef))) {
-      const target = context.transactions.find(item => item.id === (action.targetId ?? before.targetId));
+      const target = context.transactions.find(item => item.id === (action.targetId || before.targetId));
       const kept = context.subcategories.find(item => item.id === target?.subcategoryId);
       if (kept && (fields.subcategoryId === kept.id || fields.subcategoryRef === kept.id
         || normalized(fields.subcategoryName as string | undefined) === normalized(kept.name)))
@@ -117,55 +116,27 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
       }
     }
   }
-  // What was answered for a new record is not about the saved one that a correction points to instead, and Gemini repeats it
-  // because it is asked for the whole plan: the saved value stays, and the review shows it.
-  // shortcut: the same value requested on purpose is dropped too, set it in the review; ask again if that happens in practice.
-  const leavesNewRecord = (before?: AiCommandAction, after?: AiCommandAction) => before?.operation === 'create' && after?.operation !== 'create';
-  for (const answered of current.answeredFields) {
-    const actionId = answered.split('.')[0] ?? '';
-    const [before, after] = [current, revised].map(plan => plan.actions.find(action => action.id === actionId));
-    if (!before || !after || !leavesNewRecord(before, after)) continue;
-    const field = answered.slice(actionId.length + 1);
-    const [previous, fields] = [before.fields, after.fields] as Record<string, unknown>[];
-    const name = field.replace(/Id$/, 'Name');
-    const catalog = field === 'categoryId' ? context.categories : field === 'subcategoryId' ? context.subcategories : context.accounts;
-    const answeredName = catalog.find(item => item.id === previous![field])?.name;
-    for (const key of [field, ...(aliases[field] ?? [])]) if (fields![key] === previous![key]) fields![key] = undefined;
-    if (aliases[field] && answeredName && !fields![field] && normalized(fields![name] as string | undefined) === normalized(answeredName)) fields![name] = undefined;
-  }
-  const revisedIds = new Set(revised.actions.map(action => action.id));
   const fieldValue = (plan: AiCommandDraft['plan'], actionId: string, field: string) =>
     (plan.actions.find(action => action.id === actionId)?.fields as Record<string, unknown> | undefined)?.[field];
   revised.answeredFields = current.answeredFields.filter(answered => {
-    const actionId = answered.split('.')[0] ?? '';
-    if (!revisedIds.has(actionId)) return false;
+    // The model chooses the action ID, which may have a dot; a field name never does.
+    const actionId = answered.slice(0, answered.lastIndexOf('.'));
     const field = answered.slice(actionId.length + 1);
     if (replaced.has(answered)) return false;
-    const [before, after] = [current, revised].map(plan => plan.actions.find(action => action.id === actionId));
-    if (leavesNewRecord(before, after)) return false;
-    // Risk 45: a «Sin categoría» chosen for another movement never empties this one.
-    if ((field === 'categoryId' || field === 'subcategoryId') && fieldValue(current, actionId, field) === null && after?.operation === 'update'
-      && (before?.operation !== 'update' || (after.targetId ? after.targetId !== before.targetId
-        : after.targetName && ![before.targetName, context.transactions.find(item => item.id === before.targetId)?.description]
-          .some(name => normalized(name) === normalized(after.targetName))))) return false;
-    const entity = after?.entity ?? '';
+    const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
     if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
     // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.
     const proposed = fieldValue(revised, actionId, field);
     return proposed === undefined || proposed === fieldValue(current, actionId, field);
   });
   for (const answered of revised.answeredFields) {
-    const separator = answered.indexOf('.');
+    const separator = answered.lastIndexOf('.');
     if (separator < 1) continue;
     const actionId = answered.slice(0, separator);
     const field = answered.slice(separator + 1);
     const oldAction = current.actions.find(action => action.id === actionId);
     const newAction = revised.actions.find(action => action.id === actionId);
-    if (!oldAction || !newAction || oldAction.entity !== newAction.entity) continue;
-    if (field === 'targetId') {
-      if (newAction.targetId === undefined) newAction.targetId = oldAction.targetId;
-      continue;
-    }
+    if (!oldAction || !newAction || field === 'targetId') continue;
     const oldFields = oldAction.fields as Record<string, unknown>;
     const newFields = newAction.fields as Record<string, unknown>;
     // Risk 45 (stage 4.2B): in an edit, an empty category from Gemini means «not indicated», never the user's «Sin categoría».
@@ -364,6 +335,7 @@ export function useAiAssistantController(
         text: correction,
         timeZone: 'America/Bogota',
       });
+      if (movesAnsweredAction(draft, revised, context)) throw new Error('Este cambio apunta a otro movimiento. Descarta el borrador y pídelo de nuevo.');
       preserveAnsweredValues(draft.plan, revised, context);
       const plan = normalizeAiCommandPlan(revised, context);
       const updatedAt = new Date().toISOString();

@@ -13,6 +13,7 @@ import type {
   AiClarificationOption,
   AiClarificationQuestion,
   AiCommandAction,
+  AiCommandDraft,
   AiCommandPlan,
   AiEditableField,
   AiPlanningContext,
@@ -731,6 +732,32 @@ function addPendingAccountQuestion(
   ], false, false, false);
 }
 
+/**
+ * Owner's rule (2026-12-24): what the user answered belongs to its action, on its own record. It is not known to be the same one when
+ * the action is missing, changes its operation or entity, or its target is not the same record by its exact ID or a unique name.
+ */
+export function movesAnsweredAction(
+  { clarificationHistory, plan }: Pick<AiCommandDraft, 'clarificationHistory' | 'plan'>,
+  revised: AiCommandPlan,
+  context: AiPlanningContext,
+): boolean {
+  return plan.actions.some(before => {
+    // A replaced answer still counts: Gemini keeps reading it in the history.
+    if (!clarificationHistory.some(exchange => exchange.actionId === before.id)
+      && !plan.answeredFields.some(answered => answered.startsWith(`${before.id}.`))) return false;
+    const after = revised.actions.find(action => action.id === before.id);
+    if (after?.operation !== before.operation || after.entity !== before.entity) return true;
+    if (before.operation === 'create') return false;
+    const target = resolveTarget(before, context, plan.answeredFields);
+    if (!target || (after.targetId && after.targetId !== target) || resolveTarget(after, context, plan.answeredFields) !== target) return true;
+    if (!after.targetName || after.targetName === before.targetName) return false;
+    // The ID wins over the name in resolveTarget, so the name must describe that same record.
+    const only = <T extends { id: string }>(records: T[]) => records.filter(record => record.id === target);
+    return !resolveTarget({ ...after, targetId: undefined }, { ...context, accounts: only(context.accounts), categories: only(context.categories),
+      subcategories: only(context.subcategories), transactions: only(context.transactions) }, plan.answeredFields);
+  });
+}
+
 function targetOptions(action: AiCommandAction, context: AiPlanningContext): AiClarificationOption[] {
   if (action.entity === 'transaction') return transactionOptions(context.transactions);
   if (action.entity === 'debitAccount') return accountOptions(context.accounts.filter(isAiDebitAccountTarget));
@@ -1299,6 +1326,8 @@ export function updateAiActionField(
     if (!referenceField) throw new Error('Esta referencia no se puede usar en el campo seleccionado.');
     fields[editableField.field] = undefined;
     fields[referenceField] = rawValue.slice('__ref__'.length);
+    const answered = `${editableField.actionId}.${editableField.field}`;
+    if (rawValue !== editableField.value && !clone.answeredFields.includes(answered)) clone.answeredFields.push(answered);
     dropOldSubcategory(fields);
     return clone;
   }

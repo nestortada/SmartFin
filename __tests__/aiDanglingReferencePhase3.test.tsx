@@ -719,33 +719,177 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
       } finally { await s.close(); }
     });
 
-    test.each([
-      ['a movement to create', 'create', 'targetId'], ['another movement', 'update', 'targetId'], ['another movement, named without its ID,', 'update', 'targetName'],
-      ['another movement, with a deletion in between,', 'update', 'targetId'],
-    ] as const)('risk 45, acceptance: «Sin categoría» chosen for %s does not empty this one', async (label, operation, targetField) => {
-      let savedId = '', other = '';
-      const s = await open(async prepared => {
-        savedId = (await prepared.save({ categoryId: 'food', subcategoryId: 'rest' })).transaction.id;
-        other = (await prepared.save({ categoryId: 'home', subcategoryId: undefined })).transaction.id;
-        for (const [id, name] of [[savedId, 'Uno'], [other, 'Dos']] as const) prepared.native.prepare('UPDATE transactions SET description = ? WHERE id = ?').run(name, id);
-        return planOf({ entity: 'transaction', fields: { description: 'Cena' }, id: 'a2', operation: 'update', targetId: other });
+    // Owner's rule (2026-12-24): an answer belongs to its action, on its own movement. A correction that takes the action to another
+    // operation or movement, or drops it, is not applied, whatever Gemini repeats or leaves out.
+    describe('a correction that points to another movement', () => {
+      const MOVED = 'Este cambio apunta a otro movimiento. Descarta el borrador y pídelo de nuevo.';
+      const repeated = { accountId: 'target', accountName: 'Destino', categoryId: 'home', description: 'Cena' };
+      const same = { entity: 'transaction', id: 'a2', operation: 'update', targetId: 'one' };
+      const added = { entity: 'transaction', id: 'a2', operation: 'create' };
+      const openTwo = async (start: Record<string, unknown>, names = ['Uno', 'Dos'], ...others: Record<string, unknown>[]) => open(async s => {
+        for (const [index, id] of ['one', 'two'].entries()) {
+          const { transaction } = await s.save({ categoryId: index ? 'home' : 'food', subcategoryId: index ? undefined : 'rest' });
+          s.native.prepare('UPDATE transactions SET id = ?, description = ? WHERE id = ?').run(id, names[index]!, transaction.id);
+        }
+        return planOf(...others as never[], { fields: start.operation === 'create' ? { ...base, accountId: 'bank', categoryId: 'food' } : { description: 'Cena' }, ...start } as never);
       });
-      try {
-        expect(savedId).not.toBe(other);
-        const reply = async (action: Record<string, unknown>) => {
-          globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'Plan',
-            actions: [{ entity: 'transaction', id: 'a2', ...action }] }) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
-          await act(async () => { s.current().setInput('corrige el movimiento'); });
-          await act(async () => { await s.current().reviseDraft(); });
+      type Opened = Awaited<ReturnType<typeof open>>;
+      const revise = async (s: Opened, ...actions: Record<string, unknown>[]) => {
+        const reply = { summary: 'Plan', actions: actions.map(({ fields = repeated, ...action }) => ({ ...action, fieldsJson: JSON.stringify(fields) })) };
+        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
+        await act(async () => { s.current().setInput('no, era el otro'); });
+        await act(async () => { await s.current().reviseDraft(); });
+      };
+      const stored = (s: Opened) => s.native.prepare('SELECT * FROM ai_command_drafts').all();
+      const ledger = (s: Opened) => [s.native.prepare('SELECT * FROM transactions ORDER BY id').all(), s.balance('Banco'), s.balance('Destino')];
+      const expectRejected = async (s: Opened, ...actions: Record<string, unknown>[]) => {
+        const before = [JSON.parse(JSON.stringify(s.current().draft)), stored(s), ledger(s)];
+        await revise(s, ...actions);
+        expect(s.current().errorMessage).toBe(MOVED);
+        expect([s.current().draft, stored(s), ledger(s)]).toEqual(before);
+      };
+
+      test.each<[string, Record<string, unknown>, Record<string, unknown>[]]>([
+        ['a new movement becomes an edit', added, [same]],
+        ['a new movement becomes an edit without the answers', added, [{ ...same, fields: { description: 'Cena' } }]],
+        ['a new movement becomes an edit with the account name as its ID', added, [{ ...same, fields: { accountId: 'Destino' } }]],
+        ['a new movement becomes a deletion', added, [{ ...same, fields: {}, operation: 'delete' }]],
+        ['a new movement comes back with another action ID', added, [{ ...same, id: 'a9' }]],
+        ['a new movement becomes another record', added, [{ entity: 'category', fields: { color: '#ffffff', name: 'Viajes', type: 'expense' }, id: 'a2', operation: 'create' }]],
+        ['an edit names another movement by its ID', same, [{ ...same, targetId: 'two' }]],
+        ['an edit names another movement by its name', same, [{ ...same, targetId: undefined, targetName: 'Dos' }]],
+        ['an edit keeps its ID next to the name of another movement', same, [{ ...same, targetName: 'Dos' }]],
+        ['an edit names no movement', same, [{ ...same, targetId: undefined }]],
+        ['an edit names an unknown movement', same, [{ ...same, targetId: 'three' }]],
+        ['an edit names an unknown movement next to its own name', same, [{ ...same, targetId: 'three', targetName: 'Uno' }]],
+        ['an edit whose movement was never known', { ...same, targetId: undefined }, [{ ...same, targetId: undefined }]],
+        ['an edit becomes a deletion', same, [{ ...same, fields: {}, operation: 'delete' }]],
+        ['an edit becomes a new movement', same, [{ ...added, fields: { ...base, ...repeated } }]],
+        ['an edit comes back with another action ID', same, [{ ...same, id: 'a9' }]],
+      ])('acceptance: %s, so the answered draft stays as it was', async (_label, start, actions) => {
+        const s = await openTwo(start);
+        try {
+          await s.edit('accountId', 'target');
+          await expectRejected(s, ...actions);
+          await expectRejected(s, ...actions);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: «Sin categoría» is an answer too', async () => {
+        const s = await openTwo(same);
+        try {
+          await s.edit('categoryId', '__none__');
+          await expectRejected(s, { ...same, fields: { description: 'Cena' }, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      // The model chooses the action IDs, and the schema allows a dot.
+      test('a normal correction keeps the answer of an action whose ID has a dot', async () => {
+        const dotted = { ...same, id: 'a.2' };
+        const s = await openTwo(dotted);
+        try {
+          const action = s.current().draft!.plan.actions[0]!;
+          const editable = buildEditableFields(action, s.current().draft!.plan, s.current().context!).find(item => item.field === 'categoryId')!;
+          await act(async () => { await s.current().editField(editable, 'home'); });
+          await revise(s, { ...dotted, fields: { categoryId: null, description: 'Cena' } });
           expect(s.current().errorMessage).toBeUndefined();
-        };
-        await reply({ operation, targetId: operation === 'update' ? other : undefined,
-          fieldsJson: JSON.stringify({ accountId: 'bank', amount: 2005, date: '2026-10-10', description: 'Cena', transactionType: 'expense' }) });
-        await s.edit('categoryId', '__none__');
-        if (label.includes('deletion')) await reply({ operation: 'delete', targetId: savedId, fieldsJson: '{}' });
-        await reply({ operation: 'update', [targetField]: targetField === 'targetId' ? savedId : 'Uno', fieldsJson: JSON.stringify({ description: 'Cena' }) });
-        expect([shown(s, 'categoryId'), shown(s, 'subcategoryId')]).toEqual(['Alimentación · Gasto', 'Restaurante']);
-      } finally { await s.close(); }
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare("SELECT category_id FROM transactions WHERE id = 'one'").all()).toEqual([{ category_id: 'home' }]);
+        } finally { await s.close(); }
+      });
+
+      test('a blank ID next to the right name does not undo «Sin categoría»', async () => {
+        const s = await openTwo(same);
+        try {
+          await s.edit('categoryId', '__none__');
+          await revise(s, { ...same, fields: { categoryId: null, subcategoryId: 'rest' }, targetId: '', targetName: 'Uno' });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare("SELECT category_id, subcategory_id FROM transactions WHERE id = 'one'").all()).toEqual([{ category_id: null, subcategory_id: null }]);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a new account of the plan chosen in the review is an answer too', async () => {
+        const account = { entity: 'debitAccount', fields: { initialBalance: 0, institutionName: 'Nueva', name: 'Nueva', recurringIncomeEnabled: false }, id: 'a1', operation: 'create', clientRef: 'newacc' };
+        const s = await openTwo(same, ['Uno', 'Dos'], account);
+        try {
+          await s.edit('accountId', '__ref__newacc');
+          await revise(s, account, { ...same, fields: { description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().draft!.plan.actions[1]!.fields).toMatchObject({ accountRef: 'newacc' });
+          await expectRejected(s, account, { ...same, fields: { accountRef: 'newacc' }, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      test.each<[string, string, string, string, string]>([
+        ['account', 'debitAccount', 'bank', 'target', 'Destino'],
+        ['category', 'category', 'food', 'home', 'Hogar'],
+        ['subcategory', 'subcategory', 'rest', 'yard', ''],
+      ])('acceptance: the rule also covers the edit of a saved %s', async (_label, entity, id, other, otherName) => {
+        const edited = { entity, fields: {}, id: 'a2', operation: 'update', targetId: id };
+        const s = await openTwo(edited);
+        try {
+          await s.edit('name', 'Renombrada');
+          await expectRejected(s, { ...edited, targetId: other });
+          if (otherName) await expectRejected(s, { ...edited, targetName: otherName });
+          await revise(s, { ...edited, fields: { name: 'Otra' } });
+          expect(s.current().errorMessage).toBeUndefined();
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: the movement chosen in a question is an answer too', async () => {
+        const s = await openTwo({ ...same, targetId: undefined });
+        try {
+          const [question] = s.current().questions;
+          expect(question!.field).toBe('targetId');
+          await act(async () => { await s.current().answerQuestion(question!, 'one'); });
+          await expectRejected(s, { ...same, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: an answer that a normal correction replaced still counts, because Gemini keeps reading it', async () => {
+        const s = await openTwo(same);
+        try {
+          await revise(s, { ...same, fields: { accountName: 'Rara' } });
+          const [question] = s.current().questions;
+          await act(async () => { await s.current().answerQuestion(question!, 'target'); });
+          await revise(s, { ...same, fields: { accountId: 'bank' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().draft!.plan.answeredFields).toEqual([]);
+          await expectRejected(s, { ...same, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      test.each<[string, Record<string, unknown>, Record<string, unknown>, string[]]>([
+        ['its ID', same, same, ['Uno', 'Dos']],
+        ['its name', same, { ...same, targetId: undefined, targetName: 'uno' }, ['Uno', 'Dos']],
+        ['its ID and name', same, { ...same, targetName: 'Uno' }, ['Uno', 'Dos']],
+        ['its ID and the same vague name as before', { ...same, targetName: 'el de ayer' }, { ...same, targetName: 'el de ayer' }, ['Uno', 'Dos']],
+        ['its ID and a name that another one shares', same, { ...same, targetName: 'Igual' }, ['Igual', 'Igual']],
+        ['its action, still to be created', added, { ...added, fields: base }, ['Uno', 'Dos']],
+      ])('acceptance: a correction on the same movement, given by %s, keeps the answers and can be confirmed', async (_label, start, action, names) => {
+        const s = await openTwo(start, names);
+        try {
+          await s.edit('accountId', 'target');
+          await revise(s, { ...action, fields: { ...(action.fields as object), description: 'Almuerzo' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().draft!.plan.actions[0]!.fields).toMatchObject({ accountId: 'target', description: 'Almuerzo' });
+          expect(await s.answerRest({ categoryId: 'food' })).not.toContain('accountId');
+          expect(s.native.prepare("SELECT account_id FROM transactions WHERE description = 'Almuerzo'").all()).toEqual([{ account_id: 'target' }]);
+          expect(s.native.prepare("SELECT account_id FROM transactions WHERE id = 'two'").all()).toEqual([{ account_id: 'bank' }]);
+          expect([s.balance('Banco'), s.balance('Destino')]).toEqual(start === added ? [500000, -2005] : [750000, -250000]);
+        } finally { await s.close(); }
+      });
+
+      test('without answers, a correction may still point to another movement', async () => {
+        const s = await openTwo(same);
+        try {
+          await revise(s, { ...same, fields: { description: 'Cena' }, targetId: 'two' });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare('SELECT id, description FROM transactions ORDER BY id').all()).toEqual([{ id: 'one', description: 'Uno' }, { id: 'two', description: 'Cena' }]);
+        } finally { await s.close(); }
+      });
     });
 
     test.each([
@@ -829,39 +973,6 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         { entity: 'transaction', fields: { categoryId: 'category-2' }, id: 'a2', operation: 'update', targetId: 't' },
       ] } as never, context);
       expect(normalizeAiCommandPlan(once, context)).toEqual(once);
-    });
-
-    // The answers belong to the movement that was going to be created: they moved another one to a different account and category.
-    // Gemini is asked for the whole revised plan, so it may leave them out or repeat them.
-    const repeatedAnswers = { accountId: 'target', categoryId: 'home', notes: 'Otra nota', amount: 70000 };
-    test.each([
-      ['left out', {}],
-      ['repeated', repeatedAnswers],
-      ['repeated in the link', { accountRef: 'target', categoryRef: 'home', notes: 'Otra nota', amount: 70000 }],
-      ['repeated by name', { accountName: 'Destino', categoryName: 'Hogar', notes: 'Otra nota', amount: 70000 }],
-      ['repeated by ID and name', { accountId: 'target', accountName: 'Destino', categoryId: 'home', categoryName: 'Hogar' }],
-      ['repeated by link and name', { accountRef: 'target', accountName: 'Destino', categoryRef: 'home', categoryName: 'Hogar' }],
-      ['repeated next to the name of another category', { categoryId: 'home', categoryName: 'Alimentación' }],
-    ])('acceptance: the answers given for a new movement, %s by Gemini, do not reach a saved one', async (_label, repeated) => {
-      let savedId = '';
-      const s = await open(async prepared => {
-        savedId = (await prepared.save({ categoryId: 'food', subcategoryId: 'rest' })).transaction.id;
-        return planOf(movement({ amount: 90000, date: '2026-10-11', description: 'Nuevo', transactionType: 'expense' }));
-      });
-      try {
-        for (const [field, answer] of [['accountId', 'target'], ['categoryId', 'home'], ['subcategoryId', '__none__'], ['notes', 'Otra nota'], ['amount', '70000']] as const) await s.edit(field, answer);
-        const row = () => s.native.prepare('SELECT amount, notes FROM transactions').all();
-        const before = [s.balance('Banco'), s.balance('Destino'), row()];
-        const reply = { summary: 'Plan', actions: [{ entity: 'transaction', id: 'a2', operation: 'update', targetId: savedId, fieldsJson: JSON.stringify({ description: 'Cena', ...repeated }) }] };
-        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
-        await act(async () => { s.current().setInput('no, era cambiar la descripción del guardado'); });
-        await act(async () => { await s.current().reviseDraft(); });
-        expect(s.current().errorMessage).toBeUndefined();
-        expect(await s.answerRest()).toEqual([]);
-        expect(s.links()).toEqual([saved]);
-        expect([s.balance('Banco'), s.balance('Destino'), row()]).toEqual(before);
-        expect(s.native.prepare('SELECT description FROM transactions').all()).toEqual([{ description: 'Cena' }]);
-      } finally { await s.close(); }
     });
 
     test('risk 45, acceptance: choosing a category after «Sin categoría» saves it', async () => {
