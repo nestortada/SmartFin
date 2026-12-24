@@ -87,6 +87,7 @@ function createRepositories(initialAccounts: Account[]) {
         account.id === accountId ? { ...account, status: 'closed' } : account,
       );
     },
+    deleteProfile: async () => undefined,
     getCreditCardAccounts: async () =>
       accounts.filter(account => account.type === 'creditCard' && account.status === 'active'),
     getInstallmentPurchases: async accountIds =>
@@ -336,6 +337,8 @@ describe('saveManualTransaction', () => {
       transactionType: 'internalTransfer',
       transferTaxCharged: true,
     });
+
+    expect(result.transactions.find(tx => tx.id.endsWith('-4x1000'))?.notes).toBe('Débito • Cobro 4x1000 por transferencia');
 
     expect(result.transactions).toEqual([
       expect.objectContaining({ accountId: 'account-bank', direction: 'outflow' }),

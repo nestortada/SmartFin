@@ -5,7 +5,7 @@ import { getBaselineDashboardSummaryFromDb } from './helpers/dashboardSummaryBas
 import { dashboardFixture } from './helpers/dashboardFixture';
 import { PERSONAL_AMOUNT_SQL } from '../src/modules/transactions/repositories/sharedFinancialProjectionSql';
 import { TRANSACTION_DAY_SQL } from '../src/shared/utils/transactionDate';
-import { formatCurrency } from '../src/shared/utils/formatCurrency';
+import { formatCurrency, formatWholeCurrency } from '../src/shared/utils/formatCurrency';
 
 // Phase 5E.3 decision matrix for the dashboard decimal discrepancy. Diagnostic
 // only: production order and amounts are not changed, no tolerance is applied.
@@ -54,7 +54,7 @@ function exactCents(values: number[]) {
 }
 const centsText = (cents: bigint) => `${cents < 0n ? '-' : ''}${(cents < 0n ? -cents : cents) / 100n}.${String((cents < 0n ? -cents : cents) % 100n).padStart(2, '0')}`;
 const fields = (income: number, expenses: number) => ({ monthlyIncome: income, monthlyExpenses: expenses, monthlySavings: income - expenses });
-const display = (summary: Record<string, number>) => Object.fromEntries(Object.entries(summary).map(([k, v]) => [k, formatCurrency(v, 'COP')]));
+const display = (summary: Record<string, number>, format = formatCurrency) => Object.fromEntries(Object.entries(summary).map(([k, v]) => [k, format(v, 'COP')]));
 
 async function evaluate(name: string, rows: Row[]) {
   const fixture = await dashboardFixture();
@@ -96,12 +96,13 @@ async function evaluate(name: string, rows: Row[]) {
       explicit: Object.fromEntries(Object.entries(explicit).map(([k, v]) => [k, { ...v, display: display(v.summary) }])),
       binaryEqual: same(pick(current), pick(historical)),
       displayEqual: same(display(pick(current)), display(pick(historical))),
+      wholePesoDisplayEqual: same(display(pick(current), formatWholeCurrency), display(pick(historical), formatWholeCurrency)),
       unaffected: { availableBalance: current.availableBalance, totalDebt: current.totalDebt, netWorth: current.netWorth, recentTransactionCount: current.recentTransactionCount },
     };
   } finally { fixture.native.close(); }
 }
 
-test('5E.3 dashboard precision matrix: order dependence is binary, displayed peso can flip at ,50', async () => {
+test('5E.3 dashboard precision matrix: order dependence is binary, whole-peso rounding can flip at ,50 and cents do not', async () => {
   const results: Awaited<ReturnType<typeof evaluate>>[] = [];
   for (const [name, rows] of Object.entries(SCENARIOS)) results.push(await evaluate(name, rows));
   const get = (name: string) => { const found = results.find(r => r.name === name); if (!found) throw Error(name); return found; };
@@ -116,8 +117,11 @@ test('5E.3 dashboard precision matrix: order dependence is binary, displayed pes
   expect(new Set(Object.values(get('integerTies1000').explicit).map(v => JSON.stringify((v as { summary: unknown }).summary))).size).toBe(1);
   // Without ties every order coincides.
   expect(get('centavosNoTies').binaryEqual).toBe(true);
-  // Exact totals ending in ,50 with ties: the displayed peso follows the order.
-  expect(get('centavosDisplayFlip').displayEqual).toBe(false);
+  // Exact totals ending in ,50 with ties: the rounded peso follows the order. Since 4.2A2 the app shows the cents, so
+  // the order is no longer visible; the binary difference is still there.
+  expect(get('centavosDisplayFlip').binaryEqual).toBe(false);
+  expect(get('centavosDisplayFlip').wholePesoDisplayEqual).toBe(false);
+  expect(get('centavosDisplayFlip').displayEqual).toBe(true);
   expect(get('centavosDisplayFlip').current.equalsExplicit).toContain('rowidAsc');
   // Independent of order: binary 0.49999999999999994 for an exact 0,50. It displayed $0 until 6B.3,
   // which shows non-zero amounts below $1 with two decimals.

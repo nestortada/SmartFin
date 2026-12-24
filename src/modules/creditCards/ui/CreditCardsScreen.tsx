@@ -16,7 +16,7 @@ import { BottomNavigation, type BottomNavigationTab } from '../../../shared/comp
 import { useCopAmountEdit } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
-import { formatCurrencyWithCents } from '../../../shared/utils/formatCurrency';
+import { formatCurrency } from '../../../shared/utils/formatCurrency';
 import type { Account } from '../../accounts';
 import type { AppTheme } from '../../settings';
 import { useCreditCardsOverview } from '../hooks';
@@ -92,7 +92,7 @@ export function CreditCardsScreen({
   const [formMode, setFormMode] = useState<CreditCardFormMode>('create');
   const [formCardId, setFormCardId] = useState<string>();
   const formAccount = useRef<Account | undefined>(undefined);
-  const formMonthlyRate = useRef<number | undefined>(undefined);
+  const formMonthlyRate = useRef<number | null | undefined>(undefined);
   const [formState, setFormState] = useState<CreditCardFormState>(EMPTY_FORM_STATE);
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
@@ -149,7 +149,7 @@ export function CreditCardsScreen({
     setFormMode('edit');
     setFormCardId(card.account.id);
     formAccount.current = card.account;
-    formMonthlyRate.current = card.minimumPaymentSimulation.monthlyInterestRate;
+    formMonthlyRate.current = card.minimumPaymentSimulation?.monthlyInterestRate ?? null;
     setFormState(formStateFromCard(card));
     setIsFormVisible(true);
   };
@@ -374,7 +374,7 @@ export function CreditCardsScreen({
       Toast.show({
         type: 'success',
         text1: 'Pago registrado',
-        text2: `Se restauro ${formatCurrencyWithCents(result.paidAmount, selectedCard.account.currency)} de cupo disponible.`,
+        text2: `Se restauro ${formatCurrency(result.paidAmount, selectedCard.account.currency)} de cupo disponible.`,
       });
     } catch (paymentError) {
       const unknown = paymentError instanceof SQLiteCommandFailure && paymentError.result.status === 'unknown';

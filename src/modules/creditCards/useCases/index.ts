@@ -1,5 +1,4 @@
 export {
-  DEFAULT_MONTHLY_INTEREST_RATE,
   buildCreditCardsOverview,
   getCreditCardsOverview,
 } from './getCreditCardsOverview';

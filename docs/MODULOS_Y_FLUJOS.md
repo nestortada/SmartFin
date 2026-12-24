@@ -127,7 +127,7 @@ Archivos centrales:
 
 ### Gestión
 
-Una tarjeta es una `Account` con tipo `creditCard`. El perfil separado guarda la tasa mensual. Los últimos cuatro dígitos, días de corte/pago y cuota de manejo se guardan como JSON con prefijo dentro de `accounts.description`.
+Una tarjeta es una `Account` con tipo `creditCard`. El perfil separado guarda la tasa mensual; una tarjeta sin tasa no tiene fila de perfil (el 0 es una tasa válida). Los últimos cuatro dígitos, días de corte/pago y cuota de manejo se guardan como JSON con prefijo dentro de `accounts.description`.
 
 La tasa efectiva anual ingresada por el usuario se transforma a tasa mensual para los cálculos. La eliminación visible es un cierre lógico y se bloquea si existen cuotas activas, saldo usado o movimientos vigentes sin liquidar.
 
@@ -150,7 +150,7 @@ flowchart LR
 
 ### Simulación de pago mínimo
 
-El resumen estima amortización con la tasa mensual configurada y el pago mínimo. Si el pago no cubre el interés del periodo, el resultado se marca como no amortizable en lugar de prometer una fecha falsa.
+Sin tasa no hay simulación. Con ella, el resumen estima amortización con la tasa mensual configurada y el pago mínimo. Si el pago no cubre el interés del periodo, el resultado se marca como no amortizable en lugar de prometer una fecha falsa.
 
 ## 6. Categorías
 

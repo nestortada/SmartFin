@@ -14,7 +14,8 @@ import {
 } from '../scripts/phase6b2/probes';
 import * as previousDashboard from './helpers/pre6B2DashboardSummary';
 import { getDashboardSummary, getDashboardSummaryFromDb } from '../src/modules/dashboard/useCases/getDashboardSummary';
-import { formatCurrency } from '../src/shared/utils/formatCurrency';
+import { copText } from './helpers/copText';
+import { formatCurrency, formatWholeCurrency } from '../src/shared/utils/formatCurrency';
 import { formatCOP } from '../src/modules/transactions/ui/transactionsScreenFormatters';
 import { buildDebitCardsOverview } from '../src/modules/accounts/useCases/getDebitCardsOverview';
 import {
@@ -81,10 +82,10 @@ if (REPRODUCTION) {
   test.each(PHASE6B2_PROBES)('reproduction %s', async name => { await probe(name); });
 } else {
   describe('6B-D3 corrected: dashboard aggregates equal the decimal oracle', () => {
-    test('P4: four exact balances that add up to 97.599,50 are shown as $ 97.600', async () => {
+    test('P4: four exact balances that add up to 97.599,50 are shown as $ 97.599,50', async () => {
       const r = await probe('aggregateBalances');
-      expect(r.figures.availableBalance).toMatchObject({ previous: '97599.49999999999', previousDisplay: formatCurrency(97599, 'COP'),
-        next: '97599.5', nextDisplay: formatCurrency(97600, 'COP'), expected: '97599.50', nextEqualsOracle: true, visibleChange: true });
+      expect(r.figures.availableBalance).toMatchObject({ previous: '97599.49999999999', previousDisplay: copText('97599'),
+        next: '97599.5', nextDisplay: copText('97599.50'), expected: '97599.50', nextEqualsOracle: true, visibleChange: true });
       expect(r.figures.netWorth).toMatchObject({ previous: '97599.49999999999', next: '97599.5', nextEqualsOracle: true });
       expect(r.databaseUnchanged).toBe(true);
     });
@@ -123,7 +124,7 @@ if (REPRODUCTION) {
       expect(r.negativeFortyCents.figures.availableBalance).toMatchObject({ next: '-0.4', nextDisplay: '-$\u00a00,40', previousDisplay: '-$\u00a00' });
       expect(r.debtFortyCents.figures.totalDebt).toMatchObject({ next: '0.4', nextDisplay: '$\u00a00,40', visibleChange: true });
       expect(r.debtFortyCents.figures.netWorth).toMatchObject({ next: '-0.4', nextDisplay: '-$\u00a00,40' });
-      expect(r.halfPositive.figures.availableBalance).toMatchObject({ next: '1234.5', nextDisplay: formatCurrency(1235, 'COP') });
+      expect(r.halfPositive.figures.availableBalance).toMatchObject({ next: '1234.5', nextDisplay: copText('1234.50') });
       // 6B.3: −0,50 read −$ 1 before; below $1 it now keeps its two decimals.
       expect(r.halfNegative.figures.availableBalance).toMatchObject({ next: '-0.5', nextDisplay: '-$ 0,50' });
     });
@@ -266,7 +267,9 @@ if (REPRODUCTION) {
         expect(next.availableBalance).toBe(oracleDouble(textCents('1000000.10') - textCents('30000.15') + textCents('2000.25')));
         expect(next.totalDebt).toBe(oracleDouble(debt));
         expect(Object.is(previous.netWorth, next.netWorth)).toBe(false);
-        expect(formatCurrency(next.netWorth, 'COP')).toBe(previousDashboard.formatCurrency(previous.netWorth, 'COP'));
+        expect(formatWholeCurrency(next.netWorth, 'COP')).toBe(previousDashboard.formatCurrency(previous.netWorth, 'COP'));
+        // 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner): amounts with cents show them.
+        expect(formatCurrency(next.netWorth, 'COP')).toBe(copText(centsText(worth)));
         results.phase6aSharedScenario = { previous: String(previous.netWorth), next: String(next.netWorth), expected: centsText(worth),
           display: formatCurrency(next.netWorth, 'COP'), availableBalance: String(next.availableBalance), totalDebt: String(next.totalDebt) };
       } finally { sql.native.close(); }
@@ -301,7 +304,7 @@ if (REPRODUCTION) {
   });
 
   describe('presentation (6B-D4) and consistency between screens', () => {
-    test('−0 shows $ 0; every value with |x| >= 1 is formatted as before (below $1: 6B.3 policy)', () => {
+    test('−0 shows $ 0; whole-peso rounding is as before for |x| >= 1 (below $1: 6B.3 policy) and cents are shown when they exist', () => {
       expect(formatCurrency(-0, 'COP')).toBe(formatCurrency(0, 'COP'));
       expect(formatCOP(-0)).toBe(formatCOP(0));
       expect(previousDashboard.formatCurrency(-0, 'COP')).toBe('-$ 0');
@@ -309,8 +312,11 @@ if (REPRODUCTION) {
       for (let cents = -20000; cents <= 20000; cents++) values.push(cents / 100);
       // 6B.3: |x| >= 1 unchanged; non-zero amounts below $1 are no longer shown as $ 0 / -$ 0 / $ 1.
       for (const value of values.filter(v => !Object.is(v, -0) && !(v !== 0 && Math.abs(v) < 1))) {
-        expect(formatCurrency(value, 'COP')).toBe(previousDashboard.formatCurrency(value, 'COP'));
+        expect(formatWholeCurrency(value, 'COP')).toBe(previousDashboard.formatCurrency(value, 'COP'));
       }
+      // 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner): amounts with cents show them.
+      for (let cents = -20000; cents <= 20000; cents++) expect(formatCurrency(cents / 100, 'COP')).toBe(copText(centsText(BigInt(cents))));
+      expect(formatCurrency(97599.49999999999, 'COP')).toBe(copText('97599.50'));
       expect(formatCurrency(-0.4, 'COP')).toBe('-$\u00a00,40');
       expect(formatCurrency(-0.5, 'COP')).toBe('-$\u00a00,50');
       expect(formatCurrency(-2.7755575615628914e-17, 'COP')).toBe('> -$\u00a00,01');

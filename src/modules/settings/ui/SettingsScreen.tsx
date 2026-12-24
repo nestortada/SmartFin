@@ -23,7 +23,7 @@ import { StatusPill, type SettingsPalette } from './components/primitives';
 
 // ─── Palettes ─────────────────────────────────────────────────────────────────
 
-const palettes: Record<AppTheme, SettingsPalette> = {
+export const settingsPalettes: Record<AppTheme, SettingsPalette> = {
   dark: {
     background: '#131314',
     border: 'rgba(255, 255, 255, 0.1)',
@@ -112,7 +112,7 @@ export function SettingsScreen({
   onToggleLocalCredential,
 }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
-  const palette = palettes[settings.theme];
+  const palette = settingsPalettes[settings.theme];
 
   const handleTabPress = (tab: BottomNavigationTab) => {
     if (tab === 'home') {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatCurrency } from '../../../../shared/utils/formatCurrency';
+import { formatCurrency, formatWholeCurrency } from '../../../../shared/utils/formatCurrency';
 import { transactionDateKey } from '../../../../shared/utils/transactionDate';
 import type {
   CreditCardInstallmentSummary,
@@ -28,7 +28,10 @@ export function CreditCardLimitCard({
         <View style={[styles.limitWatermark, { borderColor: palette.muted }]} />
       </View>
       <Text style={[styles.overline, { color: palette.muted }]}>Cupo disponible</Text>
-      <Text style={[styles.limitValue, { color: palette.text }]}>
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={[styles.limitValue, { color: palette.text }]}>
         {formatCurrency(card.availableCredit, card.account.currency)}
       </Text>
       <View style={styles.limitMetaRow}>
@@ -120,9 +123,7 @@ export function MinimumPaymentCard({
   palette: CreditCardsPalette;
 }) {
   const simulation = card.minimumPaymentSimulation;
-  const monthsText = simulation.monthsToPayOff ?? 36;
-  const additionalInterest = simulation.additionalInterest ?? 1240000;
-  const minAmount = simulation.minimumPayment ?? 84000;
+  const monthsText = simulation?.monthsToPayOff ?? 36;
 
   return (
     <View style={[styles.simulationCard, { backgroundColor: palette.card, borderColor: palette.border, borderLeftColor: palette.danger }]}>
@@ -132,9 +133,15 @@ export function MinimumPaymentCard({
         </View>
         <View style={styles.simulationTextContainer}>
           <Text style={[styles.simulationTitle, { color: palette.danger }]}>Simulacion de Pago</Text>
-          <Text style={[styles.simulationBody, { color: palette.muted }]}>
-            Si pagas solo el <Text style={styles.boldText}>minimo ({formatCurrency(minAmount, card.account.currency)})</Text>, el tiempo de deuda aumentara a <Text style={styles.boldText}>{monthsText} meses</Text> y pagaras <Text style={[styles.boldText, { color: palette.danger }]}>{formatCurrency(additionalInterest, card.account.currency)} adicionales</Text> en intereses.
-          </Text>
+          {simulation ? (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              Si pagas solo el <Text style={styles.boldText}>minimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text>, el tiempo de deuda aumentara a <Text style={styles.boldText}>{monthsText} meses</Text> y pagaras <Text style={[styles.boldText, { color: palette.danger }]}>{formatWholeCurrency(simulation.additionalInterest, card.account.currency)} adicionales</Text> en intereses.
+            </Text>
+          ) : (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              Agrega la tasa de tu tarjeta para simular
+            </Text>
+          )}
         </View>
       </View>
     </View>
@@ -179,10 +186,16 @@ export function StatementTransactionsSection({
   card: CreditCardSummary;
   palette: CreditCardsPalette;
 }) {
+  const start = formatShortDate(card.period.start).toLowerCase();
+  const end = formatShortDate(card.period.end).toLowerCase();
+
   return (
     <View style={styles.installmentsSection}>
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: palette.text }]}>Movimientos del periodo</Text>
+        <View style={styles.statementTransactionText}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Movimientos del periodo</Text>
+          <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>{start} – {end}</Text>
+        </View>
         <Text style={[styles.sectionAction, { color: palette.primary }]}>
           {card.recentTransactions.length}
         </Text>
@@ -190,7 +203,7 @@ export function StatementTransactionsSection({
       {card.recentTransactions.length === 0 ? (
         <View style={[styles.emptyInstallments, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.emptyBody, { color: palette.muted }]}>
-            No hay movimientos asociados a este periodo.
+            No hay movimientos entre el {start} y el {end}.
           </Text>
         </View>
       ) : (

@@ -2,7 +2,8 @@ import { getDashboardSummaryFromDb, getDashboardSummary } from '../src/modules/d
 import { getDashboardSummaryFromDbPre6A, getDashboardSummaryPre6A } from './helpers/dashboardSummaryPrePhase6A';
 import { dashboardFixture } from './helpers/dashboardFixture';
 import { sharedExpenseFixture, SHARED_TEST_DATE } from './helpers/sharedExpenseFixture';
-import { formatCurrency } from '../src/shared/utils/formatCurrency';
+import { copText } from './helpers/copText';
+import { formatCurrency, formatWholeCurrency } from '../src/shared/utils/formatCurrency';
 import { parseCopAmountDraft } from '../src/shared/utils/copAmountInput';
 import { toMinor } from '../src/modules/transactions/useCases/sharedExpenseDomain';
 import {
@@ -74,11 +75,6 @@ function decimalDifference(a: string, b: string): string {
   return (diff < 0n ? '-' : '') + text;
 }
 
-const wholeFormat = new Intl.NumberFormat('es-CO', { currency: 'COP', maximumFractionDigits: 0, minimumFractionDigits: 0, style: 'currency' });
-// 6B.3: a non-zero exact decimal below $1 is shown with two decimals instead of $ 0 / $ 1.
-const centsFormat = new Intl.NumberFormat('es-CO', { currency: 'COP', maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'currency' });
-const exactFormat = { format: (text: number) => (Number(text) !== 0 && Math.abs(Number(text)) < 1 ? centsFormat : wholeFormat).format(text) };
-
 function compare(previous: DashboardSummary, next: DashboardSummary, exact?: Record<(typeof MONTHLY)[number], bigint>) {
   return Object.fromEntries(MONTHLY.map(field => {
     const expected = exact ? centsText(exact[field]) : undefined;
@@ -89,7 +85,8 @@ function compare(previous: DashboardSummary, next: DashboardSummary, exact?: Rec
       difference: decimalDifference(exactDouble(next[field]), exactDouble(previous[field])),
       previousDisplay: formatCurrency(previous[field], 'COP'),
       nextDisplay: formatCurrency(next[field], 'COP'),
-      visibleChange: formatCurrency(previous[field], 'COP') !== formatCurrency(next[field], 'COP'),
+      // Rounded to whole pesos, as the app did until 4.2A2.
+      visibleChange: formatWholeCurrency(previous[field], 'COP') !== formatWholeCurrency(next[field], 'COP'),
     }];
   }));
 }
@@ -185,9 +182,9 @@ test('6A scenario matrix: exact path equals the decimal reference; legacy path i
       expect(next.monthlyIncome).toBe(Number(centsText(exact.income)));
       expect(next.monthlyExpenses).toBe(Number(centsText(exact.expenses)));
       expect(next.monthlySavings).toBe(Number(centsText(exact.savings)));
-      // Display always follows the exact decimal.
+      // Display always follows the exact decimal, with its cents when it has them (4.2A2; below $1 since 6B.3).
       for (const [field, cents] of [['monthlyIncome', exact.income], ['monthlyExpenses', exact.expenses], ['monthlySavings', exact.savings]] as const)
-        expect(formatCurrency(next[field], 'COP')).toBe(exactFormat.format(centsText(cents) as unknown as number));
+        expect(formatCurrency(next[field], 'COP')).toBe(copText(centsText(cents)));
       // Where the previous binary result already was the exact decimal, nothing changes.
       for (const field of MONTHLY)
         if (previous[field] === Number(centsText(exact[field.replace('monthly', '').toLowerCase() as 'income']))) expect(Object.is(next[field], previous[field])).toBe(true);
@@ -198,10 +195,12 @@ test('6A scenario matrix: exact path equals the decimal reference; legacy path i
       monthlyIncome: exact.income, monthlyExpenses: exact.expenses, monthlySavings: exact.savings } : undefined),
       unaffected: Object.fromEntries(UNAFFECTED.map(key => [key, next[key]])) });
   }
-  type Field = { visibleChange: boolean; expectedDecimal?: string; previous: string };
+  type Field = { visibleChange: boolean; previousDisplay: string; nextDisplay: string; expectedDecimal?: string; previous: string };
   const changed = (report as { scenario: string; fields: Record<string, Field> }[])
     .flatMap(r => Object.entries(r.fields).filter(([, v]) => v.visibleChange).map(([field, v]) => ({ name: `${r.scenario}.${field}`, ...v })));
-  // A visible change only happens where the exact total ends in ,50 and the binary one did not.
+  // Since 4.2A2 the app shows the cents, so none of these residues changes the text any more.
+  for (const field of changed) expect(field.previousDisplay).toBe(field.nextDisplay);
+  // Rounded to whole pesos, a visible change only happens where the exact total ends in ,50 and the binary one did not.
   for (const field of changed) {
     expect(field.expectedDecimal).toMatch(/\.50$/);
     expect(field.previous).not.toMatch(/\.5$/);

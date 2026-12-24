@@ -1,6 +1,17 @@
 import type { CurrencyCode } from '../types';
 
+/** Amount as shown in the whole app (4.2A2, §2.1): two decimals only when it has cents («$ 154.320,50», «$ 14.421.650»). */
 export function formatCurrency(value: number, currency: CurrencyCode): string {
+  const amount = withoutNegativeZero(value);
+  if (isBelowOnePeso(amount)) {
+    return formatBelowOnePeso(amount, currency);
+  }
+  // Decided on the formatted text, so a binary residue below a cent (301,00000000000006) does not count as cents.
+  return twoDecimalFormat(currency).format(amount).replace(/,00$/, '');
+}
+
+/** Rounded to whole pesos: only for estimates, such as the minimum payment simulation. */
+export function formatWholeCurrency(value: number, currency: CurrencyCode): string {
   const amount = withoutNegativeZero(value);
   if (isBelowOnePeso(amount)) {
     return formatBelowOnePeso(amount, currency);
@@ -11,18 +22,6 @@ export function formatCurrency(value: number, currency: CurrencyCode): string {
     minimumFractionDigits: 0,
     style: 'currency',
   }).format(amount);
-}
-
-/**
- * Like formatCurrency, but a non-whole amount keeps its two decimals («$ 10.000,40»). For screens
- * where the exact figure matters, such as the debt that "Pagar deuda total" settles (6B.3).
- */
-export function formatCurrencyWithCents(value: number, currency: CurrencyCode): string {
-  const amount = withoutNegativeZero(value);
-  if (Number.isInteger(amount) || isBelowOnePeso(amount)) {
-    return formatCurrency(amount, currency);
-  }
-  return twoDecimalFormat(currency).format(amount);
 }
 
 /**

@@ -381,7 +381,7 @@ export const InstallmentPickerModal: React.FC<InstallmentPickerModalProps> = ({
                 <Text
                   style={[
                     styles.installmentChipText,
-                    { color: installmentCount === option ? '#001d93' : themeColors.text },
+                    { color: installmentCount === option ? themeColors.background : themeColors.text },
                   ]}>
                   {option}x
                 </Text>
@@ -404,7 +404,7 @@ export const InstallmentPickerModal: React.FC<InstallmentPickerModalProps> = ({
                     Indica cuantas cuotas no generan intereses
                   </Text>
                 </View>
-                <Text style={[styles.interestFreeState, { color: hasInterestFreeInstallments ? themeColors.tertiary : themeColors.muted }]}>
+                <Text style={[styles.interestFreeState, { color: hasInterestFreeInstallments ? themeColors.primary : themeColors.muted }]}>
                   {hasInterestFreeInstallments ? 'Si' : 'No'}
                 </Text>
               </Pressable>
@@ -419,15 +419,15 @@ export const InstallmentPickerModal: React.FC<InstallmentPickerModalProps> = ({
                         styles.installmentChip,
                         {
                           backgroundColor:
-                            interestFreeInstallmentCount === option ? 'rgba(0, 228, 117, 0.16)' : themeColors.card,
+                            interestFreeInstallmentCount === option ? themeColors.primary : themeColors.card,
                           borderColor:
-                            interestFreeInstallmentCount === option ? themeColors.tertiary : themeColors.border,
+                            interestFreeInstallmentCount === option ? themeColors.primary : themeColors.border,
                         },
                       ]}>
                       <Text
                         style={[
                           styles.installmentChipText,
-                          { color: interestFreeInstallmentCount === option ? themeColors.tertiary : themeColors.text },
+                          { color: interestFreeInstallmentCount === option ? themeColors.background : themeColors.text },
                         ]}>
                         {option}
                       </Text>
@@ -439,7 +439,7 @@ export const InstallmentPickerModal: React.FC<InstallmentPickerModalProps> = ({
           ) : null}
 
           <Pressable onPress={onSave} style={[styles.installmentSaveButton, { backgroundColor: themeColors.primary }]}>
-            <Text style={styles.installmentSaveText}>Guardar cuotas</Text>
+            <Text style={[styles.installmentSaveText, { color: themeColors.background }]}>Guardar cuotas</Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -526,7 +526,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   installmentSaveText: {
-    color: '#001d93',
     fontSize: 15,
     fontWeight: '900',
   },

@@ -4,6 +4,7 @@ import { parseCivilDate } from '../../subscriptions/useCases/recurrence';
 import { AI_AMOUNT_GUARD_FIELDS, aiAmountFormatQuestion, readAiAmountAnswer } from './aiAmountFormat';
 import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
+import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
 import { parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
 import type {
@@ -260,8 +261,11 @@ function canonicalInstitution(value: string): string {
   )?.name ?? value.trim();
 }
 
+/** Read-only text: a stored binary residue below a cent (301.00000000000006) is not shown. */
+const copText = (amount: number): string => `$${formatStoredCopBalance(Math.round(amount * 100) / 100)}`;
+
 function formatCop(value?: number | null): string | undefined {
-  return typeof value === 'number' ? `$${value.toLocaleString('es-CO')} COP` : undefined;
+  return typeof value === 'number' ? `${copText(value)} COP` : undefined;
 }
 
 function findLinkedTransaction(
@@ -624,7 +628,7 @@ function subcategoryOptions(subcategories: Subcategory[], categoryId?: string | 
 
 function transactionOptions(transactions: Transaction[]): AiClarificationOption[] {
   return transactions.filter(transaction => TRANSACTION_TYPES.includes(transaction.type)).slice(0, 20).map(transaction =>
-    option(`${transaction.description} · $${transaction.amount.toLocaleString('es-CO')} · ${transactionDateKey(transaction)}`, transaction.id),
+    option(`${transaction.description} · ${copText(transaction.amount)} · ${transactionDateKey(transaction)}`, transaction.id),
   );
 }
 

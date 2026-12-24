@@ -81,6 +81,33 @@ function difference(a: unknown, b: unknown, at = '$'): string | undefined {
   return `${at}: ${JSON.stringify(a)?.slice(0, 200)} ≠ ${JSON.stringify(b)?.slice(0, 200)}`;
 }
 
+// 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner) changed what the card summary shows. The recorded figures are
+// not rewritten; they are translated, field by field, to the current contract:
+// - `period` is new: the current statement, or the current cycle (these cards have no closing day: the calendar month);
+// - «Movimientos del periodo» holds the recorded movements of that period, not the whole history;
+// - without a saved rate there is no simulation (it was computed with an invented 2,8 % monthly rate).
+// Every other field and every movement kept is still required as recorded.
+type RecordedCard = { account: { id: string }; currentStatement?: { statementStartDate: string; statementEndDate: string };
+  minimumPaymentSimulation?: { monthlyInterestRate: number }; recentTransactions: { civilDate?: string; date: string }[] };
+/** Civil day in Colombia (UTC-5 all year since 1993) of a recorded movement; payments only recorded the timestamp. */
+const recordedDay = (t: { civilDate?: string; date: string }) =>
+  t.civilDate ?? (t.date.length === 10 ? t.date : new Date(Date.parse(t.date) - 5 * 3600 * 1000).toISOString().slice(0, 10));
+function currentCardContract(figures: { creditCards: { cards: RecordedCard[]; generatedAt: string } }, accountsWithRate: Set<unknown>) {
+  const month = figures.creditCards.generatedAt.slice(0, 7);
+  const [year, monthNumber] = month.split('-').map(Number) as [number, number];
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const cards = figures.creditCards.cards.map(({ minimumPaymentSimulation, ...card }) => {
+    const statement = card.currentStatement;
+    const period = statement ? { start: statement.statementStartDate.slice(0, 10), end: statement.statementEndDate.slice(0, 10) }
+      : { start: `${month}-01`, end: `${month}-${lastDay}` };
+    const hasRate = accountsWithRate.has(card.account.id);
+    if (!hasRate) expect(minimumPaymentSimulation?.monthlyInterestRate).toBe(0.028);
+    return { ...card, ...(hasRate ? { minimumPaymentSimulation } : {}), period,
+      recentTransactions: card.recentTransactions.filter(t => recordedDay(t) >= period.start && recordedDay(t) <= period.end) };
+  });
+  return { ...figures, creditCards: { ...figures.creditCards, cards } };
+}
+
 async function recover(dir: string, label: 'g1' | 'g2', generationId: string, work: string) {
   const format = formats.get(dir)!;
   const generations = path.join(dir, 'generations');
@@ -106,7 +133,8 @@ async function recover(dir: string, label: 'g1' | 'g2', generationId: string, wo
     expect(polymorphic.every(r => r.type === 'subscription_occurrence' && r.orphans === 0)).toBe(true);
     expect(difference(tables, original.tables)).toBeUndefined();
     const figures = await recoverabilityFigures(copy.database);
-    const figureDifferences = differences(canonical(JSON.parse(JSON.stringify(figures))), canonical(original.figures));
+    const accountsWithRate = new Set(copy.all('SELECT account_id FROM credit_card_profiles').map(r => r.account_id));
+    const figureDifferences = differences(canonical(JSON.parse(JSON.stringify(figures))), canonical(currentCardContract(original.figures, accountsWithRate)));
     expect(figureDifferences.filter(d => !PLATFORM_TIMEZONE_DIFFERENCE.test(d))).toEqual([]);
     // Every CSV component: rebuilt independently from the recovered SQLite, byte for byte.
     const rebuilt = rebuildCsv(copy.all, format);

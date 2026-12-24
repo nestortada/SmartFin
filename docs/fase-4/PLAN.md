@@ -186,7 +186,7 @@ Dividida por el propietario (2026-12-23) en tres etapas, en este orden. En cada 
 
 - **4.2A1 Altas:** §7.A completo: «Registrar pago», punto decimal, carrusel de débito y «Guardar regla automática» (D-U11).
 - **4.2A2 Cambios observables:** centavos, tasa y «Movimientos del periodo» (§7.B, con los requisitos de §2.1), el contraste de acciones y controles en ambos temas, midiendo antes de corregir (§7.B), y el mojibake de §7.C.
-- **4.2B IA:** riesgos 51, 31 (residuo) y 45, en ese orden (D-U6), y el uso de `paymentMethod` de §7.C.
+- **4.2B IA:** riesgos 51, 31 (residuo) y 45, en ese orden (D-U6), y dos puntos de §7.C: el uso de `paymentMethod` y el rechazo de tasas negativas en el asistente.
 
 El resto de §7.C se corrige al migrar cada pantalla en 4.6, con su reproducción y en un commit separado (propietario, 2026-12-23).
 
@@ -226,16 +226,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 **B. Media:**
 - Tasa E.A. 39,29 % al dejarla vacía (`DEFAULT_MONTHLY_INTEREST_RATE = 0.028`); «Movimientos del periodo» muestra meses anteriores; centavos redondeados. Los tres se corrigen según §2.1.
 - **(4.2A2)** Contraste, con colores del tema y sin literales nuevos (propietario, 2026-12-23). Mínimos: 4,5:1 en texto y 3:1 en controles.
-  - **Primero, medir:** antes de corregir, medir en ambos temas todas las acciones principales y controles (botones, interruptores y opciones seleccionables).
-  - Ya medidos, todos anteriores a la 4.2A1:
-
-    | Tema | Elemento | Hoy | Mínimo |
-    |---|---|---|---|
-    | Oscuro | Texto de «Gasto» y «Guardar Gasto» | 1,5:1 (aprox.) | 4,5:1 |
-    | Claro | Texto de «Confirmar [categoría]» (modal de categorización) | 2,04:1 | 4,5:1 |
-    | Claro | Texto de «Registrar pago» | 3,42:1 | 4,5:1 |
-    | Claro | Interruptor de la regla automática, apagado | 1,30:1 | 3:1 |
-    | Claro | Opción sin elegir en la hoja de pago | 1,27:1 | 3:1 |
+  - **Medido antes de corregir** todas las acciones principales y controles (botones, interruptores y opciones seleccionables) en ambos temas: tabla completa en §7.D.
 
 **C. Baja** (en 4.6, salvo lo marcado):
 - Últimos 4 dígitos de débito inestables; cuentas de origen del pago sin banco.
@@ -245,6 +236,15 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - Pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505; `20.50` sobre `20.000,50` → 2.050). El resultado se ve antes de guardar.
 - La regla automática no iguala las mayúsculas acentuadas: «Éxito» y «éxito» cuentan como comercios distintos (`COLLATE NOCASE` solo cubre ASCII).
 - **(4.2B)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`.
+- **Hallazgos de la 4.2A2, sin corregir:**
+  - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
+  - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
+  - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue: `themeColors.text` pisa `modalOptionActive`. `FilterModals.tsx:260` compara además con «CrÃ©d».
+  - Riesgos por comprobar (`design-reviewer`): en oscuro, el aro del color elegido casi no contrasta con la muestra pastel (≈1,2–1,5), aunque sí con el fondo; «Guardar cuotas» puede salirse con 36 cuotas sin intereses (`InstallmentPickerModal` sin scroll); la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima.
+  - **(4.2B)** El asistente acepta una tasa negativa (no valida el signo); debe rechazarla. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
+  - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas, la fila «Pago de tarjeta» deja un bloque vacío enorme y el saldo de Movimientos se corta. Con centavos, el texto partido es más largo.
+  - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
+  - «Adjuntar Recibo» no hace nada al tocarlo; `AddTransactionModal.tsx` conserva un bloque muerto `{false ? …}`.
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
@@ -254,6 +254,124 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 3. **45:** «Sin categoría» necesita una señal explícita, distinta de «no indicado», para quitar la categoría sin que un dato ausente la borre.
 
 **Tarea aparte (privacidad):** riesgo 6, la librería de voz escribe la transcripción del dictado en el logcat.
+
+### D. Contraste de acciones y controles (medido el 2026-12-23, antes de corregir)
+
+Calculado con los colores del código y `contrastRatio` (WCAG 2.x), componiendo las capas translúcidas sobre el fondo opaco de su
+pantalla. En **negrita**, lo que no llega al mínimo. En un interruptor cuenta la mejor de dos parejas: pista con su fondo y
+pulgar con su pista. Fuera de la tabla: controles desactivados, sombras y los brillos decorativos del tema oscuro.
+
+| Pantalla | Elemento | Claro | Oscuro | Mínimo |
+|---|---|---|---|---|
+| Agregar | Tipo elegido: «Gasto», «Ingreso», «Transferir» (texto) | 5,73 | **1,50** | 4,5 |
+| Agregar | Tipo sin elegir (texto) | 4,54 | 8,44 | 4,5 |
+| Agregar | Tipo elegido frente a su fondo | 5,26 | 8,44 | 3 |
+| Agregar | «Débito»/«Crédito» elegido (texto) | 5,73 | **1,50** | 4,5 |
+| Agregar | «Débito»/«Crédito» sin elegir (texto) | 5,44 | 9,13 | 4,5 |
+| Agregar | Cuotas: opción elegida (texto) | **2,03** | 7,74 | 4,5 |
+| Agregar | Cuotas: opción sin elegir (texto) | 17,09 | 14,27 | 4,5 |
+| Agregar | Cuotas sin intereses: opción elegida (texto) | **1,46** | 7,18 | 4,5 |
+| Agregar | Cuotas sin intereses: opción elegida (borde) | **1,65** | 10,42 | 3 |
+| Agregar | Interruptor (4x1000, sin intereses), apagado | **1,25** | 11,04 | 3 |
+| Agregar | Interruptor (4x1000, sin intereses), encendido | **1,65** | 10,42 | 3 |
+| Agregar | Opción elegida en listas (borde) | 6,29 | 10,43 | 3 |
+| Agregar | Opción en listas (texto) | 13,66 | 13,63 | 4,5 |
+| Agregar | «Crear categoria», «Crear banco», «Crear tarjeta» (texto) | **2,03** | 7,74 | 4,5 |
+| Agregar | «Agregar hora» (texto) | 15,87 | 17,34 | 4,5 |
+| Agregar | Sugerencia «Venta» (texto) | **1,42** | 9,50 | 4,5 |
+| Agregar | Sugerencias restantes (texto) | 5,44 | 10,43 | 4,5 |
+| Agregar | «Guardar Gasto», «Guardar Transferencia» (texto) | 5,73 | **1,50** | 4,5 |
+| Agregar | «Guardar Ingreso» (texto) | 7,74 | 7,74 | 4,5 |
+| Agregar | «Guardar Ingreso»: botón frente al fondo | 1,53 | 11,49 | — |
+| Categorizar | «Confirmar [categoría]» (texto) | **2,03** | 7,74 | 4,5 |
+| Categorizar | «Editar Detalles» (texto) | 5,44 | 9,69 | 4,5 |
+| Categorizar | «Eliminar Transaccion» (texto) | 5,30 | 9,04 | 4,5 |
+| Categorizar | «Crear y seleccionar» (texto) | 15,87 | 16,48 | 4,5 |
+| Categorizar | «Volver a categorias rapidas» (texto) | 5,84 | 10,93 | 4,5 |
+| Categorizar | Regla automática, apagada | **1,25** | 10,08 | 3 |
+| Categorizar | Regla automática, encendida | 7,72 | 9,68 | 3 |
+| Categorizar | Categoría rápida elegida (borde y texto) | 6,29 | 9,69 | 4,5 |
+| Categorizar | Categoría rápida sin elegir (nombre) | 5,44 | 9,69 | 4,5 |
+| Categorizar | Categoría rápida sin elegir (siglas, peor color) | **1,65** | 6,87 | 3 |
+| Categorizar | Color elegido (borde blanco frente al fondo) | **1,10** | 18,56 | 3 |
+| Movimientos | Botón «+» (texto grande) | **2,03** | 7,74 | 3 |
+| Movimientos | Filtros (texto) | 17,09 | 15,74 | 4,5 |
+| Movimientos | «✕» de búsqueda (texto) | 5,44 | 10,43 | 4,5 |
+| Movimientos | Opción en filtros (texto) | 17,52 | 16,14 | 4,5 |
+| Movimientos | Cuotas: opción elegida (texto) | **2,03** | 7,74 | 4,5 |
+| Movimientos | Cuotas sin intereses: opción elegida (texto) | **1,52** | 7,84 | 4,5 |
+| Movimientos | Cuotas sin intereses: opción elegida (borde) | **1,69** | 10,69 | 3 |
+| Movimientos | Cuotas sin intereses: estado encendido (texto) | **1,69** | 10,69 | 4,5 |
+| Movimientos | «Guardar cuotas» (texto) | **2,03** | 7,74 | 4,5 |
+| Tarjetas | «Registrar pago» (abre la hoja y la confirma) (texto) | **3,41** | 4,55 | 4,5 |
+| Tarjetas | «Guardar» del formulario (texto) | **3,41** | 4,55 | 4,5 |
+| Tarjetas | «Guardar» del formulario abierto desde Movimientos (texto) | **2,71** | 4,55 | 4,5 |
+| Tarjetas | «Eliminar Tarjeta» (texto) | 5,21 | 8,67 | 4,5 |
+| Tarjetas | Botón «+» (texto grande) | 6,45 | 7,74 | 3 |
+| Tarjetas | Hoja de pago: opción sin elegir (círculo) | **1,26** | **1,56** | 3 |
+| Tarjetas | Hoja de pago: opción elegida (círculo) | 6,45 | 7,87 | 3 |
+| Tarjetas | Agregar tarjeta del carrusel («+») | 5,23 | 10,44 | 3 |
+| Tarjetas | Tarjeta elegida en el carrusel (borde) | 6,05 | 10,93 | 3 |
+| Débito | «Guardar» y opción elegida (texto) | 6,45 | 7,74 | 4,5 |
+| Débito | Opción sin elegir (texto) | 17,24 | 13,42 | 4,5 |
+| Débito | «Modificar» (texto) | 6,35 | 8,90 | 4,5 |
+| Débito | «Eliminar» (texto) | 6,22 | 8,90 | 4,5 |
+| Débito | Accesos rápidos (símbolo y texto, el menor) | 5,23 | 8,90 | 4,5 |
+| Inicio | «Hablar con IA» (texto) | 6,45 | **1,69** | 4,5 |
+| Categorías | «Añadir Nueva Categoria», «Guardar», tipo elegido (texto) | 6,45 | 7,74 | 4,5 |
+| Categorías | Tipo sin elegir y «Cancelar» (texto) | 5,58 | 9,67 | 4,5 |
+| Categorías | «Editar» (texto) | 6,45 | 9,58 | 4,5 |
+| Categorías | «Eliminar» (texto) | 6,45 | 9,58 | 4,5 |
+| Ajustes | Interruptores (biometría, PIN, IA), apagados | **1,11** | 9,32 | 3 |
+| Ajustes | Interruptores, encendidos | 6,45 | 8,90 | 3 |
+| Ajustes | Tema elegido (texto) | **2,30** | 6,02 | 4,5 |
+| Ajustes | Tema sin elegir (texto) | **2,94** | 9,67 | 4,5 |
+| Ajustes | Botón principal (texto) | 6,45 | 7,74 | 4,5 |
+| Ajustes | Botón suave (texto) | 5,45 | 5,57 | 4,5 |
+| Ajustes | «Crear PIN»/«Cambiar PIN» (texto) | 6,45 | 8,90 | 4,5 |
+| Ajustes | Borrar datos financieros (texto) | 5,52 | 7,13 | 4,5 |
+| Acceso | «Usar huella» (texto) | 6,45 | 7,74 | 4,5 |
+| Acceso | «Entrar con PIN» y «Ver» (texto, el menor) | 5,58 | 9,33 | 4,5 |
+| Suscripciones | Botón principal, chip y día elegidos (texto) | 6,45 | 7,74 | 4,5 |
+| Suscripciones | Botón secundario (texto) | 5,57 | 8,44 | 4,5 |
+| Suscripciones | Botón de peligro (texto) | 5,45 | 8,44 | 4,5 |
+| Suscripciones | Chip sin elegir (texto) | 4,81 | 8,44 | 4,5 |
+| Suscripciones | Recordatorios, apagado | **1,35** | **1,76** | 3 |
+| Suscripciones | Recordatorios, encendido | 6,45 | 9,67 | 3 |
+| Asistente | Acciones principales (texto) | 6,45 | 7,74 | 4,5 |
+| Asistente | Secundarias y opciones (texto) | 15,05 | 11,27 | 4,5 |
+| Asistente | «Cancelar borrador» (texto) | 6,05 | 11,65 | 4,5 |
+| Asistente | Micrófono (icono) | 5,21 | 7,74 | 3 |
+| Barra inferior | Pestaña elegida (icono, peor fondo) | 4,11 | 8,37 | 3 |
+| Barra inferior | Pestaña sin elegir (icono, sobre el fondo de la app) | 3,89 | 5,16 | 3 |
+| Barra inferior | Pestaña sin elegir (icono, peor fondo) | 3,75 | **2,93** | 3 |
+| Barra inferior | Menú «Más» (texto) | 16,07 | 13,04 | 4,5 |
+
+**Después de corregir** (mismos colores del tema, sin literales nuevos; lo comprueba `__tests__/controlContrast.test.tsx` con los componentes reales, salvo el «+» de Movimientos, solo calculado):
+
+| Elemento (colores usados) | Claro | Oscuro | Mínimo |
+|---|---|---|---|
+| Agregar, Categorizar y Movimientos: tipo, «Débito»/«Crédito» y cuotas elegidas; «Guardar…», «Crear…», «Confirmar…», «Guardar cuotas» y «+» (`background` sobre `primary`) | 5,84 | 11,49 | 4,5 |
+| Agregar: interruptores 4x1000 y sin intereses, apagados (pulgar `muted` sobre pista `border`) | 4,32 | 7,32 | 3 |
+| Agregar y Categorizar: interruptores encendidos (pulgar `background` sobre pista `primary`) | 5,84 | 11,49 | 3 |
+| Categorizar: regla automática apagada (pulgar `muted`) | 4,32 | 6,68 | 3 |
+| Agregar: sugerencia «Venta» (`text`) | 14,72 | 14,34 | 4,5 |
+| Movimientos: sin intereses «Si» (`primary`) | 6,45 | 10,70 | 4,5 |
+| Categorizar: color elegido (borde `text`) | 15,87 | 16,48 | 3 |
+| Tarjetas: «Registrar pago» y «Guardar» (`inverseText` sobre `primary`) | 6,45 | 7,74 | 4,5 |
+| Tarjetas: opción de pago sin elegir (círculo `muted`) | 5,49 | 8,90 | 3 |
+| Inicio: «Hablar con IA» (`background` sobre `primary`) | 6,05 | 10,93 | 4,5 |
+| Ajustes: interruptores apagados (pulgar `muted` sobre pista `border`) | 4,40 | 6,49 | 3 |
+| Ajustes: interruptores encendidos (pulgar `background` sobre pista `primary`) | 6,09 | 10,93 | 3 |
+| Ajustes: tema elegido (sobre `background`) | 5,17 | 7,02 | 4,5 |
+| Ajustes: tema sin elegir (sobre `background`) | 5,26 | 10,93 | 4,5 |
+| Suscripciones: recordatorios apagados (pulgar `muted`) | 4,11 | 5,47 | 3 |
+| Suscripciones: recordatorios encendidos (pulgar `background`) | 6,05 | 10,93 | 3 |
+
+Quedan por debajo del mínimo, sin corregir en esta etapa:
+- **Siglas de la categoría rápida sin elegir, en claro (1,65):** llevan el color de la categoría, elegido por la persona, o el de respaldo de `quickCategorySpecs` (no son del tema). El nombre de al lado sí cumple (5,44) e identifica la opción. Corregirlo exige rediseñar la ficha: 4.6.
+- **Icono sin elegir de la barra inferior, en oscuro (2,93):** solo si detrás hubiera blanco puro; sobre el fondo de la app da 5,16. La barra se rediseña en 4.5.
+- **Verde `tertiary` de Movimientos en claro (≈1,5–1,7):** saldo e importes de ingreso. También el «+» del importe (`AddTransactionModal.tsx:347`) y el importe de `CategorizationModal.tsx:263`. Es texto, no acción ni control, y exige cambiar el valor del token: decidir en 4.4.
 
 ## 8. Prueba manual (datos sintéticos)
 
@@ -273,9 +391,9 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 | 4.0A Investigación | Hecha (2026-12-23) | `fase-4` | `INVESTIGACION.md`. Sin MCP nuevo (D-U8, aprobada); 4 ajustes de 4.0B aprobados |
 | 4.0B Tooling | Fusionada (2026-12-23) | PR #18, `986dd99` | Criterio de `design-reviewer`, sin plugins ni memoria: detectó los 3 defectos sembrados y rechazó ese caso (1 de 1). **Pendiente**: el caso correcto no obtuvo `approved`, sino `approved_with_conditions` (2 de 2), por un riesgo potencial `medium` que depende de código que no veía; ningún defecto confirmado `medium` o superior. Se calibra en 4.1 con capturas reales. `/smartfin-design` y `smartfin-design-validation` no se han ejecutado con capturas reales: pasan a 4.1 |
 | 4.1 Línea base y diseño | Hecha (2026-12-23); dirección A elegida (D-U9). Fusión autorizada con la CI en verde | PR #19 | [LINEA_BASE.md](LINEA_BASE.md): tres pendientes suben a alta (§7.A). Sin comprobar: TalkBack, teléfono y riesgos de IA 31, 45 y 51 |
-| 4.2A1 Altas | Aprobada (2026-12-23); PR abierto, sin fusionar | `fase-4-2a1-altas`: `4af16d8e`, `261051b3`, `6ad9df96`, `fa3c95d5` | Los cuatro fallos corregidos, con prueba previa en rojo y antes/después en API 35. Regla del punto aprobada: al final del texto vale como coma; en medio se ignora; un tercer decimal se ve y se rechaza. Límites: pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505); una tilde distinta es otro comercio. Tema claro comprobado: funciona, con cuatro contrastes previos que pasan a la 4.2A2. Sin comprobar: TalkBack y teléfono |
-| 4.2A2 Centavos, tasa y periodo | Pendiente | | Decisiones listas (§2.1). Incluye el mojibake y el contraste de acciones y controles, con medición previa en ambos temas (§7.B) |
-| 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6). Incluye `paymentMethod`. Falta cerrar el límite del 31 (§7) |
+| 4.2A1 Altas | Fusionada (2026-12-23) | PR #20, `74c3f382`. `fase-4-2a1-altas`: `4af16d8e`, `261051b3`, `6ad9df96`, `fa3c95d5` | Los cuatro fallos corregidos, con prueba previa en rojo y antes/después en API 35. Regla del punto aprobada: al final del texto vale como coma; en medio se ignora; un tercer decimal se ve y se rechaza. Límites: pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505); una tilde distinta es otro comercio. Tema claro comprobado: funciona, con cuatro contrastes previos que pasan a la 4.2A2. Sin comprobar: TalkBack y teléfono |
+| 4.2A2 Centavos, tasa y periodo | Hecha (2026-12-23); en PR, sin fusionar | `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 1 aprobado y 3 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
+| 4.2B IA | Pendiente | | Riesgos 51, 31 y 45 (D-U6). Incluye `paymentMethod` y el rechazo de tasas negativas en el asistente (§7.C). Falta cerrar el límite del 31 (§7) |
 | 4.3 Spike glass | Pendiente | | |
 | 4.4 Tokens y componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |

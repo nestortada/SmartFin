@@ -25,6 +25,7 @@ import {
   parseCreditCardVisualMetadata,
   serializeCreditCardVisualMetadata,
 } from './manageCreditCards';
+import { dateInMonth, getCurrentStatementRange, toLocalDate } from './statementCycle';
 import { DEFAULT_MINIMUM_PAYMENT_RATIO } from './getCreditCardsOverview';
 import { CopAmountValidationError, requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
 // Concrete file, not the accounts index: same import style as the other accounts imports above.
@@ -101,70 +102,6 @@ function compactSearchText(value?: string): string {
 
 function extractDigits(value?: string): string[] {
   return (value ?? '').match(/\d{4,}/g) ?? [];
-}
-
-function toDateOnly(date: Date): ISODateString {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
-function dateInMonth(referenceDate: Date, monthOffset: number, preferredDay: number): ISODateString {
-  const year = referenceDate.getFullYear();
-  const month = referenceDate.getMonth() + monthOffset;
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  const day = Math.max(1, Math.min(preferredDay, lastDay));
-
-  return toDateOnly(new Date(year, month, day));
-}
-
-function addDays(date: ISODateString, days: number): ISODateString {
-  const nextDate = new Date(`${date.slice(0, 10)}T00:00:00`);
-  nextDate.setDate(nextDate.getDate() + days);
-  return toDateOnly(nextDate);
-}
-
-function toLocalDate(date: ISODateString): Date {
-  return new Date(`${date.slice(0, 10)}T00:00:00`);
-}
-
-function getCurrentMonthRange(currentDate: Date): { end: ISODateString; key: string; start: ISODateString } {
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
-
-  return {
-    end: toDateOnly(new Date(year, month + 1, 0)),
-    key: `${year}-${String(month + 1).padStart(2, '0')}`,
-    start: toDateOnly(new Date(year, month, 1)),
-  };
-}
-
-function getCurrentStatementRange(
-  account: Account,
-  currentDate: Date,
-): { end: ISODateString; key: string; start: ISODateString } {
-  const metadata = parseCreditCardVisualMetadata(account.description);
-
-  if (!metadata.closingDay) {
-    return getCurrentMonthRange(currentDate);
-  }
-
-  const thisMonthClosingDate = dateInMonth(currentDate, 0, metadata.closingDay);
-  const today = toDateOnly(currentDate);
-  const statementEndDate = thisMonthClosingDate >= today
-    ? thisMonthClosingDate
-    : dateInMonth(currentDate, 1, metadata.closingDay);
-  const previousClosingDate = dateInMonth(toLocalDate(statementEndDate), -1, metadata.closingDay);
-  const start = addDays(previousClosingDate, 1);
-  const end = statementEndDate;
-
-  return {
-    end,
-    key: `${start}-${end}`,
-    start,
-  };
 }
 
 function isDateInRange(value: string, start: string, end: string): boolean {

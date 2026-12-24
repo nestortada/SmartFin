@@ -2,21 +2,22 @@ import type { ISODateString } from '../../../shared/types';
 import type { Account } from '../../accounts';
 import type { TransactionRepository } from '../../transactions';
 import type { Transaction } from '../../transactions/types';
-import { bogotaToday, transactionDateKey, transactionSortValue } from '../../../shared/utils/transactionDate';
+import { bogotaCalendarDate, bogotaToday, transactionDateKey, transactionSortValue } from '../../../shared/utils/transactionDate';
 import type { CreditCardRepository } from '../repositories';
 import type {
   CreditCardInstallmentSummary,
   CreditCardMinimumPaymentSimulation,
   CreditCardProfile,
   CreditCardStatement,
+  CreditCardSummary,
   CreditCardsOverview,
   InstallmentPurchase,
 } from '../types';
 import { buildInstallmentPlan, INSTALLMENT_PLAN_TIME_ZONE } from './installmentPlan';
 import { cardInstallmentSettlementDates, isCardDebtPurchase } from './installmentSettlement';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
+import { getCurrentStatementRange } from './statementCycle';
 
-export const DEFAULT_MONTHLY_INTEREST_RATE = 0.028;
 /** Share of the statement balance used as minimum payment; single source for statements and the overview. */
 export const DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1;
 const MAX_SIMULATION_MONTHS = 600;
@@ -192,30 +193,20 @@ function summarizeInstallment(purchase: InstallmentPurchase, context?: Installme
   };
 }
 
-function getStatementTransactions(
+function getPeriodTransactions(
   accountId: string,
-  currentStatement: CreditCardStatement | undefined,
+  period: CreditCardSummary['period'],
   transactions: Transaction[],
 ): Transaction[] {
   const isCardMovement = (transaction: Transaction) =>
     transaction.accountId === accountId || transaction.targetAccountId === accountId;
-
-  if (!currentStatement) {
-    return transactions
-      .filter(isCardMovement)
-      .filter(transaction => transaction.status !== 'cancelled')
-      .sort((left, right) => transactionSortValue(right) - transactionSortValue(left));
-  }
 
   return transactions
     .filter(isCardMovement)
     .filter(transaction => transaction.status !== 'cancelled')
     .filter(transaction => {
       const date = transactionDateKey(transaction);
-      return (
-        date >= currentStatement.statementStartDate.slice(0, 10) &&
-        date <= currentStatement.statementEndDate.slice(0, 10)
-      );
+      return date >= period.start && date <= period.end;
     })
     .sort((left, right) => transactionSortValue(right) - transactionSortValue(left));
 }
@@ -255,16 +246,14 @@ export function buildCreditCardsOverview({
       const balance = currentStatement?.totalAmount ?? usedCredit;
       const minimumPayment =
         currentStatement?.minimumPaymentAmount ?? Math.round(balance * DEFAULT_MINIMUM_PAYMENT_RATIO);
-      const minimumPaymentSimulation = simulateMinimumPayment(
-        balance,
-        minimumPayment,
-        profile?.monthlyInterestRate ?? DEFAULT_MONTHLY_INTEREST_RATE,
-      );
-      const recentTransactions = getStatementTransactions(
-        account.id,
-        currentStatement,
-        transactions,
-      );
+      const minimumPaymentSimulation = profile
+        ? simulateMinimumPayment(balance, minimumPayment, profile.monthlyInterestRate)
+        : undefined;
+      const cycle = getCurrentStatementRange(account, bogotaCalendarDate(currentDate));
+      const period = currentStatement
+        ? { start: currentStatement.statementStartDate.slice(0, 10), end: currentStatement.statementEndDate.slice(0, 10) }
+        : { start: cycle.start, end: cycle.end };
+      const recentTransactions = getPeriodTransactions(account.id, period, transactions);
 
       return {
         account,
@@ -273,6 +262,7 @@ export function buildCreditCardsOverview({
         installments: accountInstallments,
         minimumPaymentSimulation,
         nextPaymentAmount: currentStatement?.totalAmount ?? usedCredit,
+        period,
         recentTransactions,
         totalLimit,
         usedCredit,

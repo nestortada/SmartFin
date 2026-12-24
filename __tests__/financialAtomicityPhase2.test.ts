@@ -155,6 +155,11 @@ test.each([0, 2, 3])('successful phase 2 scenario %s matches every historical ro
     ids.forEach((id, position) => { serialized = serialized.split(id).join(`generated-${position}`); });
     return JSON.parse(serialized) as unknown;
   };
+  // Fase 4.2A2: the note of the 4x1000 is no longer written with broken encoding. Only that exact text is translated, and
+  // the frozen code must still produce it once in the taxed transfer (scenario 0) and never in the others.
+  const taxes = historical.after.tables.transactions!.filter(row => row.notes === 'DÃ©bito â€¢ Cobro 4x1000 por transferencia');
+  expect(taxes).toHaveLength(index === 0 ? 1 : 0);
+  for (const row of taxes) row.notes = 'Débito • Cobro 4x1000 por transferencia';
   expect(normalize(current.after)).toEqual(normalize(historical.after));
 });
 

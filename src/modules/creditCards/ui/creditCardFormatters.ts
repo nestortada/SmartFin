@@ -98,8 +98,11 @@ export function parsePercentageInput(value: string): number | undefined {
 }
 
 export function monthlyInterestRateToAnnualEffective(monthlyRate?: number): string {
-  if (monthlyRate === undefined || !Number.isFinite(monthlyRate) || monthlyRate <= 0) {
+  if (monthlyRate === undefined || !Number.isFinite(monthlyRate) || monthlyRate < 0) {
     return '';
+  }
+  if (monthlyRate === 0) {
+    return '0';
   }
 
   const annualRate = (Math.pow(1 + monthlyRate, 12) - 1) * 100;
@@ -125,7 +128,7 @@ export function formStateFromCard(card?: CreditCardSummary): CreditCardFormState
 
   return {
     annualEffectiveInterestRate: monthlyInterestRateToAnnualEffective(
-      card.minimumPaymentSimulation.monthlyInterestRate,
+      card.minimumPaymentSimulation?.monthlyInterestRate,
     ),
     bankName: card.account.institutionName ?? '',
     closingDay: formatDay(metadata.closingDay),
@@ -155,7 +158,9 @@ export function parseOptionalDay(value: string): number | undefined {
 export function toFormInput(form: CreditCardFormState, accountId?: string): CreditCardFormInput {
   return {
     accountId,
-    annualEffectiveInterestRate: parsePercentageInput(form.annualEffectiveInterestRate),
+    annualEffectiveInterestRate: form.annualEffectiveInterestRate.trim()
+      ? parsePercentageInput(form.annualEffectiveInterestRate)
+      : null,
     bankName: form.bankName.trim() || undefined,
     closingDay: parseOptionalDay(form.closingDay),
     // F1: the text is converted without dropping characters; anything that is not an amount becomes NaN, which the

@@ -2,6 +2,7 @@ import { realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { PHASE6B_DATE, runPhase6BProbe, type Phase6BProbe } from '../scripts/phase6b/probes';
+import { copText } from './helpers/copText';
 import { formatCurrency } from '../src/shared/utils/formatCurrency';
 
 // Phase 6B audit: production use cases on real SQLite against an independent BigInt oracle.
@@ -19,6 +20,12 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+// 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner): amounts with cents show them, so the text must be the exact
+// decimal of the oracle. The probe's own `visibleDifference` still compares with whole pesos (its source is fingerprinted
+// by the recorded Android campaigns) and is not used here.
+const expectExactText = (...figures: { display: string; expected: string }[]) => {
+  for (const figure of figures) expect(figure.display).toBe(copText(figure.expected));
+};
 const results: Record<string, any> = {};
 afterAll(() => {
   fs.mkdirSync('docs/auditoria-fase6b/node', { recursive: true });
@@ -75,19 +82,19 @@ describe('invariants that hold', () => {
 });
 
 describe('defects characterized by the audit (current results, not accepted behavior)', () => {
-  test('6B-D1 corrected in 6B.1: persisted balance is the exact decimal and shows the same pesos as income', async () => {
+  test('6B-D1 corrected in 6B.1: persisted balance is the exact decimal and shows the same amount as income', async () => {
     const r = await probe('balanceAccumulation');
-    expect(r.accountBalance).toMatchObject({ stored: '97599.5', expected: '97599.50', exactDouble: true, display: formatCurrency(97600, 'COP'), visibleDifference: false });
-    expect(r.availableBalance.visibleDifference).toBe(false);
-    expect(r.netWorth.visibleDifference).toBe(false);
-    expect(r.monthlyIncome).toMatchObject({ stored: '97599.5', exactDouble: true, visibleDifference: false });
+    expect(r.accountBalance).toMatchObject({ stored: '97599.5', expected: '97599.50', exactDouble: true });
+    expect(r.monthlyIncome).toMatchObject({ stored: '97599.5', exactDouble: true });
+    expectExactText(r.accountBalance, r.availableBalance, r.netWorth, r.monthlyIncome);
   });
 
   test('6B-D1 corrected in 6B.1: deleting a movement restores the previous balance bit for bit', async () => {
     const r = await probe('reversalResidue');
     expect(r).toMatchObject({ before: '661275.68', restoredBitExact: true, transactionsLeft: 0, monthlyExpenses: 0 });
-    expect(r.after).toMatchObject({ stored: '661275.68', exactDouble: true, visibleDifference: false });
+    expect(r.after).toMatchObject({ stored: '661275.68', exactDouble: true });
     expect(r.during).toMatchObject({ stored: '567658.99', exactDouble: true });
+    expectExactText(r.after, r.during);
   });
 
   test('6B-D2 corrected in 6B.1: paying the whole exact debt leaves exactly zero and the card can be closed', async () => {
@@ -118,8 +125,9 @@ describe('defects characterized by the audit (current results, not accepted beha
 
   test('6B-D3 corrected in 6B.2: exact account balances are aggregated in exact cents by the dashboard', async () => {
     const r = await probe('aggregateBalances');
-    expect(r.availableBalance).toMatchObject({ stored: '97599.5', exactDouble: true, display: formatCurrency(97600, 'COP'), visibleDifference: false });
-    expect(r.netWorth).toMatchObject({ stored: '97599.5', exactDouble: true, visibleDifference: false });
+    expect(r.availableBalance).toMatchObject({ stored: '97599.5', expected: '97599.50', exactDouble: true });
+    expect(r.netWorth).toMatchObject({ stored: '97599.5', expected: '97599.50', exactDouble: true });
+    expectExactText(r.availableBalance, r.netWorth);
   });
 
   test('6B-D4 no longer reproduced after 6B.1: a zero balance reached through cents is exactly zero', async () => {
@@ -132,8 +140,10 @@ describe('defects characterized by the audit (current results, not accepted beha
 
   test('defect 6B-D5 (legacy amounts): savings falls back to binary although income is exact', async () => {
     const r = await probe('mixedSavings');
-    expect(r.monthlyIncome).toEqual({ value: '117650.51', display: formatCurrency(117651, 'COP') });
+    expect(r.monthlyIncome).toEqual({ value: '117650.51', display: copText('117650.51') });
     expect(r.monthlySavings.value).toBe('117650.49999999999');
-    expect(r.monthlySavings.display).not.toBe(r.savingsIntentDisplay);
+    // The residue read $ 117.650 against an intended $ 117.651; with cents (4.2A2) it reads as the intended 117.650,50.
+    expect(r.savingsDecimalIntent).toBe('117650.500');
+    expect(r.monthlySavings.display).toBe(copText('117650.50'));
   });
 });

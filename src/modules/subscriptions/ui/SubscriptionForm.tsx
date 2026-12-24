@@ -343,6 +343,7 @@ export function SubscriptionForm({
             accessibilityLabel="Activar recordatorios"
             value={draft.enabled}
             onValueChange={value => update('enabled', value)}
+            thumbColor={draft.enabled ? p.background : p.muted}
             trackColor={{ true: p.primary, false: p.border }}
           />
         </View>

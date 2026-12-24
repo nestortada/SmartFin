@@ -7,6 +7,7 @@ import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import {
   addCopAmounts, differenceOfCopSums, getCopArithmeticFallbacks, resetCopArithmeticFallbacks, toExactCopCents,
 } from '../src/shared/utils/exactCopCents';
+import { copText } from './helpers/copText';
 import { formatCurrency } from '../src/shared/utils/formatCurrency';
 import * as amountValidation from '../src/shared/utils/copAmountValidation';
 import {
@@ -181,8 +182,10 @@ describe('6B probes P1, P2, P3, P5, P6 and 6B.1 scenarios: before (frozen) and a
 
   test('P1 (D1): four two-decimal incomes accumulate to the exact decimal', async () => {
     const { previous, next } = await both('balanceAccumulation');
-    expect(previous.balance).toMatchObject({ stored: '97599.49999999999', equalsOracle: false, display: formatCurrency(97599, 'COP') });
-    expect(next.balance).toMatchObject({ stored: '97599.5', equalsOracle: true, canonical: true, display: formatCurrency(97600, 'COP') });
+    // 4.2A2 (§2.1 of docs/fase-4/PLAN.md, approved by the owner): amounts with cents show them.
+    // The binary residue is therefore no longer visible ($ 97.599 before, $ 97.600 after); the stored values still differ.
+    expect(previous.balance).toMatchObject({ stored: '97599.49999999999', equalsOracle: false, display: copText('97599.50') });
+    expect(next.balance).toMatchObject({ stored: '97599.5', equalsOracle: true, canonical: true, display: copText('97599.50') });
     expect(next.availableBalance.equalsOracle && next.netWorth.equalsOracle && next.monthlyIncome.equalsOracle).toBe(true);
   });
 
@@ -266,7 +269,7 @@ describe('6B probes P1, P2, P3, P5, P6 and 6B.1 scenarios: before (frozen) and a
 
   test('historical drift: balances are detected and never repaired; derived debt is recomputed on reconciliation', async () => {
     const { previous, next } = await both('historicalDrift');
-    expect(next.detection).toEqual({ bankCanonical: false, debtCanonical: false, bankDisplay: formatCurrency(97599, 'COP') });
+    expect(next.detection).toEqual({ bankCanonical: false, debtCanonical: false, bankDisplay: copText('97599.50') });
     expect(next.expenseOnDriftedBalance).toEqual({ stored: '97499.24999999999', equalsPreviousBinary: true, canonical: false });
     expect(next.bankAfterPayment).toBe(previous.bankAfterPayment);
     expect(previous.debtAfterReconciliation.equalsOracle).toBe(false);

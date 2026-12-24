@@ -27,7 +27,7 @@ export type DashboardPalette = {
   danger: string;
 };
 
-const palettes: Record<AppTheme, DashboardPalette> = {
+export const dashboardPalettes: Record<AppTheme, DashboardPalette> = {
   dark: {
     background: '#131314',
     border: 'rgba(255, 255, 255, 0.12)',
@@ -80,7 +80,7 @@ export function DashboardScreen({
   onNavigateToTransactions,
 }: DashboardScreenProps) {
   const insets = useSafeAreaInsets();
-  const palette = palettes[activeTheme];
+  const palette = dashboardPalettes[activeTheme];
   const { summary, loading, error } = useDashboardSummary(database, refreshKey);
 
   const handleTabPress = (tab: BottomNavigationTab) => {

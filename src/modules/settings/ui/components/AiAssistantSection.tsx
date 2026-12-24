@@ -62,8 +62,8 @@ export function AiAssistantSection({ aiEnabled, disabled = false, onAiConsentCha
             accessibilityLabel="Asistente de IA"
             disabled={disabled}
             onValueChange={enabled => { if (enabled) setModal('consent'); else void onAiConsentChange(false); }}
-            thumbColor={aiEnabled ? '#ffffff' : '#f4f2f8'}
-            trackColor={{ false: 'rgba(255, 255, 255, 0.12)', true: palette.primary }}
+            thumbColor={aiEnabled ? palette.background : palette.muted}
+            trackColor={{ false: palette.border, true: palette.primary }}
             value={aiEnabled}
           />
         }
