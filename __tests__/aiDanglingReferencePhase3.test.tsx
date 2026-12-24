@@ -694,6 +694,7 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
     test.each([
       ['omitted', { description: 'Cena' }],
       ['empty', { categoryId: null, categoryName: null, categoryRef: null, description: 'Cena', subcategoryId: null }],
+      ['as a blank text', { categoryId: '', categoryName: ' ', categoryRef: '', description: 'Cena', subcategoryId: '' }],
     ])('risk 45, acceptance: a category that Gemini returns %s keeps the saved one, and the review shows it', async (_label, fields) => {
       const s = await openEdit(fields);
       try {
@@ -712,9 +713,90 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
       try {
         await s.edit('categoryId', value);
         await s.correct({ amount: 2005, categoryId: null, description: 'Cena' });
+        await s.correct({ amount: 2005, categoryId: '', description: 'Cena' });
         expect(await s.answerRest()).toEqual([]);
         expect(s.links()).toEqual([{ account: 'Banco', ...expected }]);
       } finally { await s.close(); }
+    });
+
+    test.each(['create', 'update'] as const)('risk 45, acceptance: «Sin categoría» chosen for a movement to %s does not empty another one', async operation => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        const savedId = (s.native.prepare('SELECT id FROM transactions').all() as { id: string }[])[0]!.id;
+        const other = (await s.save({ categoryId: 'home', subcategoryId: undefined })).transaction.id;
+        const reply = async (action: Record<string, unknown>) => {
+          globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'Plan',
+            actions: [{ entity: 'transaction', id: 'a2', ...action }] }) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
+          await act(async () => { s.current().setInput('corrige el movimiento'); });
+          await act(async () => { await s.current().reviseDraft(); });
+          expect(s.current().errorMessage).toBeUndefined();
+        };
+        await reply({ operation, targetId: operation === 'update' ? other : undefined,
+          fieldsJson: JSON.stringify({ accountId: 'bank', amount: 2005, date: '2026-10-10', description: 'Cena', transactionType: 'expense' }) });
+        await s.edit('categoryId', '__none__');
+        await reply({ operation: 'update', targetId: savedId, fieldsJson: JSON.stringify({ description: 'Cena' }) });
+        expect([shown(s, 'categoryId'), shown(s, 'subcategoryId')]).toEqual(['Alimentación · Gasto', 'Restaurante']);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['its ID', { subcategoryId: 'rest' }],
+      ['its name', { subcategoryName: 'restaurante' }],
+    ])('risk 45, acceptance: the saved subcategory repeated by %s does not undo «Sin categoría»', async (_label, repeated) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('categoryId', '__none__');
+        await s.correct({ categoryId: null, description: 'Cena', ...repeated });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: null, subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    // In a correction, neither the ID nor the name may silently replace the account that the user chose.
+    test.each([
+      ['the chosen target', { accountId: 'bank', accountName: 'Destino' }, 'target', { accountId: 'bank', accountName: 'Destino' }],
+      ['the chosen bank', { accountId: 'bank', accountName: 'Destino' }, 'bank', { accountId: 'bank', accountName: 'Destino' }],
+      ['an account that was not asked for', { accountId: 'bank' }, undefined, { accountId: 'target', accountName: 'Banco' }],
+    ])('risk 51, acceptance: a correction that contradicts itself over %s asks again and writes nothing', async (_label, fields, answer, after) => {
+      const s = await openEdit(fields);
+      try {
+        if (answer) await s.edit('accountId', answer);
+        const start = s.links();
+        await s.correct({ amount: 2005, ...after });
+        expect(s.current().questions.map(question => question.field)).toEqual(['accountId']);
+        await s.confirm();
+        expect(s.links()).toEqual(start);
+        expect(await s.answerRest({ accountId: 'target' })).toEqual(['accountId']);
+        expect(s.links()).toEqual([{ ...saved, account: 'Destino' }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: «Sin categoría» also removes a new subcategory', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('subcategoryId', 'yard');
+        await s.edit('categoryId', '__none__');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: null, subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: the review shows the category that an edit of the type keeps', async () => {
+      const s = await openEdit({ transactionType: 'income' });
+      try {
+        expect(shown(s, 'categoryId')).toBe('Alimentación · Gasto');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 51: an unknown category ID is never linked to a new category with a similar ID', () => {
+      const context = { accounts: [], categories: [], subcategories: [], transactions: [] };
+      const once = normalizeAiCommandPlan({ version: 1, summary: 'Plan', answeredFields: [], actions: [
+        { entity: 'category', fields: { name: 'Nueva', type: 'expense' }, id: 'action-2', operation: 'create' },
+        { entity: 'transaction', fields: { categoryId: 'category-2' }, id: 'a2', operation: 'update', targetId: 't' },
+      ] } as never, context);
+      expect(normalizeAiCommandPlan(once, context)).toEqual(once);
     });
 
     test('risk 45, acceptance: choosing a category after «Sin categoría» saves it', async () => {

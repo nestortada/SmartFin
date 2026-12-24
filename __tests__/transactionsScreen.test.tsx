@@ -320,6 +320,19 @@ test.each([
   } finally { f.close(); }
 });
 
+test('a failure reading the installment plans keeps the names of accounts and invents no installment count', async () => {
+  const f = await setup([movement('credit', '2026-10-10T12:00:00.000Z', { payment_method: 'credit' })], sql => {
+    const query = sql.database.executeSql.bind(sql.database);
+    sql.database.executeSql = ((statement: string, params?: never) => /installment_purchases/.test(statement)
+      ? Promise.reject(new Error('synthetic')) : query(statement, params)) as typeof sql.database.executeSql;
+  });
+  try {
+    const card = f.view.root.findByType(TransactionCard);
+    expect(card.props.accounts.length).toBeGreaterThan(0);
+    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join(''))).not.toContain('1x');
+  } finally { f.close(); }
+});
+
 // Stage 4.2B (§7.C): the payment method comes from paymentMethod, as in the balances, never from the prefix of the note. The
 // owner decided that an old movement without it counts as debit unless its account is a credit card.
 test.each([

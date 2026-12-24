@@ -27,8 +27,8 @@ type TransactionCardProps = {
     name: string;
     type?: string;
   }>;
-  /** From the saved plan; 1 without one. */
-  installmentCount: number;
+  /** From the saved plan; 1 without one, and undefined while the plans are not known. */
+  installmentCount?: number;
   onEditInstallments: (tx: Transaction) => void;
   onShowOpTypeDropdown: (tx: Transaction) => void;
   onPress?: (tx: Transaction) => void;
@@ -155,7 +155,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
                 },
               ]}>
               <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-                {installmentCount}x
+                {installmentCount === undefined ? 'Cuotas' : `${installmentCount}x`}
               </Text>
               <Text style={[styles.cardOpDropdownArrow, { color: themeColors.muted }]}>▾</Text>
             </Pressable>

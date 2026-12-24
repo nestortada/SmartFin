@@ -941,7 +941,7 @@ export function TransactionsScreen({
             themeColors={themeColors}
             categories={categories}
             accounts={accounts}
-            installmentCount={installmentCounts.get(tx.id) ?? 1}
+            installmentCount={installmentCounts && (installmentCounts.get(tx.id) ?? 1)}
             onEditInstallments={openInstallmentEditor}
             onShowOpTypeDropdown={showOpTypeDropdown}
             onPress={handleCardPress}

@@ -16,7 +16,7 @@ type UseTransactionsListResult = {
   filteredTransactions: Transaction[];
   accounts: Account[];
   categories: Category[];
-  installmentCounts: Map<string, number>; // Saved plans by transaction ID
+  installmentCounts?: Map<string, number>; // Saved plans by transaction ID; undefined until they are read
   months: string[]; // List of available months e.g. ["2026-05", "2026-04"]
   loading: boolean;
   loadingMore: boolean;
@@ -91,7 +91,7 @@ export function useTransactionsList(
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [installmentCounts, setInstallmentCounts] = useState(new Map<string, number>());
+  const [installmentCounts, setInstallmentCounts] = useState<Map<string, number>>();
   const [months, setMonths] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -113,16 +113,17 @@ export function useTransactionsList(
   useEffect(() => {
     let cancelled = false;
     if (!database) {
-      setAccounts([]); setCategories([]); setInstallmentCounts(new Map()); setMonths([]);
+      setAccounts([]); setCategories([]); setInstallmentCounts(undefined); setMonths([]);
       return;
     }
     const repo = createSqliteTransactionRepository(database);
     Promise.all([createSqliteAccountRepository(database).getAccounts(),
       createSqliteCategoryRepository(database).getCategories(), repo.getTransactionMonths()])
       .then(async ([acs, cats, availableMonths]) => {
-        const plans = await createSqliteCreditCardRepository(database).getInstallmentPurchases(acs.map(account => account.id));
         if (cancelled) return;
         setAccounts(acs); setCategories(cats); setMonths(availableMonths);
+        const plans = await createSqliteCreditCardRepository(database).getInstallmentPurchases(acs.map(account => account.id));
+        if (cancelled) return;
         setInstallmentCounts(new Map(plans.map(plan => [plan.transactionId, plan.installmentCount])));
       }).catch(() => { if (!cancelled) setError('No se pudieron cargar los movimientos.'); });
     return () => { cancelled = true; };

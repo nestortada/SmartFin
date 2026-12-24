@@ -102,7 +102,9 @@ function parseAction(value: unknown, index: number): AiCommandAction {
     throw new Error(`La operacion ${index + 1} no tiene un formato valido.`);
   }
   const base = parseBaseAction(value, index);
-  const sourceFields = isRecord(value.fields) ? value.fields : {};
+  // A blank link or name means «not indicated»; kept as text, it would save an empty link.
+  const sourceFields = Object.fromEntries(Object.entries(isRecord(value.fields) ? value.fields : {}).filter(([key, item]) =>
+    !(typeof item === 'string' && !item.trim() && /^(account|targetAccount|category|subcategory)(Id|Name|Ref)$/.test(key))));
 
   if (base.entity === 'subscription') {
     if (base.operation !== 'create') throw new Error('El asistente solo permite crear suscripciones.');
@@ -571,7 +573,8 @@ export function normalizeAiCommandPlan(
       if (category) action.fields.categoryId = category.id;
       else if (action.fields.categoryId && !action.fields.categoryRef) {
         // Risk 51 (stage 4.2B): an edit keeps the unknown ID as a dead link, which is asked for and never saved.
-        if (action.operation === 'update' && !action.fields.categoryName && linkedType !== 'internalTransfer') action.fields.categoryRef = action.fields.categoryId;
+        // The mark keeps a second pass from repairing it as the link of a new category.
+        if (action.operation === 'update' && !action.fields.categoryName && linkedType !== 'internalTransfer') action.fields.categoryRef = `${action.fields.categoryId}?`;
         action.fields.categoryId = undefined;
       }
       if (subcategory && (!category || subcategory.categoryId === category.id)) {
@@ -695,7 +698,7 @@ function addQuestion(
 }
 
 /** Risk 51 (stage 4.2B): the ID points to one account and the name, which may also be its bank, to another. */
-function accountContradictsName(id: unknown, name: unknown, accounts: Account[]): boolean {
+export function accountContradictsName(id: unknown, name: unknown, accounts: Account[]): boolean {
   const account = accounts.find(item => item.id === id);
   if (!account || typeof name !== 'string' || !name) return false;
   const expected = normalized(name);
@@ -1239,9 +1242,12 @@ export function buildEditableFields(
     };
     const reference = referenceAliases[field] ? fields[referenceAliases[field] as string] : undefined;
     const options = editableOptions(action, field, plan, context, sourceText);
-    // An edit that does not indicate the category keeps the saved one, so the review shows it instead of «Sin categoría».
+    // An edit that does not indicate the category keeps the saved one, so the review shows it instead of «Sin categoría»,
+    // also when it is not of the edited type.
     const saved = action.entity === 'transaction' && (field === 'categoryId' || field === 'subcategoryId')
       ? savedMovementLinks(action, context, plan)[field] : undefined;
+    if (field === 'categoryId' && !options.some(item => item.value === saved))
+      options.unshift(...categoryOptions(context.categories.filter(category => category.id === saved)));
     const rawValue = fields[field] ?? (typeof reference === 'string' ? `__ref__${reference}`
       : options.some(item => item.value === saved) ? saved : undefined);
     return {
@@ -1281,7 +1287,7 @@ export function updateAiActionField(
   // The subcategory of another category cannot stay; an explicit «Sin subcategoría» can.
   const dropOldSubcategory = (edited: Record<string, unknown>) => {
     if (editableField.field !== 'categoryId' || edited.subcategoryId === null) return;
-    if ((edited.categoryId ?? edited.categoryRef) === previousCategory) return;
+    if (edited.categoryId !== null && (edited.categoryId ?? edited.categoryRef) === previousCategory) return;
     edited.subcategoryId = edited.subcategoryName = edited.subcategoryRef = undefined;
   };
   if (rawValue.startsWith('__ref__')) {

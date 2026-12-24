@@ -28,7 +28,7 @@ import {
   normalizeAiCommandPlan,
   updateAiActionField,
 } from '../useCases';
-import { normalized } from '../useCases/aiCommandPlanner';
+import { accountContradictsName, isEmptiedByUser, normalized } from '../useCases/aiCommandPlanner';
 import { AI_AMOUNT_GUARD_FIELDS } from '../useCases/aiAmountFormat';
 import type { AiEditableField } from '../types';
 
@@ -65,12 +65,28 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
   // link or name repeated by Gemini may come back, and an old subcategory would bring its own category with it.
   const replaced = new Set<string>();
   for (const action of revised.actions) {
-    const previous = current.actions.find(item => item.id === action.id)?.fields as Record<string, unknown> | undefined;
-    if (!previous) continue;
+    const before = current.actions.find(item => item.id === action.id);
+    const previous = before?.fields as Record<string, unknown> | undefined;
+    if (!before || !previous) continue;
     const fields = action.fields as Record<string, unknown>;
+    // Risk 45: the saved subcategory, repeated without a category, does not bring back the category that the user emptied.
+    if (action.operation === 'update' && isEmptiedByUser(before, 'categoryId', current.answeredFields)
+      && !fields.categoryId && !fields.categoryName && !fields.categoryRef) {
+      const target = context.transactions.find(item => item.id === (action.targetId ?? before.targetId));
+      const kept = context.subcategories.find(item => item.id === target?.subcategoryId);
+      if (kept && (fields.subcategoryId === kept.id || fields.subcategoryRef === kept.id
+        || normalized(fields.subcategoryName as string | undefined) === normalized(kept.name)))
+        fields.subcategoryId = fields.subcategoryName = fields.subcategoryRef = undefined;
+    }
     for (const field of Object.keys(aliases)) {
       const reference = field.replace(/Id$/, 'Ref');
       const name = field.replace(/Id$/, 'Name');
+      // Risk 51: an edit whose ID and name point to different accounts is asked for again, whatever was answered before.
+      if (action.operation === 'update' && !fields[reference] && /accountId$/i.test(field)
+        && accountContradictsName(fields[field], fields[name], context.accounts)) {
+        replaced.add(`${action.id}.${field}`);
+        continue;
+      }
       // Gemini may repeat the current ID in the link field: it is the same ID, not another record.
       if (previous[field] && fields[reference] === previous[field] && (fields[field] == null || fields[field] === previous[field])) {
         fields[field] = previous[field];
@@ -108,7 +124,11 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     if (!revisedIds.has(actionId)) return false;
     const field = answered.slice(actionId.length + 1);
     if (replaced.has(answered)) return false;
-    const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
+    const [before, after] = [current, revised].map(plan => plan.actions.find(action => action.id === actionId));
+    // Risk 45: a «Sin categoría» chosen for another movement, or for a new one, never empties this one.
+    if ((field === 'categoryId' || field === 'subcategoryId') && fieldValue(current, actionId, field) === null && after?.operation === 'update'
+      && (before?.operation !== 'update' || (after.targetId && after.targetId !== before.targetId))) return false;
+    const entity = after?.entity ?? '';
     if (!AI_AMOUNT_GUARD_FIELDS[entity]?.includes(field)) return true;
     // D-G6 (3.5A): a correction that changes an answered amount goes through the guard again.
     const proposed = fieldValue(revised, actionId, field);

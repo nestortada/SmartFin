@@ -274,7 +274,7 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
             style={styles.modalOption}>
             <Text style={[
               styles.modalOptionText, 
-              operationType === 'Débito' && styles.modalOptionActive, 
+              operationType === 'Débito' && styles.modalOptionActive,
               { color: themeColors.text }
             ]}>
               💳 Débito
@@ -291,7 +291,7 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
             style={styles.modalOption}>
             <Text style={[
               styles.modalOptionText, 
-              operationType === 'Crédito' && styles.modalOptionActive, 
+              operationType === 'Crédito' && styles.modalOptionActive,
               { color: themeColors.text }
             ]}>
               💳 Crédito
