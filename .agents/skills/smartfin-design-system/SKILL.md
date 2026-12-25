@@ -7,7 +7,7 @@ description: Sistema de diseño de SmartFin (Material 3 Expressive en el conteni
 
 Un solo sistema para toda la app, en `src/shared/`. La autoridad es `docs/fase-4/PLAN.md` (§2 decisiones, §3 invariantes, §5 combinación); si esta skill lo contradice, gana el plan. Las fuentes externas están en `docs/fase-4/INVESTIGACION.md`.
 
-**Estado a 2026-12-23:** todavía no hay tokens ni componentes base. `src/shared/theme/` y los componentes de la tabla de [componentes](references/components.md) se crean en la etapa 4.4. Hasta entonces, reutiliza el tema del módulo que tocas y no añadas otro. El material del glass (D-U4) se decide tras el spike de 4.3.
+**Estado a 2026-12-25:** todavía no hay tokens ni componentes base. `src/shared/theme/` y los componentes de la tabla de [componentes](references/components.md) se crean en la etapa 4.4. Hasta entonces, reutiliza el tema del módulo que tocas y no añadas otro. D-U4 está decidida: el glass es una superficie translúcida **sin blur** en todas las API, sin componente nativo ni librería.
 
 ## Invariantes
 
@@ -16,7 +16,7 @@ Un solo sistema para toda la app, en `src/shared/`. La autoridad es `docs/fase-4
 - Contraste ≥ 4,5:1 en texto y ≥ 3:1 en texto grande e iconos, en claro, en oscuro y sobre el peor fondo posible del glass.
 - Áreas táctiles ≥ 48 × 48 dp. Con letra y pantalla al máximo no se corta ni se tapa ninguna acción.
 - El color nunca es la única señal de ingreso, gasto o deuda: añade signo, texto o icono con etiqueta.
-- `minSdk` 24: blur real desde API 31 y shader AGSL desde API 33; por debajo, superficie translúcida sin blur.
+- Glass sin blur en ninguna API (D-U4): B y C no cumplieron el umbral de frames en el spike de 4.3.
 - «Reducir transparencia» (interruptor propio en Ajustes, pendiente) y contraste alto fuerzan superficies opacas. En Android, React Native siempre devuelve `false` en `isReduceTransparencyEnabled`: no sirve como señal.
 - Reducir movimiento se respeta con `AccessibilityInfo`.
 

@@ -35,7 +35,7 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 | **D-U1** Reparto de estilos | Material 3 Expressive en color, tipografía, forma, movimiento y componentes de contenido. Glass **solo** en la capa de navegación y controles flotantes (§5) | Aprobada (2026-12-23) |
 | **D-U2** Regla de diseño | Cambiar `react-native-ui.md` para permitir un sistema único en `src/shared` | Aprobada (2026-12-23) |
 | **D-U3** Material | Tokens y componentes propios en React Native, sin UI kit. `react-native-nitro-ui` exige RN ≥ 0.88 y el proyecto usa 0.85.3 | Pendiente |
-| **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback | Pendiente (tras 4.3) |
+| **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback. **Decisión: A**, sin blur en ninguna API (resultado en la etapa 4.3) | Aprobada (2026-12-25) |
 | **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
 | **D-U6** Backlog IA | Entran, en este orden, 51, el residuo del 31 y 45 (alcance en §7). Los bajos se aplazan. El 6 (logcat de voz) queda como tarea aparte de privacidad: exige cambiar o parchear la librería | Aprobada (2026-12-23) |
 | **D-U7** Cambios observables | Tasa E.A. por defecto de 39,29 %, centavos visibles en tarjetas y alcance de «Movimientos del periodo». Cada uno se aprueba con su antes y después (§2.1) | Aprobada (2026-12-23): centavos, tasa vacía y periodo por ciclo |
@@ -103,7 +103,7 @@ Requisitos para la 4.2A1: la regla solo rellena la categoría cuando la persona 
   - A letra grande, la barra inferior muestra solo iconos, con su nombre para TalkBack.
   - Una categoría que está detrás de «Más» cuesta 4 toques; el objetivo de 3 rige para las visibles.
 - Los importes pueden encoger hasta un mínimo, pero nunca se truncan. El mínimo se fija en 4.4; propuesta: el tamaño del texto normal, y si aún no cabe, el importe baja a su propia línea.
-- `minSdk` 24 se mantiene: blur real desde API 31, shader AGSL desde API 33; por debajo, fallback A.
+- `minSdk` 24 se mantiene. Glass sin blur ni shader en todas las API (D-U4 = A).
 - Interruptor «Reducir transparencia» en Ajustes (usa `app_settings`, sin migración) y respeto a reducir movimiento.
 - El color nunca es la única señal de ingreso, gasto o deuda.
 - Ningún agente, MCP ni captura toca datos reales. Solo emulador o build `com.smartfin.prueba` con datos sintéticos.
@@ -196,10 +196,24 @@ Medir en API 35: frames `p95`, % de janky frames, memoria y tamaño del APK; com
 **Criterio:** frente a la línea base, `p95` ≤ +2 ms y janky frames ≤ +2 puntos. Si ninguno cumple, se queda A.
 Entregable: tabla y recomendación para D-U4.
 
+**Resultado (2026-12-25).** Honor CRT-NX3, API 35, 90 Hz, build release, tema oscuro, 1.000 movimientos en 183 días, 10 repeticiones por variante alternadas en rondas. Mediana [mínimo–máximo]:
+
+| | Base | A | B: vista nativa propia | C: `@sbaiahmed1/react-native-blur` 7.0.0 |
+|---|---|---|---|---|
+| p95 (ms) | 23 [22–27] | 22,5 [22–27] | 35 [34–42] | 45 [36–53] |
+| Janky (%) | 2,46 [1,41–3,29] | 2,48 [1,41–3,48] | 8,90 [8,18–37,85] | 23,34 [9,03–39,94] |
+
+- **Formalmente no concluyente:** el p95 de la base varió 5 ms, más que el umbral de 2 ms. Ninguna variante queda aprobada por la medición; el propietario eligió A.
+- B y C fueron peores que la base en las 10 rondas. No se pudo comprobar si C usó la GPU o la ruta por software en ese teléfono.
+- **Para 4.4 (sin decidir):** con A, los importes se leen detrás del «+» del FAB y en tema claro se ve una mancha octogonal dentro de él; valorar un FAB opaco.
+- **Sin comprobar:** TalkBack, tema claro en el teléfono y letra máxima en oscuro.
+
 ### 4.4 Tokens y componentes base
 `src/shared/theme/`: `color` (claro y oscuro por rol), `typography` (Manrope en toda la app), `shape`, `spacing`, `motion`.
 `src/shared/components/`: `Button`, `Card`, `MoneyText`, `MoneyField`, `BottomSheet`, `GlassSurface`, `EmptyState`, `ErrorState`, `Icon`.
 `MoneyText` reutiliza `formatCurrency`; no introduce cálculo nuevo.
+
+**Pendiente de 4.4 (D-U4 = A):** la superficie translúcida debe dar ≥ 4,5:1 en las etiquetas de la barra, activas e inactivas, sobre el peor fondo posible y en los dos temas. Se parte de la opacidad mínima del tinte de `.claude/skills/smartfin-design-system/references/tokens.md` (85 % en claro y 73 % en oscuro, calculada solo para los colores activos) y se recalcula con la paleta final. Los tintes del spike no bastan: se calcularon para iconos (≥ 3:1) y su peor caso daba 3,53 en claro y 3,35 en oscuro.
 
 ### 4.5 Navegación
 Estado de ruta y barra en un solo lugar (`AppNavigator`), no por pantalla. Pila mínima: atrás cierra modal, vuelve a la
@@ -416,7 +430,7 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.2A1 Altas | Fusionada (2026-12-23) | PR #20, `74c3f382`. `fase-4-2a1-altas`: `4af16d8e`, `261051b3`, `6ad9df96`, `fa3c95d5` | Los cuatro fallos corregidos, con prueba previa en rojo y antes/después en API 35. Regla del punto aprobada: al final del texto vale como coma; en medio se ignora; un tercer decimal se ve y se rechaza. Límites: pegar un importe con punto sobre otro ya escrito puede leerse como miles (`150.5` sobre `150` → 1.505); una tilde distinta es otro comercio. Tema claro comprobado: funciona, con cuatro contrastes previos que pasan a la 4.2A2. Sin comprobar: TalkBack y teléfono |
 | 4.2A2 Centavos, tasa y periodo | Fusionada (2026-12-23) | PR #21, `34d1ff26`. `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 1 aprobado y 3 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
 | 4.2B IA | Fusionada (2026-12-25) | PR #22, `760755ed`. `fase-4-2b-ia`: `ee488a7b` (51), `b2db4be5` (31), `8047f5ee` (45), `5711041f` (`paymentMethod`), `dee5131e` (tasa); revisión: `5339ee28`, `831a5d43`; hallazgos previos que pidió el propietario: `f2bda878` (tasa «0.125»), `e1943dfe` y `d6f97c77` (regla de correcciones, sustituye a la anterior) | Cada punto con prueba previa en rojo. Cinco revisores, todos con condiciones: se corrigieron los defectos de la etapa y lo previo está en §7.C. API 35 sin red: cuotas con y sin plan, nota contradictoria, selector y formulario. Con `d6f97c77` se repitió en API 35: arranque, lista, cuotas 6x y 1x, detalle y asistente desactivado. Sin comprobar: respuestas del asistente en dispositivo (necesitan red), registros antiguos sin `paymentMethod` en dispositivo, TalkBack y teléfono |
-| 4.3 Spike glass | Pendiente | | |
+| 4.3 Spike glass | Hecha (2026-12-25); D-U4 = A | `spike/fase-4-3-glass` (local, no se fusiona) | Resultado en la etapa 4.3 de este plan. Datos crudos en `artifacts/design/2026-12-25-4-3-glass/` (ignorado por Git) |
 | 4.4 Tokens y componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |
 | 4.6 Pantallas | Pendiente | | |
