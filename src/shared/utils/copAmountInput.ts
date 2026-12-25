@@ -1,8 +1,13 @@
 import { toExactCopCents } from './exactCopCents';
 
+// Only the currency can go before the sign, or between it and the amount: «Cuota - 1500», «– Cuota 1500» and «Cuota (1500)» are not negative.
+const MINUS_FIRST = /^(?:\s|\$|COP)*[-\u2212\u2013](?:\s|\$|COP)*(?:[\d.,]|$)/i;
+const IN_PARENTHESES = /^(?:\s|\$|COP)*\((?:\s|\$|COP|[-\u2212\u2013])*\d(?:[\d.,\s]|\$|COP)*\)(?:\s|\$|COP)*$/i;
+
 /**
  * Groups the thousands of a text whose dots are thousands separators. Keeps incomplete decimals, and also a third one:
  * dropping it would change the amount without telling (4.2A1); the parsers reject it.
+ * Negative with a minus first («-», «−» or «–») or in the accounting format «(1.500)».
  */
 export function formatCopAmountInput(value: string): string {
   const clean = value.replace(/[^\d,]/g, '');
@@ -10,7 +15,8 @@ export function formatCopAmountInput(value: string): string {
   const grouped = integer
     .replace(/^0+(?=\d)/, '')
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const prefix = value.trim().startsWith('-') ? '-' : '';
+  const negative = value.trim().startsWith('-') || MINUS_FIRST.test(value) || IN_PARENTHESES.test(value);
+  const prefix = negative ? '-' : '';
   return (
     prefix +
     (decimals.length ? `${grouped},${decimals.join('')}` : grouped)
