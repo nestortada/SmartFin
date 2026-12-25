@@ -25,6 +25,35 @@ Mantén el serial en **todas** las órdenes: sin él dependen de la sesión abie
 
 Anota la escala de letra, la densidad y el modo nocturno: son los valores que se restauran al final. **SmartFin no sigue el tema del sistema:** arranca en oscuro y solo cambia en Ajustes → «Tema de la App». `settings appearance` y `cmd uimode` no cambian sus pantallas, solo el color de los iconos de la barra de estado.
 
+## Datos sintéticos
+
+Antes de cualquier `install`, comprueba que la orden responde `com.smartfin.prueba`:
+
+```powershell
+& "$env:ANDROID_HOME\build-tools\36.0.0\aapt2.exe" dump packagename <apk>
+```
+
+`query` y `apply` necesitan la variante debuggable `prueba`, abierta al menos una vez:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
+cd android; .\gradlew.bat :app:assemblePrueba -PreactNativeArchitectures=x86_64; cd ..   # Honor: arm64-v8a
+adb -s emulator-5554 install -r android/app/build/outputs/apk/prueba/app-prueba.apk
+node scripts/pruebaData.js --serial emulator-5554 query "SELECT COUNT(*) AS n FROM transactions"
+node scripts/pruebaData.js --serial emulator-5554 apply <archivo.sql>
+node scripts/pruebaData.js --serial emulator-5554 clear
+```
+
+El script cierra la app antes de actuar; vuelve a abrirla después. `apply` escribe directamente en la base y no pasa por los casos de uso: los saldos y los campos derivados de tu SQL deben ser coherentes. `clear` borra todos los datos de la app, incluida la clave de Gemini. La variante `prueba` deja esa clave al alcance de cualquier equipo con ADB autorizado: antes de instalarla en el Honor, el propietario la borra o acepta el riesgo.
+
+Para medir, prepara los datos con `prueba` e instala encima, con `install -r`, un APK release de `com.smartfin.prueba`: misma firma, así que los datos se conservan. Para volver a editarlos, instala otra vez `prueba`.
+
+**`assembleDebug` y `assembleRelease` generan por sí solos `com.smartfin`: no los instales nunca, reemplazarían la app real.** El release de prueba se compila con un script de Gradle fuera del repositorio (`gradlew.bat :app:assembleRelease --init-script <archivo>`) que contiene:
+
+```groovy
+allprojects { p -> p.plugins.withId('com.android.application') { p.android.defaultConfig.applicationIdSuffix = '.prueba' } }
+```
+
 ## Capturas
 
 Cambia antes el tema en Ajustes de la app.

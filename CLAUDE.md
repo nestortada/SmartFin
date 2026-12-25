@@ -7,7 +7,7 @@
 - **Offline-first y Local-first**: Toda la lógica financiera y de persistencia es local (SQLite). No agregar servicios remotos, telemetría ni analítica sin aprobación explícita.
 - **Integridad Financiera**: Antes de modificar cálculos de balances, deudas, suscripciones, tarjetas o movimientos, revisa la skill en `.claude/skills/smartfin-financial-domain/SKILL.md`.
 - **Rendimiento React Native**: Para optimizaciones de render, listas y memoria, consulta la skill en `.claude/skills/react-native-best-practices/SKILL.md`.
-- **Lecturas bloqueadas**: `.claude/settings.json` impide leer `.env`, keystores, claves y bases SQLite con `Read`/`Grep`/`Glob` (el guard de comandos no cubre esas herramientas). No intentes leerlos por otra vía.
+- **Lecturas bloqueadas**: `.claude/settings.json` impide leer `.env`, keystores, claves y bases SQLite con `Read`/`Grep`/`Glob` (el guard de comandos no cubre esas herramientas). No intentes leerlos por otra vía. Única excepción: «Datos sintéticos en la app de prueba».
 - **Reglas por ruta**: `.claude/rules/` contiene recordatorios por ruta que Claude Code carga al trabajar con archivos coincidentes; no sustituyen AGENTS.md, las skills, los revisores ni los hooks. Solo aplican a Claude Code.
 
 ## Skills Disponibles (Claude Code)
@@ -59,6 +59,16 @@ Detente y pide aprobación explícita antes de:
 - Hacer commit, push, abrir PR o tocar ramas que no son de la tarea.
 
 Si no está claro en qué lista cae un cambio, trátalo como si necesitara aprobación y explica por qué en una frase.
+
+## Datos sintéticos en la app de prueba
+
+Excepción autorizada por el propietario (2026-12-25): crear, leer, actualizar y borrar datos de `com.smartfin.prueba`, incluida su base SQLite.
+
+- **Alcance**: solo esa app, en un emulador o en el Honor del propietario (CRT-NX3), y solo con datos sintéticos. `com.smartfin` y los datos reales siguen prohibidos, también en copias.
+- **Vía única**: `node scripts/pruebaData.js --serial <serial> query|apply|clear`. El paquete es fijo: no le añadas una opción para cambiarlo ni leas la base por otro camino. La copia temporal queda fuera del repositorio y se borra al terminar; si el proceso se mata, la borra la siguiente ejecución pasada una hora, o bórrala a mano (`%TEMP%\smartfin-prueba-*`).
+- **Honor**: antes de usarlo en una tarea, muestra `adb devices` al propietario y espera a que confirme el serial. `clear` borra también la clave de Gemini guardada en esa app: avisa antes. La variante debuggable deja esa clave al alcance de cualquier equipo con ADB autorizado: antes de instalarla ahí, el propietario borra la clave en Ajustes o acepta el riesgo.
+- **Build**: `query` y `apply` necesitan la variante debuggable `prueba` (`assemblePrueba`). El rendimiento se mide solo con build release. Compilar e instalar sigue necesitando aprobación.
+- La excepción no relaja el guard ni `permissions.deny`.
 
 ## Mapa rápido del código
 
