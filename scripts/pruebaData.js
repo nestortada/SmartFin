@@ -5,6 +5,9 @@
  *   node scripts/pruebaData.js --serial <serial> apply <file.sql>     edits the active database
  *   node scripts/pruebaData.js --serial <serial> clear                deletes ALL the app data (Gemini key included)
  *
+ * query runs only the first statement. ATTACH and VACUUM are refused. If apply is killed while it writes, the database
+ * may be incomplete: use clear before opening the app.
+ *
  * The package is fixed on purpose: com.smartfin (real data) must never be reachable from here, so do not add an option
  * for it. query and apply need the debuggable `prueba` build, because run-as only enters debuggable apps.
  */
@@ -22,7 +25,7 @@ const LOCATION = 'no_backup/smartfin-database-location.json';
 const STAGED = 'cache/smartfin-prueba-staged.db';
 const DATABASE_FILE = /^smartfin(-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?\.db$/;
 const WORK_PREFIX = 'smartfin-prueba-';
-const USAGE = 'Usage: node scripts/pruebaData.js --serial <serial> query "<sql>" | apply <file.sql> | clear';
+const USAGE = 'Usage: node scripts/pruebaData.js --serial <serial> query "<one statement>" | apply <file.sql, no VACUUM> | clear';
 
 const sha1 = bytes => createHash('sha1').update(bytes).digest('hex');
 
