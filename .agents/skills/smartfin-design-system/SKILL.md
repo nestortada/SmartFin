@@ -7,7 +7,7 @@ description: Sistema de diseño de SmartFin (Material 3 Expressive en el conteni
 
 Un solo sistema para toda la app, en `src/shared/`. La autoridad es `docs/fase-4/PLAN.md` (§2 decisiones, §3 invariantes, §5 combinación); si esta skill lo contradice, gana el plan. Las fuentes externas están en `docs/fase-4/INVESTIGACION.md`.
 
-**Estado a 2026-12-25:** los tokens están en `src/shared/theme/` (4.4A) y ninguna pantalla los usa todavía. Los componentes de la tabla de [componentes](references/components.md) se crean en la etapa 4.4B y las pantallas se migran en 4.6. Hasta migrar una pantalla, reutiliza el tema de su módulo y no añadas otro. D-U4 está decidida: el glass es una superficie translúcida **sin blur** en todas las API, sin componente nativo ni librería.
+**Estado a 2026-12-25:** los tokens están en `src/shared/theme/` (4.4A) y ninguna pantalla los usa todavía. Los componentes de la tabla de [componentes](references/components.md) están en `src/shared/components/` (4.4B), sin comprobar en dispositivo; las pantallas se migran en 4.6. Hasta migrar una pantalla, reutiliza el tema de su módulo y no añadas otro. D-U4 está decidida: el glass es una superficie translúcida **sin blur** en todas las API, sin componente nativo ni librería.
 
 ## Invariantes
 
