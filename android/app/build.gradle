@@ -111,6 +111,17 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
+        // com.smartfin.prueba with synthetic data only (scripts/pruebaData.js). Debuggable so that run-as can reach its
+        // database; the JS bundle and React Native are the release ones. Never measure performance with it.
+        prueba {
+            initWith release
+            applicationIdSuffix ".prueba"
+            debuggable true
+            matchingFallbacks = ["release"]
+            // React Native only sets these two for the build types it knows.
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
+            externalNativeBuild { cmake { arguments "-DCMAKE_BUILD_TYPE=Release" } }
+        }
     }
 }
 
