@@ -35,7 +35,9 @@ export type ColorTokens = {
   glassOutline: string;
 };
 
-export const colors: Record<'light' | 'dark', ColorTokens> = {
+export type ColorScheme = 'light' | 'dark';
+
+export const colors: Record<ColorScheme, ColorTokens> = {
   light: {
     surface: '#f5f4fb',
     surfaceContainer: '#ffffff',
