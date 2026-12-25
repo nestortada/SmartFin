@@ -108,6 +108,10 @@ export function AiAssistantScreen({
     return () => clearTimeout(timer);
   }, [currentQuestionId]);
 
+  // The message goes below the review, out of sight when a correction fails.
+  const errorText = controller.errorMessage ?? speech.error ?? consentError;
+  useEffect(() => { if (errorText) revealActiveInput(); }, [errorText, revealActiveInput]);
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -231,8 +235,8 @@ export function AiAssistantScreen({
             <Text style={[styles.statusText, { color: palette.muted }]}>{controller.busyMessage}</Text>
           </View>
         ) : null}
-        {controller.errorMessage || speech.error || consentError ? (
-          <Text style={[styles.errorText, { color: palette.danger }]}>{controller.errorMessage ?? speech.error ?? consentError}</Text>
+        {errorText ? (
+          <Text style={[styles.errorText, { color: palette.danger }]}>{errorText}</Text>
         ) : null}
       </ScrollView>
 

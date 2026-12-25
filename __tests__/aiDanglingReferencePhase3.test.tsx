@@ -474,7 +474,7 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         expect(s.current().questions.map(question => question.field)).toEqual([field]);
         await s.confirm();
         expect(s.links()).toEqual(start);
-        // Leaving it empty would not change the saved record, so it is not offered.
+        // The request names one, so leaving it empty is not offered here (it is in the review).
         expect(s.current().questions[0]!.options.map(option => option.value)).not.toContain('__none__');
         expect(await s.answerRest({ [field]: answer })).toEqual([field]);
         expect(s.links()).toEqual([saved]);
@@ -614,6 +614,562 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
         expect([s.balance('Banco'), s.balance('Nequi')]).toEqual([1000000, -150000]);
       } finally { await s.close(); }
     });
+
+    // Risk 51 (stage 4.2B): Gemini gives data that contradict each other, and the edit used one of them without saying so.
+    const moved = (account: string, category = 'Alimentación', subcategory: string | null = 'Restaurante') => ({ account, category, subcategory });
+    test.each([
+      ['the ID of an account and the name of another', { accountId: 'bank', accountName: 'Destino' }, 'accountId', 'target', moved('Destino'), [1000000, -250000]],
+      ['the ID of an account and an unknown name', { accountId: 'target', accountName: 'Rara' }, 'accountId', 'bank', moved('Banco'), [750000, 0]],
+      ['a typed answer to that contradiction', { accountId: 'bank', accountName: 'Destino' }, 'accountId', 'destino', moved('Destino'), [1000000, -250000]],
+      ['an unknown category ID', { categoryId: 'x' }, 'categoryId', 'home', moved('Banco', 'Hogar', null), [750000, 0]],
+      ['the ID of a category of the other type', { categoryId: 'food', transactionType: 'income' }, 'categoryId', 'Bonos', moved('Banco', 'Bonos', null), [1250000, 0]],
+      ['an unknown category ID next to a saved subcategory', { categoryId: 'x', subcategoryId: 'rest' }, 'categoryId', 'food', moved('Banco'), [750000, 0]],
+    ])('risk 51, acceptance: %s is asked for, and nothing is written before the answer', async (_label, fields, field, answer, saved, balances) => {
+      const s = await openEdit(fields);
+      try {
+        const start = [s.links(), s.movements(), s.balance('Banco'), s.balance('Destino')];
+        expect(s.current().questions.map(question => question.field)).toEqual([field]);
+        expect(s.current().questions[0]!.prompt).toMatch(/^No está claro qué quieres usar en (Cuenta origen|Categoría)\. ¿Cuál es\?$/);
+        await s.confirm();
+        expect(s.current().errorMessage).toBe('Responde todas las preguntas antes de confirmar.');
+        expect([s.links(), s.movements(), s.balance('Banco'), s.balance('Destino')]).toEqual(start);
+        expect((await s.answerRest({ [field]: answer }))[0]).toBe(field);
+        expect(s.links()).toEqual([saved]);
+        expect([s.balance('Banco'), s.balance('Destino')]).toEqual(balances);
+      } finally { await s.close(); }
+    });
+
+    test('risk 51, acceptance: the target of a transfer is asked for when its ID and its name contradict each other', async () => {
+      const s = await open(async prepared => {
+        prepared.native.exec("INSERT INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('third','Tercera','bankAccount','active','COP',0,'2026-10-01','2026-10-01')");
+        const { transaction } = await prepared.save({ targetAccountId: 'target', transactionType: 'internalTransfer', accounts: await prepared.accountRepository.getAccounts() });
+        return planOf({ entity: 'transaction', fields: { targetAccountId: 'target', targetAccountName: 'Tercera' }, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        expect(await s.answerRest({ targetAccountId: 'third' })).toEqual(['targetAccountId']);
+        expect([s.balance('Banco'), s.balance('Destino'), s.balance('Tercera')]).toEqual([750000, 0, 250000]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['the ID and the name of the same account', { accountId: 'target', accountName: 'DESTINO' }, moved('Destino')],
+      ['the ID of an account and its bank', { accountId: 'target', accountName: 'Banco Sintético' }, moved('Destino')],
+      ['an unknown category ID with a known name', { categoryId: 'x', categoryName: 'Hogar' }, moved('Banco', 'Hogar', null)],
+      ['no account or category at all', { description: 'Cena' }, moved('Banco')],
+    ])('risk 51: %s does not ask', async (_label, fields, saved) => {
+      const s = await open(async prepared => {
+        prepared.native.exec("UPDATE accounts SET institution_name = 'Banco Sintético' WHERE id = 'target'");
+        const { transaction } = await prepared.save({ categoryId: 'food', subcategoryId: 'rest' });
+        return planOf({ entity: 'transaction', fields, id: 'a2', operation: 'update', targetId: transaction.id });
+      });
+      try {
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    // Risk 45 (stage 4.2B): only the user's own «Sin categoría» empties the category; data that Gemini omits or returns
+    // empty never does.
+    const saved = { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' };
+    const shown = (s: Awaited<ReturnType<typeof open>>, field: string) => {
+      const plan = s.current().draft!.plan;
+      const item = buildEditableFields(plan.actions.find(action => action.id === 'a2')!, plan, s.current().context!).find(value => value.field === field)!;
+      return item.options.find(option => option.value === item.value)?.label;
+    };
+    test.each([
+      ['«Sin categoría», with its subcategory', 'categoryId', { category: null, subcategory: null }],
+      ['«Sin subcategoría», and keeps the category', 'subcategoryId', { category: 'Alimentación', subcategory: null }],
+    ])('risk 45, acceptance: an edit saves %s', async (_label, field, expected) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit(field, '__none__');
+        expect(shown(s, 'categoryId')).toBe(expected.category ? 'Alimentación · Gasto' : 'Sin categoría');
+        expect(shown(s, 'subcategoryId')).toBe('Sin subcategoría');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', ...expected }]);
+        expect(s.balance('Banco')).toBe(750000);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['omitted', { description: 'Cena' }],
+      ['empty', { categoryId: null, categoryName: null, categoryRef: null, description: 'Cena', subcategoryId: null }],
+      ['as a blank text', { categoryId: '', categoryName: ' ', categoryRef: '', description: 'Cena', subcategoryId: '' }],
+    ])('risk 45, acceptance: a category that Gemini returns %s keeps the saved one, and the review shows it', async (_label, fields) => {
+      const s = await openEdit(fields);
+      try {
+        expect([shown(s, 'categoryId'), shown(s, 'subcategoryId')]).toEqual(['Alimentación · Gasto', 'Restaurante']);
+        await s.correct(fields);
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['another category', 'home', { category: 'Hogar', subcategory: null }],
+      ['«Sin categoría»', '__none__', { category: null, subcategory: null }],
+    ])('risk 45, acceptance: a correction of another field that returns the category empty keeps the chosen %s', async (_label, value, expected) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('categoryId', value);
+        await s.correct({ amount: 2005, categoryId: null, description: 'Cena' });
+        await s.correct({ amount: 2005, categoryId: '', description: 'Cena' });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', ...expected }]);
+      } finally { await s.close(); }
+    });
+
+    // Owner's rule (2026-12-24): an answer belongs to its action, on its own movement. A correction that takes the action to another
+    // operation or movement, or drops it, is not applied, whatever Gemini repeats or leaves out.
+    describe('a correction that points to another movement', () => {
+      const MOVED = 'Este cambio apunta a otro movimiento. Cancela el borrador y pídelo de nuevo.';
+      const repeated = { accountId: 'target', accountName: 'Destino', categoryId: 'home', description: 'Cena' };
+      const same = { entity: 'transaction', id: 'a2', operation: 'update', targetId: 'one' };
+      const added = { entity: 'transaction', id: 'a2', operation: 'create' };
+      const openTwo = async (start: Record<string, unknown>, names = ['Uno', 'Dos'], ...others: Record<string, unknown>[]) => open(async s => {
+        for (const [index, id] of ['one', 'two'].entries()) {
+          const { transaction } = await s.save({ categoryId: index ? 'home' : 'food', subcategoryId: index ? undefined : 'rest' });
+          s.native.prepare('UPDATE transactions SET id = ?, description = ? WHERE id = ?').run(id, names[index]!, transaction.id);
+        }
+        return planOf(...others as never[], { fields: start.operation === 'create' ? { ...base, accountId: 'bank', categoryId: 'food' } : { description: 'Cena' }, ...start } as never);
+      });
+      type Opened = Awaited<ReturnType<typeof open>>;
+      const revise = async (s: Opened, ...actions: Record<string, unknown>[]) => {
+        const reply = { summary: 'Plan', actions: actions.map(({ fields = repeated, ...action }) => ({ ...action, fieldsJson: JSON.stringify(fields) })) };
+        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
+        await act(async () => { s.current().setInput('no, era el otro'); });
+        await act(async () => { await s.current().reviseDraft(); });
+      };
+      const stored = (s: Opened) => s.native.prepare('SELECT * FROM ai_command_drafts').all();
+      const ledger = (s: Opened) => [s.native.prepare('SELECT * FROM transactions ORDER BY id').all(), s.balance('Banco'), s.balance('Destino')];
+      const expectRejected = async (s: Opened, ...actions: Record<string, unknown>[]) => {
+        const before = [JSON.parse(JSON.stringify(s.current().draft)), stored(s), ledger(s)];
+        await revise(s, ...actions);
+        expect(s.current().errorMessage).toBe(MOVED);
+        expect([s.current().draft, stored(s), ledger(s)]).toEqual(before);
+      };
+
+      test.each<[string, Record<string, unknown>, Record<string, unknown>[]]>([
+        ['a new movement becomes an edit', added, [same]],
+        ['a new movement becomes an edit without the answers', added, [{ ...same, fields: { description: 'Cena' } }]],
+        ['a new movement becomes an edit with the account name as its ID', added, [{ ...same, fields: { accountId: 'Destino' } }]],
+        ['a new movement becomes a deletion', added, [{ ...same, fields: {}, operation: 'delete' }]],
+        ['a new movement comes back with another action ID', added, [{ ...same, id: 'a9' }]],
+        ['a new movement becomes another record', added, [{ entity: 'category', fields: { color: '#ffffff', name: 'Viajes', type: 'expense' }, id: 'a2', operation: 'create' }]],
+        ['an edit names another movement by its ID', same, [{ ...same, targetId: 'two' }]],
+        ['an edit names another movement by its name', same, [{ ...same, targetId: undefined, targetName: 'Dos' }]],
+        ['an edit keeps its ID next to the name of another movement', same, [{ ...same, targetName: 'Dos' }]],
+        ['an edit names no movement', same, [{ ...same, targetId: undefined }]],
+        ['an edit names an unknown movement', same, [{ ...same, targetId: 'three' }]],
+        ['an edit names an unknown movement next to its own name', same, [{ ...same, targetId: 'three', targetName: 'Uno' }]],
+        ['an edit whose movement was never known', { ...same, targetId: undefined }, [{ ...same, targetId: undefined }]],
+        ['an edit becomes a deletion', same, [{ ...same, fields: {}, operation: 'delete' }]],
+        ['an edit becomes a new movement', same, [{ ...added, fields: { ...base, ...repeated } }]],
+        ['an edit comes back with another action ID', same, [{ ...same, id: 'a9' }]],
+      ])('acceptance: %s, so the answered draft stays as it was', async (_label, start, actions) => {
+        const s = await openTwo(start);
+        try {
+          await s.edit('accountId', 'target');
+          await expectRejected(s, ...actions);
+          await expectRejected(s, ...actions);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: «Sin categoría» is an answer too', async () => {
+        const s = await openTwo(same);
+        try {
+          await s.edit('categoryId', '__none__');
+          await expectRejected(s, { ...same, fields: { description: 'Cena' }, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      // The model chooses the action IDs, and the schema allows a dot.
+      test('a normal correction keeps the answer of an action whose ID has a dot', async () => {
+        const dotted = { ...same, id: 'a.2' };
+        const s = await openTwo(dotted);
+        try {
+          const action = s.current().draft!.plan.actions[0]!;
+          const editable = buildEditableFields(action, s.current().draft!.plan, s.current().context!).find(item => item.field === 'categoryId')!;
+          await act(async () => { await s.current().editField(editable, 'home'); });
+          await revise(s, { ...dotted, fields: { categoryId: null, description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare("SELECT category_id FROM transactions WHERE id = 'one'").all()).toEqual([{ category_id: 'home' }]);
+        } finally { await s.close(); }
+      });
+
+      test('a blank ID next to the right name does not undo «Sin categoría»', async () => {
+        const s = await openTwo(same);
+        try {
+          await s.edit('categoryId', '__none__');
+          await revise(s, { ...same, fields: { categoryId: null, subcategoryId: 'rest' }, targetId: '', targetName: 'Uno' });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare("SELECT category_id, subcategory_id FROM transactions WHERE id = 'one'").all()).toEqual([{ category_id: null, subcategory_id: null }]);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a new account of the plan chosen in the review is an answer too', async () => {
+        const account = { entity: 'debitAccount', fields: { initialBalance: 0, institutionName: 'Nueva', name: 'Nueva', recurringIncomeEnabled: false }, id: 'a1', operation: 'create', clientRef: 'newacc' };
+        const s = await openTwo(same, ['Uno', 'Dos'], account);
+        try {
+          await s.edit('accountId', '__ref__newacc');
+          await revise(s, account, { ...same, fields: { description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().draft!.plan.actions[1]!.fields).toMatchObject({ accountRef: 'newacc' });
+          await expectRejected(s, account, { ...same, fields: { accountRef: 'newacc' }, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      test.each<[string, string, string, string, string]>([
+        ['account', 'debitAccount', 'bank', 'target', 'Destino'],
+        ['category', 'category', 'food', 'home', 'Hogar'],
+        ['subcategory', 'subcategory', 'rest', 'yard', ''],
+      ])('acceptance: the rule also covers the edit of a saved %s', async (_label, entity, id, other, otherName) => {
+        const edited = { entity, fields: {}, id: 'a2', operation: 'update', targetId: id };
+        const s = await openTwo(edited);
+        try {
+          await s.edit('name', 'Renombrada');
+          await expectRejected(s, { ...edited, targetId: other });
+          if (otherName) await expectRejected(s, { ...edited, targetName: otherName });
+          await revise(s, { ...edited, fields: { name: 'Otra' } });
+          expect(s.current().errorMessage).toBeUndefined();
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: the movement chosen in a question is an answer too', async () => {
+        const s = await openTwo({ ...same, targetId: undefined });
+        try {
+          const [question] = s.current().questions;
+          expect(question!.field).toBe('targetId');
+          await act(async () => { await s.current().answerQuestion(question!, 'one'); });
+          await expectRejected(s, { ...same, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: an answer that a normal correction replaced still counts, because Gemini keeps reading it', async () => {
+        const s = await openTwo(same);
+        try {
+          await revise(s, { ...same, fields: { accountName: 'Rara' } });
+          const [question] = s.current().questions;
+          await act(async () => { await s.current().answerQuestion(question!, 'target'); });
+          await revise(s, { ...same, fields: { accountId: 'bank' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().draft!.plan.answeredFields).toEqual([]);
+          await expectRejected(s, { ...same, targetId: 'two' });
+        } finally { await s.close(); }
+      });
+
+      test.each<[string, Record<string, unknown>, Record<string, unknown>, string[]]>([
+        ['its ID', same, same, ['Uno', 'Dos']],
+        ['its name', same, { ...same, targetId: undefined, targetName: 'uno' }, ['Uno', 'Dos']],
+        ['its ID and name', same, { ...same, targetName: 'Uno' }, ['Uno', 'Dos']],
+        ['its ID and the same vague name as before', { ...same, targetName: 'el de ayer' }, { ...same, targetName: 'el de ayer' }, ['Uno', 'Dos']],
+        ['its ID and a name that another one shares', same, { ...same, targetName: 'Igual' }, ['Igual', 'Igual']],
+        ['its action, still to be created', added, { ...added, fields: base }, ['Uno', 'Dos']],
+      ])('acceptance: a correction on the same movement, given by %s, keeps the answers and can be confirmed', async (_label, start, action, names) => {
+        const s = await openTwo(start, names);
+        try {
+          await s.edit('accountId', 'target');
+          await revise(s, { ...action, fields: { ...(action.fields as object), description: 'Almuerzo' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().draft!.plan.actions[0]!.fields).toMatchObject({ accountId: 'target', description: 'Almuerzo' });
+          expect(await s.answerRest({ categoryId: 'food' })).not.toContain('accountId');
+          expect(s.native.prepare("SELECT account_id FROM transactions WHERE description = 'Almuerzo'").all()).toEqual([{ account_id: 'target' }]);
+          expect(s.native.prepare("SELECT account_id FROM transactions WHERE id = 'two'").all()).toEqual([{ account_id: 'bank' }]);
+          expect([s.balance('Banco'), s.balance('Destino')]).toEqual(start === added ? [500000, -2005] : [750000, -250000]);
+        } finally { await s.close(); }
+      });
+
+      // Gemini keeps the ID of the draft next to the name of the movement the user meant.
+      test.each<[string, Record<string, unknown>, unknown[], number]>([
+        ['an edit', { fields: { description: 'Corregido' } }, [{ id: 'one', description: 'Almuerzo' }, { id: 'two', description: 'Corregido' }], 500000],
+        ['a deletion', { fields: {}, operation: 'delete' }, [{ id: 'one', description: 'Almuerzo' }], 750000],
+      ])('acceptance: without answers, %s that keeps its ID next to the name of another movement asks which one', async (_label, change, expected, balance) => {
+        const start = { ...same, ...change, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          expect(s.current().questions).toEqual([]);
+          const before = ledger(s);
+          await revise(s, { ...start, targetName: 'Cena' });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await act(async () => { await s.current().confirm(); });
+          expect(ledger(s)).toEqual(before);
+          await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, 'two'); });
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare('SELECT id, description FROM transactions ORDER BY id').all()).toEqual(expected);
+          expect(s.balance('Banco')).toBe(balance);
+        } finally { await s.close(); }
+      });
+
+      const removal = { fields: {}, operation: 'delete' };
+      test.each<[string, Record<string, unknown>, string[], string[]]>([
+        ['an edit next to its new name does not ask', { fields: { description: 'Desayuno' }, targetName: 'Desayuno' }, ['Almuerzo', 'Cena'], []],
+        ['an edit next to a new name that another one already has asks', { fields: { description: 'Cena' }, targetName: 'Cena' }, ['Almuerzo', 'Cena'], ['targetId']],
+        ['an edit next to part of the name of another one asks', { targetName: 'cena' }, ['Almuerzo', 'Cena con Ana'], ['targetId']],
+        ['an edit next to a new name that is part of another one does not ask', { fields: { description: 'Cena' }, targetName: 'Cena' }, ['Almuerzo', 'Cena con Ana'], []],
+        ['an edit next to part of its own name, shared by another one, does not ask', { targetName: 'Almuer' }, ['Almuerzo', 'Almuerzo con Ana'], []],
+        ['an edit next to its own name, shared by another one, does not ask', { targetName: 'almuerzo' }, ['Almuerzo', 'Almuerzo'], []],
+        ['a deletion next to its own name, shared by another one, does not ask', { ...removal, targetName: 'almuerzo' }, ['Almuerzo', 'Almuerzo'], []],
+        ['a deletion next to a blank name does not ask', { ...removal, targetName: ' ' }, ['Almuerzo', 'Cena'], []],
+        ['a deletion next to an unknown name asks', { ...removal, targetName: 'Desayuno' }, ['Almuerzo', 'Cena'], ['targetId']],
+      ])('acceptance: without answers, the ID of %s', async (_label, change, names, asked) => {
+        const start = { ...same, fields: { description: 'Corregido' }, ...change, targetName: 'Almuerzo' };
+        const s = await openTwo(start, names);
+        try {
+          expect(s.current().questions).toEqual([]);
+          await revise(s, { ...start, ...change });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(asked);
+          const before = ledger(s);
+          await s.confirm();
+          if (asked.length) expect(ledger(s)).toEqual(before);
+          const kept = s.native.prepare("SELECT description FROM transactions WHERE id = 'one'").all();
+          if (!asked.length) expect(kept).toEqual(change.operation === 'delete' ? [] : [{ description: (start.fields as { description: string }).description }]);
+          expect(s.native.prepare("SELECT description FROM transactions WHERE id = 'two'").all()).toEqual([{ description: names[1] }]);
+        } finally { await s.close(); }
+      });
+
+      // The real Gemini took «no, era Cena» as a new name (2026-12-24): same ID, its own name and the other one's as description.
+      const amounts = (s: Opened) => s.native.prepare('SELECT id, description, amount FROM transactions ORDER BY id').all();
+      test.each<[string, string, unknown[]]>([
+        ['the other movement', 'two', [{ id: 'one', description: 'Almuerzo', amount: 250000 }, { id: 'two', description: 'Cena', amount: 2005 }]],
+        ['the same one, to rename it', 'one', [{ id: 'one', description: 'Cena', amount: 2005 }, { id: 'two', description: 'Cena', amount: 250000 }]],
+      ])('acceptance: a correction whose new description is the name of another movement asks once; answering %s', async (_label, answer, expected) => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          expect(s.current().questions).toEqual([]);
+          const before = ledger(s);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await act(async () => { await s.current().confirm(); });
+          expect(ledger(s)).toEqual(before);
+          await act(async () => { await s.current().answerQuestion(s.current().questions[0]!, answer); });
+          expect(s.current().questions).toEqual([]);
+          await s.confirm();
+          expect(amounts(s)).toEqual(expected);
+          expect(s.balance('Banco')).toBe(747995);
+        } finally { await s.close(); }
+      });
+
+      test.each<[string, Record<string, unknown>, Record<string, unknown>, string[]]>([
+        ['is part of the name of another one', { amount: 2005 }, { amount: 2005, description: 'Cena' }, ['Almuerzo', 'Cena con Ana']],
+        ['is its own, shared by another one', { amount: 2005 }, { amount: 2005, description: 'almuerzo' }, ['Almuerzo', 'Almuerzo']],
+        ['was already in the draft', { description: 'Cena' }, { amount: 2005, description: 'Cena' }, ['Almuerzo', 'Cena']],
+      ])('a correction whose description %s does not ask', async (_label, fields, revised, names) => {
+        const start = { ...same, targetName: 'Almuerzo' };
+        const s = await openTwo({ ...start, fields }, names);
+        try {
+          await revise(s, { ...start, fields: revised });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions).toEqual([]);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a second correction does not remove the pending question about a description taken from another movement', async () => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          const before = ledger(s);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Cena' }, targetName: 'Cena' });
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Cena' } });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          await act(async () => { await s.current().confirm(); });
+          expect(ledger(s)).toEqual(before);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a correction that moves the edit to another movement but keeps the name of the previous one asks', async () => {
+        const start = { ...same, fields: { amount: 2005, description: 'Cena' }, targetId: 'two', targetName: 'Cena' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          expect(s.current().questions).toEqual([]);
+          await revise(s, { ...start, targetId: 'one', targetName: 'Almuerzo' });
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: a correction whose new description is the merchant of another movement asks', async () => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openStored(start, ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'two'");
+        try {
+          expect(s.current().questions).toEqual([]);
+          await revise(s, { ...start, fields: { amount: 2005, description: 'Café' } });
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: with answers, a correction whose new description is the name of another movement is rejected', async () => {
+        const start = { ...same, fields: { amount: 2005 }, targetName: 'Almuerzo' };
+        const s = await openTwo(start, ['Almuerzo', 'Cena']);
+        try {
+          await s.edit('accountId', 'target');
+          await expectRejected(s, { ...start, fields: { accountId: 'target', amount: 2005, description: 'Cena' } });
+        } finally { await s.close(); }
+      });
+
+      // The draft opens with the contradiction already stored, as one saved before the rule would.
+      const openStored = (action: Record<string, unknown>, names: string[], sql: string) => open(async s => {
+        for (const [index, id] of ['one', 'two', 'three'].slice(0, names.length).entries()) {
+          const { transaction } = await s.save({ categoryId: 'food' });
+          s.native.prepare('UPDATE transactions SET id = ?, description = ? WHERE id = ?').run(id, names[index]!, transaction.id);
+        }
+        s.native.exec(sql);
+        return planOf({ ...same, fields: { description: 'Corregido' }, ...action });
+      });
+      test.each<[string, string, string[], string, string[]]>([
+        ['the name of several other movements asks', 'Cena', ['Almuerzo', 'Cena', 'Cena'], '', ['targetId']],
+        ['the name of a movement the assistant cannot edit asks', 'Cena', ['Almuerzo', 'Cena'], "UPDATE transactions SET type = 'creditCardPayment' WHERE id = 'two'", ['targetId']],
+        ['the merchant of another movement asks', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'two'", ['targetId']],
+        ['part of the merchant of another movement asks', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café Central' WHERE id = 'two'", ['targetId']],
+        ['part of its own merchant, shared by another one, does not ask', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café Central'", []],
+        ['its own merchant does not ask', 'Café', ['Almuerzo', 'Cena'], "UPDATE transactions SET merchant_name = 'Café' WHERE id = 'one'", []],
+      ])('acceptance: a stored edit whose ID is next to %s', async (_label, targetName, names, sql, asked) => {
+        const s = await openStored({ targetName }, names, sql);
+        try {
+          const before = ledger(s);
+          expect(s.current().questions.map(question => question.field)).toEqual(asked);
+          await s.confirm();
+          if (asked.length) expect(ledger(s)).toEqual(before);
+          else expect(s.native.prepare("SELECT description FROM transactions WHERE id = 'one'").all()).toEqual([{ description: 'Corregido' }]);
+        } finally { await s.close(); }
+      });
+
+      test('acceptance: while the movement is in doubt, a category name does not take the type of the discarded one', async () => {
+        const s = await openStored({ fields: { categoryName: 'Otros' }, targetName: 'Cena' }, ['Almuerzo', 'Cena'],
+          `INSERT INTO categories (id,name,type,macro_category,color) VALUES ('other-out','Otros','expense','Otros','#ffffff'), ('other-in','Otros','income','Otros','#ffffff');
+           UPDATE transactions SET type = 'income', category_id = NULL WHERE id = 'two';`);
+        try {
+          expect(s.current().questions.map(question => question.field)).toEqual(['targetId']);
+          expect(await s.answerRest({ targetId: 'two' })).toEqual(['targetId']);
+          expect(s.native.prepare('SELECT id, category_id FROM transactions ORDER BY id').all()).toEqual([{ id: 'one', category_id: 'food' }, { id: 'two', category_id: 'other-in' }]);
+        } finally { await s.close(); }
+      });
+
+      test('without answers, a correction may still point to another movement', async () => {
+        const s = await openTwo(same);
+        try {
+          await revise(s, { ...same, fields: { description: 'Cena' }, targetId: 'two' });
+          expect(s.current().errorMessage).toBeUndefined();
+          expect(await s.answerRest()).toEqual([]);
+          expect(s.native.prepare('SELECT id, description FROM transactions ORDER BY id').all()).toEqual([{ id: 'one', description: 'Uno' }, { id: 'two', description: 'Cena' }]);
+        } finally { await s.close(); }
+      });
+    });
+
+    test.each([
+      ['its ID', { subcategoryId: 'rest' }],
+      ['its name', { subcategoryName: 'restaurante' }],
+    ])('risk 45, acceptance: the saved subcategory repeated by %s does not undo «Sin categoría»', async (_label, repeated) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('categoryId', '__none__');
+        await s.correct({ categoryId: null, description: 'Cena', ...repeated });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: null, subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test.each([
+      ['its ID', { subcategoryId: 'rest' }],
+      ['its ID and category', { categoryId: 'food', subcategoryId: 'rest' }],
+      ['its name', { subcategoryName: 'Restaurante' }],
+    ])('risk 45, acceptance: the saved subcategory repeated by %s does not undo «Sin subcategoría»', async (_label, repeated) => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('subcategoryId', '__none__');
+        await s.correct({ amount: 2005, description: 'Cena', ...repeated });
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Alimentación', subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45: saving the shown category without changing it adds nothing to the plan sent to Gemini', async () => {
+      const s = await openEdit({ description: 'Cena', transactionType: 'income' });
+      try {
+        const before = s.current().draft!.plan;
+        await s.edit('categoryId', 'food');
+        expect(s.current().draft!.plan).toEqual(before);
+      } finally { await s.close(); }
+    });
+
+    // In a correction, neither the ID nor the name may silently replace the account that the user chose.
+    test.each([
+      ['the chosen target', { accountId: 'bank', accountName: 'Destino' }, 'target', { accountId: 'bank', accountName: 'Destino' }],
+      ['the chosen bank', { accountId: 'bank', accountName: 'Destino' }, 'bank', { accountId: 'bank', accountName: 'Destino' }],
+      ['an account that was not asked for', { accountId: 'bank' }, undefined, { accountId: 'target', accountName: 'Banco' }],
+    ])('risk 51, acceptance: a correction that contradicts itself over %s asks again and writes nothing', async (_label, fields, answer, after) => {
+      const s = await openEdit(fields);
+      try {
+        if (answer) await s.edit('accountId', answer);
+        const start = s.links();
+        await s.correct({ amount: 2005, ...after });
+        expect(s.current().questions.map(question => question.field)).toEqual(['accountId']);
+        await s.confirm();
+        expect(s.links()).toEqual(start);
+        expect(await s.answerRest({ accountId: 'target' })).toEqual(['accountId']);
+        expect(s.links()).toEqual([{ ...saved, account: 'Destino' }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: «Sin categoría» also removes a new subcategory', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('subcategoryId', 'yard');
+        await s.edit('categoryId', '__none__');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: null, subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: the review shows the category that an edit of the type keeps', async () => {
+      const s = await openEdit({ transactionType: 'income' });
+      try {
+        expect(shown(s, 'categoryId')).toBe('Alimentación · Gasto');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 51: an unknown category ID is never linked to a new category with a similar ID', () => {
+      const context = { accounts: [], categories: [], subcategories: [], transactions: [] };
+      const once = normalizeAiCommandPlan({ version: 1, summary: 'Plan', answeredFields: [], actions: [
+        { entity: 'category', fields: { name: 'Nueva', type: 'expense' }, id: 'action-2', operation: 'create' },
+        { entity: 'transaction', fields: { categoryId: 'category-2' }, id: 'a2', operation: 'update', targetId: 't' },
+      ] } as never, context);
+      expect(normalizeAiCommandPlan(once, context)).toEqual(once);
+    });
+
+    test('risk 45, acceptance: choosing a category after «Sin categoría» saves it', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.edit('categoryId', '__none__');
+        await s.edit('categoryId', 'home');
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([{ account: 'Banco', category: 'Hogar', subcategory: null }]);
+      } finally { await s.close(); }
+    });
+
+    test('risk 45, acceptance: Gemini cannot declare that the user emptied the category', async () => {
+      const s = await openEdit({ description: 'Cena' });
+      try {
+        await s.current().cancelDraft();
+        const id = (s.native.prepare('SELECT id FROM transactions').all() as { id: string }[])[0]!.id;
+        const reply = { actions: [{ entity: 'transaction', fieldsJson: JSON.stringify({ categoryId: null, description: 'Cena' }), id: 'a2', operation: 'update', targetId: id }],
+          answeredFields: ['a2.categoryId', 'a2.subcategoryId'], summary: 'Plan' };
+        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), ok: true, status: 200 })) as unknown as typeof fetch;
+        await act(async () => { s.current().setInput('cambia la descripción a Cena'); });
+        await act(async () => { await s.current().submit(); });
+        expect(s.current().draft!.plan.answeredFields).toEqual([]);
+        expect(await s.answerRest()).toEqual([]);
+        expect(s.links()).toEqual([saved]);
+      } finally { await s.close(); }
+    });
   });
 
   test('risk 43, acceptance: a correction whose links repeat the current IDs keeps every answer', async () => {
@@ -671,7 +1227,8 @@ describe('risks 41 to 43 through the assistant, with the draft stored in SQLite'
       ['an inactive subcategory', { subcategoryRef: 'old' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
       // Once the category is answered, the subcategory link is valid and is not asked for.
       ['a subcategory but names an unknown category', { categoryName: 'Rara', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
-      ['a subcategory next to an unknown category ID', { categoryId: 'x', subcategoryRef: 'yard' }, ['subcategoryId'], { subcategoryId: 'rest' }, ['subcategoryId'], { account: 'Banco', category: 'Alimentación', subcategory: 'Restaurante' }],
+      // Risk 51 (stage 4.2B): the unknown category ID was dropped without saying so; now it is asked for, like an unknown link.
+      ['a subcategory next to an unknown category ID', { categoryId: 'x', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
       ['a subcategory and an unknown category', { categoryRef: 'x', subcategoryRef: 'yard' }, ['categoryId', 'subcategoryId'], { categoryId: 'home' }, ['categoryId'], { account: 'Banco', category: 'Hogar', subcategory: 'Patio' }],
     ])('acceptance: an edit that links %s asks, and writes nothing before the answer', async (_label, after, questions, answers, asked, expected) => {
       const s = await openEdit();

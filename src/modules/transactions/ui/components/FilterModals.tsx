@@ -241,6 +241,7 @@ export const OpTypePickerModal: React.FC<OpTypePickerModalProps> = ({
 // ==========================================
 type InlineOpTypeModalProps = {
   tx: Transaction | null;
+  operationType?: 'Débito' | 'Crédito';
   onClose: () => void;
   isDark: boolean;
   themeColors: any;
@@ -249,18 +250,13 @@ type InlineOpTypeModalProps = {
 
 export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
   tx,
+  operationType,
   onClose,
   isDark,
   themeColors,
   onSelectOpType,
 }) => {
   if (!tx) return null;
-
-  const getOperationType = (transaction: Transaction) => {
-    if (transaction.paymentMethod === 'credit') return 'CrÃ©d';
-    if (transaction.notes && transaction.notes.startsWith('Crédito •')) return 'Créd';
-    return 'Deb';
-  };
 
   return (
     <Modal visible={tx !== null} transparent animationType="fade">
@@ -269,6 +265,8 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
           <Text style={[styles.modalTitle, { color: themeColors.text, marginBottom: 12 }]}>Tipo de Operación</Text>
           
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: operationType === 'Débito' }}
             onPress={() => {
               onSelectOpType(tx, 'Débito');
               onClose();
@@ -276,7 +274,7 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
             style={styles.modalOption}>
             <Text style={[
               styles.modalOptionText, 
-              getOperationType(tx) === 'Deb' && styles.modalOptionActive, 
+              operationType === 'Débito' && styles.modalOptionActive,
               { color: themeColors.text }
             ]}>
               💳 Débito
@@ -284,6 +282,8 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
           </Pressable>
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: operationType === 'Crédito' }}
             onPress={() => {
               onSelectOpType(tx, 'Crédito');
               onClose();
@@ -291,7 +291,7 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
             style={styles.modalOption}>
             <Text style={[
               styles.modalOptionText, 
-              getOperationType(tx) === 'Créd' && styles.modalOptionActive, 
+              operationType === 'Crédito' && styles.modalOptionActive,
               { color: themeColors.text }
             ]}>
               💳 Crédito

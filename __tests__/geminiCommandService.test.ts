@@ -1,4 +1,5 @@
 import type { Account } from '../src/modules/accounts';
+import { buildClarificationQuestions, normalizeAiCommandPlan, type Transaction } from '../src/modules/transactions';
 import { buildGeminiPrompt, buildGeminiRevisionPrompt, createGeminiCommandService, GEMINI_API_KEY_MISSING_MESSAGE, GEMINI_QUOTA_MESSAGE } from '../src/services';
 
 const account: Account = {
@@ -54,7 +55,51 @@ describe('Gemini command service', () => {
     expect(prompt).toContain('Plan actual');
     expect(prompt).toContain('Preguntas y respuestas del borrador');
     expect(prompt).toContain('La segunda operación es una transferencia.');
+    // The saved-movement instruction also reaches corrections: it must not turn a drafted movement into a saved one.
+    expect(prompt).toMatch(/el plan actual crea.*no la conviertas en update o delete de uno guardado/);
     expect(prompt).not.toContain('987654321');
+  });
+
+  // Only the instruction: whether the real Gemini follows it needs a device check.
+  it('asks Gemini to name the saved movement to change or delete, which it does not receive', () => {
+    expect(buildGeminiPrompt(input)).toMatch(/movimientos guardados no se envían.*update o delete con targetName/);
+  });
+
+  describe.each(['update', 'delete'])('%s with only targetName', operation => it.each([
+    ['finds the only movement with that name', ['Almuerzo sintetico', 'Cena sintetica'], 'movement-0', false],
+    ['asks which one when two share the name', ['Almuerzo sintetico', 'Almuerzo sintetico'], undefined, true],
+    ['asks which one when none has the name', ['Cena sintetica'], undefined, true],
+  ])('%s', async (_label, descriptions, targetId, asks) => {
+    const transactions = descriptions.map((description, index): Transaction => ({
+      accountId: account.id, amount: 20000, createdAt: '2026-09-26T12:00:00.000Z', currency: 'COP', date: '2026-09-26',
+      description, direction: 'outflow', id: `movement-${index}`, status: 'posted', type: 'expense', updatedAt: '2026-09-26T12:00:00.000Z',
+    }));
+    const fetcher = jest.fn(async () => ({
+      json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+        actions: [{ entity: 'transaction', fieldsJson: '{"amount":35000}', id: 'a1', operation, targetName: 'Almuerzo sintetico' }],
+        summary: 'Cambiar importe',
+      }) }] } }] }),
+      ok: true,
+      status: 200,
+    })) as unknown as typeof fetch;
+    const context = { ...input.catalog, transactions };
+    const plan = normalizeAiCommandPlan(await createGeminiCommandService({ enabled: true, apiKey: 'test-key', fetcher })
+      .interpret({ ...input, text: 'Cambia el importe de Almuerzo sintetico a 35.000' }), context);
+    expect(plan.actions[0]?.targetId).toBe(targetId);
+    expect(buildClarificationQuestions(plan, context).some(question => question.field === 'targetId')).toBe(asks);
+  }));
+
+  it('explains what to write when Gemini returns an empty plan, without a second request', async () => {
+    const fetchMock = jest.fn(async () => ({
+      json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ actions: [], summary: '' }) }] } }] }),
+      ok: true,
+      status: 200,
+    }));
+    await expect(createGeminiCommandService({ enabled: true,
+      apiKey: 'test-key',
+      fetcher: fetchMock as unknown as typeof fetch,
+    }).interpret(input)).rejects.toThrow('El asistente no encontró ninguna operación. Indica qué quieres crear, cambiar o eliminar y su nombre.');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('uses one structured request and validates the returned plan', async () => {

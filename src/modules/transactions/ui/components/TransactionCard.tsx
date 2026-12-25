@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Transaction } from '../../types';
-import { formatCOP } from '../transactionsScreenFormatters';
+import { formatCOP, getOperationType } from '../transactionsScreenFormatters';
 
 type ThemeColors = {
   border: string;
@@ -27,6 +27,8 @@ type TransactionCardProps = {
     name: string;
     type?: string;
   }>;
+  /** From the saved plan; 1 without one, and undefined while the plans are not known. */
+  installmentCount?: number;
   onEditInstallments: (tx: Transaction) => void;
   onShowOpTypeDropdown: (tx: Transaction) => void;
   onPress?: (tx: Transaction) => void;
@@ -38,6 +40,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   themeColors,
   categories,
   accounts,
+  installmentCount,
   onEditInstallments,
   onShowOpTypeDropdown,
   onPress,
@@ -89,40 +92,9 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
     return acc ? acc.name : 'Cuenta';
   };
 
-  const getOperationType = (transaction: Transaction) => {
-    if (transaction.paymentMethod === 'credit') {
-      return 'credit';
-    }
-    const account = accounts.find(candidate => candidate.id === transaction.accountId);
-    if (account?.type === 'creditCard') {
-      return 'credit';
-    }
-
-    if (
-      transaction.notes?.startsWith('Credito •') ||
-      transaction.notes?.startsWith('Crédito •') ||
-      transaction.notes?.startsWith('CrÃ©dito â€¢') ||
-      transaction.notes?.startsWith('CrÃƒÂ©dito Ã¢â‚¬Â¢')
-    ) {
-      return 'credit';
-    }
-
-    return 'debit';
-  };
-
-  const getInstallmentDetails = (transaction: Transaction) => {
-    const installmentMatch = transaction.notes?.match(/Cuotas:\s*(\d+)/i);
-    const installmentCount = Number(installmentMatch?.[1]) || 1;
-
-    return {
-      installmentCount,
-    };
-  };
-
   const catInfo = getCategoryInfo(tx.categoryId);
   const isIncome = tx.direction === 'inflow';
-  const operationType = getOperationType(tx);
-  const installmentDetails = getInstallmentDetails(tx);
+  const operationType = getOperationType(tx, accounts);
 
   return (
     <Pressable
@@ -168,11 +140,11 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
               },
             ]}>
             <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-              {operationType === 'credit' ? '💳 Crédito' : '💳 Débito'}
+              {`💳 ${operationType}`}
             </Text>
           </Pressable>
 
-          {operationType === 'credit' ? (
+          {operationType === 'Crédito' ? (
             <Pressable
               onPress={() => onEditInstallments(tx)}
               style={[
@@ -183,7 +155,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
                 },
               ]}>
               <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-                {installmentDetails.installmentCount}x
+                {installmentCount === undefined ? 'Cuotas' : `${installmentCount}x`}
               </Text>
               <Text style={[styles.cardOpDropdownArrow, { color: themeColors.muted }]}>▾</Text>
             </Pressable>

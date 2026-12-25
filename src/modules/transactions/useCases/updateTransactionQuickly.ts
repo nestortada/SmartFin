@@ -9,6 +9,8 @@ import { CLOSED_CARD_EDIT_MESSAGE } from './saveManualTransaction';
 import { readCurrentManualTransaction } from '../repositories/sqliteTransactionRepository';
 
 type Dependencies = Pick<SaveManualTransactionParams, 'accountRepository' | 'transactionRepository' | 'creditCardRepository'>;
+/** Earlier edits repeated this text; the whole tail is replaced. */
+const INSTALLMENT_NOTE = /(?:\s*\|\s*Cuotas:\s*\d+(?:\s*\|\s*Sin intereses:\s*\d+)?)+/i;
 type QuickChange = { kind: 'paymentMethod'; operationType: ManualTransactionOperationType }
   | { kind: 'installments'; installmentCount: number; interestFreeCount: number };
 
@@ -46,7 +48,7 @@ async function updateTransactionQuicklyInScope(
         account.type === 'creditCard' && account.status !== 'active')) throw new Error(CLOSED_CARD_EDIT_MESSAGE);
     await requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction: transaction, amount: transaction.amount, installmentCount });
     const notes = (transaction.notes || 'Crédito • Registro manual')
-      .replace(/\s*\|\s*Cuotas:\s*\d+(\s*\|\s*Sin intereses:\s*\d+)?/i, '').trim();
+      .replace(INSTALLMENT_NOTE, '').trim();
     const updated = {
       ...transaction,
       notes: installmentCount <= 1 && interestFreeCount <= 0 ? notes
@@ -66,15 +68,17 @@ async function updateTransactionQuicklyInScope(
   if (!isCredit && !debitAccount) throw new Error('Crea una cuenta débito para mover esta transacción.');
   const purchase = (await creditCardRepository.getInstallmentPurchases([transaction.accountId]))
     .find(value => value.transactionId === transaction.id);
-  const installmentCount = purchase?.installmentCount ?? Number(transaction.notes?.match(/Cuotas:\s*(\d+)/i)?.[1] ?? 1);
-  const interestFreeCount = Number(transaction.notes?.match(/Sin intereses:\s*(\d+)/i)?.[1] ?? 0);
+  // Risk 31 (stage 4.2B): only the saved plan has installments; the text of a note never creates one.
+  const installmentCount = purchase?.installmentCount ?? 1;
+  const interestFreeCount = purchase ? Number(/Sin intereses:\s*(\d+)\s*$/i.exec(transaction.notes ?? '')?.[1] ?? 0) : 0;
+  const notes = transaction.notes?.replace(/^(Débito|Crédito)\s*•\s*/, '');
   return saveManualTransaction({
     ...dependencies, accounts, accountId: isCredit ? transaction.accountId : debitAccount?.id,
     editingTransaction: transaction, amount: transaction.amount,
     categoryId: transaction.categoryId, subcategoryId: transaction.subcategoryId,
     merchantName: transaction.merchantName ?? transaction.description,
-    notes: transaction.notes?.replace(/^(Débito|Crédito)\s*•\s*/, '')
-      .replace(/\s*\|\s*Cuotas:\s*\d+(\s*\|\s*Sin intereses:\s*\d+)?/i, ''),
+    // A purchase without a plan keeps its text, which still fills the form.
+    notes: isCredit && !purchase ? notes : notes?.replace(INSTALLMENT_NOTE, ''),
     creditCardHint: transaction.creditCardHint || transaction.merchantName || transaction.description,
     operationType: change.operationType, transactionType: transaction.type,
     hasInterestFreeInstallments: interestFreeCount > 0,

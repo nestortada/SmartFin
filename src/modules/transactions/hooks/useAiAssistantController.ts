@@ -28,7 +28,7 @@ import {
   normalizeAiCommandPlan,
   updateAiActionField,
 } from '../useCases';
-import { normalized } from '../useCases/aiCommandPlanner';
+import { accountContradictsName, clearTargetsRenamedToAnother, isEmptiedByUser, movesAnsweredAction, normalized } from '../useCases/aiCommandPlanner';
 import { AI_AMOUNT_GUARD_FIELDS } from '../useCases/aiAmountFormat';
 import type { AiEditableField } from '../types';
 
@@ -65,12 +65,28 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
   // link or name repeated by Gemini may come back, and an old subcategory would bring its own category with it.
   const replaced = new Set<string>();
   for (const action of revised.actions) {
-    const previous = current.actions.find(item => item.id === action.id)?.fields as Record<string, unknown> | undefined;
-    if (!previous) continue;
+    const before = current.actions.find(item => item.id === action.id);
+    const previous = before?.fields as Record<string, unknown> | undefined;
+    if (!before || !previous) continue;
     const fields = action.fields as Record<string, unknown>;
+    // Risk 45: the saved subcategory repeated by Gemini does not bring back what the user emptied, nor its category.
+    if (action.operation === 'update' && (isEmptiedByUser(before, 'subcategoryId', current.answeredFields)
+      || (isEmptiedByUser(before, 'categoryId', current.answeredFields) && !fields.categoryId && !fields.categoryName && !fields.categoryRef))) {
+      const target = context.transactions.find(item => item.id === (action.targetId || before.targetId));
+      const kept = context.subcategories.find(item => item.id === target?.subcategoryId);
+      if (kept && (fields.subcategoryId === kept.id || fields.subcategoryRef === kept.id
+        || normalized(fields.subcategoryName as string | undefined) === normalized(kept.name)))
+        fields.subcategoryId = fields.subcategoryName = fields.subcategoryRef = undefined;
+    }
     for (const field of Object.keys(aliases)) {
       const reference = field.replace(/Id$/, 'Ref');
       const name = field.replace(/Id$/, 'Name');
+      // Risk 51: an edit whose ID and name point to different accounts is asked for again, whatever was answered before.
+      if (action.operation === 'update' && !fields[reference] && /accountId$/i.test(field)
+        && accountContradictsName(fields[field], fields[name], context.accounts)) {
+        replaced.add(`${action.id}.${field}`);
+        continue;
+      }
       // Gemini may repeat the current ID in the link field: it is the same ID, not another record.
       if (previous[field] && fields[reference] === previous[field] && (fields[field] == null || fields[field] === previous[field])) {
         fields[field] = previous[field];
@@ -100,12 +116,11 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
       }
     }
   }
-  const revisedIds = new Set(revised.actions.map(action => action.id));
   const fieldValue = (plan: AiCommandDraft['plan'], actionId: string, field: string) =>
     (plan.actions.find(action => action.id === actionId)?.fields as Record<string, unknown> | undefined)?.[field];
   revised.answeredFields = current.answeredFields.filter(answered => {
-    const actionId = answered.split('.')[0] ?? '';
-    if (!revisedIds.has(actionId)) return false;
+    // The model chooses the action ID, which may have a dot; a field name never does.
+    const actionId = answered.slice(0, answered.lastIndexOf('.'));
     const field = answered.slice(actionId.length + 1);
     if (replaced.has(answered)) return false;
     const entity = revised.actions.find(action => action.id === actionId)?.entity ?? '';
@@ -115,22 +130,21 @@ function preserveAnsweredValues(current: AiCommandDraft['plan'], revised: AiComm
     return proposed === undefined || proposed === fieldValue(current, actionId, field);
   });
   for (const answered of revised.answeredFields) {
-    const separator = answered.indexOf('.');
+    const separator = answered.lastIndexOf('.');
     if (separator < 1) continue;
     const actionId = answered.slice(0, separator);
     const field = answered.slice(separator + 1);
     const oldAction = current.actions.find(action => action.id === actionId);
     const newAction = revised.actions.find(action => action.id === actionId);
-    if (!oldAction || !newAction || oldAction.entity !== newAction.entity) continue;
-    if (field === 'targetId') {
-      if (newAction.targetId === undefined) newAction.targetId = oldAction.targetId;
-      continue;
-    }
+    if (!oldAction || !newAction || field === 'targetId') continue;
     const oldFields = oldAction.fields as Record<string, unknown>;
     const newFields = newAction.fields as Record<string, unknown>;
-    if (newFields[field] === undefined) newFields[field] = oldFields[field];
+    // Risk 45 (stage 4.2B): in an edit, an empty category from Gemini means «not indicated», never the user's «Sin categoría».
+    const missing = (value: unknown) => value === undefined
+      || (value === null && newAction.operation === 'update' && (field === 'categoryId' || field === 'subcategoryId'));
+    if (missing(newFields[field])) newFields[field] = oldFields[field];
     for (const alias of aliases[field] ?? []) {
-      if (newFields[alias] === undefined) newFields[alias] = oldFields[alias];
+      if (missing(newFields[alias])) newFields[alias] = oldFields[alias];
     }
   }
 }
@@ -321,6 +335,8 @@ export function useAiAssistantController(
         text: correction,
         timeZone: 'America/Bogota',
       });
+      clearTargetsRenamedToAnother(draft.plan, revised, context);
+      if (movesAnsweredAction(draft, revised, context)) throw new Error('Este cambio apunta a otro movimiento. Cancela el borrador y pídelo de nuevo.');
       preserveAnsweredValues(draft.plan, revised, context);
       const plan = normalizeAiCommandPlan(revised, context);
       const updatedAt = new Date().toISOString();

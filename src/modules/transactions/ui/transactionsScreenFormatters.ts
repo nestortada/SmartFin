@@ -3,6 +3,15 @@ import { bogotaToday, transactionDateKey } from '../../../shared/utils/transacti
 import { formatExactCopAmountInput } from '../../../shared/utils/copAmountInput';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
 
+/**
+ * From paymentMethod, as in the balances; the note may keep the text of an older state. An old movement without it is debit,
+ * unless its account is a credit card (owner's decision, stage 4.2B).
+ */
+export function getOperationType(tx: Transaction, accounts: { id: string; type?: string }[]): 'Débito' | 'Crédito' {
+  return tx.paymentMethod === 'credit' || accounts.find(account => account.id === tx.accountId)?.type === 'creditCard'
+    ? 'Crédito' : 'Débito';
+}
+
 export type TransactionDateGroup = {
   data: Transaction[];
   date: string;

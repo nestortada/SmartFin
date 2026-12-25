@@ -13,6 +13,7 @@ import type {
   AiClarificationOption,
   AiClarificationQuestion,
   AiCommandAction,
+  AiCommandDraft,
   AiCommandPlan,
   AiEditableField,
   AiPlanningContext,
@@ -102,7 +103,9 @@ function parseAction(value: unknown, index: number): AiCommandAction {
     throw new Error(`La operacion ${index + 1} no tiene un formato valido.`);
   }
   const base = parseBaseAction(value, index);
-  const sourceFields = isRecord(value.fields) ? value.fields : {};
+  // A blank link or name means «not indicated»; kept as text, it would save an empty link.
+  const sourceFields = Object.fromEntries(Object.entries(isRecord(value.fields) ? value.fields : {}).filter(([key, item]) =>
+    !(typeof item === 'string' && !item.trim() && /^(account|targetAccount|category|subcategory)(Id|Name|Ref)$/.test(key))));
 
   if (base.entity === 'subscription') {
     if (base.operation !== 'create') throw new Error('El asistente solo permite crear suscripciones.');
@@ -224,7 +227,10 @@ export function parseAiCommandPlan(value: unknown): AiCommandPlan {
   if (!isRecord(value) || !Array.isArray(value.actions)) {
     throw new Error('Gemini no devolvio un plan estructurado valido.');
   }
-  if (value.actions.length === 0 || value.actions.length > 20) {
+  if (value.actions.length === 0) {
+    throw new Error('El asistente no encontró ninguna operación. Indica qué quieres crear, cambiar o eliminar y su nombre.');
+  }
+  if (value.actions.length > 20) {
     throw new Error('El plan debe contener entre 1 y 20 operaciones.');
   }
   const actions = value.actions.map(parseAction);
@@ -366,14 +372,23 @@ function resolveTarget(action: AiCommandAction, context: AiPlanningContext, answ
     const byId = action.targetId
       ? supported.find(transaction => transaction.id === action.targetId)
       : undefined;
-    if (byId) return byId.id;
     const expected = normalized(action.targetName ?? action.targetId);
-    if (!expected) return undefined;
-    const matches = supported.filter(transaction =>
+    const isNamed = (transaction: Transaction) =>
       normalized(transaction.description) === expected ||
       normalized(transaction.merchantName) === expected ||
-      normalized(`${transaction.description} ${transaction.amount} ${transactionDateKey(transaction)}`) === expected,
-    );
+      normalized(`${transaction.description} ${transaction.amount} ${transactionDateKey(transaction)}`) === expected;
+    if (byId) {
+      if (!normalized(action.targetName) || isNamed(byId)) return byId.id;
+      const isPartlyNamed = (transaction: Transaction) =>
+        normalized(transaction.description).includes(expected) || normalized(transaction.merchantName).includes(expected);
+      // Owner's rule (2026-12-24): a deletion asks unless the name is exactly its own. An edit asks if it is the name of another movement,
+      // or part of one and neither part of its own nor the new description.
+      const mayBePartial = normalized(action.fields.description) !== expected && !isPartlyNamed(byId);
+      const isAnother = (transaction: Transaction) => isNamed(transaction) || (mayBePartial && isPartlyNamed(transaction));
+      return action.operation === 'delete' || context.transactions.some(isAnother) ? undefined : byId.id;
+    }
+    if (!expected) return undefined;
+    const matches = supported.filter(isNamed);
     return matches.length === 1 ? matches[0]?.id : undefined;
   }
   if (action.entity === 'debitAccount') {
@@ -538,12 +553,12 @@ export function normalizeAiCommandPlan(
       if (fields.reminderOffsets != null && (!/^\d+(?:\s*,\s*\d+)*$/.test(fields.reminderOffsets) || fields.reminderOffsets.split(',').length > 16 || fields.reminderOffsets.split(',').some(value => Number(value) > 365))) fields.reminderOffsets = undefined;
       continue;
     }
-    if (action.operation !== 'create') {
-      action.targetId = resolveTarget(action, context, clone.answeredFields) ?? action.targetId;
-    }
+    const targetId = action.operation === 'create' ? undefined : resolveTarget(action, context, clone.answeredFields);
+    if (targetId) action.targetId = targetId;
     if (action.entity === 'transaction') {
       // 3.5B (d): a new movement never resolves to a system or closed account; an edit keeps the movement's own ones.
-      const edited = action.operation === 'create' ? undefined : context.transactions.find(item => item.id === action.targetId);
+      // While the target is in doubt, the movement of its ID decides nothing.
+      const edited = targetId ? context.transactions.find(item => item.id === targetId) : undefined;
       const accounts = context.accounts.filter(item =>
         (item.status === 'active' && !isSystemAccount(item)) || item.id === edited?.accountId || item.id === edited?.targetAccountId);
       resolveSavedLink(clone, action, 'accountId', accounts);
@@ -569,7 +584,12 @@ export function normalizeAiCommandPlan(
       if (target) action.fields.targetAccountId = target.id;
       else if (action.fields.targetAccountId && !action.fields.targetAccountRef) action.fields.targetAccountId = undefined;
       if (category) action.fields.categoryId = category.id;
-      else if (action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = undefined;
+      else if (action.fields.categoryId && !action.fields.categoryRef) {
+        // Risk 51 (stage 4.2B): an edit keeps the unknown ID as a dead link, which is asked for and never saved.
+        // The mark keeps a second pass from repairing it as the link of a new category.
+        if (action.operation === 'update' && !action.fields.categoryName && linkedType !== 'internalTransfer') action.fields.categoryRef = `${action.fields.categoryId}?`;
+        action.fields.categoryId = undefined;
+      }
       if (subcategory && (!category || subcategory.categoryId === category.id)) {
         action.fields.subcategoryId = subcategory.id;
         if (!action.fields.categoryId && !action.fields.categoryRef) action.fields.categoryId = subcategory.categoryId;
@@ -632,9 +652,16 @@ function transactionOptions(transactions: Transaction[]): AiClarificationOption[
   );
 }
 
+export const NEGATIVE_RATE_MESSAGE = 'La tasa E.A. no puede ser negativa. Escribe 0 o un valor mayor, por ejemplo 0.24.';
+
+/** The user chose to leave the field empty. A null alone only means that Gemini did not indicate it (risk 45). */
+export function isEmptiedByUser(action: AiCommandAction, field: string, answeredFields: string[]): boolean {
+  return (action.fields as Record<string, unknown>)[field] === null && answeredFields.includes(`${action.id}.${field}`);
+}
+
 function hasValue(action: AiCommandAction, field: string, plan: AiCommandPlan): boolean {
   const fields = action.fields as Record<string, unknown>;
-  if (plan.answeredFields.includes(`${action.id}.${field}`) && fields[field] === null) return true;
+  if (isEmptiedByUser(action, field, plan.answeredFields)) return true;
   const aliases: Record<string, string[]> = {
     accountId: ['accountRef', 'pendingAccountName'],
     categoryId: ['categoryRef'],
@@ -683,12 +710,24 @@ function addQuestion(
   });
 }
 
-/** Type and category of a movement action; an edit that does not change them keeps those of the saved movement. */
-function savedMovementLinks(action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext) {
-  const { categoryId, categoryRef, transactionType } = action.fields;
+/** Risk 51 (stage 4.2B): the ID points to one account and the name, which may also be its bank, to another. */
+export function accountContradictsName(id: unknown, name: unknown, accounts: Account[]): boolean {
+  const account = accounts.find(item => item.id === id);
+  if (!account || typeof name !== 'string' || !name) return false;
+  const expected = normalized(name);
+  if (normalized(account.name) === expected) return false;
+  return normalized(account.institutionName) !== expected || accounts.some(item => normalized(item.name) === expected);
+}
+
+/** Type, category and subcategory of a movement action; an edit that does not change them keeps those of the saved movement. */
+function savedMovementLinks(action: Extract<AiCommandAction, { entity: 'transaction' }>, context: AiPlanningContext, { answeredFields }: AiCommandPlan) {
+  const { categoryId, categoryRef, subcategoryId, subcategoryRef, transactionType } = action.fields;
   const saved = action.operation === 'update' ? context.transactions.find(item => item.id === action.targetId) : undefined;
+  const category = categoryId ?? (categoryRef || isEmptiedByUser(action, 'categoryId', answeredFields) ? undefined : saved?.categoryId);
+  const keepsSubcategory = !categoryRef && category === saved?.categoryId && !subcategoryRef && !isEmptiedByUser(action, 'subcategoryId', answeredFields);
   return {
-    categoryId: categoryId ?? (categoryRef ? undefined : saved?.categoryId),
+    categoryId: category,
+    subcategoryId: subcategoryId ?? (keepsSubcategory ? saved?.subcategoryId : undefined),
     transactionType: transactionType ?? (saved?.type as TransactionType | undefined),
   };
 }
@@ -703,6 +742,53 @@ function addPendingAccountQuestion(
     option('Cuenta bancaria o débito', 'debitAccount'),
     option('Tarjeta de crédito', 'creditCard'),
   ], false, false, false);
+}
+
+/**
+ * Owner's rule (2026-12-24): what the user answered belongs to its action, on its own record. It is not known to be the same one when
+ * the action is missing, changes its operation or entity, or its target is not the same record by its exact ID or a unique name.
+ */
+export function movesAnsweredAction(
+  { clarificationHistory, plan }: Pick<AiCommandDraft, 'clarificationHistory' | 'plan'>,
+  revised: AiCommandPlan,
+  context: AiPlanningContext,
+): boolean {
+  return plan.actions.some(before => {
+    // A replaced answer still counts: Gemini keeps reading it in the history.
+    if (!clarificationHistory.some(exchange => exchange.actionId === before.id)
+      && !plan.answeredFields.some(answered => answered.startsWith(`${before.id}.`))) return false;
+    const after = revised.actions.find(action => action.id === before.id);
+    if (after?.operation !== before.operation || after.entity !== before.entity) return true;
+    if (before.operation === 'create') return false;
+    const target = resolveTarget(before, context, plan.answeredFields);
+    if (!target || (after.targetId && after.targetId !== target) || resolveTarget(after, context, plan.answeredFields) !== target) return true;
+    if (!after.targetName || after.targetName === before.targetName) return false;
+    // The ID can win over the name in resolveTarget, so here the name must describe that same record.
+    const only = <T extends { id: string }>(records: T[]) => records.filter(record => record.id === target);
+    return !resolveTarget({ ...after, targetId: undefined }, { ...context, accounts: only(context.accounts), categories: only(context.categories),
+      subcategories: only(context.subcategories), transactions: only(context.transactions) }, plan.answeredFields);
+  });
+}
+
+/**
+ * Owner's rule (2026-12-24): Gemini may take «no, era Cena» as a new name. When a correction brings a description that is the exact name of
+ * another saved movement, the edit loses its target, so the app asks which one, or rejects the correction if the action has answers.
+ */
+export function clearTargetsRenamedToAnother(current: AiCommandPlan, revised: AiCommandPlan, context: AiPlanningContext): void {
+  for (const action of revised.actions) {
+    if (action.entity !== 'transaction' || action.operation !== 'update') continue;
+    const name = normalized(action.fields.description);
+    const before = current.actions.find(item => item.id === action.id);
+    const target = resolveTarget(action, context, revised.answeredFields);
+    if (!name || !target) continue;
+    // The draft already gave this name to this same movement.
+    if (before?.entity === 'transaction' && normalized(before.fields.description) === name
+      && resolveTarget(before, context, current.answeredFields) === target) continue;
+    const named = context.transactions.filter(item => normalized(item.description) === name || normalized(item.merchantName) === name);
+    if (!named.length || named.some(item => item.id === target)) continue;
+    action.targetId = undefined;
+    action.targetName = undefined;
+  }
 }
 
 function targetOptions(action: AiCommandAction, context: AiPlanningContext): AiClarificationOption[] {
@@ -745,18 +831,23 @@ export function buildClarificationQuestions(
     if (action.entity === 'transaction' && action.operation === 'update') {
       // Risk 43 (fase 3): confirming would keep the saved record without saying that the named one was not found.
       const fields = action.fields as Record<string, unknown>;
-      const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context) } };
+      const complete = { ...action, fields: { ...action.fields, ...savedMovementLinks(action, context, plan) } };
       for (const [field, reference] of Object.entries(REFERENCE_FIELDS)) {
         const name = fields[field.replace(/Id$/, 'Name')];
-        const deadLink = Boolean(fields[reference]) && (field !== 'targetAccountId' || complete.fields.transactionType === 'internalTransfer')
-          && !plan.actions.some(candidate => candidate.clientRef === fields[reference]);
-        if (!deadLink && (!name || fields[field] || fields[reference])) continue;
-        addQuestion(questions, plan, action, field, deadLink
+        const applies = field !== 'targetAccountId' || complete.fields.transactionType === 'internalTransfer';
+        const unclear = applies && (fields[reference]
+          ? !plan.actions.some(candidate => candidate.clientRef === fields[reference])
+          : /accountId$/i.test(field) && accountContradictsName(fields[field], name, context.accounts));
+        if (!unclear && (!name || fields[field] || fields[reference])) continue;
+        addQuestion(questions, plan, action, field, unclear
           ? `No está claro qué quieres usar en ${FIELD_LABELS[field]}. ¿Cuál es?` : `No encuentro «${name}» en ${FIELD_LABELS[field]}. ¿Cuál quieres usar?`, 'string',
-          // «Sin categoría» would keep the saved one.
+          // The request names one: «Sin categoría» is chosen in the review.
           editableOptions(complete, field, plan, context, sourceText).filter(item => item.value !== '__none__'), false, true);
       }
       addPendingAccountQuestion(questions, plan, action);
+    }
+    if (action.entity === 'creditCard' && action.operation !== 'delete' && (action.fields.annualEffectiveInterestRate ?? 0) < 0) {
+      addQuestion(questions, plan, action, 'annualEffectiveInterestRate', NEGATIVE_RATE_MESSAGE, 'number', [option('No aplica', '__none__')], true, true);
     }
     if (action.operation !== 'create') continue;
 
@@ -941,7 +1032,7 @@ export function applyClarificationAnswer(
   ) {
     const actionIndex = clone.actions.findIndex(candidate => candidate.id === action.id);
     const normalizedName = normalized(trimmedValue);
-    const links = action.entity === 'transaction' ? savedMovementLinks(action, context) : { categoryId: action.fields.categoryId, transactionType: undefined };
+    const links = action.entity === 'transaction' ? savedMovementLinks(action, context, clone) : { categoryId: action.fields.categoryId, transactionType: undefined };
     if (question.field === 'categoryId') {
       const expectedType = links.transactionType === 'income' ? 'income' : 'expense';
       const matches = context.categories.filter(category =>
@@ -1037,11 +1128,13 @@ export function applyClarificationAnswer(
         : compact.replace(/,/g, '');
     } else if (hasComma) {
       normalizedNumber = compact.replace(',', '.');
-    } else if (hasDot && /^\d{1,3}(\.\d{3})+$/.test(compact)) {
+    // A rate has no thousands: «0.125» is 12.5 %, not 125.
+    } else if (hasDot && question.field !== 'annualEffectiveInterestRate' && /^\d{1,3}(\.\d{3})+$/.test(compact)) {
       normalizedNumber = compact.replace(/\./g, '');
     }
     const parsed = Number(normalizedNumber);
     if (!Number.isFinite(parsed)) throw new Error('Escribe un numero valido.');
+    if (question.field === 'annualEffectiveInterestRate' && parsed < 0) throw new Error(NEGATIVE_RATE_MESSAGE);
     value = parsed;
   } else if (question.valueType === 'boolean') {
     value = value === 'true' || normalized(String(value)) === 'si';
@@ -1163,7 +1256,7 @@ function editableOptions(
   ];
   if (field === 'subcategoryId' && (action.entity === 'transaction' || action.entity === 'subscription')) {
     const { categoryId, categoryRef, subcategoryId, subcategoryRef } = action.fields;
-    const parent = (action.entity === 'transaction' ? savedMovementLinks(action, context).categoryId : categoryId) ?? categoryRef;
+    const parent = (action.entity === 'transaction' ? savedMovementLinks(action, context, plan).categoryId : categoryId) ?? categoryRef;
     return [
       // The current one stays listed, or the review would show its internal ID.
       ...subcategoryOptions(context.subcategories.filter(item => item.id === subcategoryId || !parent || item.categoryId === parent)),
@@ -1209,7 +1302,15 @@ export function buildEditableFields(
       accountId: 'accountRef', categoryId: 'categoryRef', subcategoryId: 'subcategoryRef', targetAccountId: 'targetAccountRef',
     };
     const reference = referenceAliases[field] ? fields[referenceAliases[field] as string] : undefined;
-    const rawValue = fields[field] ?? (typeof reference === 'string' ? `__ref__${reference}` : undefined);
+    const options = editableOptions(action, field, plan, context, sourceText);
+    // An edit that does not indicate the category keeps the saved one, so the review shows it instead of «Sin categoría»,
+    // also when it is not of the edited type.
+    const saved = action.entity === 'transaction' && (field === 'categoryId' || field === 'subcategoryId')
+      ? savedMovementLinks(action, context, plan)[field] : undefined;
+    if (field === 'categoryId' && !options.some(item => item.value === saved))
+      options.unshift(...categoryOptions(context.categories.filter(category => category.id === saved)));
+    const rawValue = fields[field] ?? (typeof reference === 'string' ? `__ref__${reference}`
+      : options.some(item => item.value === saved) ? saved : undefined);
     return {
       actionId: action.id,
       allowCustom: ![
@@ -1219,7 +1320,7 @@ export function buildEditableFields(
       ].includes(field),
       field,
       label: FIELD_LABELS[field] ?? field,
-      options: editableOptions(action, field, plan, context, sourceText),
+      options,
       value: rawValue === undefined || rawValue === null ? '__none__' : String(rawValue),
       valueType: editableValueType(field),
     };
@@ -1234,6 +1335,10 @@ export function updateAiActionField(
 ): AiCommandPlan {
   const action = plan.actions.find(candidate => candidate.id === editableField.actionId);
   if (!action) throw new Error('La operación que quieres editar ya no existe.');
+  // The saved category shown by the review is not indicated: saving it unchanged adds nothing to the plan, which a correction sends.
+  if (action.entity === 'transaction' && rawValue === editableField.value
+    && rawValue === (savedMovementLinks(action, context, plan) as Record<string, unknown>)[editableField.field]
+    && (action.fields as Record<string, unknown>)[editableField.field] == null) return plan;
   const referenceField = REFERENCE_FIELDS[editableField.field];
   const clone = parseAiCommandPlan(JSON.parse(JSON.stringify(plan)) as unknown);
   const fields = clone.actions.find(candidate => candidate.id === editableField.actionId)?.fields as Record<string, unknown>;
@@ -1247,13 +1352,15 @@ export function updateAiActionField(
   // The subcategory of another category cannot stay; an explicit «Sin subcategoría» can.
   const dropOldSubcategory = (edited: Record<string, unknown>) => {
     if (editableField.field !== 'categoryId' || edited.subcategoryId === null) return;
-    if ((edited.categoryId ?? edited.categoryRef) === previousCategory) return;
+    if (edited.categoryId !== null && (edited.categoryId ?? edited.categoryRef) === previousCategory) return;
     edited.subcategoryId = edited.subcategoryName = edited.subcategoryRef = undefined;
   };
   if (rawValue.startsWith('__ref__')) {
     if (!referenceField) throw new Error('Esta referencia no se puede usar en el campo seleccionado.');
     fields[editableField.field] = undefined;
     fields[referenceField] = rawValue.slice('__ref__'.length);
+    const answered = `${editableField.actionId}.${editableField.field}`;
+    if (rawValue !== editableField.value && !clone.answeredFields.includes(answered)) clone.answeredFields.push(answered);
     dropOldSubcategory(fields);
     return clone;
   }

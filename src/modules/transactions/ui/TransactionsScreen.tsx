@@ -62,6 +62,7 @@ import {
   formatAmountInputForForm,
   formatCOP,
   formatTransactionDateHeader,
+  getOperationType,
   groupTransactionsByDate,
   type TransactionDateGroup,
 } from './transactionsScreenFormatters';
@@ -170,6 +171,7 @@ export function TransactionsScreen({
     filteredTransactions,
     accounts,
     categories,
+    installmentCounts,
     months,
     loading,
     loadMore,
@@ -297,18 +299,21 @@ export function TransactionsScreen({
     return (notes || '')
       .replace(/^Transferencia\s*(•|â€¢)\s*/, '')
       .replace(/^(Débito|Crédito|DÃ©bito|CrÃ©dito)\s*(•|â€¢)\s*/, '')
-      .replace(/\s*\|\s*Cuotas:\s*\d+(\s*\|\s*Sin intereses:\s*\d+)?/i, '')
+      .replace(/(\s*\|\s*Cuotas:\s*\d+(\s*\|\s*Sin intereses:\s*\d+)?)+/i, '')
       .replace(/^Registro manual$/, '');
   };
 
-  const getInstallmentDetailsFromNotes = (notes?: string) => {
-    const installmentMatch = notes?.match(/Cuotas:\s*(\d+)/i);
-    const interestFreeMatch = notes?.match(/Sin intereses:\s*(\d+)/i);
-
-    return {
-      installmentCount: installmentMatch?.[1] ?? '1',
-      interestFreeInstallmentCount: interestFreeMatch?.[1] ?? '',
-    };
+  const readFormOptions = async (tx: Transaction) => {
+    if (!database) return undefined;
+    try {
+      return await getManualTransactionFormOptions({
+        creditCardRepository: createSqliteCreditCardRepository(database),
+        transactionRepository: createSqliteTransactionRepository(database),
+      }, tx);
+    } catch (formError) {
+      Alert.alert('Error', formError instanceof Error ? formError.message : 'No se pudo abrir el movimiento.');
+      return undefined;
+    }
   };
 
   const resetInstallmentForm = () => {
@@ -394,35 +399,18 @@ export function TransactionsScreen({
     onInitialDraftConsumed?.();
   }, [accounts, initialDraft, onInitialDraftConsumed, setSelectedAccount]);
 
-  const openInstallmentEditor = (tx: Transaction) => {
-    const installmentDetails = getInstallmentDetailsFromNotes(tx.notes);
+  const openInstallmentEditor = async (tx: Transaction) => {
+    const installmentDetails = await readFormOptions(tx);
+    if (!installmentDetails) return;
     setSelectedTxForInstallments(tx);
     setCreditInstallmentCount(installmentDetails.installmentCount);
     setHasInterestFreeInstallments(Boolean(installmentDetails.interestFreeInstallmentCount));
     setInterestFreeInstallmentCount(installmentDetails.interestFreeInstallmentCount);
   };
 
-  const getOperationTypeFromTransaction = (tx: Transaction): 'Débito' | 'Crédito' => {
-    const account = accounts.find(candidate => candidate.id === tx.accountId);
-    if (tx.paymentMethod === 'credit') {
-      return 'Crédito';
-    }
-    if (account?.type === 'creditCard' || tx.notes?.startsWith('Crédito •')) {
-      return 'Crédito';
-    }
-
-    return 'Débito';
-  };
-
   const openEditTransactionForm = async (tx: Transaction) => {
-    let formTaxCharged = false;
-    try {
-      if (database) formTaxCharged = (await getManualTransactionFormOptions(createSqliteTransactionRepository(database), tx)).transferTaxCharged;
-    } catch (formError) {
-      Alert.alert('Error', formError instanceof Error ? formError.message : 'No se pudo abrir el movimiento.');
-      return;
-    }
-    const installmentDetails = getInstallmentDetailsFromNotes(tx.notes);
+    const formOptions = await readFormOptions(tx);
+    if (!formOptions) return;
     setEditingTransaction(tx);
     setNewDate(transactionDateKey(tx)); setNewTime(tx.localTime ?? '');
     setHasTime(tx.datePrecision === 'dateTime'); setDateTouched(false);
@@ -432,13 +420,13 @@ export function TransactionsScreen({
     setNewCategory(tx.categoryId ?? '');
     setNewAccount(tx.accountId);
     setNewTargetAccount(tx.targetAccountId ?? '');
-    setTransferTaxCharged(formTaxCharged);
+    setTransferTaxCharged(formOptions.transferTaxCharged);
     setNewCreditCardHint(tx.creditCardHint ?? '');
     setNewNotes(cleanNotesForForm(tx.notes));
-    setNewOperationType(getOperationTypeFromTransaction(tx));
-    setCreditInstallmentCount(installmentDetails.installmentCount);
-    setHasInterestFreeInstallments(Boolean(installmentDetails.interestFreeInstallmentCount));
-    setInterestFreeInstallmentCount(installmentDetails.interestFreeInstallmentCount);
+    setNewOperationType(getOperationType(tx, accounts));
+    setCreditInstallmentCount(formOptions.installmentCount);
+    setHasInterestFreeInstallments(Boolean(formOptions.interestFreeInstallmentCount));
+    setInterestFreeInstallmentCount(formOptions.interestFreeInstallmentCount);
     setAddTxModalVisible(true);
   };
 
@@ -953,6 +941,7 @@ export function TransactionsScreen({
             themeColors={themeColors}
             categories={categories}
             accounts={accounts}
+            installmentCount={installmentCounts && (installmentCounts.get(tx.id) ?? 1)}
             onEditInstallments={openInstallmentEditor}
             onShowOpTypeDropdown={showOpTypeDropdown}
             onPress={handleCardPress}
@@ -1137,6 +1126,7 @@ export function TransactionsScreen({
 
       <InlineOpTypeModal
         tx={selectedTxForOpType}
+        operationType={selectedTxForOpType ? getOperationType(selectedTxForOpType, accounts) : undefined}
         onClose={() => setSelectedTxForOpType(null)}
         isDark={isDark}
         themeColors={themeColors}

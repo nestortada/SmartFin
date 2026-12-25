@@ -40,6 +40,7 @@ import {
   INVALID_CREDIT_LIMIT_MESSAGE, INVALID_INITIAL_BALANCE_MESSAGE, INVALID_RECURRING_INCOME_MESSAGE,
   requireExactCopAmountCents, requireValidCopAmountCents,
 } from '../../../shared/utils/copAmountValidation';
+import { isEmptiedByUser, NEGATIVE_RATE_MESSAGE } from './aiCommandPlanner';
 import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { aiPlanIdentity, readAiCommandReceipt, confirmAiCommandReceipt } from '../repositories/aiCommandReceipt';
 
@@ -110,6 +111,7 @@ async function executeAction(
   action: AiCommandAction,
   draftId: string,
   references: Map<string, string>,
+  answeredFields: string[],
 ): Promise<string> {
   const accountRepository = createSqliteAccountRepository(database);
   const categoryRepository = createSqliteCategoryRepository(database);
@@ -208,6 +210,7 @@ async function executeAction(
     // H6 (fase 1b): a limit given by the AI, or the one of a card it creates, is exact to the cent and > 0.
     if (!existing || action.fields.creditLimit != null)
       requireValidCopAmountCents(action.fields.creditLimit ?? 0, INVALID_CREDIT_LIMIT_MESSAGE);
+    if ((action.fields.annualEffectiveInterestRate ?? 0) < 0) throw new Error(NEGATIVE_RATE_MESSAGE);
     const saved = await saveCreditCardFromForm(creditCardRepository, {
       accountId: existing?.id,
       annualEffectiveInterestRate: action.fields.annualEffectiveInterestRate ?? undefined,
@@ -249,10 +252,10 @@ async function executeAction(
   const targetAccountId = resolveId(action.fields.targetAccountId, action.fields.targetAccountRef, references)
     ?? existing?.targetAccountId;
   const categoryId = resolveId(action.fields.categoryId, action.fields.categoryRef, references)
-    ?? existing?.categoryId;
+    ?? (isEmptiedByUser(action, 'categoryId', answeredFields) ? undefined : existing?.categoryId);
   const subcategoryId = resolveId(action.fields.subcategoryId, action.fields.subcategoryRef, references)
     // The saved subcategory belongs to the saved category.
-    ?? (categoryId === existing?.categoryId ? existing?.subcategoryId : undefined);
+    ?? (categoryId === existing?.categoryId && !isEmptiedByUser(action, 'subcategoryId', answeredFields) ? existing?.subcategoryId : undefined);
   // Risk 52 (fase 3): never write a subcategory of another category; a stored pair that the edit does not change is kept.
   if (subcategoryId && (subcategoryId !== existing?.subcategoryId || categoryId !== existing?.categoryId)
     && (await subcategoryRepository.getSubcategories(true)).find(item => item.id === subcategoryId)?.categoryId !== categoryId)
@@ -332,7 +335,7 @@ export async function executeAiCommandPlan(
           if (field.endsWith('Ref') && typeof value === 'string' && !references.has(value))
             throw new Error('La referencia del plan todavía no existe. Revisa el orden de las acciones.');
         }
-        completed.push(await executeAction(scopedDatabase, action, draftId, references));
+        completed.push(await executeAction(scopedDatabase, action, draftId, references, command.answeredFields));
       }
       if (command.actions.some(action => action.entity === 'subscription')) {
         // Preserve the former bounded final synchronization, now before the plan's COMMIT.

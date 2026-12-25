@@ -7,6 +7,7 @@ import { HISTORY_PAGE_SIZE, TransactionHistoryChangedError, TransactionHistoryCa
 import { createSqliteTransactionRepository } from '../repositories/sqliteTransactionRepository';
 import type { Account } from '../../accounts';
 import { createSqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
+import { createSqliteCreditCardRepository } from '../../creditCards/repositories/sqliteCreditCardRepository';
 import type { Category } from '../../categories';
 import { createSqliteCategoryRepository } from '../../categories/repositories/sqliteCategoryRepository';
 
@@ -15,6 +16,7 @@ type UseTransactionsListResult = {
   filteredTransactions: Transaction[];
   accounts: Account[];
   categories: Category[];
+  installmentCounts?: Map<string, number>; // Saved plans by transaction ID; undefined until they are read
   months: string[]; // List of available months e.g. ["2026-05", "2026-04"]
   loading: boolean;
   loadingMore: boolean;
@@ -89,6 +91,7 @@ export function useTransactionsList(
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [installmentCounts, setInstallmentCounts] = useState<Map<string, number>>();
   const [months, setMonths] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -110,14 +113,18 @@ export function useTransactionsList(
   useEffect(() => {
     let cancelled = false;
     if (!database) {
-      setAccounts([]); setCategories([]); setMonths([]);
+      setAccounts([]); setCategories([]); setInstallmentCounts(undefined); setMonths([]);
       return;
     }
     const repo = createSqliteTransactionRepository(database);
     Promise.all([createSqliteAccountRepository(database).getAccounts(),
       createSqliteCategoryRepository(database).getCategories(), repo.getTransactionMonths()])
-      .then(([acs, cats, availableMonths]) => {
-        if (!cancelled) { setAccounts(acs); setCategories(cats); setMonths(availableMonths); }
+      .then(async ([acs, cats, availableMonths]) => {
+        if (cancelled) return;
+        setAccounts(acs); setCategories(cats); setMonths(availableMonths);
+        const plans = await createSqliteCreditCardRepository(database).getInstallmentPurchases(acs.map(account => account.id));
+        if (cancelled) return;
+        setInstallmentCounts(new Map(plans.map(plan => [plan.transactionId, plan.installmentCount])));
       }).catch(() => { if (!cancelled) setError('No se pudieron cargar los movimientos.'); });
     return () => { cancelled = true; };
   }, [database, refreshKey, restart]);
@@ -178,7 +185,7 @@ export function useTransactionsList(
   }, [database, query, request]);
 
   const transactions = data.database === database && data.query === query ? data.transactions : [];
-  return { transactions, filteredTransactions: transactions, accounts, categories, months,
+  return { transactions, filteredTransactions: transactions, accounts, categories, installmentCounts, months,
     loading, loadingMore, hasMore, error, loadMore: () => more.current(),
     selectedMonth, setSelectedMonth, selectedAccount, setSelectedAccount,
     selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder };
