@@ -218,6 +218,14 @@ Entregable: tabla y recomendación para D-U4.
 - Verde `tertiary`: `#00693a` en claro (≥ 5,62 sobre las tres superficies) y `#5fdd97` en oscuro (≥ 8,21).
 - Glass: blanco al 90 % en claro y `#1c1d25` al 86 % en oscuro. Peor fondo: 5,15 y 6,40 en la etiqueta activa (`primary`); 13,69 y 8,64 en la inactiva (`onSurface`). Con esta paleta, el mínimo para 4,5:1 es 85 % y 77 %.
 
+**4.4B, componentes (2026-12-25).** En tres PRs apilados que se fusionan en orden; antes de fusionar el segundo y el tercero, su base se cambia a `main`.
+- **Signo de `MoneyText`:** un importe positivo lleva «+» en ingreso, «-» en gasto y ninguno en deuda o neutro. Un negativo muestra siempre el signo de `formatCurrency`, uno solo, y nunca el verde de ingreso; en deuda es un saldo a favor. El cero no lleva signo. Un gasto negativo se lee igual que uno positivo («-$ 50»): los casos de uso solo guardan importes positivos, aunque el esquema no lo impone. Un agregado que pueda ser negativo (ahorro, patrimonio) usa `neutral`.
+- **Encogido:** `adjustsFontSizeToFit` no sirve, porque Android ignora `minimumFontScale` y encoge hasta 4 dp. El ancho se mide en JS y solo se ajusta el importe que no cabe. Si a 12 sp aún no cabe, `MoneyText` lo parte en dos líneas.
+- **Excepción aprobada (propietario, 2026-12-25):** `MoneyField` puede desplazarse en horizontal, solo después de llegar a 12 sp.
+- **`BottomSheet`:** tocar fuera no la cierra, para no perder un borrador. **`GlassSurface`:** recibe `opaque`; el interruptor «Reducir transparencia» de Ajustes queda para otra etapa.
+- **Por comprobar en dispositivo antes de usarlos en 4.6:** que TalkBack diga la etiqueta y también el importe de `MoneyField`; que un error repetido se vuelva a anunciar (la pantalla lo limpia, o muestra la carga, antes de reintentar); y el encogido con la fuente real y letra al 200 %; y, en `BottomSheet`, el botón Atrás y la acción visible con el teclado abierto en API 24 y 35.
+- **Defecto previo, sin corregir:** en los campos de importe, pegar «−1500» con el menos tipográfico (U+2212) o «(1.500)» da 1.500 positivo. Está en `copAmountInput.ts` y `MoneyField` lo hereda; corregirlo cambia importes y necesita aprobación.
+
 **Requisito de origen (D-U4 = A), resuelto en 4.4A:** la superficie translúcida debe dar ≥ 4,5:1 en las etiquetas de la barra, activas e inactivas, sobre el peor fondo posible y en los dos temas. Se parte de la opacidad mínima del tinte de `.claude/skills/smartfin-design-system/references/tokens.md` (entonces 85 % en claro y 73 % en oscuro, calculada solo para los colores activos de la paleta anterior) y se recalcula con la paleta final. Los tintes del spike no bastan: se calcularon para iconos (≥ 3:1) y su peor caso daba 3,53 en claro y 3,35 en oscuro.
 
 ### 4.5 Navegación
@@ -229,6 +237,7 @@ No se añade React Navigation salvo que 4.1 demuestre que la pila mínima no bas
 4.6A Inicio · 4.6B Agregar movimiento · 4.6C Movimientos · 4.6D Tarjetas · 4.6E resto.
 Objetivos: registrar un gasto en ≤ 3 toques además del importe y la descripción; una acción primaria por pantalla;
 estados de carga, vacío y error. `TransactionsScreen` y `AddTransactionModal` se dividen cuando se toquen.
+**Antes de migrar una lista larga a `MoneyText`** se miden sus frames con 1.000 movimientos en build release: cada importe mide su texto (propietario, 2026-12-25).
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -436,8 +445,8 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.2A2 Centavos, tasa y periodo | Fusionada (2026-12-23) | PR #21, `34d1ff26`. `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 1 aprobado y 3 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
 | 4.2B IA | Fusionada (2026-12-25) | PR #22, `760755ed`. `fase-4-2b-ia`: `ee488a7b` (51), `b2db4be5` (31), `8047f5ee` (45), `5711041f` (`paymentMethod`), `dee5131e` (tasa); revisión: `5339ee28`, `831a5d43`; hallazgos previos que pidió el propietario: `f2bda878` (tasa «0.125»), `e1943dfe` y `d6f97c77` (regla de correcciones, sustituye a la anterior) | Cada punto con prueba previa en rojo. Cinco revisores, todos con condiciones: se corrigieron los defectos de la etapa y lo previo está en §7.C. API 35 sin red: cuotas con y sin plan, nota contradictoria, selector y formulario. Con `d6f97c77` se repitió en API 35: arranque, lista, cuotas 6x y 1x, detalle y asistente desactivado. Sin comprobar: respuestas del asistente en dispositivo (necesitan red), registros antiguos sin `paymentMethod` en dispositivo, TalkBack y teléfono |
 | 4.3 Spike glass | Hecha (2026-12-25); D-U4 = A | `spike/fase-4-3-glass` (local, no se fusiona) | Resultado en la etapa 4.3 de este plan. Datos crudos en `artifacts/design/2026-12-25-4-3-glass/` (ignorado por Git) |
-| 4.4A Tokens | En revisión (2026-12-25) | `fase-4-4a-tokens` | Paleta, tipografía, forma, espaciado y movimiento, con D-U3 aprobada. Sin comprobar en dispositivo: ninguna pantalla los usa |
-| 4.4B Componentes | Pendiente | | |
+| 4.4A Tokens | Fusionada (2026-12-25) | PR #25, `55ba029a`. `fase-4-4a-tokens` | Paleta, tipografía, forma, espaciado y movimiento, con D-U3 aprobada. Sin comprobar en dispositivo: ninguna pantalla los usa |
+| 4.4B Componentes | En revisión (2026-12-25) | PR #26 (`fase-4-4b1-base`), PR #27 (`fase-4-4b2-dinero`) y PR #28 (`fase-4-4b3-superficies`) | Tres PRs apilados. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.5 Navegación | Pendiente | | |
 | 4.6 Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |
