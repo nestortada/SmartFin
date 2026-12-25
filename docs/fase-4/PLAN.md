@@ -34,7 +34,7 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 |---|---|---|
 | **D-U1** Reparto de estilos | Material 3 Expressive en color, tipografía, forma, movimiento y componentes de contenido. Glass **solo** en la capa de navegación y controles flotantes (§5) | Aprobada (2026-12-23) |
 | **D-U2** Regla de diseño | Cambiar `react-native-ui.md` para permitir un sistema único en `src/shared` | Aprobada (2026-12-23) |
-| **D-U3** Material | Tokens y componentes propios en React Native, sin UI kit. `react-native-nitro-ui` exige RN ≥ 0.88 y el proyecto usa 0.85.3 | Pendiente |
+| **D-U3** Material | Tokens y componentes propios en React Native, sin UI kit ni dependencias nuevas. `react-native-nitro-ui` exige RN ≥ 0.88 y el proyecto usa 0.85.3 | Aprobada (2026-12-25) |
 | **D-U4** Glass en Android | Decidir en 4.3 con un spike medido: (A) superficie translúcida sin blur; (B) componente nativo propio con `RenderEffect`/AGSL; (C) librería de terceros fijada. A es siempre el fallback. **Decisión: A**, sin blur en ninguna API (resultado en la etapa 4.3) | Aprobada (2026-12-25) |
 | **D-U5** Navegación | Ocultar pestañas sin función. Barra: Inicio · Movimientos · **Agregar** (FAB) · Tarjetas · Más | Aprobada (2026-12-23) |
 | **D-U6** Backlog IA | Entran, en este orden, 51, el residuo del 31 y 45 (alcance en §7). Los bajos se aplazan. El 6 (logcat de voz) queda como tarea aparte de privacidad: exige cambiar o parchear la librería | Aprobada (2026-12-23) |
@@ -102,7 +102,7 @@ Requisitos para la 4.2A1: la regla solo rellena la categoría cuando la persona 
 - Excepciones aprobadas (2026-12-23):
   - A letra grande, la barra inferior muestra solo iconos, con su nombre para TalkBack.
   - Una categoría que está detrás de «Más» cuesta 4 toques; el objetivo de 3 rige para las visibles.
-- Los importes pueden encoger hasta un mínimo, pero nunca se truncan. El mínimo se fija en 4.4; propuesta: el tamaño del texto normal, y si aún no cabe, el importe baja a su propia línea.
+- Los importes pueden encoger hasta un mínimo, pero nunca se truncan. Mínimo (propietario, 2026-12-25): encogen hasta 16 sp; si no caben, bajan a su propia línea; y solo si aún no caben, encogen hasta 12 sp.
 - `minSdk` 24 se mantiene. Glass sin blur ni shader en todas las API (D-U4 = A).
 - Interruptor «Reducir transparencia» en Ajustes (usa `app_settings`, sin migración) y respeto a reducir movimiento.
 - El color nunca es la única señal de ingreso, gasto o deuda.
@@ -129,7 +129,8 @@ Guía de ≤ 300 líneas de producción por etapa. Evidencia fuera de `docs/`. U
 | Cifras de dinero | Material: jerarquía grande, cifras tabulares | Opaco |
 | Botones primarios, chips, segmentados | Material: forma y tamaño expresivos | Opaco, color con intención |
 | Formularios y hojas de captura | Material | Opaco |
-| Barra inferior, FAB, app bar al hacer scroll, menú «Más» | Apple: capa flotante | Glass variante «regular» |
+| Barra inferior, app bar al hacer scroll, menú «Más» | Apple: capa flotante | Glass variante «regular» |
+| FAB | Apple: capa flotante | Opaco, `primary` (propietario, 2026-12-25) |
 | Diálogos de confirmación | Material | Opaco, con scrim |
 
 Máximo 2 superficies glass visibles a la vez, nunca glass sobre glass y nunca dentro de una lista.
@@ -205,7 +206,7 @@ Entregable: tabla y recomendación para D-U4.
 
 - **Formalmente no concluyente:** el p95 de la base varió 5 ms, más que el umbral de 2 ms. Ninguna variante queda aprobada por la medición; el propietario eligió A.
 - B y C fueron peores que la base en las 10 rondas. No se pudo comprobar si C usó la GPU o la ruta por software en ese teléfono.
-- **Para 4.4 (sin decidir):** con A, los importes se leen detrás del «+» del FAB y en tema claro se ve una mancha octogonal dentro de él; valorar un FAB opaco.
+- **Decidido en 4.4A (2026-12-25): FAB opaco.** Con A, los importes se leían detrás del «+» del FAB y en tema claro se veía una mancha octogonal dentro de él.
 - **Sin comprobar:** TalkBack, tema claro en el teléfono y letra máxima en oscuro.
 
 ### 4.4 Tokens y componentes base
@@ -213,7 +214,11 @@ Entregable: tabla y recomendación para D-U4.
 `src/shared/components/`: `Button`, `Card`, `MoneyText`, `MoneyField`, `BottomSheet`, `GlassSurface`, `EmptyState`, `ErrorState`, `Icon`.
 `MoneyText` reutiliza `formatCurrency`; no introduce cálculo nuevo.
 
-**Pendiente de 4.4 (D-U4 = A):** la superficie translúcida debe dar ≥ 4,5:1 en las etiquetas de la barra, activas e inactivas, sobre el peor fondo posible y en los dos temas. Se parte de la opacidad mínima del tinte de `.claude/skills/smartfin-design-system/references/tokens.md` (85 % en claro y 73 % en oscuro, calculada solo para los colores activos) y se recalcula con la paleta final. Los tintes del spike no bastan: se calcularon para iconos (≥ 3:1) y su peor caso daba 3,53 en claro y 3,35 en oscuro.
+**4.4A, tokens (2026-12-25).** Paleta de la dirección A, medida por parejas en `__tests__/designTokens.test.ts`. Ninguna pantalla los usa todavía.
+- Verde `tertiary`: `#00693a` en claro (≥ 5,62 sobre las tres superficies) y `#5fdd97` en oscuro (≥ 8,21).
+- Glass: blanco al 90 % en claro y `#1c1d25` al 86 % en oscuro. Peor fondo: 5,15 y 6,40 en la etiqueta activa (`primary`); 13,69 y 8,64 en la inactiva (`onSurface`). Con esta paleta, el mínimo para 4,5:1 es 85 % y 77 %.
+
+**Requisito de origen (D-U4 = A), resuelto en 4.4A:** la superficie translúcida debe dar ≥ 4,5:1 en las etiquetas de la barra, activas e inactivas, sobre el peor fondo posible y en los dos temas. Se parte de la opacidad mínima del tinte de `.claude/skills/smartfin-design-system/references/tokens.md` (entonces 85 % en claro y 73 % en oscuro, calculada solo para los colores activos de la paleta anterior) y se recalcula con la paleta final. Los tintes del spike no bastan: se calcularon para iconos (≥ 3:1) y su peor caso daba 3,53 en claro y 3,35 en oscuro.
 
 ### 4.5 Navegación
 Estado de ruta y barra en un solo lugar (`AppNavigator`), no por pantalla. Pila mínima: atrás cierra modal, vuelve a la
@@ -407,7 +412,7 @@ pulgar con su pista. Fuera de la tabla: controles desactivados, sombras y los br
 Quedan por debajo del mínimo, sin corregir en esta etapa:
 - **Siglas de la categoría rápida sin elegir, en claro (1,65):** llevan el color de la categoría, elegido por la persona, o el de respaldo de `quickCategorySpecs` (no son del tema). El nombre de al lado sí cumple (5,44) e identifica la opción. Corregirlo exige rediseñar la ficha: 4.6.
 - **Icono sin elegir de la barra inferior, en oscuro (2,93):** solo si detrás hubiera blanco puro; sobre el fondo de la app da 5,16. La barra se rediseña en 4.5.
-- **Verde `tertiary` de Movimientos en claro (≈1,5–1,7):** saldo e importes de ingreso. También el «+» del importe (`AddTransactionModal.tsx:347`) y el importe de `CategorizationModal.tsx:263`. Es texto, no acción ni control, y exige cambiar el valor del token: decidir en 4.4.
+- **Verde `tertiary` de Movimientos en claro (≈1,5–1,7):** saldo e importes de ingreso. También el «+» del importe (`AddTransactionModal.tsx:347`) y el importe de `CategorizationModal.tsx:263`. Es texto, no acción ni control, y exige cambiar el valor del token. Decidido en 4.4A: `#00693a`; llega a estas pantallas al migrarlas en 4.6.
 
 ## 8. Prueba manual (datos sintéticos)
 
@@ -431,7 +436,8 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.2A2 Centavos, tasa y periodo | Fusionada (2026-12-23) | PR #21, `34d1ff26`. `fase-4-2a2-cambios`: un commit por punto | Tasa vacía sin migración, periodo por ciclo, centavos en toda la app, contraste (§7.D) y nota del 4x1000. Cada punto con prueba previa en rojo. Cuatro revisores: 1 aprobado y 3 con condiciones; los defectos de la etapa se corrigieron salvo los anotados en §7.C. API 35 en ambos temas y con letra máxima. Sin comprobar: TalkBack y teléfono |
 | 4.2B IA | Fusionada (2026-12-25) | PR #22, `760755ed`. `fase-4-2b-ia`: `ee488a7b` (51), `b2db4be5` (31), `8047f5ee` (45), `5711041f` (`paymentMethod`), `dee5131e` (tasa); revisión: `5339ee28`, `831a5d43`; hallazgos previos que pidió el propietario: `f2bda878` (tasa «0.125»), `e1943dfe` y `d6f97c77` (regla de correcciones, sustituye a la anterior) | Cada punto con prueba previa en rojo. Cinco revisores, todos con condiciones: se corrigieron los defectos de la etapa y lo previo está en §7.C. API 35 sin red: cuotas con y sin plan, nota contradictoria, selector y formulario. Con `d6f97c77` se repitió en API 35: arranque, lista, cuotas 6x y 1x, detalle y asistente desactivado. Sin comprobar: respuestas del asistente en dispositivo (necesitan red), registros antiguos sin `paymentMethod` en dispositivo, TalkBack y teléfono |
 | 4.3 Spike glass | Hecha (2026-12-25); D-U4 = A | `spike/fase-4-3-glass` (local, no se fusiona) | Resultado en la etapa 4.3 de este plan. Datos crudos en `artifacts/design/2026-12-25-4-3-glass/` (ignorado por Git) |
-| 4.4 Tokens y componentes | Pendiente | | |
+| 4.4A Tokens | En revisión (2026-12-25) | `fase-4-4a-tokens` | Paleta, tipografía, forma, espaciado y movimiento, con D-U3 aprobada. Sin comprobar en dispositivo: ninguna pantalla los usa |
+| 4.4B Componentes | Pendiente | | |
 | 4.5 Navegación | Pendiente | | |
 | 4.6 Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

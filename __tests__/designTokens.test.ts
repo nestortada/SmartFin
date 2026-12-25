@@ -3,7 +3,8 @@
 //     that only shrinks: removing a literal from the code requires removing it from the list too. Adding a
 //     literal together with its entry passes: only the review of that file's diff catches it. src/shared/theme/ is
 //     excluded, because it is where the colour tokens live (stage 4.4).
-//   - The contrast function, with seeded cases. The contrast of the tokens is measured in 4.4, when they exist.
+//   - The contrast function, with seeded cases, and the contrast of the tokens of src/shared/theme/ (stage 4.4A).
+import { colors, motion, typography, type ColorTokens } from '../src/shared/theme';
 import { contrastRatio, parseColor } from './helpers/contrast';
 
 const fs = require('node:fs');
@@ -121,6 +122,82 @@ describe('contrastRatio', () => {
     expect(() => contrastRatio('#000000', 'rgba(255, 255, 255, 0.5)', '#ffffff80')).toThrow('opaque backdrop');
     for (const color of ['red', '#12', '#12345', 'rgb(300, 0, 0)', 'rgba(0, 0, 0, 2)', '']) {
       expect(() => parseColor(color)).toThrow();
+    }
+  });
+});
+
+type Role = keyof ColorTokens;
+type Pair = [foreground: Role, surface: Role, minimum: number];
+
+const TEXT = 4.5;
+const LARGE_TEXT_OR_ICON = 3;
+const surfaces: Role[] = ['surface', 'surfaceContainer', 'surfaceContainerHigh'];
+const textOnSurfaces: Role[] = ['onSurface', 'onSurfaceVariant', 'primary', 'tertiary', 'error'];
+
+// Same pairs as the design system skill (references/tokens.md). The suite sees a role left out, not a pair: removing one
+// from here, or a role from glassLabels, is only caught by the review of this diff.
+const pairs: Pair[] = [
+  ...textOnSurfaces.flatMap(role => surfaces.map((surface): Pair => [role, surface, TEXT])),
+  ...surfaces.map((surface): Pair => ['outline', surface, LARGE_TEXT_OR_ICON]),
+  ['onPrimary', 'primary', TEXT],
+  ['onPrimaryContainer', 'primaryContainer', TEXT],
+  ['onPrimaryContainerVariant', 'primaryContainer', TEXT],
+  ['onDebtContainer', 'debtContainer', TEXT],
+  ['onError', 'error', TEXT],
+];
+const glassLabels: Role[] = ['primary', 'onSurface'];
+// No minimum: they carry no text and never identify a control on their own.
+const decorative: Role[] = ['outlineVariant', 'scrim', 'glassOutline'];
+
+function failures(tokens: ColorTokens): string[] {
+  return pairs
+    .filter(([foreground, surface, minimum]) => contrastRatio(tokens[foreground], tokens[surface]) < minimum)
+    .map(([foreground, surface]) => `${foreground} on ${surface}`);
+}
+
+// Every grey, not only black and white: the worst backdrop is an end of the range only while the label stays on one side of it.
+function worstOnGlass(label: string, glass: string): number {
+  return Math.min(
+    ...Array.from({ length: 256 }, (_, grey) => contrastRatio(label, glass, `rgb(${grey}, ${grey}, ${grey})`)),
+  );
+}
+
+describe('theme tokens', () => {
+  test.each(['light', 'dark'] as const)('%s: every pair of roles reaches its minimum', theme => {
+    expect(failures(colors[theme])).toEqual([]);
+  });
+
+  test.each(['light', 'dark'] as const)('%s: active and inactive labels read on glass over any backdrop', theme => {
+    for (const role of glassLabels) {
+      expect(worstOnGlass(colors[theme][role], colors[theme].glass)).toBeGreaterThanOrEqual(TEXT);
+    }
+  });
+
+  test('every role is measured or listed as decorative', () => {
+    const covered = new Set<Role>([...pairs.flatMap(([a, b]) => [a, b]), ...glassLabels, 'glass', ...decorative]);
+    for (const theme of [colors.light, colors.dark]) {
+      expect(Object.keys(theme).sort()).toEqual([...covered].sort());
+    }
+  });
+
+  test('seeded: the old green and a thinner glass are rejected', () => {
+    expect(failures({ ...colors.light, tertiary: '#00e475' })).toEqual(surfaces.map(role => `tertiary on ${role}`));
+    expect(worstOnGlass(colors.light.primary, 'rgba(255, 255, 255, 0.84)')).toBeLessThan(TEXT);
+    expect(worstOnGlass(colors.dark.primary, 'rgba(28, 29, 37, 0.76)')).toBeLessThan(TEXT);
+  });
+
+  test('springs carry the damping coefficient of Animated, not the Material ratio', () => {
+    for (const [springs, ratio] of [[motion.spatial, 0.9], [motion.effects, 1]] as const) {
+      for (const { damping, mass, stiffness } of Object.values(springs)) {
+        expect(damping / (2 * Math.sqrt(stiffness * mass))).toBeCloseTo(ratio, 10);
+      }
+    }
+  });
+
+  test('every font family has its file: Android falls back to the system font without warning', () => {
+    const fonts: string[] = fs.readdirSync(path.join(root, 'android/app/src/main/assets/fonts'));
+    for (const { fontFamily } of Object.values(typography)) {
+      expect(fonts).toContain(`${fontFamily}.ttf`);
     }
   });
 });

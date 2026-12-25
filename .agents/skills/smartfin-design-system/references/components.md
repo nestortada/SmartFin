@@ -4,7 +4,7 @@
 
 `src/shared/components/` solo exporta `BottomNavigation` y `ModulePlaceholder`. Cada módulo tiene su tema y sus piezas: `src/modules/settings/ui/components/primitives.tsx`, `src/modules/subscriptions/ui/subscriptionDesign.tsx`, `src/modules/creditCards/ui/creditCardsPalette.ts`, `src/modules/accounts/ui/debitCardsPalette.ts` y `src/modules/transactions/ui/transactionsTheme.ts`. No copies esas piezas a otro módulo: si dos las necesitan, el componente va a `src/shared/components/`.
 
-## Lo que se crea en 4.4
+## Lo que se crea en 4.4B
 
 | Componente | Responsabilidad | Material |
 |---|---|---|

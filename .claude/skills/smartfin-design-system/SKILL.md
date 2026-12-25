@@ -7,7 +7,7 @@ description: Sistema de diseño de SmartFin (Material 3 Expressive en el conteni
 
 Un solo sistema para toda la app, en `src/shared/`. La autoridad es `docs/fase-4/PLAN.md` (§2 decisiones, §3 invariantes, §5 combinación); si esta skill lo contradice, gana el plan. Las fuentes externas están en `docs/fase-4/INVESTIGACION.md`.
 
-**Estado a 2026-12-25:** todavía no hay tokens ni componentes base. `src/shared/theme/` y los componentes de la tabla de [componentes](references/components.md) se crean en la etapa 4.4. Hasta entonces, reutiliza el tema del módulo que tocas y no añadas otro. D-U4 está decidida: el glass es una superficie translúcida **sin blur** en todas las API, sin componente nativo ni librería.
+**Estado a 2026-12-25:** los tokens están en `src/shared/theme/` (4.4A) y ninguna pantalla los usa todavía. Los componentes de la tabla de [componentes](references/components.md) se crean en la etapa 4.4B y las pantallas se migran en 4.6. Hasta migrar una pantalla, reutiliza el tema de su módulo y no añadas otro. D-U4 está decidida: el glass es una superficie translúcida **sin blur** en todas las API, sin componente nativo ni librería.
 
 ## Invariantes
 
@@ -28,7 +28,8 @@ Un solo sistema para toda la app, en `src/shared/`. La autoridad es `docs/fase-4
 | Cifras de dinero | Material: jerarquía grande, cifras tabulares | Opaco |
 | Botones primarios, chips, segmentados | Material: forma y tamaño expresivos | Opaco, color con intención |
 | Formularios y hojas de captura | Material | Opaco |
-| Barra inferior, FAB, app bar al hacer scroll, menú «Más» | Apple: capa flotante | Glass variante «regular» |
+| Barra inferior, app bar al hacer scroll, menú «Más» | Apple: capa flotante | Glass variante «regular» |
+| FAB | Apple: capa flotante | Opaco, `primary` |
 | Diálogos de confirmación | Material | Opaco, con scrim |
 
 Máximo 2 superficies glass visibles a la vez, nunca glass sobre glass y nunca dentro de una lista.
