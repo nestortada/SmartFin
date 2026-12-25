@@ -1,20 +1,22 @@
 # Componentes y estados
 
-## Lo que existe (2026-12-23)
+## Antes de migrar
 
-`src/shared/components/` solo exporta `BottomNavigation` y `ModulePlaceholder`. Cada módulo tiene su tema y sus piezas: `src/modules/settings/ui/components/primitives.tsx`, `src/modules/subscriptions/ui/subscriptionDesign.tsx`, `src/modules/creditCards/ui/creditCardsPalette.ts`, `src/modules/accounts/ui/debitCardsPalette.ts` y `src/modules/transactions/ui/transactionsTheme.ts`. No copies esas piezas a otro módulo: si dos las necesitan, el componente va a `src/shared/components/`.
+Cada módulo tiene todavía su tema y sus piezas: `src/modules/settings/ui/components/primitives.tsx`, `src/modules/subscriptions/ui/subscriptionDesign.tsx`, `src/modules/creditCards/ui/creditCardsPalette.ts`, `src/modules/accounts/ui/debitCardsPalette.ts` y `src/modules/transactions/ui/transactionsTheme.ts`. No copies esas piezas a otro módulo: si dos las necesitan, el componente va a `src/shared/components/`.
 
-## Lo que se crea en 4.4B
+## Componentes compartidos (4.4B)
+
+En `src/shared/components/`. Todos reciben `colorScheme` (el tema de Ajustes, no el del sistema).
 
 | Componente | Responsabilidad | Material |
 |---|---|---|
-| `Button` | Primario, secundario y texto; estados pulsado, deshabilitado y en curso (bloquea el doble envío) | Opaco |
-| `Card` | Agrupa contenido relacionado | Opaco |
-| `MoneyText` | Muestra un importe con `formatCurrency` o `formatCurrencyWithCents`, su signo y su etiqueta accesible. No calcula ni redondea por su cuenta | Opaco |
-| `MoneyField` | Entrada de importes sobre `src/shared/utils/copAmountInput.ts` | Opaco |
-| `BottomSheet` | Captura y selección; atrás la cierra | Opaco |
-| `GlassSurface` | Único lugar que implementa el glass, su fallback y «Reducir transparencia» | Glass |
-| `EmptyState` / `ErrorState` | Mensaje y siguiente paso | Opaco |
+| `Button` | Primario, secundario y texto; estados pulsado, deshabilitado y en curso (bloquea el doble envío mientras corre la promesa de `onPress`). No sustituye la protección `confirmed`/`unknown` de la pantalla | Opaco |
+| `Card` | Agrupa contenido relacionado; tono neutro, `primary` o `debt` | Opaco |
+| `MoneyText` | Muestra un importe con `formatCurrency`, un solo signo y su etiqueta accesible. No calcula ni redondea por su cuenta. Un agregado que pueda ser negativo usa `kind` neutro. Antes de usarlo en una lista larga se miden frames | Opaco |
+| `MoneyField` | Entrada de importes sobre `src/shared/utils/copAmountInput.ts`. Entrega texto: la pantalla lo convierte y el caso de uso lo valida | Opaco |
+| `BottomSheet` | Captura y selección; atrás la cierra, tocar fuera no. Mientras corre la operación, la pantalla pasa `busy` y nada la cierra. La acción principal va en `footer`, fuera del scroll | Opaco |
+| `GlassSurface` | Único lugar que implementa el glass; con `opaque` («Reducir transparencia») pasa a `surfaceContainer` | Glass |
+| `EmptyState` / `ErrorState` | Mensaje y siguiente paso. Sin `onRetry` si reintentar no es seguro | Opaco |
 | `Icon` | `MaterialIcons` con tamaño y color por token; decorativo u objetivo con etiqueta | — |
 
 Ninguna pantalla implementa su propio glass ni su propio campo de importe.
