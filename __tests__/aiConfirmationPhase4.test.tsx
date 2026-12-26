@@ -44,8 +44,9 @@ test('postcommit callback failure keeps financial success and consumed receipt, 
   } finally { await act(async () => f.renderer.unmount()); f.native.close(); }
 });
 
-test('unknown blocks confirmation, correction and cancellation in the same controller instance', async () => {
-  const f = await setup();
+test('unknown blocks confirmation, correction and cancellation in the same controller instance, and every other screen', async () => {
+  const guard = createWriteGuard();
+  const f = await setup(jest.fn(), guard);
   const execute = jest.spyOn(executor, 'executeAiCommandPlan').mockRejectedValue(new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') }));
   try {
     await act(async () => { await f.current().confirm(); });
@@ -54,6 +55,9 @@ test('unknown blocks confirmation, correction and cancellation in the same contr
     expect(execute).toHaveBeenCalledTimes(1);
     expect(f.current().draft?.id).toBe('review');
     expect(f.current().isCorrectionComposerOpen).toBe(false);
+    const next = jest.fn(async () => undefined);
+    await expect(guard.write(next)).rejects.toThrow('cierra SmartFin por completo');
+    expect(next).not.toHaveBeenCalled();
   } finally { await act(async () => f.renderer.unmount()); f.native.close(); }
 });
 
