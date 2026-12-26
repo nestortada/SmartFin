@@ -7,7 +7,7 @@ export type ColorTokens = {
   surface: string;
   /** Cards, lists, sheets and form fields; also the glass fallback when transparency is reduced. */
   surfaceContainer: string;
-  /** Unselected chips, icon tiles and the navigation bar indicator. */
+  /** Unselected chips, icon tiles and the pressed state of the navigation bar. */
   surfaceContainerHigh: string;
   onSurface: string;
   onSurfaceVariant: string;
