@@ -213,7 +213,7 @@ function SubscriptionContent(props: Props) {
       </View>
       {/* Outside the list: after a save, Android scrolls back to the focused field and would hide it. */}
       {controller.error ? (
-        <View style={s.fixedMessage}>
+        <ScrollView style={s.fixedMessage} contentContainerStyle={s.fixedMessageContent} keyboardShouldPersistTaps="handled">
           <Message
             text={controller.error}
             error
@@ -222,7 +222,7 @@ function SubscriptionContent(props: Props) {
               void controller.reload();
             }}
           />
-        </View>
+        </ScrollView>
       ) : null}
       <ScrollView
         ref={scroll}

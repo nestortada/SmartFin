@@ -279,7 +279,7 @@ test('after a lost COMMIT receipt, leaving and coming back does not let the same
     expect(f.view.root.findAll(node => typeof node.props.children === 'string'
       && node.props.children.includes('cierra SmartFin por completo'))).not.toHaveLength(0);
     // On Android the form scrolls back to the focused field, so one copy must stay outside the list.
-    const inList = (node: ReactTestInstance | null): boolean => !!node && (node.type === ScrollView || inList(node.parent));
+    const inList = (node: ReactTestInstance | null): boolean => !!node && ((node.type === ScrollView && !!node.props.refreshControl) || inList(node.parent));
     expect(f.view.root.findAllByType(Text).some(text => String(text.props.children).includes('cierra SmartFin por completo') && !inList(text))).toBe(true);
   } finally {
     f.close();
