@@ -45,8 +45,7 @@ async function setup(
   await f.save({ amount: 2000, categoryId: 'rent', merchantName: 'La Esquina' });
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={() => {}} onNavigateToHome={() => {}}
-      onOpenCreditCards={() => {}} onOpenDebitCards={() => {}} onOpenSettings={() => {}} {...screen} />);
+    view = create(<TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={() => {}} {...screen} />);
   });
   const form = () => view.root.findByType(AddTransactionModal);
   const categorization = () => view.root.findByType(CategorizationModal);

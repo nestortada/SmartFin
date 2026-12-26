@@ -33,8 +33,7 @@ async function setup() {
   const openDraft = jest.fn();
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-      onNavigateToTransactions={() => {}} onOpenCreditCards={() => {}} onOpenSettings={() => {}} onOpenTransactionsDraft={openDraft} />);
+    view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onOpenSettings={() => {}} onOpenTransactionsDraft={openDraft} />);
   });
   const rail = () => view.root.findByType(FlatList);
   const ids = () => (rail().props.data as DebitCardSummary[]).map(card => card.account.id);

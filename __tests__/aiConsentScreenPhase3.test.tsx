@@ -182,8 +182,7 @@ test('SettingsScreen renders the AI section with the consent state and handler i
   let view!: ReactTestRenderer;
   await act(async () => {
     view = create(<SettingsScreen aiEnabled onAiConsentChange={onAiConsentChange} settings={DEFAULT_SETTINGS} onBack={jest.fn()}
-      onChooseDriveBackupDirectory={noop} onDeleteFinancialData={noop} onExportDriveBackup={noop} onNavigateToHome={jest.fn()}
-      onNavigateToTransactions={jest.fn()} onOpenCategories={jest.fn()} onOpenCreditCards={jest.fn()} onOpenDebitCards={jest.fn()}
+      onChooseDriveBackupDirectory={noop} onDeleteFinancialData={noop} onExportDriveBackup={noop} onOpenCategories={jest.fn()}
       onSaveCredential={noop} onThemeChange={noop} onToggleBiometrics={noop} onToggleLocalCredential={noop} />);
   });
   expect(view.root.findByType(AiAssistantSection).props).toMatchObject({ aiEnabled: true, onAiConsentChange });

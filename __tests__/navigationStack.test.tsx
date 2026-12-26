@@ -1,0 +1,190 @@
+// Stage 4.5 (docs/fase-4/PLAN.md): one route stack and one bar in AppNavigator. The screens are replaced by stubs on
+// purpose: only the navigation is under test. Modals receive Android Back themselves (onRequestClose), see the last test.
+import React, { useState } from 'react';
+import { BackHandler, Modal, Text } from 'react-native';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { closeRoute, HOME_STACK, openRoute } from '../src/navigation/routeStack';
+import { AppNavigator } from '../src/navigation/AppNavigator';
+import { BottomNavigation } from '../src/shared/components';
+import { useScreenNavigation } from '../src/shared/hooks';
+import {
+  AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, InstallmentPickerModal, MonthPickerModal, OpTypePickerModal,
+} from '../src/modules/transactions/ui/components/FilterModals';
+
+let mockInnerBack: (() => boolean) | undefined;
+let mockBarHidden = false;
+let mockSetBarHidden: (hidden: boolean) => void;
+const mockUseState = useState;
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
+jest.mock('../src/database', () => ({
+  ...jest.requireActual('../src/database/sqliteDatabase'),
+  openSmartFinDatabase: () => new Promise(() => undefined),
+  closeSmartFinDatabase: async () => undefined,
+}));
+jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+jest.mock('../src/database/databaseCoordination', () => ({
+  ...jest.requireActual('../src/database/databaseCoordination'),
+  withExclusiveDatabase: async () => undefined,
+}));
+jest.mock('../src/modules/dashboard/ui/DashboardScreen', () => ({ DashboardScreen: 'Dashboard' }));
+jest.mock('../src/modules/transactions/ui/TransactionsScreen', () => ({ TransactionsScreen: 'Transactions' }));
+jest.mock('../src/modules/transactions/ui/AiAssistantScreen', () => ({ AiAssistantScreen: 'Assistant' }));
+jest.mock('../src/modules/creditCards/ui/CreditCardsScreen', () => ({ CreditCardsScreen: 'CreditCards' }));
+jest.mock('../src/modules/accounts/ui/DebitCardsScreen', () => ({ DebitCardsScreen: 'DebitCards' }));
+jest.mock('../src/modules/settings/ui/SettingsScreen', () => ({ SettingsScreen: 'Settings' }));
+jest.mock('../src/modules/subscriptions/ui/SubscriptionsScreen', () => ({
+  SubscriptionsScreen: function Subscriptions() {
+    const [barHidden, setBarHidden] = mockUseState(mockBarHidden);
+    mockSetBarHidden = setBarHidden;
+    mockUseScreenNavigation({ back: () => mockInnerBack?.() ?? false }, barHidden);
+    return null;
+  },
+}));
+const mockUseScreenNavigation = useScreenNavigation;
+
+let handlers: (() => boolean | null | undefined)[] = [];
+let view: ReactTestRenderer;
+/** The same order as React Native: the last registered handler answers first; true = the app stays open. */
+const pressBack = async () => {
+  let handled = false;
+  await act(async () => { handled = [...handlers].reverse().some(handler => handler() === true); });
+  return handled;
+};
+const has = (name: string) => view.root.findAll(node => (node.type as unknown) === name).length > 0;
+const bar = () => view.root.findByType(BottomNavigation);
+const press = async (label: string) => {
+  let node = view.root.findAll(item => item.props.accessibilityLabel === label || (item.type === Text && item.props.children === label))[0]!;
+  while (!node.props.onPress) node = node.parent!;
+  await act(async () => node.props.onPress());
+};
+
+beforeEach(async () => {
+  handlers = [];
+  mockInnerBack = undefined;
+  mockBarHidden = false;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    handlers.push(handler);
+    return { remove: () => { handlers = handlers.filter(item => item !== handler); } };
+  });
+  await act(async () => { view = create(<AppNavigator />); });
+}, 30_000); // The first render loads react-native's lazy components.
+afterEach(async () => {
+  await act(async () => view.unmount());
+  jest.restoreAllMocks();
+});
+
+test('the stack always starts at home, never repeats a route and never becomes empty', () => {
+  const stack = ['transactions', 'settings', 'transactions'].reduce(
+    (current, route) => openRoute(current, route as 'transactions' | 'settings'), HOME_STACK);
+  expect(stack).toEqual(['dashboard', 'settings', 'transactions']);
+  expect(closeRoute(stack)).toEqual(['dashboard', 'settings']);
+  expect(openRoute(stack, 'dashboard')).toEqual(['dashboard']);
+  expect(closeRoute(HOME_STACK)).toEqual(['dashboard']);
+});
+
+test('Back leaves the app only from home', async () => {
+  expect(has('Dashboard')).toBe(true);
+  expect(await pressBack()).toBe(false);
+});
+
+test('Back goes to the previous screen from every route', async () => {
+  await press('Movimientos');
+  for (const [label, screen] of [['Tarjetas de crédito', 'CreditCards'], ['Tarjetas debito', 'DebitCards'], ['Ajustes', 'Settings']] as const) {
+    await press('Más');
+    await press(label);
+    expect(has(screen)).toBe(true);
+    expect(await pressBack()).toBe(true);
+    expect(has('Transactions')).toBe(true);
+  }
+  await press('Más');
+  await press('Ajustes');
+  await act(async () => view.root.find(node => (node.type as unknown) === 'Settings').props.onOpenCategories());
+  expect(has('Settings')).toBe(false);
+  expect(await pressBack()).toBe(true);
+  expect(has('Settings')).toBe(true);
+  expect(await pressBack()).toBe(true);
+  expect(await pressBack()).toBe(true);
+  expect(has('Dashboard')).toBe(true);
+  await act(async () => view.root.find(node => (node.type as unknown) === 'Dashboard').props.onOpenAiAssistant());
+  expect(has('Assistant')).toBe(true);
+  expect(view.root.findAllByType(BottomNavigation)).toHaveLength(0);
+  expect(await pressBack()).toBe(true);
+  expect(has('Dashboard')).toBe(true);
+});
+
+test('Back closes the More menu before anything else', async () => {
+  await press('Movimientos');
+  await press('Más');
+  expect(bar().props.moreMenuVisible).toBe(true);
+  expect(await pressBack()).toBe(true);
+  expect(bar().props.moreMenuVisible).toBe(false);
+  expect(has('Transactions')).toBe(true);
+  // Also before a step inside the screen.
+  await press('Más');
+  await press('Suscripciones');
+  mockInnerBack = jest.fn(() => true);
+  await press('Más');
+  expect(await pressBack()).toBe(true);
+  expect(bar().props.moreMenuVisible).toBe(false);
+  expect(mockInnerBack).not.toHaveBeenCalled();
+});
+
+test('the More menu does not survive a change of screen nor a hidden bar', async () => {
+  await press('Más');
+  await press('Ajustes');
+  await press('Más');
+  await act(async () => view.root.find(node => (node.type as unknown) === 'Settings').props.onBack());
+  expect(has('Dashboard')).toBe(true);
+  expect(bar().props.moreMenuVisible).toBe(false);
+  await press('Más');
+  await press('Suscripciones');
+  await press('Más');
+  expect(bar().props.moreMenuVisible).toBe(true);
+  await act(async () => mockSetBarHidden(true));
+  await act(async () => mockSetBarHidden(false));
+  expect(bar().props.moreMenuVisible).toBe(false);
+});
+
+test('a subscription expense saved after leaving Movements does not close another screen', async () => {
+  await press('Movimientos');
+  const saved = view.root.find(node => (node.type as unknown) === 'Transactions').props.onSubscriptionExpenseSaved;
+  await press('Más');
+  await press('Ajustes');
+  await act(async () => saved());
+  expect(has('Settings')).toBe(true);
+  await press('Movimientos');
+  await act(async () => saved());
+  expect(has('Settings')).toBe(true);
+});
+
+test('Back steps inside the screen first, and the screen can hide the bar', async () => {
+  let steps = 1;
+  mockInnerBack = () => steps-- > 0;
+  await press('Más');
+  await press('Suscripciones');
+  expect(await pressBack()).toBe(true);
+  expect(has('Dashboard')).toBe(false);
+  expect(await pressBack()).toBe(true);
+  expect(has('Dashboard')).toBe(true);
+  mockBarHidden = true;
+  await press('Más');
+  await press('Suscripciones');
+  expect(view.root.findAllByType(BottomNavigation)).toHaveLength(0);
+  expect(await pressBack()).toBe(true);
+  expect(view.root.findAllByType(BottomNavigation)).toHaveLength(1);
+});
+
+test('Back closes each filter modal of Movements', async () => {
+  const onClose = jest.fn();
+  const common = { visible: true, onClose, isDark: true, themeColors: {}, accounts: [], categories: [], months: [], tx: {} };
+  const modals = [MonthPickerModal, AccountPickerModal, CategoryPickerModal, OpTypePickerModal, InlineOpTypeModal, InstallmentPickerModal];
+  for (const [index, component] of modals.entries()) {
+    let modal!: ReactTestRenderer;
+    await act(async () => { modal = create(React.createElement(component as unknown as React.ComponentType<typeof common>, common)); });
+    await act(async () => modal.root.findByType(Modal).props.onRequestClose());
+    expect(onClose).toHaveBeenCalledTimes(index + 1);
+    await act(async () => modal.unmount());
+  }
+});

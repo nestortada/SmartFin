@@ -174,16 +174,13 @@ async function rejects(f: Fixture, input: Find, save: () => Promise<void>, messa
   expect(input().props.value).toBe('1.500,755');
 }
 
-const transactions = async (f: Fixture) => <TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={noop}
-  onNavigateToHome={noop} onOpenCreditCards={noop} onOpenDebitCards={noop} onOpenSettings={noop} />;
+const transactions = async (f: Fixture) => <TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={noop} />;
 const creditCards = async (f: Fixture) => {
   const overview = await getCreditCardsOverview(f.creditCardRepository, f.transactionRepository, FINANCIAL_TEST_DATE);
   jest.mocked(creditCardHooks.useCreditCardsOverview).mockReturnValue({ loading: false, overview });
-  return <CreditCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={noop} onNavigateToTransactions={noop}
-    onOpenDebitCards={noop} onOpenSettings={noop} />;
+  return <CreditCardsScreen activeTheme="dark" database={f.database} />;
 };
-const debitCards = async (f: Fixture) => <DebitCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={noop}
-  onNavigateToTransactions={noop} onOpenCreditCards={noop} onOpenSettings={noop} onOpenTransactionsDraft={noop} />;
+const debitCards = async (f: Fixture) => <DebitCardsScreen activeTheme="dark" database={f.database} onOpenSettings={noop} onOpenTransactionsDraft={noop} />;
 const subscriptions = async (f: Fixture) => {
   const never = async () => undefined;
   jest.mocked(getSubscriptionApi).mockResolvedValue(createSubscriptionApi({
@@ -196,8 +193,7 @@ const subscriptions = async (f: Fixture) => {
       schedule: never, cancel: never, cancelAll: never, ensureMaintenance: never,
     },
   }));
-  return <SubscriptionsScreen activeTheme="dark" onChanged={noop} onCreateTransaction={noop} onNavigateToHome={noop}
-    onNavigateToTransactions={noop} onOpenCreditCards={noop} onOpenDebitCards={noop} onOpenSettings={noop} />;
+  return <SubscriptionsScreen activeTheme="dark" onChanged={noop} onCreateTransaction={noop} />;
 };
 
 describe('an amount with three decimals is never saved', () => {

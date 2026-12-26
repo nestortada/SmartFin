@@ -14,7 +14,8 @@ test('acceptance: the bar hides while the keyboard is open and comes back when i
   try {
     let view!: ReactTestRenderer;
     await act(async () => {
-      view = create(<BottomNavigation activeTab="home" bottomInset={0} colorScheme="dark" onTabPress={jest.fn()} />);
+      view = create(<BottomNavigation activeTab="home" bottomInset={0} colorScheme="dark" moreMenuVisible={false}
+        onMoreActionPress={jest.fn()} onMoreMenuVisibleChange={jest.fn()} onTabPress={jest.fn()} />);
     });
     expect(view.toJSON()).not.toBeNull();
     await act(async () => { listeners.keyboardDidShow!(); });

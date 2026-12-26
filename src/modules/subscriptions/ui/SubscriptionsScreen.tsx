@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import { transactionDateKey } from '../../../shared/utils/transactionDate';
 import {
-  BackHandler,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -14,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomNavigation } from '../../../shared/components';
 import type { AppTheme } from '../../settings';
 import type {
   Subscription,
@@ -23,7 +21,7 @@ import type {
   SubscriptionInput,
   SubscriptionStatus,
 } from '../types';
-import { useCopAmountEdit } from '../../../shared/hooks';
+import { useCopAmountEdit, useScreenNavigation } from '../../../shared/hooks';
 import { useSubscriptionsController } from '../hooks/useSubscriptionsController';
 import {
   subscriptionDate,
@@ -54,11 +52,6 @@ import { SubscriptionPaymentSheet } from './SubscriptionPaymentSheet';
 type Props = {
   activeTheme: AppTheme;
   onChanged: () => void;
-  onNavigateToHome: () => void;
-  onNavigateToTransactions: () => void;
-  onOpenSettings: () => void;
-  onOpenCreditCards: () => void;
-  onOpenDebitCards: () => void;
   onCreateTransaction?: (
     charge: SubscriptionCharge,
     subscription?: Subscription,
@@ -120,20 +113,15 @@ function SubscriptionContent(props: Props) {
       ? controller.subscriptions.find(value => value.id === route.id)
       : undefined;
   const back = () => {
-    if (controller.busy) return;
+    if (controller.busy) return true;
     if (overlay) setOverlay(undefined);
     else if (route.type === 'form' && route.id)
       setRoute({ type: 'detail', id: route.id });
     else if (route.type !== 'list') setRoute({ type: 'list' });
-    else props.onNavigateToHome();
+    else return false;
+    return true;
   };
-  useEffect(() => {
-    const handler = BackHandler.addEventListener('hardwareBackPress', () => {
-      back();
-      return true;
-    });
-    return () => handler.remove();
-  });
+  useScreenNavigation({ back }, route.type !== 'list');
   const link = (charge: SubscriptionCharge) => {
     setPaymentManual(false);
     setOverlay({ type: 'payment', charge });
@@ -503,22 +491,6 @@ function SubscriptionContent(props: Props) {
           />
         ) : null}
       </ScrollView>
-      {route.type === 'list' ? (
-        <BottomNavigation
-          activeTab="more"
-          bottomInset={insets.bottom}
-          colorScheme={props.activeTheme}
-          onTabPress={tab => {
-            if (tab === 'home') props.onNavigateToHome();
-            else if (tab === 'transactions') props.onNavigateToTransactions();
-          }}
-          onMoreActionPress={action => {
-            if (action === 'creditCards') props.onOpenCreditCards();
-            else if (action === 'debitCards') props.onOpenDebitCards();
-            else if (action === 'settings') props.onOpenSettings();
-          }}
-        />
-      ) : null}
       {overlay?.type === 'payment' ? (
         <SubscriptionPaymentSheet
           manualInitially={paymentManual}

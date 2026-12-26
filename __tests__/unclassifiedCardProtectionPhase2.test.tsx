@@ -243,8 +243,7 @@ describe('screens (render)', () => {
     let view!: ReactTestRenderer;
     try {
       await act(async () => {
-        view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-          onNavigateToTransactions={() => {}} onOpenCreditCards={() => {}} onOpenSettings={() => {}} onOpenTransactionsDraft={() => {}} />);
+        view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onOpenSettings={() => {}} onOpenTransactionsDraft={() => {}} />);
       });
       const texts = view.root.findAllByType(Text).map(node => [node.props.children].flat().join(''));
       // «Destino» is only an account name ('Banco' is also a form label): the list did render.
@@ -262,8 +261,7 @@ describe('screens (render)', () => {
       jest.mocked(creditCardHooks.useCreditCardsOverview).mockReturnValue({ loading: false, overview });
       jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       await act(async () => {
-        view = create(<CreditCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-          onNavigateToTransactions={() => {}} onOpenDebitCards={() => {}} onOpenSettings={() => {}} />);
+        view = create(<CreditCardsScreen activeTheme="dark" database={f.database} />);
       });
       await act(async () => view.root.findByType(CreditCardPaymentAction).props.onPress());
       const accounts = view.root.findByType(CreditCardPaymentModal).props.accounts as Account[];

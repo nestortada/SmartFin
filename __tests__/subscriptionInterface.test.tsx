@@ -9,6 +9,7 @@ import { applyVersionedMigrations } from '../src/database/migrations';
 import { createSqliteSubscriptionRepository } from '../src/modules/subscriptions/repositories/sqliteSubscriptionRepository';
 import { createSubscriptionApi } from '../src/modules/subscriptions/useCases/createSubscriptionApi';
 import { getSubscriptionApi } from '../src/modules/subscriptions/services/subscriptionRuntime';
+import { ScreenNavigationContext } from '../src/shared/hooks';
 import { SubscriptionsScreen } from '../src/modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionReminderService } from '../src/modules/subscriptions/services/SubscriptionReminderService';
 import {
@@ -39,7 +40,7 @@ beforeAll(() => {
   for (const [name, component] of Object.entries(lazy)) if (component == null) throw new Error(`react-native ${name} missing`);
 }, 30_000);
 
-async function setup() {
+async function setup(host?: React.ContextType<typeof ScreenNavigationContext>) {
   const sql = realSQLite();
   for (const statement of SQLITE_SCHEMA_STATEMENTS)
     await sql.database.executeSql(statement);
@@ -63,21 +64,17 @@ async function setup() {
   });
   jest.mocked(getSubscriptionApi).mockResolvedValue(api);
   const changed = jest.fn();
-  const home = jest.fn();
   const createMovement = jest.fn();
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(
-      <SubscriptionsScreen
-        activeTheme="dark"
-        onChanged={changed}
-        onNavigateToHome={home}
-        onNavigateToTransactions={jest.fn()}
-        onOpenSettings={jest.fn()}
-        onOpenCreditCards={jest.fn()}
-        onOpenDebitCards={jest.fn()}
-        onCreateTransaction={createMovement}
-      />,
+      <ScreenNavigationContext.Provider value={host}>
+        <SubscriptionsScreen
+          activeTheme="dark"
+          onChanged={changed}
+          onCreateTransaction={createMovement}
+        />
+      </ScreenNavigationContext.Provider>,
     );
   });
   if (!renderer) throw new Error('Renderer missing');
@@ -117,7 +114,6 @@ async function setup() {
     press,
     enter,
     changed,
-    home,
     close,
     sql,
     createMovement,
@@ -190,6 +186,47 @@ test('permission is requested only by explicit action and failed reminders retai
     await f.press('Estado de recordatorios');
     await f.press('Solicitar permiso de notificaciones');
     expect(f.service.requestPermission).toHaveBeenCalledTimes(1);
+  } finally {
+    f.close();
+  }
+});
+test('Back steps from overlay to detail to list, waits for a save and hides the bar outside the list', async () => {
+  const screen: { current?: { current: { back?: () => boolean } } } = {};
+  const setBarHidden = jest.fn();
+  const f = await setup({ register: value => { screen.current = value; }, setBarHidden });
+  const back = async () => {
+    let handled: boolean | undefined;
+    await act(async () => { handled = screen.current?.current.back?.(); });
+    return handled;
+  };
+  const shows = (label: string) => f.view.root.findAllByProps({ accessibilityLabel: label }).length > 0;
+  try {
+    expect(await back()).toBe(false);
+    await f.press('Añadir suscripción');
+    expect(setBarHidden).toHaveBeenLastCalledWith(true);
+    await f.enter('Nombre', 'Netflix');
+    await f.enter('Importe en COP', '38.900');
+    let finish: () => void = () => undefined;
+    const createForReal = f.api.createSubscription.bind(f.api);
+    jest.spyOn(f.api, 'createSubscription').mockImplementation(async input => {
+      await new Promise<void>(resolve => { finish = resolve; });
+      return createForReal(input);
+    });
+    await f.press('Crear suscripción');
+    expect(await back()).toBe(true);
+    expect(shows('Nombre')).toBe(true);
+    await act(async () => finish());
+    expect(setBarHidden).toHaveBeenLastCalledWith(false);
+    await f.press('Ver Netflix');
+    await f.press('Pausar');
+    expect(await back()).toBe(true);
+    expect(shows('Confirmar pausa')).toBe(false);
+    await f.press('Editar suscripción');
+    expect(await back()).toBe(true);
+    expect(shows('Pausar')).toBe(true);
+    expect(await back()).toBe(true);
+    expect(shows('Ver Netflix')).toBe(true);
+    expect(await back()).toBe(false);
   } finally {
     f.close();
   }

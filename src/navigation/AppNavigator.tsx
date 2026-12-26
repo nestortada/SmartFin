@@ -9,7 +9,8 @@ import {
   type DeletionRecovery,
 } from '../modules/settings/services/financialDeletionLifecycle';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   closeSmartFinDatabase,
@@ -58,6 +59,9 @@ import {
 import { SubscriptionsScreen } from '../modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionCharge } from '../modules/subscriptions';
 import { CreditCardsScreen } from '../modules/creditCards/ui/CreditCardsScreen';
+import { BottomNavigation, type BottomNavigationTab } from '../shared/components';
+import { ScreenNavigationContext, type ScreenNavigation } from '../shared/hooks';
+import { closeRoute, HOME_STACK, openRoute, type AppRoute } from './routeStack';
 
 const RECOVERY_RUNNING_MESSAGE = 'Recuperación en curso...';
 
@@ -73,18 +77,17 @@ function presentDeletionRecovery(owner: SettingsTaskOwner, recovery: DeletionRec
   else if (recovery.status === 'running') owner.confirmed('Recuperación en curso en Android. El estado se actualizará al volver a la aplicación.');
 }
 
-type AppRoute =
-  | 'dashboard'
-  | 'aiAssistant'
-  | 'transactions'
-  | 'settings'
-  | 'creditCards'
-  | 'debitCards'
-  | 'categories'
-  | 'subscriptions';
-
 export function AppNavigator() {
-  const [route, setRoute] = useState<AppRoute>('dashboard');
+  const [stack, setStack] = useState(HOME_STACK);
+  const route = stack[stack.length - 1]!;
+  const [moreMenuVisible, setMoreMenuVisible] = useState(false);
+  const [barHidden, setBarHidden] = useState(false);
+  const activeScreen = useRef<{ current: ScreenNavigation } | undefined>(undefined);
+  const screenHost = useMemo(() => ({
+    register: (screen: { current: ScreenNavigation } | undefined) => { activeScreen.current = screen; },
+    setBarHidden,
+  }), []);
+  const insets = useSafeAreaInsets();
   const [database, setDatabase] = useState<SmartFinSQLiteDatabase>();
   const [settingsRepository, setSettingsRepository] =
     useState<SettingsRepository>();
@@ -157,7 +160,7 @@ export function AppNavigator() {
             persistedSettings.localCredentialEnabled,
         );
 
-        setRoute('dashboard');
+        setStack(HOME_STACK);
       })
       .catch(() => {
         if (!isMounted) {
@@ -466,223 +469,159 @@ export function AppNavigator() {
     );
   }, [accessLocked, backupStatus, handleExportDriveBackup]);
 
+  // ─── Navigation ───────────────────────────────────────────────────────────
+
+  const open = useCallback((next: AppRoute) => setStack(current => openRoute(current, next)), []);
+  const goBack = useCallback(() => setStack(closeRoute), []);
+
+  // The menu belongs to the visible bar: it does not outlive a change of screen nor stay open behind a hidden bar.
+  useEffect(() => setMoreMenuVisible(false), [barHidden, route]);
+
+  // An open Modal receives Android Back itself (onRequestClose); this handles everything else.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (moreMenuVisible) setMoreMenuVisible(false);
+      else if (activeScreen.current?.current.back?.()) return true;
+      else if (stack.length > 1) goBack();
+      else return false; // Only Home leaves the app.
+      return true;
+    });
+    return () => subscription.remove();
+  }, [goBack, moreMenuVisible, stack]);
+
+  const handleTabPress = (tab: BottomNavigationTab) => {
+    if (tab === 'home') open('dashboard');
+    else if (tab === 'transactions') open('transactions');
+  };
+
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  if (route === 'aiAssistant') {
-    return (
-      <>
-        <AiAssistantScreen
-          accessLocked={accessLocked}
-          activeTheme={settings.theme}
-          aiEnabled={aiEnabled}
-          database={database}
-          onAiConsentChange={setAiConsent}
-          onBack={() => setRoute('dashboard')}
-          onCommitted={() => setDashboardRefreshKey(key => key + 1)}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
-
-  if (route === 'subscriptions') {
-    return (
-      <>
-        <SubscriptionsScreen
-          initialPaymentCharge={subscriptionPaymentReturn}
-          onInitialPaymentConsumed={() => setSubscriptionPaymentReturn(undefined)}
-          onCreateTransaction={(charge, subscription) => {
-            setSubscriptionPaymentReturn(charge);
-            setTransactionsInitialDraft({
-              action: 'subscriptionExpense',
-              accountId: charge.accountId ?? '',
-              amount: formatStoredCopBalance(charge.expectedAmount),
-              merchantName: subscription?.merchantName ?? charge.subscriptionName,
-              categoryId: subscription?.categoryId,
-              subcategoryId: subscription?.subcategoryId,
-            });
-            setRoute('transactions');
-          }}
-          activeTheme={settings.theme}
-          onChanged={() => setDashboardRefreshKey(key => key + 1)}
-          onNavigateToHome={() => setRoute('dashboard')}
-          onNavigateToTransactions={() => setRoute('transactions')}
-          onOpenSettings={() => setRoute('settings')}
-          onOpenCreditCards={() => setRoute('creditCards')}
-          onOpenDebitCards={() => setRoute('debitCards')}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
-
-  if (route === 'settings') {
-    return (
-      <>
-        <SettingsScreen
-          aiEnabled={aiEnabled}
-          backupStatus={backupStatus}
-          busyMessage={busyMessage}
-          backupNotice={backupNotice}
-          errorMessage={errorMessage}
-          onAiConsentChange={handleAiConsentChange}
-          onBack={() => setRoute('dashboard')}
-          onNavigateToHome={() => setRoute('dashboard')}
-          onNavigateToTransactions={() => setRoute('transactions')}
-          onOpenCategories={() => setRoute('categories')}
-          onOpenSubscriptions={() => setRoute('subscriptions')}
-          onOpenCreditCards={() => setRoute('creditCards')}
-          onOpenDebitCards={() => setRoute('debitCards')}
-          onDeleteFinancialData={handleDeleteFinancialData}
-          onChooseDriveBackupDirectory={handleChooseDriveBackupDirectory}
-          onExportDriveBackup={handleExportDriveBackup}
-          onSaveCredential={handleSaveCredential}
-          onThemeChange={handleThemeChange}
-          onToggleBiometrics={handleToggleBiometrics}
-          onToggleLocalCredential={handleToggleLocalCredential}
-          settings={settings}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
-
-  if (route === 'categories') {
-    return (
-      <>
-        <CategoriesScreen
-          activeTheme={settings.theme}
-          database={database}
-          onNavigateBack={() => setRoute('settings')}
-          onNavigateToHome={() => setRoute('dashboard')}
-          onNavigateToTransactions={() => setRoute('transactions')}
-          onOpenCreditCards={() => setRoute('creditCards')}
-          onOpenDebitCards={() => setRoute('debitCards')}
-          onOpenSettings={() => setRoute('settings')}
-          onOpenSubscriptions={() => setRoute('subscriptions')}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
-
-  if (route === 'transactions') {
-    return (
-      <>
-        <TransactionsScreen
-          activeTheme={settings.theme}
-          database={database}
-          initialDraft={transactionsInitialDraft}
-          refreshKey={dashboardRefreshKey}
-          onNavigateToHome={() => setRoute('dashboard')}
-          onOpenSettings={() => setRoute('settings')}
-          onOpenSubscriptions={() => setRoute('subscriptions')}
-          onOpenCreditCards={() => setRoute('creditCards')}
-          onOpenDebitCards={() => setRoute('debitCards')}
-          onForceRefresh={() => setDashboardRefreshKey(k => k + 1)}
-          onInitialDraftConsumed={() => setTransactionsInitialDraft(undefined)}
-          onSubscriptionExpenseSaved={() => setRoute('subscriptions')}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
-
-  if (route === 'creditCards') {
-    return (
-      <>
-        <CreditCardsScreen
-          activeTheme={settings.theme}
-          database={database}
-          refreshKey={dashboardRefreshKey}
-          onNavigateToHome={() => setRoute('dashboard')}
-          onNavigateToTransactions={() => setRoute('transactions')}
-          onOpenDebitCards={() => setRoute('debitCards')}
-          onOpenSettings={() => setRoute('settings')}
-          onOpenSubscriptions={() => setRoute('subscriptions')}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
-
-  if (route === 'debitCards') {
-    return (
-      <>
-        <DebitCardsScreen
-          activeTheme={settings.theme}
-          database={database}
-          refreshKey={dashboardRefreshKey}
-          onNavigateToHome={() => setRoute('dashboard')}
-          onNavigateToTransactions={() => setRoute('transactions')}
-          onOpenCreditCards={() => setRoute('creditCards')}
-          onOpenSettings={() => setRoute('settings')}
-          onOpenSubscriptions={() => setRoute('subscriptions')}
-          onOpenTransactionsDraft={draft => {
-            setTransactionsInitialDraft(draft);
-            setRoute('transactions');
-          }}
-        />
-        <AppAccessGate
-          colorScheme={settings.theme}
-          isVisible={accessLocked}
-          onUnlocked={() => setAccessLocked(false)}
-          securityService={securityService}
-          settings={settings}
-        />
-      </>
-    );
-  }
+  const renderScreen = () => {
+    switch (route) {
+      case 'aiAssistant':
+        return (
+          <AiAssistantScreen
+            accessLocked={accessLocked}
+            activeTheme={settings.theme}
+            aiEnabled={aiEnabled}
+            database={database}
+            onAiConsentChange={setAiConsent}
+            onBack={goBack}
+            onCommitted={() => setDashboardRefreshKey(key => key + 1)}
+          />
+        );
+      case 'subscriptions':
+        return (
+          <SubscriptionsScreen
+            initialPaymentCharge={subscriptionPaymentReturn}
+            onInitialPaymentConsumed={() => setSubscriptionPaymentReturn(undefined)}
+            onCreateTransaction={(charge, subscription) => {
+              setSubscriptionPaymentReturn(charge);
+              setTransactionsInitialDraft({
+                action: 'subscriptionExpense',
+                accountId: charge.accountId ?? '',
+                amount: formatStoredCopBalance(charge.expectedAmount),
+                merchantName: subscription?.merchantName ?? charge.subscriptionName,
+                categoryId: subscription?.categoryId,
+                subcategoryId: subscription?.subcategoryId,
+              });
+              open('transactions');
+            }}
+            activeTheme={settings.theme}
+            onChanged={() => setDashboardRefreshKey(key => key + 1)}
+          />
+        );
+      case 'settings':
+        return (
+          <SettingsScreen
+            aiEnabled={aiEnabled}
+            backupStatus={backupStatus}
+            busyMessage={busyMessage}
+            backupNotice={backupNotice}
+            errorMessage={errorMessage}
+            onAiConsentChange={handleAiConsentChange}
+            onBack={goBack}
+            onOpenCategories={() => open('categories')}
+            onDeleteFinancialData={handleDeleteFinancialData}
+            onChooseDriveBackupDirectory={handleChooseDriveBackupDirectory}
+            onExportDriveBackup={handleExportDriveBackup}
+            onSaveCredential={handleSaveCredential}
+            onThemeChange={handleThemeChange}
+            onToggleBiometrics={handleToggleBiometrics}
+            onToggleLocalCredential={handleToggleLocalCredential}
+            settings={settings}
+          />
+        );
+      case 'categories':
+        return (
+          <CategoriesScreen
+            activeTheme={settings.theme}
+            database={database}
+            onNavigateBack={goBack}
+          />
+        );
+      case 'transactions':
+        return (
+          <TransactionsScreen
+            activeTheme={settings.theme}
+            database={database}
+            initialDraft={transactionsInitialDraft}
+            refreshKey={dashboardRefreshKey}
+            onForceRefresh={() => setDashboardRefreshKey(k => k + 1)}
+            onInitialDraftConsumed={() => setTransactionsInitialDraft(undefined)}
+            // The save may finish after the person left Movements: only that screen is closed.
+            onSubscriptionExpenseSaved={() => setStack(current => current[current.length - 1] === 'transactions' ? closeRoute(current) : current)}
+          />
+        );
+      case 'creditCards':
+        return (
+          <CreditCardsScreen
+            activeTheme={settings.theme}
+            database={database}
+            refreshKey={dashboardRefreshKey}
+          />
+        );
+      case 'debitCards':
+        return (
+          <DebitCardsScreen
+            activeTheme={settings.theme}
+            database={database}
+            refreshKey={dashboardRefreshKey}
+            onOpenSettings={() => open('settings')}
+            onOpenTransactionsDraft={draft => {
+              setTransactionsInitialDraft(draft);
+              open('transactions');
+            }}
+          />
+        );
+      default:
+        return (
+          <DashboardScreen
+            activeTheme={settings.theme}
+            database={database}
+            refreshKey={dashboardRefreshKey}
+            onOpenAiAssistant={() => open('aiAssistant')}
+          />
+        );
+    }
+  };
 
   return (
-    <>
-      <DashboardScreen
-        activeTheme={settings.theme}
-        database={database}
-        refreshKey={dashboardRefreshKey}
-        onOpenAiAssistant={() => setRoute('aiAssistant')}
-        onOpenCreditCards={() => setRoute('creditCards')}
-        onOpenDebitCards={() => setRoute('debitCards')}
-        onOpenSettings={() => setRoute('settings')}
-        onOpenSubscriptions={() => setRoute('subscriptions')}
-        onNavigateToTransactions={() => setRoute('transactions')}
-      />
+    <View style={styles.root}>
+      <ScreenNavigationContext.Provider value={screenHost}>
+        {renderScreen()}
+      </ScreenNavigationContext.Provider>
+      {route === 'aiAssistant' || barHidden ? null : (
+        <BottomNavigation
+          activeTab={route === 'dashboard' ? 'home' : route === 'transactions' ? 'transactions' : 'more'}
+          bottomInset={insets.bottom}
+          colorScheme={settings.theme}
+          moreMenuVisible={moreMenuVisible}
+          onMoreActionPress={open}
+          onMoreMenuVisibleChange={setMoreMenuVisible}
+          onTabPress={handleTabPress}
+        />
+      )}
       <AppAccessGate
         colorScheme={settings.theme}
         isVisible={accessLocked}
@@ -690,6 +629,12 @@ export function AppNavigator() {
         securityService={securityService}
         settings={settings}
       />
-    </>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

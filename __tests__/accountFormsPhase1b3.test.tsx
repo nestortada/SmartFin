@@ -76,8 +76,7 @@ async function debitScreen(sql = '') {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-      onNavigateToTransactions={() => {}} onOpenCreditCards={() => {}} onOpenSettings={() => {}} onOpenTransactionsDraft={() => {}} />);
+    view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onOpenSettings={() => {}} onOpenTransactionsDraft={() => {}} />);
   });
   const modal = () => view.root.findByType(DebitCardFormModal);
   const save = async () => act(async () => modal().props.onSave());
@@ -364,8 +363,7 @@ async function cardScreen(sql = '') {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<CreditCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-      onNavigateToTransactions={() => {}} onOpenDebitCards={() => {}} onOpenSettings={() => {}} />);
+    view = create(<CreditCardsScreen activeTheme="dark" database={f.database} />);
   });
   const modal = () => view.root.findByType(CreditCardFormModal);
   const openCreate = async () => act(async () => view.root.findByType(CreditCardCarousel).props.onAddCard());
@@ -493,8 +491,7 @@ describe('F3 in the missing-card alert of TransactionsScreen (screen, real SQLit
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     let view!: ReactTestRenderer;
     await act(async () => {
-      view = create(<TransactionsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}} onOpenCreditCards={() => {}}
-        onOpenDebitCards={() => {}} onOpenSettings={() => {}} onForceRefresh={() => {}} />);
+      view = create(<TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={() => {}} />);
     });
     try {
       await press(view.root, '🔔');
