@@ -174,7 +174,7 @@ async function open(guard: WriteGuard, screen: 'movements' | 'credit' | 'debit' 
     transaction: async operation => { const result = await raw.database.transaction(operation); lose(); return result; },
   };
   const f = { ...raw, database: manageSQLiteDatabase(driver), loseNextCommit: () => { loseCommit = true; }, changesWhenLost: () => changesWhenLost };
-  f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES ('fun','Ocio','expense','Vida','#ffffff')`);
+  f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES ('fun','Ocio','expense','Vida','#ffffff'), ('category-other','Otros','expense','other','#c5c5d9')`);
   if (cardDebt) await f.save({ accountId: 'card', operationType: 'Crédito' });
   const props = { activeTheme: 'dark', database: f.database } as const;
   let view!: ReactTestRenderer;
@@ -219,7 +219,7 @@ test.each(writes)('after an unconfirmed write, %s writes nothing and says why; w
 });
 
 // Statements without a transaction: SQLite answers for each one, and there is no separate COMMIT to lose.
-const withoutTransaction = ['the category of a movement', 'a category created from the form', 'the category form', 'deleting a category'];
+const withoutTransaction = ['the category of a movement', 'a category created from the form', 'the category form'];
 test.each(writes.filter(([name]) => !withoutTransaction.includes(name)))('when the COMMIT of %s is lost, the row is saved and the whole app stops writing', async (name, screen, write) => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);

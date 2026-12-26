@@ -251,7 +251,7 @@ La interfaz de usuario recibe la conexion y crea repositorios por modulo. Los re
 | Repositorio/servicio | Operaciones principales |
 |---|---|
 | `sqliteAccountRepository` | Listar cuentas; guardar una coleccion de cuentas |
-| `sqliteCategoryRepository` | Listar/guardar categorias; borrar una categoria reasignando referencias |
+| `sqliteCategoryRepository` | Listar/guardar categorias; borrar una categoria reasignando referencias, en una sola transaccion |
 | `sqliteTransactionRepository` | Listar/guardar/borrar; consultar proyecciones de importes por periodo y conteos diarios; actualizar categorias; guardar/consultar reglas de comercio; borrar compras a cuotas relacionadas |
 | `sqliteCreditCardRepository` | Listar y cerrar tarjetas; guardar tarjetas, extractos, perfiles y compras a cuotas; reasignar compras |
 | `sqliteCreditCardAlertRepository` | Consultar, crear y resolver alertas de tarjeta faltante |
