@@ -301,6 +301,8 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - En Categorías, un error al guardar se muestra en la pantalla, detrás del formulario abierto, y casi no se ve.
   - **Límite de la siembra atómica:** si falla su COMMIT, la conexión queda bloqueada y la app abre igual con ella: no lee ni guarda hasta reiniciarla. No hay datos a medias. Falta reabrir la conexión o avisar en el arranque (`AppNavigator`).
   - Una instalación cuya siembra de categorías base se cortó a mitad con una versión anterior sigue incompleta: al abrir solo se añade «Otros» si falta. No se repara, porque no se distingue de una en la que la persona borró categorías.
+- **Próximo pago de Inicio (4.6A, previo, sin corregir):** un pago hecho después del corte no actualiza el extracto anterior, que sigue «pendiente» con su importe completo (reproducido con SQLite real, 2026-12-26). Por eso Inicio muestra la fecha límite del extracto y no su importe: la fecha puede seguir saliendo después de pagar mientras quede deuda. Además, si la cuota del ciclo ya se pagó, no hay fecha hasta que se registre algo en el ciclo siguiente. Corregirlo es lógica financiera nueva y necesita decisión del propietario.
+- **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
 **Backlog IA (D-U6), en este orden.** Detalle en `docs/cierre-fase3.md`:

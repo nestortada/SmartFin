@@ -125,6 +125,18 @@ test('Back goes to the previous screen from every route', async () => {
   expect(has('Dashboard')).toBe(true);
 });
 
+test('Home opens Tarjetas with the card to pay, and only that visit keeps it', async () => {
+  const props = (name: string) => view.root.find(node => (node.type as unknown) === name).props;
+  await act(async () => props('Dashboard').onOpenCards('visa'));
+  expect(props('CreditCards').initialCardId).toBe('visa');
+  expect(await pressBack()).toBe(true);
+  await press('Tarjetas');
+  expect(props('CreditCards').initialCardId).toBeUndefined();
+  expect(await pressBack()).toBe(true);
+  await act(async () => props('Dashboard').onAddAccount());
+  expect(has('DebitCards')).toBe(true);
+});
+
 test('«Tarjetas» opens Credit, and changing to Debit replaces it instead of adding a step to Back', async () => {
   const screen = (name: string) => view.root.find(node => (node.type as unknown) === name).props;
   await press('Movimientos');

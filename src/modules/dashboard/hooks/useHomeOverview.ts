@@ -1,63 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import type { DashboardSummary } from '../types/DashboardSummary';
-import {
-  getEmptyDashboardSummary,
-  getDashboardSummaryFromDb,
-} from '../useCases/getDashboardSummary';
+import { getHomeOverview, type HomeOverview } from '../useCases/getHomeOverview';
 
-type UseDashboardSummaryResult = {
-  summary: DashboardSummary;
-  loading: boolean;
-  error: string | undefined;
-};
+type HomeOverviewState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; overview: HomeOverview };
 
 /**
- * Reactively loads the dashboard summary from SQLite whenever
- * `database` becomes available or `refreshKey` changes (e.g. after
- * financial data is changed or deleted).
- *
- * Uses an empty local summary while the database is not yet ready.
+ * Loads Home when `database` opens and again when `refreshKey` changes. There are no figures until the first read ends,
+ * so the screen cannot show a zero that is not real. A refresh keeps the previous figures; if it fails, they are removed.
  */
-export function useDashboardSummary(
+export function useHomeOverview(
   database: SmartFinSQLiteDatabase | undefined,
   refreshKey: number,
-): UseDashboardSummaryResult {
-  const [summary, setSummary] = useState<DashboardSummary>(() => getEmptyDashboardSummary());
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+): HomeOverviewState & { retry: () => void } {
+  const [state, setState] = useState<HomeOverviewState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!database) {
-      return;
-    }
-
+    if (!database) return undefined;
     let cancelled = false;
-    setLoading(true);
-    setError(undefined);
+    getHomeOverview(database).then(
+      overview => { if (!cancelled) setState({ status: 'ready', overview }); },
+      () => { if (!cancelled) setState({ status: 'error' }); },
+    );
+    return () => { cancelled = true; };
+  }, [attempt, database, refreshKey]);
 
-    getDashboardSummaryFromDb(database)
-      .then(result => {
-        if (!cancelled) {
-          setSummary(result);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setError('No se pudo cargar el resumen financiero.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt(current => current + 1);
+  }, []);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [database, refreshKey]);
-
-  return { summary, loading, error };
+  return { ...state, retry };
 }

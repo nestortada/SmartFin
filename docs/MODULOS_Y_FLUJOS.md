@@ -22,7 +22,8 @@
 Archivos centrales:
 
 - `src/modules/dashboard/useCases/getDashboardSummary.ts`
-- `src/modules/dashboard/hooks/useDashboardSummary.ts`
+- `src/modules/dashboard/useCases/getHomeOverview.ts`
+- `src/modules/dashboard/hooks/useHomeOverview.ts`
 - `src/modules/dashboard/ui/DashboardScreen.tsx`
 
 Fórmulas:
