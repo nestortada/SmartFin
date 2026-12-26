@@ -24,7 +24,7 @@ test.each([['with accounts', true], ['without any account', false]])('Â«AgregarÂ
     const form = view.root.findByType(AddTransactionModal).props;
     expect(form.visible).toBe(true);
     expect([form.newAccount, form.newCategory, form.newAmount]).toEqual([withAccounts ? 'bank' : '', 'fun', '']);
-    expect(consumed).toHaveBeenCalled();
+    expect(consumed).toHaveBeenCalledTimes(1);
   } finally {
     await act(async () => view.unmount());
     f.native.close();

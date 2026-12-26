@@ -127,6 +127,10 @@ test('«Tarjetas» opens Credit, and changing to Debit replaces it instead of ad
   expect(bar().props.activeTab).toBe('cards');
   await press('Tarjetas'); // Already there: it does not jump to Credit.
   expect(has('DebitCards')).toBe(true);
+  expect(await pressBack()).toBe(true);
+  expect(has('Transactions')).toBe(true);
+  await press('Tarjetas');
+  await act(async () => screen('CreditCards').onOpenDebitCards());
   await act(async () => screen('DebitCards').onOpenCreditCards());
   expect(has('CreditCards')).toBe(true);
   expect(await pressBack()).toBe(true);
