@@ -219,7 +219,7 @@ test.each(writes)('after an unconfirmed write, %s writes nothing and says why; w
 });
 
 // Statements without a transaction: SQLite answers for each one, and there is no separate COMMIT to lose.
-const withoutTransaction = ['the category of a movement', 'a category created from the form', 'the category form'];
+const withoutTransaction = ['the category of a movement'];
 test.each(writes.filter(([name]) => !withoutTransaction.includes(name)))('when the COMMIT of %s is lost, the row is saved and the whole app stops writing', async (name, screen, write) => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);

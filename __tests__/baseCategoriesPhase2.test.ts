@@ -6,6 +6,8 @@ jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), open
 import { realSQLite } from './helpers/realSQLite';
 import { FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
+import { manageSQLiteDatabase, sqliteConnectionState } from '../src/database/managedSQLite';
+import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { SHARED_LOSS_SCHEMA } from '../src/modules/transactions/database/sharedLossSchema';
 import { SHARED_EXPENSE_INDEXES, SHARED_EXPENSE_SCHEMA, SHARED_EXPENSE_TRIGGERS } from '../src/modules/transactions/database/sharedExpenseSchema';
@@ -21,6 +23,8 @@ import { createSqliteAccountRepository } from '../src/modules/accounts/repositor
 import { createSqliteTransactionRepository } from '../src/modules/transactions/repositories/sqliteTransactionRepository';
 import { createSqliteCreditCardRepository } from '../src/modules/creditCards/repositories/sqliteCreditCardRepository';
 import { saveManualTransaction } from '../src/modules/transactions/useCases/saveManualTransaction';
+import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
+import type { AiCommandPlan } from '../src/modules/transactions/types';
 import { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 
 beforeEach(() => { jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] }); jest.setSystemTime(FINANCIAL_TEST_DATE); });
@@ -233,6 +237,70 @@ test('tryEnsureBaseCategories reports a failure instead of throwing, so opening 
   try {
     await expect(tryEnsureBaseCategories(f.categories)).resolves.toBe(true);
     expect(f.ids('categories')).toEqual(BASE_IDS);
+  } finally { f.native.close(); }
+});
+
+// A seeding that fails halfway must leave the table empty, because the next launch only recreates the
+// base set on an empty table. Every write of the seeding, before and after it runs.
+test.each(BASE_CATEGORIES.flatMap((category, index) => (['before', 'after'] as const).map(phase => [phase, category.name, index + 1] as const)))(
+  'a seeding that fails %s saving «%s» creates nothing, and the next launch creates the whole base set',
+  async (phase, _name, write) => {
+    const f = await freshInstall();
+    try {
+      const revision = () => f.query('SELECT * FROM financial_data_revision;').rows.raw();
+      const before = revision();
+      f.resetTrace();
+      f.injectFault({ phase, write });
+      await expect(tryEnsureBaseCategories(f.categories)).resolves.toBe(false);
+      expect(f.trace.find(entry => entry.outcome.startsWith('injected'))!.values[0]).toBe(BASE_CATEGORIES[write - 1]!.id);
+      expect(f.ids('categories')).toEqual([]);
+      expect(revision()).toEqual(before);
+      await expect(tryEnsureBaseCategories(f.categories)).resolves.toBe(true);
+      expect(f.categoryRows()).toEqual(EXPECTED_BASE_ROWS);
+      expect(f.integrity()).toEqual(CLEAN);
+    } finally { f.native.close(); }
+  },
+);
+
+// Simulated in Node, not Android evidence: everything was saved, but the COMMIT reports an error. That connection is not used again and the next launch
+// finds the whole set. Known limit: the app opens with that connection, so it does not read until it is restarted.
+test('a seeding whose COMMIT reports an error after saving closes its connection to new work, and the next launch writes nothing', async () => {
+  const f = await freshInstall();
+  try {
+    const connection = manageSQLiteDatabase({
+      ...f.database,
+      transaction: async (operation: Parameters<SmartFinSQLiteDatabase['transaction']>[0]) => {
+        await f.database.transaction(operation);
+        throw new Error('error while trying to commit: lost receipt');
+      },
+    } as unknown as SmartFinSQLiteDatabase);
+    await expect(tryEnsureBaseCategories(createSqliteCategoryRepository(connection))).resolves.toBe(false);
+    expect(sqliteConnectionState(connection)?.status).toBe('quarantined');
+    await expect(createSqliteCategoryRepository(connection).getCategories()).rejects.toThrow('not usable');
+    expect(f.categoryRows()).toEqual(EXPECTED_BASE_ROWS);
+    expect(await ensureBaseCategories(f.categories)).toEqual([]);
+  } finally { f.native.close(); }
+});
+
+// The assistant saves categories inside the transaction of its plan: no second BEGIN, and a later failure reverts them.
+test.each([[undefined, 'COMMIT'], ['missing', 'ROLLBACK']])('categories saved by an assistant plan (later failure: %s) end with its single %s', async (missing, end) => {
+  const f = await freshInstall();
+  try {
+    await ensureBaseCategories(f.categories);
+    const before = f.categoryRows();
+    f.resetTrace();
+    const plan = { version: 1, answeredFields: [], summary: 'Crear y editar', actions: [
+      { id: 'create', entity: 'category', operation: 'create', fields: { name: 'Mascotas', type: 'expense', color: '#123456' } },
+      { id: 'edit', entity: 'category', operation: 'update', targetId: 'category-food', fields: { name: 'Comida' } },
+      ...(missing ? [{ id: 'fail', entity: 'category', operation: 'delete', targetId: missing, fields: {} }] : []),
+    ] } as unknown as AiCommandPlan;
+    const failure = await rejection(executeAiCommandPlan(f.database, 'draft', plan));
+    expect(failure === undefined).toBe(missing === undefined);
+    expect(f.trace.map(entry => entry.sql.trim().split(/[ ;]/)[0]).filter(word => /^(BEGIN|COMMIT|ROLLBACK)$/.test(word!))).toEqual(['BEGIN', end]);
+    // Both writes ran before the end, so the rollback had something to revert.
+    expect(f.trace.filter(entry => entry.sql.includes('INTO categories') && entry.executed)).toHaveLength(2);
+    if (missing) expect(f.categoryRows()).toEqual(before);
+    else expect(f.categoryRows().map(row => row.name)).toEqual(expect.arrayContaining(['Mascotas', 'Comida']));
   } finally { f.native.close(); }
 });
 
