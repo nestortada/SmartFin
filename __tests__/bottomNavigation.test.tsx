@@ -4,6 +4,9 @@ import React from 'react';
 import * as ReactNative from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { BottomNavigation, GlassSurface } from '../src/shared/components';
+import { Icon } from '../src/shared/components/Icon';
+import { colors } from '../src/shared/theme';
+import { contrastRatio } from './helpers/contrast';
 
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 
@@ -11,11 +14,11 @@ const original = ReactNative.Dimensions.get('window');
 afterEach(() => ReactNative.Dimensions.set({ window: original }));
 
 const NAMES = ['Inicio', 'Movimientos', 'Agregar movimiento', 'Tarjetas', 'Más'];
-async function render(width: number, fontScale: number, moreMenuVisible = false) {
+async function render(width: number, fontScale: number, moreMenuVisible = false, colorScheme: 'light' | 'dark' = 'light') {
   ReactNative.Dimensions.set({ window: { width, fontScale, height: 800, scale: 2 } });
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<BottomNavigation activeTab="cards" bottomInset={0} colorScheme="light" moreMenuVisible={moreMenuVisible}
+    view = create(<BottomNavigation activeTab="cards" bottomInset={0} colorScheme={colorScheme} moreMenuVisible={moreMenuVisible}
       onAdd={jest.fn()} onMoreActionPress={jest.fn()} onMoreMenuVisibleChange={jest.fn()} onTabPress={jest.fn()} />);
   });
   return view;
@@ -30,6 +33,22 @@ test.each([[360, 1, true], [411, 1.3, true], [360, 1.3, false], [411, 2, false],
       .toEqual(shown ? ['Inicio', 'Movimientos', 'Tarjetas', 'Más'] : []);
     await act(async () => view.unmount());
   });
+
+test.each(['light', 'dark'] as const)('%s: without names, the active tab alone stands out from the bar', async scheme => {
+  const view = await render(411, 2, false, scheme);
+  const tabs = view.root.findAllByType(Icon).filter(icon => icon.props.name !== 'add').map(icon => ({
+    background: ReactNative.StyleSheet.flatten(icon.parent!.props.style).backgroundColor as string | undefined,
+    icon: colors[scheme][icon.props.color as 'primary' | undefined ?? 'onSurface'],
+    name: icon.props.name,
+  }));
+  expect(tabs.filter(tab => tab.background).map(tab => tab.name)).toEqual(['credit-card']);
+  const active = tabs.find(tab => tab.background)!;
+  for (const backdrop of ['#000000', '#ffffff']) {
+    expect(contrastRatio(active.background!, colors[scheme].glass, backdrop)).toBeGreaterThanOrEqual(3);
+  }
+  expect(contrastRatio(active.icon, active.background!)).toBeGreaterThanOrEqual(3);
+  await act(async () => view.unmount());
+});
 
 test('the menu is a second glass surface next to the bar, never on top of it', async () => {
   const view = await render(411, 1, true);
