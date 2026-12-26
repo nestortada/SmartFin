@@ -1,3 +1,4 @@
+import { runSQLiteTransaction } from '../../../database/atomicSQLite';
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import {
   readString,
@@ -32,68 +33,72 @@ export function createSqliteCategoryRepository(
     deleteCategoryAndReassign: async (categoryId, fallbackCategoryId) => {
       const updatedAt = new Date().toISOString();
 
-      await database.executeSql(
-        `UPDATE transactions
-        SET subcategory_id = NULL, updated_at = ?
-        WHERE subcategory_id IN (
-          SELECT id FROM subcategories WHERE category_id = ?
-        );`,
-        [updatedAt, categoryId],
-      );
-      await database.executeSql(
-        `UPDATE transaction_splits
-        SET subcategory_id = NULL, updated_at = ?
-        WHERE subcategory_id IN (
-          SELECT id FROM subcategories WHERE category_id = ?
-        );`,
-        [updatedAt, categoryId],
-      );
-      await database.executeSql(
-        `UPDATE merchant_mappings
-        SET subcategory_id = NULL, updated_at = ?
-        WHERE subcategory_id IN (
-          SELECT id FROM subcategories WHERE category_id = ?
-        );`,
-        [updatedAt, categoryId],
-      );
-      await database.executeSql(
-        `UPDATE recurring_subscriptions
-        SET subcategory_id = NULL, updated_at = ?
-        WHERE subcategory_id IN (
-          SELECT id FROM subcategories WHERE category_id = ?
-        );`,
-        [updatedAt, categoryId],
-      );
+      // One transaction, or part of the caller's: the AI plan already runs inside its own.
+      await runSQLiteTransaction(database, function* () {
+        yield {
+          sql: `UPDATE transactions
+          SET subcategory_id = NULL, updated_at = ?
+          WHERE subcategory_id IN (
+            SELECT id FROM subcategories WHERE category_id = ?
+          );`,
+          values: [updatedAt, categoryId],
+        };
+        yield {
+          sql: `UPDATE transaction_splits
+          SET subcategory_id = NULL, updated_at = ?
+          WHERE subcategory_id IN (
+            SELECT id FROM subcategories WHERE category_id = ?
+          );`,
+          values: [updatedAt, categoryId],
+        };
+        yield {
+          sql: `UPDATE merchant_mappings
+          SET subcategory_id = NULL, updated_at = ?
+          WHERE subcategory_id IN (
+            SELECT id FROM subcategories WHERE category_id = ?
+          );`,
+          values: [updatedAt, categoryId],
+        };
+        yield {
+          sql: `UPDATE recurring_subscriptions
+          SET subcategory_id = NULL, updated_at = ?
+          WHERE subcategory_id IN (
+            SELECT id FROM subcategories WHERE category_id = ?
+          );`,
+          values: [updatedAt, categoryId],
+        };
 
-      await database.executeSql(
-        'UPDATE transactions SET category_id = ?, updated_at = ? WHERE category_id = ?;',
-        [fallbackCategoryId, updatedAt, categoryId],
-      );
-      await database.executeSql(
-        'UPDATE transaction_splits SET category_id = ?, updated_at = ? WHERE category_id = ?;',
-        [fallbackCategoryId, updatedAt, categoryId],
-      );
-      await database.executeSql(
-        'UPDATE merchant_mappings SET category_id = ?, updated_at = ? WHERE category_id = ?;',
-        [fallbackCategoryId, updatedAt, categoryId],
-      );
-      await database.executeSql(
-        'UPDATE envelopes SET category_id = ?, updated_at = ? WHERE category_id = ?;',
-        [fallbackCategoryId, updatedAt, categoryId],
-      );
-      await database.executeSql(
-        'UPDATE recurring_subscriptions SET category_id = ?, updated_at = ? WHERE category_id = ?;',
-        [fallbackCategoryId, updatedAt, categoryId],
-      );
+        yield {
+          sql: 'UPDATE transactions SET category_id = ?, updated_at = ? WHERE category_id = ?;',
+          values: [fallbackCategoryId, updatedAt, categoryId],
+        };
+        yield {
+          sql: 'UPDATE transaction_splits SET category_id = ?, updated_at = ? WHERE category_id = ?;',
+          values: [fallbackCategoryId, updatedAt, categoryId],
+        };
+        yield {
+          sql: 'UPDATE merchant_mappings SET category_id = ?, updated_at = ? WHERE category_id = ?;',
+          values: [fallbackCategoryId, updatedAt, categoryId],
+        };
+        yield {
+          sql: 'UPDATE envelopes SET category_id = ?, updated_at = ? WHERE category_id = ?;',
+          values: [fallbackCategoryId, updatedAt, categoryId],
+        };
+        yield {
+          sql: 'UPDATE recurring_subscriptions SET category_id = ?, updated_at = ? WHERE category_id = ?;',
+          values: [fallbackCategoryId, updatedAt, categoryId],
+        };
 
-      await database.executeSql(
-        'DELETE FROM subcategories WHERE category_id = ?;',
-        [categoryId],
-      );
-      await database.executeSql(
-        'DELETE FROM categories WHERE id = ?;',
-        [categoryId],
-      );
+        yield {
+          sql: 'DELETE FROM subcategories WHERE category_id = ?;',
+          values: [categoryId],
+        };
+        yield {
+          sql: 'DELETE FROM categories WHERE id = ?;',
+          values: [categoryId],
+        };
+        return undefined;
+      });
     },
     getCategories: async () => {
       const [resultSet] = await database.executeSql(

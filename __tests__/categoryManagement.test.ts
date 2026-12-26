@@ -123,13 +123,15 @@ test('deletes a category by reassigning its references to Otros', async () => {
 test('sqlite category repository clears related subcategory references before deleting a category', async () => {
   const statements: string[] = [];
   const values: unknown[][] = [];
-  const database = {
-    executeSql: jest.fn(async (statement: string, params?: unknown[]) => {
+  const transaction = {
+    executeSql: (statement: string, params: unknown[], callback: (tx: unknown, result: ResultSet) => void) => {
       statements.push(statement.replace(/\s+/g, ' ').trim());
-      values.push(params ?? []);
-
-      return [{ rows: { item: () => undefined, length: 0, raw: () => [] } } as unknown as ResultSet];
-    }),
+      values.push(params);
+      callback(transaction, { rows: { item: () => undefined, length: 0, raw: () => [] } } as unknown as ResultSet);
+    },
+  };
+  const database = {
+    transaction: async (operation: (tx: unknown) => void) => operation(transaction),
   } as unknown as SmartFinSQLiteDatabase;
   const repository = createSqliteCategoryRepository(database);
 
