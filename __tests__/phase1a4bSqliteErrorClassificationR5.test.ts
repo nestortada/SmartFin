@@ -24,6 +24,7 @@ import {
 } from '../src/modules/transactions/database/sharedExpenseSchema';
 import { INSTALLMENT_HISTORY_SCHEMA } from '../src/modules/creditCards/database/installmentHistorySchema';
 import { errorClass, missingTableName, runPhase1A3BFlows } from '../scripts/phase1a4b/phase1a3bProbes';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 
 const fs = require('node:fs') as { readFileSync: (path: string, encoding: 'utf8') => string };
 const crypto = require('node:crypto') as { createHash: (name: string) => { update: (value: string) => { digest: (encoding: 'hex') => string } } };
@@ -432,7 +433,8 @@ async function nodeFlows(spelling: Spelling) {
   } finally { sql.native.close(); }
 }
 
-const reference = () => (JSON.parse(fs.readFileSync('docs/validacion-fase1a4b/node/results.json', 'utf8')) as { phase1a3b: { flows: Record<string, unknown> } }).phase1a3b.flows;
+// C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the record.
+const reference = () => referenceWithC6((JSON.parse(fs.readFileSync('docs/validacion-fase1a4b/node/results.json', 'utf8')) as { phase1a3b: { flows: Record<string, unknown> } }).phase1a3b.flows);
 
 describe.each(['node', 'api24', 'api35', 'aosp35'] as const)('phase 1a.4B r5 — v4-v5-flows with the %s spelling', spelling => {
   let run: Awaited<ReturnType<typeof nodeFlows>>;

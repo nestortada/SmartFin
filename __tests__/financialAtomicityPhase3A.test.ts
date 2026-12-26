@@ -1,6 +1,7 @@
 import { PARTIAL_PAYMENT_WHOLE_PESOS_MESSAGE, registerCreditCardPayment, reconcileCreditCardTransactions, type RegisterCreditCardPaymentParams } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { registerCreditCardPayment as historicalPayment } from './helpers/phase0CreditCardPayment';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 import { financialState, requireIntegralRollback, type FinancialState } from './helpers/financialState';
 import { SQLiteCommandFailure, runSharedSQLiteTransaction } from '../src/database/atomicSQLite';
 import { createSqliteAccountRepository } from '../src/modules/accounts/repositories/sqliteAccountRepository';
@@ -80,7 +81,8 @@ test('mandatory financial scenario and full successful historical equivalence', 
     for (const row of state.tables.transactions!) serialized = serialized.split(String(row.id)).join(`generated-${row.type}`);
     return JSON.parse(serialized) as unknown;
   };
-  expect(normalize(current.after)).toEqual(normalize(historical.after));
+  // C6: the frozen payment stores no civil date; it is the only approved difference.
+  expect(normalize(current.after)).toEqual(referenceWithC6(normalize(historical.after)));
   evidence.mandatoryScenario = { before: current.before, after: current.after, value: current.value, historicalEquivalence: true };
 });
 test('reproduced old debit without payment now rolls back completely', async () => {

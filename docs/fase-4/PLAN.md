@@ -44,7 +44,7 @@ esquema, parches del driver, iOS, y migrar la UI a Jetpack Compose.
 | **D-U10** Cuenta propuesta | Al registrar un movimiento se propone la última cuenta usada, siempre visible en «Pagas con». Nunca se propone una eliminada | Aprobada (2026-12-23) |
 | **D-U11** Regla automática | Opción 2 de §2.2: desactivada por defecto y solo para próximos movimientos. Solo propone; nunca reemplaza una categoría elegida | Aprobada (2026-12-23) |
 | **D-U12** Extractos de tarjeta (**cambio contable aprobado**) | Opción B: el extracto se deriva de los movimientos al leer, sin migración ni reescritura de filas. Los pagos cubren primero el extracto más antiguo; el sobrante reduce el ciclo abierto en que se hizo el pago y lo que lo exceda solo baja la deuda, sin adelantar cuotas. La compra del día del corte entra en el ciclo que cierra. Deuda, saldos y patrimonio no cambian | Reglas aprobadas (2026-12-26). Diseño e implementación pendientes de aprobación |
-| **D-U13** Fecha de los pagos, C6 (**cambio contable aprobado**) | Los pagos de tarjeta nuevos guardan su fecha civil de `America/Bogota`; antes, desde las 19:00 contaban al día siguiente. Los antiguos no se reescriben | Aprobada (2026-12-26) |
+| **D-U13** Fecha de los pagos, C6 (**cambio contable aprobado**) | Los pagos de tarjeta nuevos guardan su fecha civil de `America/Bogota`; antes, desde las 19:00 contaban al día siguiente. Su hora queda al minuto, sin segundos. Los antiguos no se reescriben | Aprobada (2026-12-26) |
 
 ### 2.1 Cambios observables: antes y después
 
