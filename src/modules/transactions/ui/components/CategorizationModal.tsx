@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useWriteGuard } from '../../../../shared/hooks';
 
 import type { Category } from '../../../categories/types';
 import type { Transaction } from '../../types';
@@ -82,6 +83,8 @@ export function CategorizationModal({
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>();
   const [newCatName, setNewCatName] = useState('');
   const [selectedColor, setSelectedColor] = useState(paletteColors[0] ?? '#cdbdff');
+  const guard = useWriteGuard();
+  const close = () => guard.leave(selectedCategoryId !== tx?.categoryId || applyToFuture || newCatName.trim() !== '', onClose);
   const isIncome = Boolean(tx && (tx.direction === 'inflow' || tx.type === 'income'));
   const compatibleCategories = useMemo(
     () => categories.filter(category => isIncome ? category.type === 'income' : category.type !== 'income'),
@@ -221,7 +224,7 @@ export function CategorizationModal({
   };
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="slide" onRequestClose={close} transparent visible={visible}>
       <View style={styles.modalOverlay}>
         <View
           style={[
@@ -235,7 +238,7 @@ export function CategorizationModal({
           <View style={styles.modalHeader}>
             <View style={styles.headerIndicator} />
             <Pressable
-              onPress={onClose}
+              onPress={close}
               style={[styles.closeButton, { backgroundColor: themeColors.card }]}>
               <Text style={[styles.closeText, { color: themeColors.text }]}>x</Text>
             </Pressable>

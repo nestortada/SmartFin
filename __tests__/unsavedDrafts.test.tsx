@@ -1,7 +1,7 @@
 // Stage 4.5 (docs/fase-4/PLAN.md): closing a form asks only when the person typed something, and does nothing while a
 // save runs. Real screens on real SQLite in Node, synthetic data; Android Back reaches a modal through onRequestClose.
 import React from 'react';
-import { Alert, Modal, TextInput } from 'react-native';
+import { Alert, Modal, Switch, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { DebitCardsScreen } from '../src/modules/accounts/ui/DebitCardsScreen';
 import { DebitCardFormModal } from '../src/modules/accounts/ui/components/DebitCardFormModal';
@@ -11,8 +11,10 @@ import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/Cre
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import { SecuritySection } from '../src/modules/settings/ui/components/SecuritySection';
+import { AiAssistantSection } from '../src/modules/settings/ui/components/AiAssistantSection';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
+import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
 import { InstallmentPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { createWriteGuard, ScreenNavigationContext, WriteGuardContext, type ScreenNavigation } from '../src/shared/hooks';
@@ -62,6 +64,15 @@ const forms: [name: string, screen: 'movements' | 'credit' | 'debit', form: (vie
         await press(edit, 'onEditTransaction', props.tx);
       },
       type: () => root.props.setNewNotes('otra nota'),
+    };
+  }],
+  ['the category of a movement', 'movements', view => {
+    const root = view.root.findByType(CategorizationModal);
+    const { tx } = view.root.findAllByType(TransactionCard)[0]!.props;
+    return {
+      root,
+      open: () => press(view.root.findAllByType(TransactionCard)[0]!, 'onPress', tx),
+      type: () => root.findByType(Switch).props.onValueChange(true),
     };
   }],
   ['the installments', 'movements', view => {
@@ -135,9 +146,10 @@ test('creating a card from a new movement keeps its date and its draft', async (
   } finally { await act(async () => view.unmount()); f.native.close(); }
 });
 
-test('a PIN being typed counts as a draft of the settings screen', async () => {
-  let screen: { current: ScreenNavigation } | undefined;
-  const host = { register: (value?: { current: ScreenNavigation }) => { screen = value; }, setBarHidden: () => undefined };
+test('a PIN or a Gemini key being typed counts as a draft of the settings screen', async () => {
+  const screens: { current: ScreenNavigation }[] = [];
+  const host = { register: (value: { current: ScreenNavigation }) => { screens.push(value); return () => undefined; }, setBarHidden: () => undefined };
+  const hasDraft = () => screens.some(screen => screen.current.hasDraft);
   let view!: ReactTestRenderer;
   const noop = async () => undefined;
   await act(async () => {
@@ -145,15 +157,22 @@ test('a PIN being typed counts as a draft of the settings screen', async () => {
       <WriteGuardContext.Provider value={createWriteGuard()}><ScreenNavigationContext.Provider value={host}>
         <SecuritySection biometricsEnabled={false} localCredentialEnabled={false} palette={{} as never}
           onSaveCredential={noop} onToggleBiometrics={noop} onToggleLocalCredential={noop} />
+        <AiAssistantSection aiEnabled={false} onAiConsentChange={noop} palette={{} as never} />
       </ScreenNavigationContext.Provider></WriteGuardContext.Provider>,
     );
   });
-  expect(screen?.current.hasDraft).toBe(false);
-  const button = view.root.findAll(node => [node.props.children].flat().includes('Crear PIN'))[0]!;
+  expect(hasDraft()).toBe(false);
+  const button = view.root.findAll(node => [node.props?.children].flat().includes('Crear PIN'))[0]!;
   let node = button;
   while (!node.props.onPress) node = node.parent!;
   await press(node, 'onPress');
-  await act(async () => view.root.findByType(TextInput).props.onChangeText('12'));
-  expect(screen?.current.hasDraft).toBe(true);
+  const type = (label: string, text: string) => act(async () => view.root.findAllByType(TextInput)
+    .find(input => input.props.placeholder.startsWith(label))!.props.onChangeText(text));
+  await type('Minimo', '12');
+  expect(hasDraft()).toBe(true);
+  await type('Minimo', '');
+  expect(hasDraft()).toBe(false);
+  await type('Pega', 'clave');
+  expect(hasDraft()).toBe(true);
   await act(async () => view.unmount());
 });

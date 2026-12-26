@@ -198,7 +198,7 @@ test('permission is requested only by explicit action and failed reminders retai
 test('Back steps from overlay to detail to list, waits for a save and hides the bar outside the list', async () => {
   const screen: { current?: { current: { back?: () => boolean } } } = {};
   const setBarHidden = jest.fn();
-  const f = await setup({ register: value => { screen.current = value; }, setBarHidden });
+  const f = await setup({ register: value => { screen.current = value; return () => undefined; }, setBarHidden });
   const back = async () => {
     let handled: boolean | undefined;
     await act(async () => { handled = screen.current?.current.back?.(); });

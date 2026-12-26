@@ -500,6 +500,7 @@ function QuestionCard({
   remaining: number;
 }) {
   const [custom, setCustom] = useState('');
+  useScreenNavigation({ hasDraft: custom.trim() !== '' });
   const customColor = question.field === 'color' ? resolveNamedColor(custom) : undefined;
   return (
     <View style={[styles.questionCard, { backgroundColor: palette.card, borderColor: palette.primary }]}>

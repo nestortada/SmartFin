@@ -85,9 +85,12 @@ export function AppNavigator() {
   const route = stack[stack.length - 1]!;
   const [moreMenuVisible, setMoreMenuVisible] = useState(false);
   const [barHidden, setBarHidden] = useState(false);
-  const activeScreen = useRef<{ current: ScreenNavigation } | undefined>(undefined);
+  const activeScreen = useRef(new Set<{ current: ScreenNavigation }>());
   const screenHost = useMemo(() => ({
-    register: (screen: { current: ScreenNavigation } | undefined) => { activeScreen.current = screen; },
+    register: (screen: { current: ScreenNavigation }) => {
+      activeScreen.current.add(screen);
+      return () => { activeScreen.current.delete(screen); };
+    },
     setBarHidden,
   }), []);
   const insets = useSafeAreaInsets();
@@ -478,7 +481,7 @@ export function AppNavigator() {
   const goBack = useCallback(() => setStack(closeRoute), []);
 
   // The ways out that the person chooses: Back, the arrow of a screen and the bar.
-  const leave = useCallback((exit: () => void) => writeGuard.leave(activeScreen.current?.current.hasDraft ?? false, exit), []);
+  const leave = useCallback((exit: () => void) => writeGuard.leave([...activeScreen.current].some(screen => screen.current.hasDraft), exit), []);
   const handleBack = useCallback(() => leave(goBack), [goBack, leave]);
 
   // The menu belongs to the visible bar: it does not outlive a change of screen nor stay open behind a hidden bar.
@@ -489,7 +492,7 @@ export function AppNavigator() {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (writeGuard.isRunning()) return true;
       if (moreMenuVisible) setMoreMenuVisible(false);
-      else if (activeScreen.current?.current.back?.()) return true;
+      else if ([...activeScreen.current].some(screen => screen.current.back?.())) return true;
       else if (stack.length > 1) handleBack();
       else return false; // Only Home leaves the app.
       return true;

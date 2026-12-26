@@ -8,7 +8,8 @@ export type ScreenNavigation = {
 };
 
 type ScreenNavigationHost = {
-  register: (screen: { current: ScreenNavigation } | undefined) => void;
+  /** A screen may register more than once, such as each section of Settings with its own draft. Returns the removal. */
+  register: (screen: { current: ScreenNavigation }) => () => void;
   setBarHidden: (hidden: boolean) => void;
 };
 
@@ -20,10 +21,7 @@ export function useScreenNavigation(screen: ScreenNavigation, barHidden = false)
   const host = useContext(ScreenNavigationContext);
   const current = useRef(screen);
   current.current = screen;
-  useEffect(() => {
-    host?.register(current);
-    return () => host?.register(undefined);
-  }, [host]);
+  useEffect(() => host?.register(current), [host]);
   useLayoutEffect(() => {
     host?.setBarHidden(barHidden);
     return () => host?.setBarHidden(false);
