@@ -2,7 +2,7 @@ import { PRIMARY_CURRENCY, type ISODateString } from '../../../shared/types';
 import type { Account } from '../../accounts';
 import type { SqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
 import type { Transaction } from '../../transactions';
-import { bogotaCalendarDate, transactionDateKey } from '../../../shared/utils/transactionDate';
+import { bogotaCalendarDate, encodeTransactionDate, parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
 import { addCopAmounts, differenceOfCopSums, toExactCopCents } from '../../../shared/utils/exactCopCents';
 import type { SqliteTransactionRepository } from '../../transactions/repositories/sqliteTransactionRepository';
 import { readCurrentManualTransaction } from '../../transactions/repositories/sqliteTransactionRepository';
@@ -593,7 +593,8 @@ export async function registerCreditCardPaymentInScope({
     amount: paidAmount,
     createdAt: now,
     currency: card.currency,
-    date: now,
+    // C6: the civil day in Colombia; the UTC day is already the next one from 19:00.
+    ...encodeTransactionDate(parseTransactionDate(now)),
     description: `Pago de tarjeta de credito - ${card.name}`,
     direction: 'outflow',
     merchantName: card.name,

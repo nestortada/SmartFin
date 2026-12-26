@@ -30,6 +30,7 @@ jest.mock('../src/shared/utils/copAmountValidation', () => ({
   requireInstallmentCountWithinCents: () => undefined,
 }));
 import { copText } from './helpers/copText';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 import { InjectedSQLiteFailure, realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
@@ -352,7 +353,8 @@ const sha256 = (file: string) => createHash('sha256').update(fs.readFileSync(fil
 const historical = (name: keyof typeof HISTORICAL) => {
   const recorded = JSON.parse(fs.readFileSync(HISTORICAL[name], 'utf8')) as Record<string, unknown>;
   delete recorded.runtime;
-  return recorded;
+  // C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ. 6B.3 records no row of them.
+  return name === 'phase6b3' ? recorded : referenceWithC6(recorded);
 };
 
 let first: Awaited<ReturnType<typeof campaigns>>;
@@ -662,7 +664,7 @@ describe('6B.3 probes on the current code', () => {
 
 describe('evidence references', () => {
   test('r2 keeps every r1 part identical; it only adds phase1a2', () => {
-    const r1 = JSON.parse(fs.readFileSync(R1_REFERENCE, 'utf8')) as Record<string, unknown>;
+    const r1 = referenceWithC6(JSON.parse(fs.readFileSync(R1_REFERENCE, 'utf8')) as Record<string, unknown>); // C6
     const inventory = JSON.parse(fs.readFileSync('docs/validacion-fase1a4a/authorization/inputs.sha256.json', 'utf8')) as
       { sources: Record<string, string> };
     expect(sha256(R1_REFERENCE)).toBe(inventory.sources[R1_REFERENCE]);
@@ -685,7 +687,8 @@ describe('evidence references', () => {
       fs.writeFileSync('docs/validacion-fase1a4a/r2/node/phase1a2-differences.json', JSON.stringify(report, null, 2) + '\n');
     }
     const recorded = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as Record<string, unknown>;
-    expect({ ...recorded, runtime: undefined }).toEqual({ ...first, runtime: undefined });
+    // C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the record.
+    expect({ ...referenceWithC6(recorded), runtime: undefined }).toEqual({ ...first, runtime: undefined });
   }, 600000);
 });
 const historical1a2Probe = (name: string) => (historical('phase1a2') as { probes: Record<string, unknown> }).probes[name];

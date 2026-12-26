@@ -19,6 +19,7 @@ import {
   checkPhase1A3AAfterRestart, PHASE1A3A_MATRICES, PHASE1A3A_PROBES, runPhase1A3AMatrix, runPhase1A3AProbe,
   runPhase1A3AUnknown, type Phase1A3AFaults,
 } from '../scripts/phase1a3a/probes';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 
 const fs = require('node:fs') as {
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -135,7 +136,8 @@ test('the campaigns are deterministic and equal the recorded Node reference', as
   // Historical evidence (1a.3A) is immutable: never rewritten from this suite.
   if (nodeProcess.env.SMARTFIN_WRITE_EVIDENCE === '1') throw Error('The 1a.3A Node reference is historical evidence');
   const recorded = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as Record<string, unknown>;
-  expect({ ...recorded, runtime: undefined }).toEqual(JSON.parse(JSON.stringify({ ...reference, runtime: undefined })));
+  // C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the record.
+  expect({ ...referenceWithC6(recorded), runtime: undefined }).toEqual(JSON.parse(JSON.stringify({ ...reference, runtime: undefined })));
 }, 120000);
 
 test('the probes reject the previous INSERT OR REPLACE repository', async () => {

@@ -47,6 +47,7 @@ import {
 } from '../scripts/phase1a4b/phase1a3bProbes';
 import { PHASE1A2_PROBES, runPhase1A2Probe } from '../scripts/phase1a2/probes';
 import { referenceWithP, runPhase1A4BRegisterWithP } from './helpers/phase1b2BPartialPayment';
+import { referenceWithC6, referenceWithC6AndEditType } from './helpers/c6CardPaymentCivilDate';
 
 const fs = require('node:fs') as {
   readFileSync: (path: string, encoding?: 'utf8') => string & Uint8Array;
@@ -250,7 +251,8 @@ async function campaigns() {
 }
 
 const sha256 = (file: string) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const r2 = () => JSON.parse(fs.readFileSync(R2_REFERENCE, 'utf8')) as Record<string, Row>;
+// C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the records.
+const r2 = () => referenceWithC6(JSON.parse(fs.readFileSync(R2_REFERENCE, 'utf8')) as Record<string, Row>);
 /** Labels M<n>/P<n> renumbered by first appearance: the same canonical form for a subset of a canonical result. */
 function relabel(value: unknown): unknown {
   const text = JSON.stringify(value);
@@ -358,8 +360,8 @@ describe('evidence reference', () => {
       fs.mkdirSync('docs/validacion-fase1a4b/node', { recursive: true });
       fs.writeFileSync(REFERENCE, JSON.stringify({ runtime: nodeProcess.version, ...first }, null, 2) + '\n');
     }
-    const recorded = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as Record<string, unknown>;
-    // 1b.2B (P): the only approved difference is the `rejections` register case; the recorded file is never rewritten.
+    const recorded = referenceWithC6AndEditType(JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as Record<string, unknown>);
+    // 1b.2B (P): besides C6 (with its editType row), the only approved difference is the `rejections` register case; the recorded file is never rewritten.
     const recorded1a4b = recorded.phase1a4b as Record<string, unknown>;
     const recordedWithP = { ...recorded, phase1a4b: { ...recorded1a4b, register: referenceWithP(recorded1a4b.register) } };
     expect({ ...recordedWithP, runtime: undefined }).toEqual({ ...first, runtime: undefined });

@@ -14,6 +14,7 @@ import {
 } from '../src/modules/transactions/database/sharedExpenseSchema';
 import { INSTALLMENT_HISTORY_SCHEMA } from '../src/modules/creditCards/database/installmentHistorySchema';
 import { errorClass, missingTableName, runPhase1A3BFlows } from '../scripts/phase1a4b/phase1a3bProbes';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 
 const fs = require('node:fs') as { readFileSync: (path: string, encoding: 'utf8') => string };
 const DEFERRED = [...SHARED_LOSS_SCHEMA, ...SHARED_EXPENSE_SCHEMA, ...SHARED_EXPENSE_INDEXES, ...SHARED_EXPENSE_TRIGGERS,
@@ -175,7 +176,8 @@ describe('phase 1a.4B r4 — v4-v5-flows on Node with the corrected class', () =
 
   test('the whole flows result equals the current 1a.4B reference (version 4 and version 5)', () => {
     const reference = JSON.parse(fs.readFileSync('docs/validacion-fase1a4b/node/results.json', 'utf8')) as { phase1a3b: { flows: unknown } };
-    expect(JSON.parse(JSON.stringify(node.result))).toEqual(reference.phase1a3b.flows);
+    // C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the record.
+    expect(JSON.parse(JSON.stringify(node.result))).toEqual(referenceWithC6(reference.phase1a3b.flows));
   });
 
   test('version 4: the stable error, rolled back, no transaction left open, state compared by the probe', () => {

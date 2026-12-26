@@ -21,7 +21,7 @@ import {
   isSystemAccount, SYSTEM_ACCOUNT_BALANCE_MESSAGE, SYSTEM_ACCOUNT_LEGACY_MESSAGE,
 } from '../../accounts/useCases/systemAccounts';
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
-import { encodeTransactionDate, transactionDateKey, type TransactionDate } from '../../../shared/utils/transactionDate';
+import { encodeTransactionDate, parseTransactionDate, transactionDateKey, type TransactionDate } from '../../../shared/utils/transactionDate';
 import { addCopAmounts } from '../../../shared/utils/exactCopCents';
 import {
   CopAmountValidationError, INVALID_COP_AMOUNT_MESSAGE, requireInstallmentCountWithinCents, requireValidCopAmountCents,
@@ -536,7 +536,11 @@ async function saveManualTransactionInScope(
   const effectiveTransactionDate = transactionDate instanceof Date
     ? transactionDate.toISOString()
     : transactionDate ?? editingTransaction?.date ?? currentDate.toISOString();
-  const dateFields = occurrence ? encodeTransactionDate(occurrence) : transactionDate !== undefined
+  // C6: a new card payment always stores its civil day in Colombia; an edit keeps the stored date fields.
+  const dateFields = occurrence ? encodeTransactionDate(occurrence)
+    : transactionType === 'creditCardPayment' && !editingTransaction
+      ? encodeTransactionDate(parseTransactionDate(effectiveTransactionDate))
+    : transactionDate !== undefined
     ? { date: effectiveTransactionDate }
     : { date: effectiveTransactionDate, ...(editingTransaction?.civilDate ? {
       civilDate: editingTransaction.civilDate, localTime: editingTransaction.localTime,

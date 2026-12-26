@@ -1,5 +1,6 @@
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { financialState } from './helpers/financialState';
+import { cardPaymentWithC6 } from './helpers/c6CardPaymentCivilDate';
 import * as previous from './helpers/phase3ACreditCardRelations';
 import * as current from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { readCreditCardReconciliationTransactions } from '../src/modules/creditCards/repositories/readCreditCardReconciliationTransactions';
@@ -41,7 +42,9 @@ function compareAllTables(left:Awaited<ReturnType<typeof financialIntegrityFixtu
    const before=table==='credit_card_statements'?fetched.filter(row=>!historicalOnlyInLeft.has(String(row.id))):fetched;
    if(before.length!==after.length)throw new Error(`Different row count: ${table}`);
    for(let index=0;index<before.length;index++){
-    const original=before[index]!;const currentRow=after[index]!;
+    const currentRow=after[index]!;
+    // C6: the new payment, and only it, stores its civil date; the frozen copy left the four fields empty.
+    const original=table==='transactions'&&leftId!==undefined&&before[index]!.id===leftId?cardPaymentWithC6(before[index]!):before[index]!;
     const keys=Object.keys(original);
     if(keys.length!==Object.keys(currentRow).length)throw new Error(`Different columns: ${table}`);
     for(const key of keys){
@@ -128,7 +131,7 @@ test.each([1000,10000,100000])('%s rows: exact complete payment/reconciliation e
    const debts=await expectExactDerived(f,reference);
    expect((await f.snapshot()).debt).toBe(debts.card);
    expect(Object.is(payment.remainingDebt,debts.card)).toBe(true);
-   expect({...payment,previousDebt:undefined,remainingDebt:undefined,transaction:{...payment.transaction,id:'$payment'}}).toEqual({...oldPayment,previousDebt:undefined,remainingDebt:undefined,transaction:{...oldPayment.transaction,id:'$payment'}});
+   expect({...payment,previousDebt:undefined,remainingDebt:undefined,transaction:{...payment.transaction,id:'$payment'}}).toEqual({...oldPayment,previousDebt:undefined,remainingDebt:undefined,transaction:{...cardPaymentWithC6(oldPayment.transaction),id:'$payment'}});
    const historical=new Set<string>();
    const statementIds=(fixture:typeof f)=>fixture.query('SELECT id FROM credit_card_statements').rows.raw().map(row=>String(row.id));
    for(const date of ['2026-09-30T23:59:59.000Z','2026-10-16T05:00:00.000Z','2026-11-01T05:00:00.000Z']){

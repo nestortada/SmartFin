@@ -26,6 +26,7 @@ import { realSQLite } from './helpers/realSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { PHASE1A2_PROBES, runPhase1A2Probe, type Phase1A2Probe } from '../scripts/phase1a2/probes';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 
 const fs = require('node:fs') as {
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -60,7 +61,8 @@ test('the probes equal the recorded historical reference field by field (never r
   if (nodeProcess.env.SMARTFIN_WRITE_EVIDENCE === '1') throw Error('The 1a.2 Node reference is historical evidence');
   const recorded = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { probes: Record<string, unknown> };
   expect(Object.keys(recorded.probes)).toEqual([...PHASE1A2_PROBES]);
-  expect(JSON.parse(JSON.stringify(results))).toEqual(recorded.probes);
+  // C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the record.
+  expect(JSON.parse(JSON.stringify(results))).toEqual(referenceWithC6(recorded.probes));
 });
 
 test('the probes agree with the jest scenarios of creditCardStatementsPhase1a2', async () => {

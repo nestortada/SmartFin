@@ -35,6 +35,7 @@ import {
 import { INSTALLMENT_HISTORY_SCHEMA } from '../src/modules/creditCards/database/installmentHistorySchema';
 import { PHASE1A4B_REGISTER_CASES, runPhase1A4BReversal, type Phase1A4BWriteCounter } from '../scripts/phase1a4b/probes';
 import { referenceWithP, runPhase1A4BRegisterWithP } from './helpers/phase1b2BPartialPayment';
+import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
 import {
   allDifferences, describeEvents, r2SchemaFacts, runEditAmountStaged, summarizeTrace, type R2RawEvent, type R2Tracer,
 } from '../scripts/phase1a4b/r2/editAmountDiagnostic';
@@ -56,7 +57,8 @@ const DEFERRED = [...SHARED_LOSS_SCHEMA, ...SHARED_EXPENSE_SCHEMA, ...SHARED_EXP
 type Row = Record<string, unknown>;
 type Sql = ReturnType<typeof realSQLite>;
 
-const reference = JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: { register: Record<string, Row>; reversal: Record<string, Row> } };
+// C6 (helpers/c6CardPaymentCivilDate.ts): only the civil fields of new card payments differ from the record.
+const reference = referenceWithC6(JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: { register: Record<string, Row>; reversal: Record<string, Row> } });
 const referenceEditAmount = reference.phase1a4b.reversal.editAmount!;
 
 /** Same start as __tests__/phase1a4bAndroidEquivalence.test.ts. */
