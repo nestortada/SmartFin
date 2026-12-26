@@ -2,7 +2,6 @@ import React from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useDashboardSummary } from '../hooks/useDashboardSummary';
@@ -60,36 +59,18 @@ type DashboardScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
   refreshKey?: number;
-  onOpenCreditCards: () => void;
-  onOpenDebitCards: () => void;
   onOpenAiAssistant: () => void;
-  onOpenSettings: () => void;
-  onOpenSubscriptions?: () => void;
-  onNavigateToTransactions: () => void;
 };
 
 export function DashboardScreen({
   activeTheme,
   database,
   refreshKey = 0,
-  onOpenCreditCards,
-  onOpenDebitCards,
   onOpenAiAssistant,
-  onOpenSettings,
-  onOpenSubscriptions,
-  onNavigateToTransactions,
 }: DashboardScreenProps) {
   const insets = useSafeAreaInsets();
   const palette = dashboardPalettes[activeTheme];
   const { summary, loading, error } = useDashboardSummary(database, refreshKey);
-
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'more') {
-      onOpenSettings();
-    } else if (tab === 'transactions') {
-      onNavigateToTransactions();
-    }
-  };
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
@@ -153,23 +134,6 @@ export function DashboardScreen({
 
         <ModuleList modules={summary.modules} palette={palette} />
       </ScrollView>
-
-      <BottomNavigation
-        activeTab="home"
-        bottomInset={insets.bottom}
-        colorScheme={activeTheme}
-        onMoreActionPress={action => {
-          if (action === 'subscriptions') { onOpenSubscriptions?.(); return; }
-          if (action === 'creditCards') {
-            onOpenCreditCards();
-          } else if (action === 'debitCards') {
-            onOpenDebitCards();
-          } else {
-            onOpenSettings();
-          }
-        }}
-        onTabPress={handleTabPress}
-      />
     </View>
   );
 }

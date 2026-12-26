@@ -31,7 +31,7 @@ async function setup() {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   let view!: ReactTestRenderer;
-  await act(async () => { view = create(<CreditCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}} onNavigateToTransactions={() => {}} onOpenDebitCards={() => {}} onOpenSettings={() => {}} />); });
+  await act(async () => { view = create(<CreditCardsScreen activeTheme="dark" database={f.database} />); });
   await act(async () => view.root.findByType(CreditCardPaymentAction).props.onPress());
   await act(async () => view.root.findByType(CreditCardPaymentModal).props.onAmountChange('100000'));
   const close = async () => { await act(async () => view.unmount()); consoleError.mockRestore(); f.native.close(); };

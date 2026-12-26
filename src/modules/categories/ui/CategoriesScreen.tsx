@@ -13,7 +13,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import type { AppTheme } from '../../settings';
 import type { Category } from '../types';
 import { createSqliteCategoryRepository } from '../repositories/sqliteCategoryRepository';
@@ -30,12 +29,6 @@ type CategoriesScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
   onNavigateBack: () => void;
-  onNavigateToHome: () => void;
-  onNavigateToTransactions: () => void;
-  onOpenCreditCards: () => void;
-  onOpenDebitCards: () => void;
-  onOpenSettings: () => void;
-  onOpenSubscriptions?: () => void;
 };
 
 type CategoryFormState = {
@@ -136,12 +129,6 @@ export function CategoriesScreen({
   activeTheme,
   database,
   onNavigateBack,
-  onNavigateToHome,
-  onNavigateToTransactions,
-  onOpenCreditCards,
-  onOpenDebitCards,
-  onOpenSettings,
-  onOpenSubscriptions,
 }: CategoriesScreenProps) {
   const insets = useSafeAreaInsets();
   const palette = palettes[activeTheme];
@@ -278,14 +265,6 @@ export function CategoriesScreen({
     );
   };
 
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') {
-      onNavigateToHome();
-    } else if (tab === 'transactions') {
-      onNavigateToTransactions();
-    }
-  };
-
   return (
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
       <View
@@ -393,23 +372,6 @@ export function CategoriesScreen({
         palette={palette}
         visible={formVisible}
       />
-
-      <BottomNavigation
-        activeTab="more"
-        bottomInset={insets.bottom}
-        colorScheme={activeTheme}
-        onMoreActionPress={action => {
-          if (action === 'subscriptions') { onOpenSubscriptions?.(); return; }
-          if (action === 'creditCards') {
-            onOpenCreditCards();
-          } else if (action === 'debitCards') {
-            onOpenDebitCards();
-          } else {
-            onOpenSettings();
-          }
-        }}
-        onTabPress={handleTabPress}
-      />
     </View>
   );
 }
@@ -509,7 +471,7 @@ function CategoryFormModal({
   visible: boolean;
 }) {
   return (
-    <Modal animationType="fade" transparent visible={visible}>
+    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.modalOverlay}>
         <View style={[styles.modalCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.modalTitle, { color: palette.text }]}>

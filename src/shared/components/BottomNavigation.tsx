@@ -29,7 +29,10 @@ type BottomNavigationProps = {
   activeTab: BottomNavigationTab;
   bottomInset: number;
   colorScheme: 'dark' | 'light';
-  onMoreActionPress?: (action: BottomNavigationMoreAction) => void;
+  /** The navigator owns the menu, because Android Back closes it first. */
+  moreMenuVisible: boolean;
+  onMoreActionPress: (action: BottomNavigationMoreAction) => void;
+  onMoreMenuVisibleChange: (visible: boolean) => void;
   onTabPress: (tab: BottomNavigationTab) => void;
   style?: StyleProp<ViewStyle>;
 };
@@ -92,12 +95,13 @@ export function BottomNavigation({
   activeTab,
   bottomInset,
   colorScheme,
+  moreMenuVisible,
   onMoreActionPress,
+  onMoreMenuVisibleChange,
   onTabPress,
   style,
 }: BottomNavigationProps) {
   const isDark = colorScheme === 'dark';
-  const [moreMenuVisible, setMoreMenuVisible] = React.useState(false);
   const [keyboardVisible, setKeyboardVisible] = React.useState(false);
 
   // The screen shrinks above the keyboard, so the floating bar would cover the focused field (risk 47, fase 3).
@@ -110,18 +114,18 @@ export function BottomNavigation({
   }, []);
 
   const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'more' && onMoreActionPress) {
-      setMoreMenuVisible(visible => !visible);
+    if (tab === 'more') {
+      onMoreMenuVisibleChange(!moreMenuVisible);
       return;
     }
 
-    setMoreMenuVisible(false);
+    onMoreMenuVisibleChange(false);
     onTabPress(tab);
   };
 
   const handleMoreActionPress = (action: BottomNavigationMoreAction) => {
-    setMoreMenuVisible(false);
-    onMoreActionPress?.(action);
+    onMoreMenuVisibleChange(false);
+    onMoreActionPress(action);
   };
 
   if (keyboardVisible) {

@@ -196,10 +196,6 @@ async function setup(rows: Row[] = fixtures, configure?: (sql: ReturnType<typeof
   const props = {
     activeTheme: 'dark' as const,
     database,
-    onNavigateToHome: jest.fn(),
-    onOpenCreditCards: jest.fn(),
-    onOpenDebitCards: jest.fn(),
-    onOpenSettings: jest.fn(),
     onForceRefresh: jest.fn(),
   };
   let renderer: ReactTestRenderer | undefined;

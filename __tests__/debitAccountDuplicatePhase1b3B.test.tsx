@@ -153,8 +153,7 @@ describe('A1 in the debit form (screen, real SQLite)', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     let view!: ReactTestRenderer;
     await act(async () => {
-      view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-        onNavigateToTransactions={() => {}} onOpenCreditCards={() => {}} onOpenSettings={() => {}} onOpenTransactionsDraft={() => {}} />);
+      view = create(<DebitCardsScreen activeTheme="dark" database={f.database} onOpenSettings={() => {}} onOpenTransactionsDraft={() => {}} />);
     });
     const modal = () => view.root.findByType(DebitCardFormModal);
     const createAccount = async (balance: string) => {

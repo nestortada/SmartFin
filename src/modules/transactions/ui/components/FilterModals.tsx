@@ -34,7 +34,7 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
   formatYearMonth,
 }) => {
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <View style={[styles.glassModal, { backgroundColor: isDark ? '#1a1824' : '#fff', borderColor: themeColors.border }]}>
           <Text style={[styles.modalTitle, { color: themeColors.text }]}>Selecciona un Mes</Text>
@@ -92,7 +92,7 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
   onSelectAccount,
 }) => {
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <View style={[styles.glassModal, { backgroundColor: isDark ? '#1a1824' : '#fff', borderColor: themeColors.border }]}>
           <Text style={[styles.modalTitle, { color: themeColors.text }]}>Selecciona un Banco / Cuenta</Text>
@@ -150,7 +150,7 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
   onSelectCategory,
 }) => {
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <View style={[styles.glassModal, { backgroundColor: isDark ? '#1a1824' : '#fff', borderColor: themeColors.border }]}>
           <Text style={[styles.modalTitle, { color: themeColors.text }]}>Selecciona una Categoría</Text>
@@ -206,7 +206,7 @@ export const OpTypePickerModal: React.FC<OpTypePickerModalProps> = ({
   onSelectOpType,
 }) => {
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <View style={[styles.glassModal, { backgroundColor: isDark ? '#161420' : '#fff', borderColor: themeColors.border }]}>
           <Text style={[styles.modalTitle, { color: themeColors.text, marginBottom: 12 }]}>Selecciona Tipo de Operación</Text>
@@ -259,7 +259,7 @@ export const InlineOpTypeModal: React.FC<InlineOpTypeModalProps> = ({
   if (!tx) return null;
 
   return (
-    <Modal visible={tx !== null} transparent animationType="fade">
+    <Modal visible={tx !== null} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <View style={[styles.glassModal, { backgroundColor: isDark ? '#161420' : '#fff', borderColor: themeColors.border }]}>
           <Text style={[styles.modalTitle, { color: themeColors.text, marginBottom: 12 }]}>Tipo de Operación</Text>
@@ -355,7 +355,7 @@ export const InstallmentPickerModal: React.FC<InstallmentPickerModalProps> = ({
   };
 
   return (
-    <Modal visible={tx !== null} transparent animationType="fade">
+    <Modal visible={tx !== null} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable
           onPress={event => event.stopPropagation()}

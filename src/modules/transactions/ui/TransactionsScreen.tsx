@@ -16,7 +16,6 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
-import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
 import { deleteManualTransactionSafely, getManualTransactionFormOptions, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
@@ -78,11 +77,6 @@ type TransactionsScreenProps = {
   database?: SmartFinSQLiteDatabase;
   initialDraft?: TransactionsInitialDraft;
   refreshKey?: number;
-  onNavigateToHome: () => void;
-  onOpenCreditCards: () => void;
-  onOpenDebitCards: () => void;
-  onOpenSettings: () => void;
-  onOpenSubscriptions?: () => void;
   onForceRefresh: () => void;
   onInitialDraftConsumed?: () => void;
   onSubscriptionExpenseSaved?: () => void;
@@ -106,11 +100,6 @@ export function TransactionsScreen({
   database,
   initialDraft,
   refreshKey = 0,
-  onNavigateToHome,
-  onOpenCreditCards,
-  onOpenDebitCards,
-  onOpenSettings,
-  onOpenSubscriptions,
   onForceRefresh,
   onInitialDraftConsumed,
   onSubscriptionExpenseSaved,
@@ -672,15 +661,6 @@ export function TransactionsScreen({
     'transactions.availableBalance',
   ).amount;
 
-  // Handle Bottom Nav switching
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') {
-      onNavigateToHome();
-    } else if (tab === 'more') {
-      onOpenSettings();
-    }
-  };
-
   // Save manual transaction to SQLite
   const handleSaveTransaction = async () => {
     if (savingTransaction.current) return;
@@ -1161,24 +1141,6 @@ export function TransactionsScreen({
         onDeleteTransaction={handleDeleteTransaction}
         onCreateCategory={handleCreateCategory}
         onEditTransaction={openEditTransactionForm}
-      />
-
-      {/* Shared Bottom Tab Navigation bar */}
-      <BottomNavigation
-        activeTab="transactions"
-        bottomInset={insets.bottom}
-        colorScheme={activeTheme}
-        onMoreActionPress={action => {
-          if (action === 'subscriptions') { onOpenSubscriptions?.(); return; }
-          if (action === 'creditCards') {
-            onOpenCreditCards();
-          } else if (action === 'debitCards') {
-            onOpenDebitCards();
-          } else {
-            onOpenSettings();
-          }
-        }}
-        onTabPress={handleTabPress}
       />
     </View>
   );

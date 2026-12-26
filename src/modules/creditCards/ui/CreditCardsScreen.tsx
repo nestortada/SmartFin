@@ -12,7 +12,6 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
-import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import { useCopAmountEdit } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -66,22 +65,12 @@ import {
 type CreditCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
-  onNavigateToHome: () => void;
-  onNavigateToTransactions: () => void;
-  onOpenDebitCards: () => void;
-  onOpenSettings: () => void;
-  onOpenSubscriptions?: () => void;
   refreshKey?: number;
 };
 
 export function CreditCardsScreen({
   activeTheme,
   database,
-  onNavigateToHome,
-  onNavigateToTransactions,
-  onOpenDebitCards,
-  onOpenSettings,
-  onOpenSubscriptions,
   refreshKey = 0,
 }: CreditCardsScreenProps) {
   const insets = useSafeAreaInsets();
@@ -124,14 +113,6 @@ export function CreditCardsScreen({
   );
 
   const refreshCards = () => setLocalRefreshKey(current => current + 1);
-
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') {
-      onNavigateToHome();
-    } else if (tab === 'transactions') {
-      onNavigateToTransactions();
-    }
-  };
 
   const openCreateForm = () => {
     if (cardSubmission.current === 'confirmed') cardSubmission.current = 'idle';
@@ -471,21 +452,6 @@ export function CreditCardsScreen({
         saving={payingCard}
         selectedAccountId={paymentSourceAccountId}
         visible={paymentModalVisible}
-      />
-
-      <BottomNavigation
-        activeTab="more"
-        bottomInset={insets.bottom}
-        colorScheme={activeTheme}
-        onMoreActionPress={action => {
-          if (action === 'subscriptions') { onOpenSubscriptions?.(); return; }
-          if (action === 'debitCards') {
-            onOpenDebitCards();
-          } else if (action === 'settings') {
-            onOpenSettings();
-          }
-        }}
-        onTabPress={handleTabPress}
       />
     </View>
   );

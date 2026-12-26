@@ -12,7 +12,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
-import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import type { AppTheme } from '../../settings';
 import type { TransactionsInitialDraft } from '../../transactions/ui/TransactionsScreen';
 import { useDebitCardsOverview } from '../hooks';
@@ -51,11 +50,7 @@ import { DEBIT_CARD_INTERVAL, debitCardsStyles as styles } from './debitCardsSty
 type DebitCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
-  onNavigateToHome: () => void;
-  onNavigateToTransactions: () => void;
-  onOpenCreditCards: () => void;
   onOpenSettings: () => void;
-  onOpenSubscriptions?: () => void;
   onOpenTransactionsDraft: (draft: TransactionsInitialDraft) => void;
   refreshKey?: number;
 };
@@ -63,11 +58,7 @@ type DebitCardsScreenProps = {
 export function DebitCardsScreen({
   activeTheme,
   database,
-  onNavigateToHome,
-  onNavigateToTransactions,
-  onOpenCreditCards,
   onOpenSettings,
-  onOpenSubscriptions,
   onOpenTransactionsDraft,
   refreshKey = 0,
 }: DebitCardsScreenProps) {
@@ -120,14 +111,6 @@ export function DebitCardsScreen({
   };
 
   const refreshCards = () => setLocalRefreshKey(current => current + 1);
-
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') {
-      onNavigateToHome();
-    } else if (tab === 'transactions') {
-      onNavigateToTransactions();
-    }
-  };
 
   const openDraft = (action: TransactionsInitialDraft['action']) => {
     if (!selectedCard) {
@@ -285,21 +268,6 @@ export function DebitCardsScreen({
           </>
         ) : null}
       </ScrollView>
-
-      <BottomNavigation
-        activeTab="more"
-        bottomInset={insets.bottom}
-        colorScheme={activeTheme}
-        onMoreActionPress={action => {
-          if (action === 'subscriptions') { onOpenSubscriptions?.(); return; }
-          if (action === 'creditCards') {
-            onOpenCreditCards();
-          } else if (action === 'settings') {
-            onOpenSettings();
-          }
-        }}
-        onTabPress={handleTabPress}
-      />
 
       <Pressable
         accessibilityLabel="Agregar tarjeta debito"

@@ -49,8 +49,7 @@ async function cardScreen(sql = '') {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<CreditCardsScreen activeTheme="dark" database={f.database} onNavigateToHome={() => {}}
-      onNavigateToTransactions={() => {}} onOpenDebitCards={() => {}} onOpenSettings={() => {}} />);
+    view = create(<CreditCardsScreen activeTheme="dark" database={f.database} />);
   });
   const modal = () => view.root.findByType(CreditCardFormModal);
   const field = (label: string) => modal().findAll(node => node.type === TextInput && node.props.accessibilityLabel === label)[0]!;

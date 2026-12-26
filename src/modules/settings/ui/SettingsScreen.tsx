@@ -10,7 +10,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
-import { BottomNavigation, type BottomNavigationTab } from '../../../shared/components';
 import type { AppTheme, SettingsState } from '../types';
 import type { DriveBackupStatus } from '../services';
 
@@ -74,12 +73,7 @@ type SettingsScreenProps = {
   onDeleteFinancialData: () => Promise<void>;
   onChooseDriveBackupDirectory: () => Promise<void>;
   onExportDriveBackup: () => Promise<void>;
-  onNavigateToHome: () => void;
-  onNavigateToTransactions: () => void;
-  onOpenSubscriptions?: () => void;
   onOpenCategories: () => void;
-  onOpenCreditCards: () => void;
-  onOpenDebitCards: () => void;
   onSaveCredential: (secret: string) => Promise<void>;
   onThemeChange: (theme: AppTheme) => Promise<void>;
   onToggleBiometrics: (enabled: boolean) => Promise<void>;
@@ -100,12 +94,7 @@ export function SettingsScreen({
   onDeleteFinancialData,
   onChooseDriveBackupDirectory,
   onExportDriveBackup,
-  onNavigateToHome,
-  onNavigateToTransactions,
-  onOpenSubscriptions,
   onOpenCategories,
-  onOpenCreditCards,
-  onOpenDebitCards,
   onSaveCredential,
   onThemeChange,
   onToggleBiometrics,
@@ -113,14 +102,6 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
   const palette = settingsPalettes[settings.theme];
-
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') {
-      onNavigateToHome();
-    } else if (tab === 'transactions') {
-      onNavigateToTransactions();
-    }
-  };
 
   const confirmFinancialDataDeletion = () => {
     if (busyMessage) return;
@@ -239,21 +220,6 @@ export function SettingsScreen({
           </Text>
         </View>
       </ScrollView>
-
-      <BottomNavigation
-        activeTab="more"
-        bottomInset={insets.bottom}
-        colorScheme={settings.theme}
-        onMoreActionPress={action => {
-          if (action === 'subscriptions') { onOpenSubscriptions?.(); return; }
-          if (action === 'creditCards') {
-            onOpenCreditCards();
-          } else if (action === 'debitCards') {
-            onOpenDebitCards();
-          }
-        }}
-        onTabPress={handleTabPress}
-      />
     </View>
   );
 }
