@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SmartFinSQLiteDatabase } from '../../../database';
 import type { AppTheme } from '../../settings';
 import { AiDisclosureModal } from '../../settings/ui/components/AiDisclosureModal';
+import { useScreenNavigation, useWriteGuard } from '../../../shared/hooks';
 import { useAiAssistantController } from '../hooks/useAiAssistantController';
 import { SPEECH_NEEDS_AI_MESSAGE, useAiSpeechInput } from '../hooks/useAiSpeechInput';
 import type {
@@ -78,6 +79,9 @@ export function AiAssistantScreen({
   const currentQuestionId = controller.currentQuestion?.id;
   const scrollRef = useRef<ScrollView>(null);
   const { setInput } = controller;
+  // The plan is already stored; only the text not sent yet would be lost.
+  const guard = useWriteGuard();
+  useScreenNavigation({ hasDraft: controller.input.trim() !== '' });
   const onTranscript = useCallback((text: string) => setInput(text), [setInput]);
   const speech = useAiSpeechInput(onTranscript, aiEnabled, accessLocked);
   // 'consent' asks [Activar]/[Ahora no]; 'info' only shows what is sent.
@@ -253,7 +257,7 @@ export function AiAssistantScreen({
           />
           <View style={styles.composerActions}>
             {controller.draft ? (
-              <Pressable onPress={controller.closeCorrection} style={[styles.composerCancelButton, { borderColor: palette.border }]}>
+              <Pressable onPress={() => guard.leave(controller.input.trim() !== '', controller.closeCorrection)} style={[styles.composerCancelButton, { borderColor: palette.border }]}>
                 <Text style={[styles.secondaryButtonText, { color: palette.text }]}>Cancelar</Text>
               </Pressable>
             ) : null}
@@ -415,6 +419,8 @@ function EditFieldModal({ field, onClose, onSave, palette }: {
   const [value, setValue] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [localError, setLocalError] = useState<string>();
+  const guard = useWriteGuard();
+  const close = () => { if (!saving) guard.leave(value !== initial, onClose); };
   const previewColor = field.field === 'color' ? resolveNamedColor(value) : undefined;
   const save = async () => {
     if (!value.trim() && !field.options.some(item => item.value === '__none__')) return;
@@ -429,12 +435,12 @@ function EditFieldModal({ field, onClose, onSave, palette }: {
     }
   };
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible>
+    <Modal animationType="fade" onRequestClose={close} transparent visible>
       <View style={styles.modalBackdrop}>
         <View style={[styles.editModal, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: palette.text }]}>Editar {field.label}</Text>
-            <Pressable accessibilityLabel="Cerrar" onPress={onClose} style={styles.modalClose}>
+            <Pressable accessibilityLabel="Cerrar" onPress={close} style={styles.modalClose}>
               <Text style={[styles.modalCloseText, { color: palette.muted }]}>×</Text>
             </Pressable>
           </View>
@@ -468,7 +474,7 @@ function EditFieldModal({ field, onClose, onSave, palette }: {
           ) : null}
           {localError ? <Text style={[styles.errorText, { color: palette.danger }]}>{localError}</Text> : null}
           <View style={styles.reviewActions}>
-            <Pressable onPress={onClose} style={[styles.secondaryButton, { borderColor: palette.border }]}>
+            <Pressable onPress={close} style={[styles.secondaryButton, { borderColor: palette.border }]}>
               <Text style={[styles.secondaryButtonText, { color: palette.text }]}>Cancelar</Text>
             </Pressable>
             <Pressable disabled={saving || (!value.trim() && !field.options.some(item => item.value === '__none__'))} onPress={save} style={[styles.primaryButton, { backgroundColor: palette.primary }, saving ? styles.disabled : null]}>
@@ -495,6 +501,7 @@ function QuestionCard({
   remaining: number;
 }) {
   const [custom, setCustom] = useState('');
+  useScreenNavigation({ hasDraft: custom.trim() !== '' });
   const customColor = question.field === 'color' ? resolveNamedColor(custom) : undefined;
   return (
     <View style={[styles.questionCard, { backgroundColor: palette.card, borderColor: palette.primary }]}>

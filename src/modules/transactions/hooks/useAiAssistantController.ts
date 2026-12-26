@@ -5,6 +5,7 @@ import { getFinancialDataRevision } from '../../../database/sqliteDatabase';
 import { withDatabaseMaintenance } from '../../../database/databaseCoordination';
 import { borrowSQLiteDatabase } from '../../../database/managedSQLite';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
+import { useWriteGuard } from '../../../shared/hooks';
 import { aiPlanIdentity } from '../repositories/aiCommandReceipt';
 import { saveAiDraftForReview } from '../repositories/sqliteAiDraftRepository';
 import { createGeminiCommandService } from '../../../services';
@@ -154,6 +155,7 @@ export function useAiAssistantController(
   onCommitted: () => void,
 ) {
   const confirmationActive = useRef(false);
+  const guard = useWriteGuard();
   const cancelledDraftId = useRef<string | undefined>(undefined);
   const [busyMessage, setBusyMessage] = useState<string>();
   const [context, setContext] = useState<ReviewContext>();
@@ -397,7 +399,7 @@ export function useAiAssistantController(
     confirmationActive.current = true;
     setErrorMessage(undefined);
     try {
-      const result = await executeAiCommandPlan(database, draft.id, plan);
+      const result = await guard.write(() => executeAiCommandPlan(database, draft.id, plan), database);
       setDraft(undefined);
       setInput('');
       setCorrectionComposerOpen(false);
@@ -416,7 +418,7 @@ export function useAiAssistantController(
     } finally {
       setBusyMessage(undefined);
     }
-  }, [context, conversationSource, database, draft, onCommitted, persistDraft]);
+  }, [context, conversationSource, database, draft, guard, onCommitted, persistDraft]);
 
   return {
     answerQuestion,

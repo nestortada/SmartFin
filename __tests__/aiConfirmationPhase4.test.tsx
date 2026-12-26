@@ -6,12 +6,13 @@ import { useAiAssistantController } from '../src/modules/transactions/hooks/useA
 import { createSqliteAiDraftRepository } from '../src/modules/transactions/repositories/sqliteAiDraftRepository';
 import * as executor from '../src/modules/transactions/useCases/executeAiCommandPlan';
 import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
+import { createWriteGuard, WriteGuardContext, type WriteGuard } from '../src/shared/hooks';
 import type { AiCommandDraft } from '../src/modules/transactions/types';
 
 beforeEach(() => { jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] }); jest.setSystemTime(FINANCIAL_TEST_DATE); });
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
-async function setup(onCommitted = jest.fn()) {
+async function setup(onCommitted = jest.fn(), guard?: WriteGuard) {
   const f = await financialIntegrityFixture({ managed: true });
   f.native.exec("INSERT INTO categories VALUES ('entertainment','Entretenimiento','expense','entertainment','#000')");
   const draft: AiCommandDraft = {
@@ -25,7 +26,7 @@ async function setup(onCommitted = jest.fn()) {
   let controller!: ReturnType<typeof useAiAssistantController>;
   function Probe() { controller = useAiAssistantController(f.database, onCommitted); return null; }
   let renderer!: ReactTestRenderer;
-  await act(async () => { renderer = create(<Probe />); });
+  await act(async () => { renderer = create(<WriteGuardContext.Provider value={guard}><Probe /></WriteGuardContext.Provider>); });
   expect(controller.questions).toHaveLength(0);
   return { ...f, current: () => controller, renderer, onCommitted };
 }
@@ -43,8 +44,9 @@ test('postcommit callback failure keeps financial success and consumed receipt, 
   } finally { await act(async () => f.renderer.unmount()); f.native.close(); }
 });
 
-test('unknown blocks confirmation, correction and cancellation in the same controller instance', async () => {
-  const f = await setup();
+test('unknown blocks confirmation, correction and cancellation in the same controller instance, and every other screen', async () => {
+  const guard = createWriteGuard();
+  const f = await setup(jest.fn(), guard);
   const execute = jest.spyOn(executor, 'executeAiCommandPlan').mockRejectedValue(new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') }));
   try {
     await act(async () => { await f.current().confirm(); });
@@ -53,6 +55,21 @@ test('unknown blocks confirmation, correction and cancellation in the same contr
     expect(execute).toHaveBeenCalledTimes(1);
     expect(f.current().draft?.id).toBe('review');
     expect(f.current().isCorrectionComposerOpen).toBe(false);
+    const next = jest.fn(async () => undefined);
+    await expect(guard.write(next)).rejects.toThrow('cierra SmartFin por completo');
+    expect(next).not.toHaveBeenCalled();
+  } finally { await act(async () => f.renderer.unmount()); f.native.close(); }
+});
+
+test('an unconfirmed write from another screen also blocks the assistant', async () => {
+  const guard = createWriteGuard();
+  await guard.write(async () => { throw new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') }); }).catch(() => undefined);
+  const f = await setup(jest.fn(), guard);
+  try {
+    await act(async () => { await f.current().confirm(); });
+    expect(f.current().errorMessage).toContain('cierra SmartFin por completo');
+    expect(f.query('SELECT * FROM recurring_subscriptions').rows.length).toBe(0);
+    expect(f.current().draft?.id).toBe('review');
   } finally { await act(async () => f.renderer.unmount()); f.native.close(); }
 });
 

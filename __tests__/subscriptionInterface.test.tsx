@@ -1,15 +1,16 @@
 import React from 'react';
 import {
-  ActivityIndicator, AppState, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput,
+  ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput,
 } from 'react-native';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { realSQLite } from './helpers/realSQLite';
+import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { createSqliteSubscriptionRepository } from '../src/modules/subscriptions/repositories/sqliteSubscriptionRepository';
 import { createSubscriptionApi } from '../src/modules/subscriptions/useCases/createSubscriptionApi';
 import { getSubscriptionApi } from '../src/modules/subscriptions/services/subscriptionRuntime';
-import { ScreenNavigationContext } from '../src/shared/hooks';
+import { createWriteGuard, ScreenNavigationContext, WriteGuardContext } from '../src/shared/hooks';
 import { SubscriptionsScreen } from '../src/modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionReminderService } from '../src/modules/subscriptions/services/SubscriptionReminderService';
 import {
@@ -65,20 +66,23 @@ async function setup(host?: React.ContextType<typeof ScreenNavigationContext>) {
   jest.mocked(getSubscriptionApi).mockResolvedValue(api);
   const changed = jest.fn();
   const createMovement = jest.fn();
+  const guard = createWriteGuard();
+  const tree = (key: string) => (
+    <WriteGuardContext.Provider value={guard}><ScreenNavigationContext.Provider value={host}>
+      <SubscriptionsScreen
+        key={key}
+        activeTheme="dark"
+        onChanged={changed}
+        onCreateTransaction={createMovement}
+      />
+    </ScreenNavigationContext.Provider></WriteGuardContext.Provider>
+  );
   let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(
-      <ScreenNavigationContext.Provider value={host}>
-        <SubscriptionsScreen
-          activeTheme="dark"
-          onChanged={changed}
-          onCreateTransaction={createMovement}
-        />
-      </ScreenNavigationContext.Provider>,
-    );
-  });
+  await act(async () => { renderer = create(tree('first')); });
   if (!renderer) throw new Error('Renderer missing');
   const view = renderer;
+  /** Leaves the screen and opens it again, as the navigator does. */
+  const remount = async () => { await act(async () => view.update(tree('second'))); };
   const press = async (label: string) => {
     const button = view.root
       .findAll(node => typeof node.props.onPress === 'function')
@@ -109,6 +113,7 @@ async function setup(host?: React.ContextType<typeof ScreenNavigationContext>) {
   };
   return {
     view,
+    remount,
     api,
     service,
     press,
@@ -193,7 +198,7 @@ test('permission is requested only by explicit action and failed reminders retai
 test('Back steps from overlay to detail to list, waits for a save and hides the bar outside the list', async () => {
   const screen: { current?: { current: { back?: () => boolean } } } = {};
   const setBarHidden = jest.fn();
-  const f = await setup({ register: value => { screen.current = value; }, setBarHidden });
+  const f = await setup({ register: value => { screen.current = value; return () => undefined; }, setBarHidden });
   const back = async () => {
     let handled: boolean | undefined;
     await act(async () => { handled = screen.current?.current.back?.(); });
@@ -227,6 +232,87 @@ test('Back steps from overlay to detail to list, waits for a save and hides the 
     expect(await back()).toBe(true);
     expect(shows('Ver Netflix')).toBe(true);
     expect(await back()).toBe(false);
+  } finally {
+    f.close();
+  }
+});
+test('Back asks before losing a changed subscription form, and not when it is untouched', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const f = await setup();
+  const shows = (label: string) => f.view.root.findAllByProps({ accessibilityLabel: label }).length > 0;
+  try {
+    await f.press('Añadir suscripción');
+    await f.press('Volver');
+    expect(alert).not.toHaveBeenCalled();
+    expect(shows('Nombre')).toBe(false);
+    await f.press('Añadir suscripción');
+    await f.enter('Nombre', 'Netflix');
+    await f.press('Volver');
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(shows('Nombre')).toBe(true);
+    await act(async () => alert.mock.lastCall![2]![1]!.onPress!());
+    expect(shows('Nombre')).toBe(false);
+  } finally {
+    f.close();
+  }
+});
+test('after a lost COMMIT receipt, leaving and coming back does not let the same subscription be created twice', async () => {
+  // Same failure as the emulator run of stage 4.5: SQLite saved the row, but the confirmation never arrived.
+  const f = await setup();
+  const createForReal = f.api.createSubscription.bind(f.api);
+  const creation = jest.spyOn(f.api, 'createSubscription').mockImplementation(async input => {
+    await createForReal(input);
+    throw new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') });
+  });
+  const fill = async () => {
+    await f.press('Añadir suscripción');
+    await f.enter('Nombre', 'Netflix');
+    await f.enter('Importe en COP', '38.900');
+    await f.press('Crear suscripción');
+  };
+  try {
+    await fill();
+    await f.remount();
+    await fill();
+    expect(creation).toHaveBeenCalledTimes(1);
+    expect(await f.api.getSubscriptions()).toHaveLength(1);
+    expect(f.view.root.findAll(node => typeof node.props.children === 'string'
+      && node.props.children.includes('cierra SmartFin por completo'))).not.toHaveLength(0);
+    // On Android the form scrolls back to the focused field, so one copy must stay outside the list.
+    const inList = (node: ReactTestInstance | null): boolean => !!node && ((node.type === ScrollView && !!node.props.refreshControl) || inList(node.parent));
+    expect(f.view.root.findAllByType(Text).some(text => String(text.props.children).includes('cierra SmartFin por completo') && !inList(text))).toBe(true);
+  } finally {
+    f.close();
+  }
+});
+test('closing the sheets of a subscription asks only when something was typed', async () => {
+  const f = await setup();
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const field = (label: string) => f.view.root.findAllByType(TextInput).some(input => input.props.accessibilityLabel === label);
+  const back = () => act(async () => f.view.root.findAllByType(Modal).filter(modal => modal.props.visible !== false).at(-1)!.props.onRequestClose());
+  const check = async (open: string[], label: string, text: string) => {
+    alert.mockClear();
+    for (const step of open) await f.press(step);
+    await back();
+    expect(alert).not.toHaveBeenCalled();
+    expect(field(label)).toBe(false);
+    for (const step of open) await f.press(step);
+    await f.enter(label, text);
+    await back();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(field(label)).toBe(true);
+    await act(async () => alert.mock.lastCall![2]![1]!.onPress!());
+    expect(field(label)).toBe(false);
+  };
+  try {
+    await f.press('Añadir suscripción');
+    await check(['Categoría de gasto (opcional)', 'Crear categoría'], 'Nombre de la categoría o subcategoría', 'Streaming');
+    await f.enter('Nombre', 'Netflix');
+    await f.enter('Importe en COP', '44900');
+    await f.press('Crear suscripción');
+    await f.press('Ver Netflix');
+    await check(['Editar importe de este cobro'], 'Importe esperado de este cobro', '47200');
+    await check(['Saltar'], 'Nota opcional', 'vacaciones');
   } finally {
     f.close();
   }

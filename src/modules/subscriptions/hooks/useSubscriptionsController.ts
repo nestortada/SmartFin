@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { getSubscriptionApi } from '../services/subscriptionRuntime';
 import type { SubscriptionApi } from '../useCases/createSubscriptionApi';
-import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
+import { useWriteGuard } from '../../../shared/hooks';
 import type {
   Subscription,
   SubscriptionFormOptions,
@@ -32,6 +32,7 @@ export function useSubscriptionsController(
   const alive = useRef(true);
   const generation = useRef(0);
   const operationActive = useRef(false);
+  const guard = useWriteGuard();
   const changed = useRef(onChanged);
   changed.current = onChanged;
   const reload = useCallback(async () => {
@@ -86,11 +87,9 @@ export function useSubscriptionsController(
       setBusy(true);
       setError(undefined);
       setNotice(undefined);
-      let uncertain = false;
       let committed = false;
       try {
-        const current = api.current ?? (await acquireApi());
-        const result = await task(current);
+        const result = await guard.write(async () => task(api.current ?? (await acquireApi())));
         committed = true;
         if (alive.current) {
           setSync(result.sync);
@@ -108,7 +107,6 @@ export function useSubscriptionsController(
           if (alive.current) setNotice('Cambios guardados. No se pudo actualizar la vista; vuelve a abrirla.');
           return true;
         }
-        uncertain = reason instanceof SQLiteCommandFailure && reason.result.status === 'unknown';
         if (alive.current)
           setError(
             reason instanceof Error
@@ -117,12 +115,11 @@ export function useSubscriptionsController(
           );
         return false;
       } finally {
-        // Unknown commands stay blocked for this controller instance.
-        operationActive.current = uncertain;
+        operationActive.current = false;
         if (alive.current) setBusy(false);
       }
     },
-    [acquireApi, reload],
+    [acquireApi, guard, reload],
   );
   const reminders = useCallback(
     async (request = false) => {

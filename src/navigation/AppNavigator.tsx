@@ -60,7 +60,7 @@ import { SubscriptionsScreen } from '../modules/subscriptions/ui/SubscriptionsSc
 import type { SubscriptionCharge } from '../modules/subscriptions';
 import { CreditCardsScreen } from '../modules/creditCards/ui/CreditCardsScreen';
 import { BottomNavigation, type BottomNavigationTab } from '../shared/components';
-import { ScreenNavigationContext, type ScreenNavigation } from '../shared/hooks';
+import { createWriteGuard, ScreenNavigationContext, WriteGuardContext, type ScreenNavigation } from '../shared/hooks';
 import { closeRoute, HOME_STACK, openRoute, type AppRoute } from './routeStack';
 
 const RECOVERY_RUNNING_MESSAGE = 'Recuperación en curso...';
@@ -77,14 +77,20 @@ function presentDeletionRecovery(owner: SettingsTaskOwner, recovery: DeletionRec
   else if (recovery.status === 'running') owner.confirmed('Recuperación en curso en Android. El estado se actualizará al volver a la aplicación.');
 }
 
+// Outside the component: Android can recreate the activity, and with it this tree, while the JS process stays alive.
+const writeGuard = createWriteGuard();
+
 export function AppNavigator() {
   const [stack, setStack] = useState(HOME_STACK);
   const route = stack[stack.length - 1]!;
   const [moreMenuVisible, setMoreMenuVisible] = useState(false);
   const [barHidden, setBarHidden] = useState(false);
-  const activeScreen = useRef<{ current: ScreenNavigation } | undefined>(undefined);
+  const activeScreen = useRef(new Set<{ current: ScreenNavigation }>());
   const screenHost = useMemo(() => ({
-    register: (screen: { current: ScreenNavigation } | undefined) => { activeScreen.current = screen; },
+    register: (screen: { current: ScreenNavigation }) => {
+      activeScreen.current.add(screen);
+      return () => { activeScreen.current.delete(screen); };
+    },
     setBarHidden,
   }), []);
   const insets = useSafeAreaInsets();
@@ -474,24 +480,29 @@ export function AppNavigator() {
   const open = useCallback((next: AppRoute) => setStack(current => openRoute(current, next)), []);
   const goBack = useCallback(() => setStack(closeRoute), []);
 
+  // The ways out that the person chooses: Back, the arrow of a screen and the bar.
+  const leave = useCallback((exit: () => void) => writeGuard.leave([...activeScreen.current].some(screen => screen.current.hasDraft), exit), []);
+  const handleBack = useCallback(() => leave(goBack), [goBack, leave]);
+
   // The menu belongs to the visible bar: it does not outlive a change of screen nor stay open behind a hidden bar.
   useEffect(() => setMoreMenuVisible(false), [barHidden, route]);
 
   // An open Modal receives Android Back itself (onRequestClose); this handles everything else.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (moreMenuVisible) setMoreMenuVisible(false);
-      else if (activeScreen.current?.current.back?.()) return true;
-      else if (stack.length > 1) goBack();
+      if (writeGuard.isRunning()) leave(() => undefined); // It only says that it is saving.
+      else if (moreMenuVisible) setMoreMenuVisible(false);
+      else if ([...activeScreen.current].some(screen => screen.current.back?.())) return true;
+      else if (stack.length > 1) handleBack();
       else return false; // Only Home leaves the app.
       return true;
     });
     return () => subscription.remove();
-  }, [goBack, moreMenuVisible, stack]);
+  }, [handleBack, leave, moreMenuVisible, stack]);
 
   const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') open('dashboard');
-    else if (tab === 'transactions') open('transactions');
+    if (tab === 'home') leave(() => open('dashboard'));
+    else if (tab === 'transactions') leave(() => open('transactions'));
   };
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -506,7 +517,7 @@ export function AppNavigator() {
             aiEnabled={aiEnabled}
             database={database}
             onAiConsentChange={setAiConsent}
-            onBack={goBack}
+            onBack={handleBack}
             onCommitted={() => setDashboardRefreshKey(key => key + 1)}
           />
         );
@@ -540,8 +551,8 @@ export function AppNavigator() {
             backupNotice={backupNotice}
             errorMessage={errorMessage}
             onAiConsentChange={handleAiConsentChange}
-            onBack={goBack}
-            onOpenCategories={() => open('categories')}
+            onBack={handleBack}
+            onOpenCategories={() => leave(() => open('categories'))}
             onDeleteFinancialData={handleDeleteFinancialData}
             onChooseDriveBackupDirectory={handleChooseDriveBackupDirectory}
             onExportDriveBackup={handleExportDriveBackup}
@@ -557,7 +568,7 @@ export function AppNavigator() {
           <CategoriesScreen
             activeTheme={settings.theme}
             database={database}
-            onNavigateBack={goBack}
+            onNavigateBack={handleBack}
           />
         );
       case 'transactions':
@@ -608,16 +619,18 @@ export function AppNavigator() {
 
   return (
     <View style={styles.root}>
-      <ScreenNavigationContext.Provider value={screenHost}>
-        {renderScreen()}
-      </ScreenNavigationContext.Provider>
+      <WriteGuardContext.Provider value={writeGuard}>
+        <ScreenNavigationContext.Provider value={screenHost}>
+          {renderScreen()}
+        </ScreenNavigationContext.Provider>
+      </WriteGuardContext.Provider>
       {route === 'aiAssistant' || barHidden ? null : (
         <BottomNavigation
           activeTab={route === 'dashboard' ? 'home' : route === 'transactions' ? 'transactions' : 'more'}
           bottomInset={insets.bottom}
           colorScheme={settings.theme}
           moreMenuVisible={moreMenuVisible}
-          onMoreActionPress={open}
+          onMoreActionPress={next => leave(() => open(next))}
           onMoreMenuVisibleChange={setMoreMenuVisible}
           onTabPress={handleTabPress}
         />

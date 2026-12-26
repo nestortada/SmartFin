@@ -20,6 +20,7 @@ import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsLi
 import { deleteManualTransactionSafely, getManualTransactionFormOptions, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
+import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
@@ -106,6 +107,7 @@ export function TransactionsScreen({
 }: TransactionsScreenProps) {
   const subscriptionDraft = useRef<TransactionsInitialDraft | undefined>(undefined);
   const savingTransaction = useRef(false);
+  const guard = useWriteGuard();
   const insets = useSafeAreaInsets();
   const isDark = activeTheme === 'dark';
 
@@ -144,11 +146,13 @@ export function TransactionsScreen({
   const [opTypePickerVisible, setOpTypePickerVisible] = useState(false);
   const [selectedTxForOpType, setSelectedTxForOpType] = useState<Transaction | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  // Creating a card hides the movement form for a while; the movement is still being written.
+  const movementOpen = addTxModalVisible || (creditCardFormVisible && creditCardFormReturnsToTransaction);
   useEffect(() => {
-    if (addTxModalVisible && !editingTransaction) {
+    if (movementOpen && !editingTransaction) {
       setNewDate(bogotaToday()); setNewTime(''); setHasTime(false); setDateTouched(false);
     }
-  }, [addTxModalVisible, editingTransaction]);
+  }, [movementOpen, editingTransaction]);
   const [selectedTxForInstallments, setSelectedTxForInstallments] = useState<Transaction | null>(null);
 
   // Categorization Modal States
@@ -189,6 +193,16 @@ export function TransactionsScreen({
     categoryChosen.current = chosen;
     categoryBeforeProposal.current = undefined;
   };
+  // Without the category that a rule proposes nor today's date: nobody typed them.
+  const movementHasDraft = useHasDraft(movementOpen, [
+    newAmount, newMerchant, newType, categoryChosen.current ? newCategory : '', newAccount, newTargetAccount, transferTaxCharged,
+    newCreditCardHint, newNotes, newOperationType, creditInstallmentCount, hasInterestFreeInstallments, interestFreeInstallmentCount,
+    dateTouched ? [newDate, hasTime, newTime] : undefined,
+  ]);
+  const cardHasDraft = useHasDraft(creditCardFormVisible, creditCardFormState);
+  const installmentsHaveDraft = useHasDraft(selectedTxForInstallments !== null,
+    [creditInstallmentCount, hasInterestFreeInstallments, interestFreeInstallmentCount]);
+
   useEffect(() => {
     if (!database || !addTxModalVisible || editingTransaction || categoryChosen.current
       || (newType !== 'income' && newType !== 'expense')) return undefined;
@@ -213,6 +227,11 @@ export function TransactionsScreen({
   const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
 
 
+  // These quick actions show no message on failure, but a blocked or uncertain write must be explained.
+  const alertUncertain = (error: unknown) => {
+    if (error instanceof SQLiteCommandFailure) Alert.alert('Error', error.message);
+  };
+
   const handleUpdateTransactionOpType = async (tx: Transaction, opType: 'Débito' | 'Crédito') => {
     if (!database) return;
     let confirmed = false;
@@ -220,9 +239,9 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
-      const { transaction: updatedTx, creditCardTarget } = await updateTransactionQuickly({
+      const { transaction: updatedTx, creditCardTarget } = await guard.write(() => updateTransactionQuickly({
         accountRepository, creditCardRepository, transactionRepository: txRepo,
-      }, tx.id, { kind: 'paymentMethod', operationType: opType });
+      }, tx.id, { kind: 'paymentMethod', operationType: opType }), database);
       confirmed = true;
       onForceRefresh();
       if (creditCardTarget.missingCreditCard) {
@@ -263,9 +282,9 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
-      await updateTransactionQuickly({
+      await guard.write(() => updateTransactionQuickly({
         accountRepository, creditCardRepository, transactionRepository: txRepo,
-      }, selectedTxForInstallments.id, { kind: 'installments', installmentCount, interestFreeCount });
+      }, selectedTxForInstallments.id, { kind: 'installments', installmentCount, interestFreeCount }), database);
 
       setSelectedTxForInstallments(null);
       resetInstallmentForm();
@@ -419,11 +438,12 @@ export function TransactionsScreen({
     setAddTxModalVisible(true);
   };
 
-  const closeAddTransactionModal = () => {
+  const closeAddTransactionModal = () => guard.leave(movementHasDraft, () => {
     subscriptionDraft.current = undefined;
     setAddTxModalVisible(false);
     setEditingTransaction(null);
-  };
+    setDateTouched(false);
+  });
 
   const handleSelectCategory = async (categoryId: string, applyToFuture: boolean) => {
     if (!database || !selectedTxForCategorization) return;
@@ -431,18 +451,21 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const merchantName = selectedTxForCategorization.merchantName || selectedTxForCategorization.description;
 
-      await txRepo.updateTransactionCategory(selectedTxForCategorization.id, categoryId);
+      await guard.write(() => txRepo.updateTransactionCategory(selectedTxForCategorization.id, categoryId), database);
       // D-U11: the rule only proposes the category of the next movements; the saved ones are not touched.
       if (applyToFuture) {
-        await txRepo.saveMerchantMapping(merchantName.trim(), categoryId).catch(ruleError => {
+        await guard.write(() => txRepo.saveMerchantMapping(merchantName.trim(), categoryId), database).catch(ruleError => {
           console.error('Error saving the merchant rule:', ruleError);
-          Alert.alert('SmartFin', 'La categoría se guardó, pero la regla no. Inténtalo de nuevo.');
+          Alert.alert('SmartFin', ruleError instanceof UncertainWriteError
+            ? `La categoría se guardó. ${ruleError.message}`
+            : 'La categoría se guardó, pero la regla no. Inténtalo de nuevo.');
         });
       }
 
       onForceRefresh(); // Trigger parent refresh
     } catch (err) {
       console.error('Error selecting category:', err);
+      alertUncertain(err);
     }
   };
 
@@ -450,13 +473,13 @@ export function TransactionsScreen({
     if (!database || !selectedTxForCategorization || selectedTxForCategorization.id !== id) return;
     try {
       const txRepo = createSqliteTransactionRepository(database);
-      await deleteManualTransactionSafely({
+      await guard.write(() => deleteManualTransactionSafely({
         accountRepository: createSqliteAccountRepository(database),
         accounts,
         creditCardRepository: createSqliteCreditCardRepository(database),
         transaction: selectedTxForCategorization,
         transactionRepository: txRepo,
-      });
+      }), database);
       onForceRefresh(); // Trigger parent refresh
     } catch (err) {
       console.error('Error deleting transaction:', err);
@@ -480,11 +503,12 @@ export function TransactionsScreen({
         macroCategory: type === 'income' ? 'income' as const : 'other' as const,
         color,
       };
-      await catRepo.saveCategories([newCat]);
+      await guard.write(() => catRepo.saveCategories([newCat]), database);
       onForceRefresh(); // Refresh parent database context
       return newCat;
     } catch (err) {
       console.error('Error creating category:', err);
+      alertUncertain(err);
       return null;
     }
   };
@@ -531,11 +555,12 @@ export function TransactionsScreen({
         updatedAt: now,
       };
 
-      await accountRepository.saveAccounts([newAccountRecord]);
+      await guard.write(() => accountRepository.saveAccounts([newAccountRecord]), database);
       onForceRefresh();
       return newAccountRecord;
     } catch (err) {
       console.error('Error creating account:', err);
+      alertUncertain(err);
       return null;
     }
   };
@@ -549,15 +574,13 @@ export function TransactionsScreen({
     setCreditCardFormVisible(true);
   };
 
-  const closeCreateCreditCardForm = () => {
-    if (!savingCreditCard) {
-      setCreditCardFormVisible(false);
-      setPendingNotificationCardName(undefined);
-      if (creditCardFormReturnsToTransaction) {
-        setAddTxModalVisible(true);
-      }
+  const closeCreateCreditCardForm = () => guard.leave(cardHasDraft, () => {
+    setCreditCardFormVisible(false);
+    setPendingNotificationCardName(undefined);
+    if (creditCardFormReturnsToTransaction) {
+      setAddTxModalVisible(true);
     }
-  };
+  });
 
   const loadMissingCardAlerts = async () => {
     if (!database) {
@@ -613,10 +636,10 @@ export function TransactionsScreen({
     setSavingCreditCard(true);
     let confirmed = false;
     try {
-      const { account: savedAccount, associatedCount } = await saveCreditCardWithAssociations({
+      const { account: savedAccount, associatedCount } = await guard.write(() => saveCreditCardWithAssociations({
         repository: createSqliteCreditCardRepository(database), input,
         pendingAlertName: pendingNotificationCardName,
-      });
+      }), database);
       confirmed = true;
       creditCardSubmission.current = 'confirmed';
       setNewOperationType('Crédito');
@@ -692,7 +715,7 @@ export function TransactionsScreen({
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
 
-      const { creditCardTarget, transaction } = await saveManualTransaction({
+      const { creditCardTarget, transaction } = await guard.write(() => saveManualTransaction({
         accountId: newAccount || undefined,
         accountRepository,
         accounts,
@@ -717,7 +740,7 @@ export function TransactionsScreen({
         transactionRepository,
         transactionType: newType,
         transferTaxCharged,
-      });
+      }), database);
       confirmed = true;
       setAddTxModalVisible(false);
       setEditingTransaction(null);
@@ -732,6 +755,7 @@ export function TransactionsScreen({
       setTransferTaxCharged(false);
       setNewCreditCardHint('');
       setNewNotes('');
+      setDateTouched(false);
       resetInstallmentForm();
       if (subscriptionDraft.current) {
         subscriptionDraft.current = undefined;
@@ -1115,10 +1139,10 @@ export function TransactionsScreen({
 
       <InstallmentPickerModal
         tx={selectedTxForInstallments}
-        onClose={() => {
+        onClose={() => guard.leave(installmentsHaveDraft, () => {
           setSelectedTxForInstallments(null);
           resetInstallmentForm();
-        }}
+        })}
         isDark={isDark}
         themeColors={themeColors}
         installmentCount={creditInstallmentCount}

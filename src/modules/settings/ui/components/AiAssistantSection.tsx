@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Switch, Text, TextInput, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
+import { useScreenNavigation } from '../../../../shared/hooks';
 import { useGeminiApiKey, type GeminiKeyStatus } from '../../hooks/useGeminiApiKey';
 import { AiDisclosureModal } from './AiDisclosureModal';
 import { GlassButton, SettingsRow, SettingsSection, type SettingsPalette } from './primitives';
@@ -25,6 +26,7 @@ export function AiAssistantSection({ aiEnabled, disabled = false, onAiConsentCha
   const hasKey = keyStatus === 'stored';
   // The typed key lives only in this draft until it is saved; it is never shown back.
   const [keyDraft, setKeyDraft] = useState('');
+  useScreenNavigation({ hasDraft: keyDraft.trim() !== '' });
   const [keyBusy, setKeyBusy] = useState(false);
   // A ref, not the state: two taps before the next render would both see keyBusy === false.
   const keyTaskRunning = useRef(false);
