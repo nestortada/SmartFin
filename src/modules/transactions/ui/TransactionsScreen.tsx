@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SectionList,
   Pressable,
@@ -85,7 +85,8 @@ type TransactionsScreenProps = {
 
 export type TransactionsInitialDraft = {
   accountId: string;
-  action: 'movements' | 'payment' | 'topUp' | 'transferOut' | 'subscriptionExpense';
+  /** `create` opens an empty form; the others start from an account or a charge. */
+  action: 'create' | 'movements' | 'payment' | 'topUp' | 'transferOut' | 'subscriptionExpense';
   amount?: string;
   merchantName?: string;
   categoryId?: string;
@@ -163,6 +164,7 @@ export function TransactionsScreen({
   const {
     filteredTransactions,
     accounts,
+    catalogLoaded,
     categories,
     installmentCounts,
     months,
@@ -330,10 +332,38 @@ export function TransactionsScreen({
     setInterestFreeInstallmentCount('');
   };
 
+  const openNewMovement = useCallback((openAccounts: Account[], openCategories: Category[]) => {
+    setEditingTransaction(null);
+    setNewAmount('');
+    setNewMerchant('');
+    setNewCategory('');
+    setNewAccount('');
+    setNewTargetAccount('');
+    setTransferTaxCharged(false);
+    setNewCreditCardHint('');
+    setNewNotes('');
+    resetCategoryProposal(false);
+    setNewType('expense');
+    setNewOperationType('Débito');
+    resetInstallmentForm();
+    // prefill default category/account if available
+    if (openCategories[0]) setNewCategory(openCategories[0].id);
+    const defaultDebitAccount = openAccounts.find(
+      account =>
+        account.status === 'active' && isSelectableDebitAccount(account),
+    );
+    if (defaultDebitAccount) setNewAccount(defaultDebitAccount.id);
+    setAddTxModalVisible(true);
+  }, []);
+
   useEffect(() => {
-    if (!initialDraft || accounts.length === 0) {
+    if (!initialDraft || !catalogLoaded) return;
+    if (initialDraft.action === 'create') {
+      openNewMovement(accounts, categories);
+      onInitialDraftConsumed?.();
       return;
     }
+    if (accounts.length === 0) return;
     if (initialDraft.action === 'subscriptionExpense') {
       const account = initialDraft.accountId
         ? accounts.find(value => value.id === initialDraft.accountId && value.status === 'active' && value.currency === 'COP' && !isSystemAccount(value))
@@ -405,7 +435,7 @@ export function TransactionsScreen({
 
     setAddTxModalVisible(true);
     onInitialDraftConsumed?.();
-  }, [accounts, initialDraft, onInitialDraftConsumed, setSelectedAccount]);
+  }, [accounts, catalogLoaded, categories, initialDraft, onInitialDraftConsumed, openNewMovement, setSelectedAccount]);
 
   const openInstallmentEditor = async (tx: Transaction) => {
     const installmentDetails = await readFormOptions(tx);
@@ -955,29 +985,7 @@ export function TransactionsScreen({
 
       {/* Floating Action Button (FAB) */}
       <Pressable
-        onPress={() => {
-          setEditingTransaction(null);
-          setNewAmount('');
-          setNewMerchant('');
-          setNewCategory('');
-          setNewAccount('');
-          setNewTargetAccount('');
-          setTransferTaxCharged(false);
-          setNewCreditCardHint('');
-          setNewNotes('');
-          resetCategoryProposal(false);
-          setNewType('expense');
-          setNewOperationType('Débito');
-          resetInstallmentForm();
-          // prefill default category/account if available
-          if (categories.length > 0 && categories[0]) setNewCategory(categories[0].id);
-          const defaultDebitAccount = accounts.find(
-            account =>
-              account.status === 'active' && isSelectableDebitAccount(account),
-          );
-          if (defaultDebitAccount) setNewAccount(defaultDebitAccount.id);
-          setAddTxModalVisible(true);
-        }}
+        onPress={() => openNewMovement(accounts, categories)}
         style={[styles.fabButton, { backgroundColor: themeColors.primary }]}>
         <Text style={[styles.fabIcon, { color: themeColors.background }]}>+</Text>
       </Pressable>

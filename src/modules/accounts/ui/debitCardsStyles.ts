@@ -112,7 +112,6 @@ export const debitCardsStyles = StyleSheet.create({
   fab: {
     alignItems: 'center',
     borderRadius: 28,
-    bottom: 96,
     height: 56,
     justifyContent: 'center',
     position: 'absolute',

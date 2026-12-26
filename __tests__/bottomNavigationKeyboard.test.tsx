@@ -2,6 +2,7 @@
 import React from 'react';
 import { Keyboard } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 import { BottomNavigation } from '../src/shared/components/BottomNavigation';
 
 test('acceptance: the bar hides while the keyboard is open and comes back when it closes', async () => {
@@ -14,7 +15,7 @@ test('acceptance: the bar hides while the keyboard is open and comes back when i
   try {
     let view!: ReactTestRenderer;
     await act(async () => {
-      view = create(<BottomNavigation activeTab="home" bottomInset={0} colorScheme="dark" moreMenuVisible={false}
+      view = create(<BottomNavigation activeTab="home" bottomInset={0} colorScheme="dark" moreMenuVisible={false} onAdd={jest.fn()}
         onMoreActionPress={jest.fn()} onMoreMenuVisibleChange={jest.fn()} onTabPress={jest.fn()} />);
     });
     expect(view.toJSON()).not.toBeNull();

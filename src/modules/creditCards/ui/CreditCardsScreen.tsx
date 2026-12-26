@@ -12,6 +12,7 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
+import { bottomNavigationTop, SegmentedControl } from '../../../shared/components';
 import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -65,12 +66,14 @@ import {
 type CreditCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  onOpenDebitCards?: () => void;
   refreshKey?: number;
 };
 
 export function CreditCardsScreen({
   activeTheme,
   database,
+  onOpenDebitCards,
   refreshKey = 0,
 }: CreditCardsScreenProps) {
   const insets = useSafeAreaInsets();
@@ -371,10 +374,18 @@ export function CreditCardsScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 140, paddingTop: insets.top + 18 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
         ]}
         style={styles.scrollView}>
         <CreditCardsHeader palette={palette} />
+        {onOpenDebitCards ? (
+          <SegmentedControl
+            colorScheme={activeTheme}
+            onSelect={onOpenDebitCards}
+            options={[{ id: 'credit', label: 'Crédito' }, { id: 'debit', label: 'Débito' }]}
+            selected="credit"
+          />
+        ) : null}
         <CreditCardsLoadingState loading={loading} palette={palette} />
         <CreditCardsErrorState error={error} palette={palette} />
         <CreditCardsEmptyState loading={loading} palette={palette} selectedCard={selectedCard} />
@@ -407,10 +418,13 @@ export function CreditCardsScreen({
       </ScrollView>
 
       <Pressable
+        accessibilityLabel="Agregar tarjeta de crédito"
+        accessibilityRole="button"
         onPress={openCreateForm}
         style={[
           styles.fab,
           {
+            bottom: bottomNavigationTop(insets.bottom) + 16,
             backgroundColor: palette.primary,
             shadowColor: palette.primary,
             shadowOpacity: 0.4,
@@ -464,7 +478,6 @@ const styles = StyleSheet.create({
   fab: {
     alignItems: 'center',
     borderRadius: 28,
-    bottom: 96,
     height: 56,
     justifyContent: 'center',
     position: 'absolute',

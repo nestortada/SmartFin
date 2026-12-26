@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
+import { bottomNavigationTop, SegmentedControl } from '../../../shared/components';
 import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -51,6 +52,7 @@ import { DEBIT_CARD_INTERVAL, debitCardsStyles as styles } from './debitCardsSty
 type DebitCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  onOpenCreditCards?: () => void;
   onOpenSettings: () => void;
   onOpenTransactionsDraft: (draft: TransactionsInitialDraft) => void;
   refreshKey?: number;
@@ -59,6 +61,7 @@ type DebitCardsScreenProps = {
 export function DebitCardsScreen({
   activeTheme,
   database,
+  onOpenCreditCards,
   onOpenSettings,
   onOpenTransactionsDraft,
   refreshKey = 0,
@@ -215,7 +218,7 @@ export function DebitCardsScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 132, paddingTop: insets.top + 18 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
         ]}
         style={styles.scrollView}>
         <DebitCardsHeader
@@ -223,6 +226,14 @@ export function DebitCardsScreen({
           palette={palette}
           totalAvailable={overview.totalAvailable}
         />
+        {onOpenCreditCards ? (
+          <SegmentedControl
+            colorScheme={activeTheme}
+            onSelect={onOpenCreditCards}
+            options={[{ id: 'credit', label: 'Crédito' }, { id: 'debit', label: 'Débito' }]}
+            selected="debit"
+          />
+        ) : null}
 
         {loading ? <DebitCardsLoadingState palette={palette} /> : null}
         {error ? <DebitCardsErrorState error={error} palette={palette} /> : null}
@@ -276,7 +287,7 @@ export function DebitCardsScreen({
         accessibilityLabel="Agregar tarjeta debito"
         accessibilityRole="button"
         onPress={openCreateForm}
-        style={[styles.fab, { backgroundColor: palette.primary }]}>
+        style={[styles.fab, { backgroundColor: palette.primary, bottom: bottomNavigationTop(insets.bottom) + 16 }]}>
         <Text style={[styles.fabText, { color: palette.inverseText }]}>+</Text>
       </Pressable>
 

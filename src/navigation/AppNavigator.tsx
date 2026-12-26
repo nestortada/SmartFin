@@ -487,6 +487,9 @@ export function AppNavigator() {
   // The menu belongs to the visible bar: it does not outlive a change of screen nor stay open behind a hidden bar.
   useEffect(() => setMoreMenuVisible(false), [barHidden, route]);
 
+  // A form that Movements did not get to open is not kept for the next visit.
+  useEffect(() => { if (route !== 'transactions') setTransactionsInitialDraft(undefined); }, [route]);
+
   // An open Modal receives Android Back itself (onRequestClose); this handles everything else.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -500,10 +503,17 @@ export function AppNavigator() {
     return () => subscription.remove();
   }, [handleBack, leave, moreMenuVisible, stack]);
 
+  const activeTab: BottomNavigationTab = route === 'dashboard' ? 'home'
+    : route === 'transactions' ? 'transactions'
+      : route === 'creditCards' || route === 'debitCards' ? 'cards' : 'more';
   const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') leave(() => open('dashboard'));
-    else if (tab === 'transactions') leave(() => open('transactions'));
+    if (tab === activeTab) return;
+    leave(() => open(tab === 'home' ? 'dashboard' : tab === 'cards' ? 'creditCards' : 'transactions'));
   };
+  const handleAdd = () => leave(() => {
+    setTransactionsInitialDraft({ accountId: '', action: 'create' });
+    open('transactions');
+  });
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -590,6 +600,7 @@ export function AppNavigator() {
             activeTheme={settings.theme}
             database={database}
             refreshKey={dashboardRefreshKey}
+            onOpenDebitCards={() => leave(() => open('debitCards'))}
           />
         );
       case 'debitCards':
@@ -598,6 +609,7 @@ export function AppNavigator() {
             activeTheme={settings.theme}
             database={database}
             refreshKey={dashboardRefreshKey}
+            onOpenCreditCards={() => leave(() => open('creditCards'))}
             onOpenSettings={() => open('settings')}
             onOpenTransactionsDraft={draft => {
               setTransactionsInitialDraft(draft);
@@ -621,15 +633,17 @@ export function AppNavigator() {
     <View style={styles.root}>
       <WriteGuardContext.Provider value={writeGuard}>
         <ScreenNavigationContext.Provider value={screenHost}>
-          {renderScreen()}
+          {/* Its own layer: a button of a screen must not cover the menu of the bar. */}
+          <View collapsable={false} style={styles.root}>{renderScreen()}</View>
         </ScreenNavigationContext.Provider>
       </WriteGuardContext.Provider>
       {route === 'aiAssistant' || barHidden ? null : (
         <BottomNavigation
-          activeTab={route === 'dashboard' ? 'home' : route === 'transactions' ? 'transactions' : 'more'}
+          activeTab={activeTab}
           bottomInset={insets.bottom}
           colorScheme={settings.theme}
           moreMenuVisible={moreMenuVisible}
+          onAdd={handleAdd}
           onMoreActionPress={next => leave(() => open(next))}
           onMoreMenuVisibleChange={setMoreMenuVisible}
           onTabPress={handleTabPress}

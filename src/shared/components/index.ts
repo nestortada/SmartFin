@@ -1,6 +1,7 @@
 export { ModulePlaceholder } from './ModulePlaceholder';
 export {
   BottomNavigation,
+  bottomNavigationTop,
   type BottomNavigationMoreAction,
   type BottomNavigationTab,
 } from './BottomNavigation';
@@ -12,3 +13,4 @@ export { MoneyField } from './MoneyField';
 export { MoneyText, type MoneyKind } from './MoneyText';
 export { BottomSheet } from './BottomSheet';
 export { GlassSurface } from './GlassSurface';
+export { SegmentedControl } from './SegmentedControl';
