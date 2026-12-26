@@ -108,10 +108,6 @@ function SubscriptionContent(props: Props) {
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [route]);
-  // The message goes at the top, and the form is saved from its end.
-  useEffect(() => {
-    if (controller.error) scroll.current?.scrollTo({ y: 0, animated: true });
-  }, [controller.error]);
   const selected =
     'id' in route
       ? controller.subscriptions.find(value => value.id === route.id)
@@ -215,6 +211,19 @@ function SubscriptionContent(props: Props) {
           <SIcon name="notifications-none" />
         </Pressable>
       </View>
+      {/* Outside the list: after a save, Android scrolls back to the focused field and would hide it. */}
+      {controller.error ? (
+        <View style={s.fixedMessage}>
+          <Message
+            text={controller.error}
+            error
+            action="Reintentar"
+            onPress={() => {
+              void controller.reload();
+            }}
+          />
+        </View>
+      ) : null}
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
@@ -235,16 +244,6 @@ function SubscriptionContent(props: Props) {
           />
         }
       >
-        {controller.error ? (
-          <Message
-            text={controller.error}
-            error
-            action="Reintentar"
-            onPress={() => {
-              void controller.reload();
-            }}
-          />
-        ) : null}
         {controller.notice ? (
           <Message
             text={controller.notice}

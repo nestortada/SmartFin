@@ -2,7 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput,
 } from 'react-native';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { realSQLite } from './helpers/realSQLite';
 import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
@@ -278,6 +278,9 @@ test('after a lost COMMIT receipt, leaving and coming back does not let the same
     expect(await f.api.getSubscriptions()).toHaveLength(1);
     expect(f.view.root.findAll(node => typeof node.props.children === 'string'
       && node.props.children.includes('cierra SmartFin por completo'))).not.toHaveLength(0);
+    // On Android the form scrolls back to the focused field, so one copy must stay outside the list.
+    const inList = (node: ReactTestInstance | null): boolean => !!node && (node.type === ScrollView || inList(node.parent));
+    expect(f.view.root.findAllByType(Text).some(text => String(text.props.children).includes('cierra SmartFin por completo') && !inList(text))).toBe(true);
   } finally {
     f.close();
   }

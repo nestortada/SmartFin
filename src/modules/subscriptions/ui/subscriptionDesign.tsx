@@ -318,6 +318,7 @@ export const s = StyleSheet.create({
     lineHeight: 18,
   },
   root: { flex: 1 },
+  fixedMessage: { paddingHorizontal: 20, paddingBottom: 8, maxWidth: 520, width: '100%', alignSelf: 'center' },
   content: {
     paddingHorizontal: 20,
     paddingBottom: 120,
