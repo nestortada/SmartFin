@@ -500,10 +500,17 @@ export function AppNavigator() {
     return () => subscription.remove();
   }, [handleBack, leave, moreMenuVisible, stack]);
 
+  const activeTab: BottomNavigationTab = route === 'dashboard' ? 'home'
+    : route === 'transactions' ? 'transactions'
+      : route === 'creditCards' || route === 'debitCards' ? 'cards' : 'more';
   const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') leave(() => open('dashboard'));
-    else if (tab === 'transactions') leave(() => open('transactions'));
+    if (tab === activeTab) return;
+    leave(() => open(tab === 'home' ? 'dashboard' : tab === 'cards' ? 'creditCards' : 'transactions'));
   };
+  const handleAdd = () => leave(() => {
+    setTransactionsInitialDraft({ accountId: '', action: 'create' });
+    open('transactions');
+  });
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -590,6 +597,7 @@ export function AppNavigator() {
             activeTheme={settings.theme}
             database={database}
             refreshKey={dashboardRefreshKey}
+            onOpenDebitCards={() => leave(() => open('debitCards'))}
           />
         );
       case 'debitCards':
@@ -598,6 +606,7 @@ export function AppNavigator() {
             activeTheme={settings.theme}
             database={database}
             refreshKey={dashboardRefreshKey}
+            onOpenCreditCards={() => leave(() => open('creditCards'))}
             onOpenSettings={() => open('settings')}
             onOpenTransactionsDraft={draft => {
               setTransactionsInitialDraft(draft);
@@ -626,10 +635,11 @@ export function AppNavigator() {
       </WriteGuardContext.Provider>
       {route === 'aiAssistant' || barHidden ? null : (
         <BottomNavigation
-          activeTab={route === 'dashboard' ? 'home' : route === 'transactions' ? 'transactions' : 'more'}
+          activeTab={activeTab}
           bottomInset={insets.bottom}
           colorScheme={settings.theme}
           moreMenuVisible={moreMenuVisible}
+          onAdd={handleAdd}
           onMoreActionPress={next => leave(() => open(next))}
           onMoreMenuVisibleChange={setMoreMenuVisible}
           onTabPress={handleTabPress}

@@ -1,107 +1,60 @@
-import React, { useRef } from 'react';
-import {
-  Animated,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import React from 'react';
+import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
+import { GlassSurface } from './GlassSurface';
+import { Icon } from './Icon';
 
-export type BottomNavigationTab =
-  | 'home'
-  | 'transactions'
-  | 'budgets'
-  | 'net-worth'
-  | 'more';
-
-export type BottomNavigationMoreAction = 'creditCards' | 'debitCards' | 'settings' | 'subscriptions';
-
-type BottomNavigationItem = {
-  id: BottomNavigationTab;
-  icon: string;
-  label: string;
-};
+export type BottomNavigationTab = 'home' | 'transactions' | 'cards' | 'more';
+export type BottomNavigationMoreAction = 'settings' | 'subscriptions';
 
 type BottomNavigationProps = {
   activeTab: BottomNavigationTab;
   bottomInset: number;
-  colorScheme: 'dark' | 'light';
+  colorScheme: ColorScheme;
   /** The navigator owns the menu, because Android Back closes it first. */
   moreMenuVisible: boolean;
+  onAdd: () => void;
   onMoreActionPress: (action: BottomNavigationMoreAction) => void;
   onMoreMenuVisibleChange: (visible: boolean) => void;
-  onTabPress: (tab: BottomNavigationTab) => void;
-  style?: StyleProp<ViewStyle>;
+  onTabPress: (tab: Exclude<BottomNavigationTab, 'more'>) => void;
 };
 
-const bottomNavigationItems: BottomNavigationItem[] = [
-  {
-    id: 'home',
-    icon: '⌂',
-    label: 'Inicio',
-  },
-  {
-    id: 'transactions',
-    icon: '▤',
-    label: 'Movimientos',
-  },
-  {
-    id: 'budgets',
-    icon: '▣',
-    label: 'Presupuestos',
-  },
-  {
-    id: 'net-worth',
-    icon: '↗',
-    label: 'Patrimonio',
-  },
-  {
-    id: 'more',
-    icon: '•••',
-    label: 'Más',
-  },
+type Tab = { id: BottomNavigationTab; icon: string; label: string };
+const leftTabs: Tab[] = [
+  { id: 'home', icon: 'home', label: 'Inicio' },
+  { id: 'transactions', icon: 'receipt-long', label: 'Movimientos' },
+];
+const rightTabs: Tab[] = [
+  { id: 'cards', icon: 'credit-card', label: 'Tarjetas' },
+  { id: 'more', icon: 'more-horiz', label: 'Más' },
+];
+const moreActions: { id: BottomNavigationMoreAction; icon: string; label: string }[] = [
+  { id: 'subscriptions', icon: 'autorenew', label: 'Suscripciones' },
+  { id: 'settings', icon: 'settings', label: 'Ajustes' },
 ];
 
-function usePressScale() {
-  const scale = useRef(new Animated.Value(1)).current;
+const BAR_HEIGHT = 64;
+const INDICATOR = { height: 32, width: 56 };
+const FAB_SIZE = 56;
+const MAX_WIDTH = 520;
+// «Movimientos» and «Tarjetas», the two names wider than the indicator, in labelMedium at normal size.
+const WIDE_LABELS_WIDTH = 132;
 
-  return {
-    animatedStyle: {
-      transform: [{ scale }],
-    },
-    pressIn: () => {
-      Animated.spring(scale, {
-        friction: 7,
-        tension: 120,
-        toValue: 0.92,
-        useNativeDriver: true,
-      }).start();
-    },
-    pressOut: () => {
-      Animated.spring(scale, {
-        friction: 6,
-        tension: 120,
-        toValue: 1,
-        useNativeDriver: true,
-      }).start();
-    },
-  };
-}
+/** Distance from the bottom of the screen to the top of the bar. A floating button of a screen goes above it. */
+export const bottomNavigationTop = (bottomInset: number) => Math.max(bottomInset, spacing.lg) + BAR_HEIGHT;
 
 export function BottomNavigation({
   activeTab,
   bottomInset,
   colorScheme,
   moreMenuVisible,
+  onAdd,
   onMoreActionPress,
   onMoreMenuVisibleChange,
   onTabPress,
-  style,
 }: BottomNavigationProps) {
-  const isDark = colorScheme === 'dark';
+  const theme = colors[colorScheme];
+  const { fontScale, width } = useWindowDimensions();
   const [keyboardVisible, setKeyboardVisible] = React.useState(false);
 
   // The screen shrinks above the keyboard, so the floating bar would cover the focused field (risk 47, fase 3).
@@ -113,258 +66,95 @@ export function BottomNavigation({
     return () => subscriptions.forEach(subscription => subscription.remove());
   }, []);
 
-  const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'more') {
-      onMoreMenuVisibleChange(!moreMenuVisible);
-      return;
-    }
-
-    onMoreMenuVisibleChange(false);
-    onTabPress(tab);
-  };
-
-  const handleMoreActionPress = (action: BottomNavigationMoreAction) => {
-    onMoreMenuVisibleChange(false);
-    onMoreActionPress(action);
-  };
-
   if (keyboardVisible) {
     return null;
   }
 
+  // With large text a name would be cut, so all of them give way to the icons; TalkBack always reads the name.
+  const room = Math.min(width - spacing.lg * 2, MAX_WIDTH) - spacing.sm * 2;
+  const showLabels = WIDE_LABELS_WIDTH * fontScale + INDICATOR.width * 2 + FAB_SIZE <= room
+    && INDICATOR.height + typography.labelMedium.lineHeight * fontScale < BAR_HEIGHT;
+
+  const renderTab = ({ id, icon, label }: Tab) => {
+    const active = id === activeTab;
+    return (
+      <Pressable
+        key={id}
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        accessibilityState={id === 'more' ? { expanded: moreMenuVisible, selected: active } : { selected: active }}
+        onPress={() => {
+          onMoreMenuVisibleChange(id === 'more' && !moreMenuVisible);
+          if (id !== 'more') onTabPress(id);
+        }}
+        style={styles.tab}>
+        {({ pressed }) => (
+          <>
+            <View style={[styles.indicator, active || pressed ? { backgroundColor: theme.surfaceContainerHigh } : null]}>
+              <Icon color={active ? 'primary' : 'onSurface'} colorScheme={colorScheme} name={icon} />
+            </View>
+            {showLabels ? (
+              <Text numberOfLines={1} style={[styles.label, { color: active ? theme.primary : theme.onSurface }]}>{label}</Text>
+            ) : null}
+          </>
+        )}
+      </Pressable>
+    );
+  };
+
+  const bottom = Math.max(bottomInset, spacing.lg);
   return (
-    <View
-      style={[
-        styles.bottomNavigation,
-        isDark ? styles.bottomNavigationDark : styles.bottomNavigationLight,
-        { bottom: Math.max(bottomInset, 16) },
-        style,
-      ]}>
+    <>
       {moreMenuVisible ? (
-        <View
-          style={[
-            styles.moreMenu,
-            isDark ? styles.moreMenuDark : styles.moreMenuLight,
-          ]}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleMoreActionPress('creditCards')}
-            style={styles.moreMenuItem}>
-            <Text style={[styles.moreMenuIcon, { color: isDark ? '#bbc3ff' : '#2848ee' }]}>
-              CC
-            </Text>
-            <Text style={[styles.moreMenuText, { color: isDark ? '#f1f0ff' : '#19191d' }]}>
-              Tarjetas de crédito
-            </Text>
-          </Pressable>
-          <View style={[styles.moreMenuDivider, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' }]} />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleMoreActionPress('debitCards')}
-            style={styles.moreMenuItem}>
-            <Text style={[styles.moreMenuIcon, { color: isDark ? '#00e475' : '#007f3e' }]}>
-              TD
-            </Text>
-            <Text style={[styles.moreMenuText, { color: isDark ? '#f1f0ff' : '#19191d' }]}>
-              Tarjetas debito
-            </Text>
-          </Pressable>
-          <View style={[styles.moreMenuDivider, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' }]} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Suscripciones" onPress={() => handleMoreActionPress('subscriptions')} style={styles.moreMenuItem}>
-            <Text style={[styles.moreMenuIcon, { color: isDark ? '#bbc3ff' : '#2848ee' }]}>SU</Text>
-            <Text style={[styles.moreMenuText, { color: isDark ? '#f1f0ff' : '#19191d' }]}>Suscripciones</Text>
-          </Pressable>
-          <View style={[styles.moreMenuDivider, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' }]} />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleMoreActionPress('settings')}
-            style={styles.moreMenuItem}>
-            <Text style={[styles.moreMenuIcon, { color: isDark ? '#cdbdff' : '#5203d5' }]}>
-              AJ
-            </Text>
-            <Text style={[styles.moreMenuText, { color: isDark ? '#f1f0ff' : '#19191d' }]}>
-              Ajustes
-            </Text>
-          </Pressable>
-        </View>
+        <GlassSurface colorScheme={colorScheme} opaque={false} style={[styles.menu, { bottom: bottom + BAR_HEIGHT + spacing.sm }]}>
+          {moreActions.map(({ id, icon, label }) => (
+            <Pressable
+              key={id}
+              accessibilityLabel={label}
+              accessibilityRole="button"
+              onPress={() => { onMoreMenuVisibleChange(false); onMoreActionPress(id); }}
+              style={({ pressed }) => [styles.menuItem, pressed ? { backgroundColor: theme.surfaceContainerHigh } : null]}>
+              <Icon colorScheme={colorScheme} name={icon} />
+              <Text style={[styles.menuText, { color: theme.onSurface }]}>{label}</Text>
+            </Pressable>
+          ))}
+        </GlassSurface>
       ) : null}
-      {bottomNavigationItems.map(item => {
-        const isActive = item.id === activeTab;
-
-        return (
-          <BottomNavigationButton
-            key={item.id}
-            isActive={isActive}
-            isDark={isDark}
-            item={item}
-            onPress={() => handleTabPress(item.id)}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-function BottomNavigationButton({
-  isActive,
-  isDark,
-  item,
-  onPress,
-}: {
-  isActive: boolean;
-  isDark: boolean;
-  item: BottomNavigationItem;
-  onPress: () => void;
-}) {
-  const pressScale = usePressScale();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={item.label}
-      accessibilityState={{ selected: isActive }}
-      onPress={onPress}
-      onPressIn={pressScale.pressIn}
-      onPressOut={pressScale.pressOut}
-      style={styles.bottomNavigationItem}>
-      <Animated.View
-        style={[
-          styles.bottomNavigationIcon,
-          isActive ? (isDark ? styles.bottomNavigationIconActiveDark : styles.bottomNavigationIconActiveLight) : null,
-          pressScale.animatedStyle,
-        ]}>
-        <Text
-          style={[
-            styles.bottomNavigationIconText,
-            isDark
-              ? styles.bottomNavigationIconTextDark
-              : styles.bottomNavigationIconTextLight,
-            isActive ? (isDark ? styles.bottomNavigationIconTextActiveDark : styles.bottomNavigationIconTextActiveLight) : null,
-          ]}>
-          {item.icon}
-        </Text>
-      </Animated.View>
-      {isActive && <View style={[styles.activeDot, { backgroundColor: isDark ? '#bbc3ff' : '#2848ee' }]} />}
-    </Pressable>
+      <GlassSurface colorScheme={colorScheme} opaque={false} style={[styles.bar, { bottom }]}>
+        {leftTabs.map(renderTab)}
+        <Pressable
+          accessibilityLabel="Agregar movimiento"
+          accessibilityRole="button"
+          onPress={() => { onMoreMenuVisibleChange(false); onAdd(); }}
+          style={({ pressed }) => [styles.fab, { backgroundColor: theme.primary }, pressed ? styles.fabPressed : null]}>
+          <Icon color="onPrimary" colorScheme={colorScheme} name="add" />
+        </Pressable>
+        {rightTabs.map(renderTab)}
+      </GlassSurface>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  bottomNavigation: {
+  bar: {
     alignItems: 'center',
     alignSelf: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    elevation: 20,
+    borderRadius: shape.full,
     flexDirection: 'row',
-    height: 64,
-    justifyContent: 'space-around',
-    left: 20,
-    maxWidth: 520,
-    paddingHorizontal: 8,
+    height: BAR_HEIGHT,
+    justifyContent: 'space-between',
+    left: spacing.lg,
+    maxWidth: MAX_WIDTH,
+    paddingHorizontal: spacing.sm,
     position: 'absolute',
-    right: 20,
-    shadowColor: '#000000',
-    shadowOffset: {
-      height: 10,
-      width: 0,
-    },
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
+    right: spacing.lg,
   },
-  bottomNavigationDark: {
-    backgroundColor: 'rgba(32, 31, 32, 0.72)',
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  bottomNavigationLight: {
-    backgroundColor: 'rgba(244, 243, 248, 0.92)',
-    borderColor: 'rgba(40, 72, 238, 0.16)',
-  },
-  bottomNavigationItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    height: '100%',
-  },
-  bottomNavigationIcon: {
-    alignItems: 'center',
-    borderRadius: 999,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  bottomNavigationIconActiveDark: {
-    backgroundColor: 'rgba(82, 3, 213, 0.76)',
-  },
-  bottomNavigationIconActiveLight: {
-    backgroundColor: 'rgba(40, 72, 238, 0.12)',
-  },
-  bottomNavigationIconText: {
-    fontSize: 21,
-    fontWeight: '900',
-  },
-  bottomNavigationIconTextDark: {
-    color: 'rgba(255, 255, 255, 0.5)',
-  },
-  bottomNavigationIconTextLight: {
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-  bottomNavigationIconTextActiveDark: {
-    color: '#f1f0ff',
-  },
-  bottomNavigationIconTextActiveLight: {
-    color: '#2848ee',
-  },
-  moreMenu: {
-    borderRadius: 20,
-    borderWidth: 1,
-    bottom: 74,
-    elevation: 22,
-    minWidth: 220,
-    overflow: 'hidden',
-    paddingVertical: 6,
-    position: 'absolute',
-    right: 8,
-    shadowColor: '#000000',
-    shadowOffset: {
-      height: 12,
-      width: 0,
-    },
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-  },
-  moreMenuDark: {
-    backgroundColor: 'rgba(32, 31, 32, 0.96)',
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-  },
-  moreMenuDivider: {
-    height: 1,
-    marginHorizontal: 14,
-  },
-  moreMenuIcon: {
-    fontSize: 12,
-    fontWeight: '900',
-    width: 28,
-  },
-  moreMenuItem: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-    minHeight: 46,
-    paddingHorizontal: 16,
-  },
-  moreMenuLight: {
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderColor: 'rgba(40, 72, 238, 0.16)',
-  },
-  moreMenuText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  activeDot: {
-    borderRadius: 3,
-    height: 4,
-    marginTop: 2,
-    width: 4,
-  },
+  fab: { alignItems: 'center', borderRadius: shape.large, height: FAB_SIZE, justifyContent: 'center', width: FAB_SIZE },
+  fabPressed: { transform: [{ scale: 0.94 }] },
+  indicator: { alignItems: 'center', borderRadius: shape.full, justifyContent: 'center', ...INDICATOR },
+  label: typography.labelMedium,
+  menu: { borderRadius: shape.largeIncreased, minWidth: 220, overflow: 'hidden', paddingVertical: spacing.sm, position: 'absolute', right: spacing.lg },
+  menuItem: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: minTouchTarget, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  menuText: { ...typography.bodyLarge, flexShrink: 1 },
+  tab: { alignItems: 'center', height: BAR_HEIGHT, justifyContent: 'center', minWidth: INDICATOR.width },
 });

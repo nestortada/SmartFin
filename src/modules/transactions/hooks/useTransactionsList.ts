@@ -12,6 +12,7 @@ import type { Category } from '../../categories';
 import { createSqliteCategoryRepository } from '../../categories/repositories/sqliteCategoryRepository';
 
 type UseTransactionsListResult = {
+  catalogLoaded: boolean;
   transactions: Transaction[];
   filteredTransactions: Transaction[];
   accounts: Account[];
@@ -91,6 +92,8 @@ export function useTransactionsList(
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  /** Tells an app without accounts from one whose accounts are still loading. */
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [installmentCounts, setInstallmentCounts] = useState<Map<string, number>>();
   const [months, setMonths] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -113,7 +116,7 @@ export function useTransactionsList(
   useEffect(() => {
     let cancelled = false;
     if (!database) {
-      setAccounts([]); setCategories([]); setInstallmentCounts(undefined); setMonths([]);
+      setAccounts([]); setCategories([]); setCatalogLoaded(false); setInstallmentCounts(undefined); setMonths([]);
       return;
     }
     const repo = createSqliteTransactionRepository(database);
@@ -121,7 +124,7 @@ export function useTransactionsList(
       createSqliteCategoryRepository(database).getCategories(), repo.getTransactionMonths()])
       .then(async ([acs, cats, availableMonths]) => {
         if (cancelled) return;
-        setAccounts(acs); setCategories(cats); setMonths(availableMonths);
+        setAccounts(acs); setCategories(cats); setMonths(availableMonths); setCatalogLoaded(true);
         const plans = await createSqliteCreditCardRepository(database).getInstallmentPurchases(acs.map(account => account.id));
         if (cancelled) return;
         setInstallmentCounts(new Map(plans.map(plan => [plan.transactionId, plan.installmentCount])));
@@ -185,7 +188,8 @@ export function useTransactionsList(
   }, [database, query, request]);
 
   const transactions = data.database === database && data.query === query ? data.transactions : [];
-  return { transactions, filteredTransactions: transactions, accounts, categories, installmentCounts, months,
+  return {
+    catalogLoaded, transactions, filteredTransactions: transactions, accounts, categories, installmentCounts, months,
     loading, loadingMore, hasMore, error, loadMore: () => more.current(),
     selectedMonth, setSelectedMonth, selectedAccount, setSelectedAccount,
     selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder };

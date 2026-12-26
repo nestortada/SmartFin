@@ -96,9 +96,8 @@ test('Back leaves the app only from home', async () => {
 
 test('Back goes to the previous screen from every route', async () => {
   await press('Movimientos');
-  for (const [label, screen] of [['Tarjetas de crédito', 'CreditCards'], ['Tarjetas debito', 'DebitCards'], ['Ajustes', 'Settings']] as const) {
-    await press('Más');
-    await press(label);
+  for (const [labels, screen] of [[['Tarjetas'], 'CreditCards'], [['Más', 'Ajustes'], 'Settings']] as const) {
+    for (const label of labels) await press(label);
     expect(has(screen)).toBe(true);
     expect(await pressBack()).toBe(true);
     expect(has('Transactions')).toBe(true);
@@ -117,6 +116,26 @@ test('Back goes to the previous screen from every route', async () => {
   expect(view.root.findAllByType(BottomNavigation)).toHaveLength(0);
   expect(await pressBack()).toBe(true);
   expect(has('Dashboard')).toBe(true);
+});
+
+test('«Tarjetas» opens Credit, and changing to Debit replaces it instead of adding a step to Back', async () => {
+  const screen = (name: string) => view.root.find(node => (node.type as unknown) === name).props;
+  await press('Movimientos');
+  await press('Tarjetas');
+  await act(async () => screen('CreditCards').onOpenDebitCards());
+  expect(has('DebitCards')).toBe(true);
+  expect(bar().props.activeTab).toBe('cards');
+  await press('Tarjetas'); // Already there: it does not jump to Credit.
+  expect(has('DebitCards')).toBe(true);
+  await act(async () => screen('DebitCards').onOpenCreditCards());
+  expect(has('CreditCards')).toBe(true);
+  expect(await pressBack()).toBe(true);
+  expect(has('Transactions')).toBe(true);
+});
+
+test('«Agregar» opens the movement form in Movements', async () => {
+  await press('Agregar movimiento');
+  expect(view.root.find(node => (node.type as unknown) === 'Transactions').props.initialDraft).toMatchObject({ action: 'create' });
 });
 
 test('Back closes the More menu before anything else', async () => {
