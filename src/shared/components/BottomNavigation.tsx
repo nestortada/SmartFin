@@ -88,17 +88,21 @@ export function BottomNavigation({
           if (id !== 'more') onTabPress(id);
         }}
         style={styles.tab}>
-        {({ pressed }) => (
-          <>
-            {/* The key mounts it again: Android draws a background added later without its rounded corners. */}
-            <View key={String(active || pressed)} style={[styles.indicator, active || pressed ? { backgroundColor: theme.surfaceContainerHigh } : null]}>
-              <Icon color={active ? 'primary' : 'onSurface'} colorScheme={colorScheme} name={icon} />
-            </View>
-            {showLabels ? (
-              <Text numberOfLines={1} style={[styles.label, { color: active ? theme.primary : theme.onSurface }]}>{label}</Text>
-            ) : null}
-          </>
-        )}
+        {({ pressed }) => {
+          // With large text there are no names, so the indicator alone tells the active tab: it needs 3:1 against the bar.
+          const background = active ? theme.primary : pressed ? theme.surfaceContainerHigh : undefined;
+          return (
+            <>
+              {/* The key mounts it again: Android draws a background added later without its rounded corners. */}
+              <View key={background ?? 'none'} style={[styles.indicator, { backgroundColor: background }]}>
+                <Icon color={active ? 'onPrimary' : 'onSurface'} colorScheme={colorScheme} name={icon} />
+              </View>
+              {showLabels ? (
+                <Text numberOfLines={1} style={[styles.label, { color: active ? theme.primary : theme.onSurface }]}>{label}</Text>
+              ) : null}
+            </>
+          );
+        }}
       </Pressable>
     );
   };
