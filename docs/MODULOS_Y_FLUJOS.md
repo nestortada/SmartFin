@@ -162,7 +162,7 @@ Archivos centrales:
 
 La interfaz administra categorías de tipo ingreso y gasto. Los nombres se normalizan, no se permiten duplicados dentro del mismo tipo y el color es obligatorio.
 
-Al abrir la app y tras borrar los datos financieros se aseguran las categorías base (`BASE_CATEGORIES`): las 10 si no hay ninguna categoría, o solo «Otros» si ya hay categorías propias. Nunca se sobrescribe una existente.
+Al abrir la app y tras borrar los datos financieros se aseguran las categorías base (`BASE_CATEGORIES`): las 10 si no hay ninguna categoría, o solo «Otros» si ya hay categorías propias. Se guardan en una sola transacción: si falla, no se crea ninguna y el siguiente arranque lo reintenta. Nunca se sobrescribe una existente.
 
 `category-other` es la categoría de respaldo protegida. Al eliminar otra categoría, el repositorio reasigna movimientos y reglas relacionadas a `Otros`, limpia referencias de subcategoría incompatibles y después elimina la fila, todo en una sola transacción: si una sentencia falla, no se reasigna ni se elimina nada.
 

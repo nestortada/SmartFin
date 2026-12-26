@@ -115,24 +115,28 @@ export function createSqliteCategoryRepository(
       return resultSetToRows(resultSet).map(rowToCategory);
     },
     saveCategories: async categories => {
-      for (const category of categories) {
-        await database.executeSql(
-          `INSERT OR REPLACE INTO categories (
-            id,
-            name,
-            type,
-            macro_category,
-            color
-          ) VALUES (?, ?, ?, ?, ?);`,
-          [
-            category.id,
-            category.name,
-            category.type,
-            category.macroCategory,
-            category.color,
-          ],
-        );
-      }
+      // All or none: ensureBaseCategories only creates the base set on an empty table, so a partial one would stay partial.
+      await runSQLiteTransaction(database, function* () {
+        for (const category of categories) {
+          yield {
+            sql: `INSERT OR REPLACE INTO categories (
+              id,
+              name,
+              type,
+              macro_category,
+              color
+            ) VALUES (?, ?, ?, ?, ?);`,
+            values: [
+              category.id,
+              category.name,
+              category.type,
+              category.macroCategory,
+              category.color,
+            ],
+          };
+        }
+        return undefined;
+      });
     },
   };
 }
