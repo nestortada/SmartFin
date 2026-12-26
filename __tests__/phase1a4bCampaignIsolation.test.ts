@@ -32,7 +32,7 @@ import {
 } from '../scripts/phase1a4b/probes';
 import { allDifferences, runEditAmountStaged, type R2Tracer } from '../scripts/phase1a4b/r2/editAmountDiagnostic';
 import { referenceWithP, runPhase1A4BRegisterWithP } from './helpers/phase1b2BPartialPayment';
-import { referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
+import { referenceWithC6AndEditType } from './helpers/c6CardPaymentCivilDate';
 
 const fs = require('node:fs') as {
   readFileSync: (path: string, encoding?: 'utf8') => string & Uint8Array;
@@ -101,8 +101,8 @@ beforeAll(async () => { normal = await isolated(ORDER); }, 600000);
 
 describe('phase 1a.4B r3 — one new database per Node campaign', () => {
   test('the isolated campaigns equal the promoted reference exactly', () => {
-    // C6 (helpers/c6CardPaymentCivilDate.ts): the civil fields of new card payments.
-    const reference = referenceWithC6(JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: Record<Part, Row> });
+    // C6 (helpers/c6CardPaymentCivilDate.ts): the civil fields of new card payments, and of the one editType turns into an expense.
+    const reference = referenceWithC6AndEditType(JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) as { phase1a4b: Record<Part, Row> });
     // 1b.2B (P): the only other approved difference is the `rejections` register case; everything else is exact.
     for (const part of ORDER) expect([part, normal[part]]).toEqual([part, part === 'register' ? referenceWithP(reference.phase1a4b.register) : reference.phase1a4b[part]]);
   });
@@ -150,7 +150,7 @@ describe('phase 1a.4B r3 — one new database per Node campaign', () => {
       { path: '$.guards.deletePurchase.observation.backupRevision', shared: 23, isolated: 25 },
     ]);
     // The shared layout reproduces the archived original reference exactly (with the approved C6 and P differences).
-    const original = referenceWithC6(JSON.parse(fs.readFileSync(ORIGINAL, 'utf8')) as { phase1a4b: Record<Part, Row> });
+    const original = referenceWithC6AndEditType(JSON.parse(fs.readFileSync(ORIGINAL, 'utf8')) as { phase1a4b: Record<Part, Row> });
     const originalWithP = { ...original.phase1a4b, register: referenceWithP(original.phase1a4b.register) };
     for (const part of ORDER) expect([part, before[part]]).toEqual([part, originalWithP[part]]);
   }, 300000);

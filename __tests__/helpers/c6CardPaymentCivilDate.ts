@@ -2,7 +2,7 @@
 // date in America/Bogota. References recorded before C6 (docs/validacion-*, frozen helpers) are never rewritten: this
 // is the only approved difference, applied to a COPY of the reference, so the suites keep comparing everything exactly.
 // Only `creditCardPayment` rows dated with an instant change, and only in the four civil fields, each with one exact
-// value. Card payments dated with a bare civil day (inserted by SQL, or edited by date) are not new payments: untouched.
+// value; the one exception is the single `editType` row of `referenceWithC6AndEditType`, below. Card payments dated with a bare civil day (inserted by SQL, or edited by date) are not new payments: untouched.
 // C6 also stores `date` to the minute; every recorded instant already is, and one that is not fails here.
 // The expected values are computed here without src/shared/utils/transactionDate.ts. No mocks.
 type Row = Record<string, unknown>;
@@ -38,5 +38,21 @@ export function referenceWithC6<T>(reference: T): T {
     return cardPaymentWithC6(row);
   }) as T;
   if (payments === 0) throw new Error('The reference has no card payment that C6 changes.');
+  return copy;
+}
+
+/**
+ * C6 for the 1a.4B references, plus the single `reversal.editType` row (approved by the owner on 2026-12-26): the probe
+ * turns a new card payment into an expense, and the movement keeps the civil date it was created with. No other expense.
+ */
+export function referenceWithC6AndEditType<T extends { phase1a4b?: unknown }>(reference: T): T {
+  const copy = referenceWithC6(reference);
+  const reversal = (copy.phase1a4b as { reversal?: Record<string, { observation?: { transactions?: Row[] } }> } | undefined)?.reversal;
+  const rows = reversal?.editType?.observation?.transactions ?? [];
+  const index = rows.findIndex(row => row.id === 'tx-credit-card-payment-card-command-cmd-1');
+  const row = rows[index];
+  if (row?.type !== 'expense' || row.date !== '2026-10-12T17:00:00.000Z')
+    throw new Error('The reference no longer records the card payment that editType turned into an expense.');
+  rows[index] = { ...cardPaymentWithC6({ ...row, type: 'creditCardPayment' }), type: 'expense' };
   return copy;
 }

@@ -1,6 +1,6 @@
 // Contract of helpers/c6CardPaymentCivilDate.ts, the approved C6 difference used by the historical suites: exact values,
 // nothing else changes, and it fails instead of hiding anything it does not expect. Pure functions, no database.
-import { cardPaymentWithC6, referenceWithC6 } from './helpers/c6CardPaymentCivilDate';
+import { cardPaymentWithC6, referenceWithC6, referenceWithC6AndEditType } from './helpers/c6CardPaymentCivilDate';
 
 const row = (changes: Record<string, unknown> = {}) => ({
   id: 'p', type: 'creditCardPayment', amount: 1, account_id: 'bank', date: '2026-10-13T17:00:00.000Z',
@@ -33,4 +33,17 @@ test('it fails when the reference is not what C6 replaces', () => {
   expect(() => referenceWithC6([row({ date: '2026-10-13T17:00:15.123Z' })])).toThrow('to the minute');
   expect(() => referenceWithC6([row({ type: 'expense' })])).toThrow('no card payment');
   expect(() => cardPaymentWithC6(row({ type: 'expense' }))).toThrow('only applies');
+});
+
+test('editType: only that expense changes, and it fails if the recorded row is another one', () => {
+  const edited = (changes: Record<string, unknown> = {}) => row({ id: 'tx-credit-card-payment-card-command-cmd-1', type: 'expense', date: '2026-10-12T17:00:00.000Z', ...changes });
+  const reference = (target: unknown) => ({ phase1a4b: { register: [row()], reversal: {
+    editType: { observation: { transactions: [row({ type: 'expense' }), target] } }, editCard: { observation: { transactions: [edited()] } } } } });
+  const civil = { civil_date: '2026-10-12', local_time: '12:00', time_zone: 'America/Bogota', date_precision: 'dateTime' };
+  const expected = reference(edited(civil));
+  expected.phase1a4b.register = [cardPaymentWithC6(row())];
+  expect(referenceWithC6AndEditType(reference(edited()))).toEqual(expected);
+  for (const changes of [{ id: 'other' }, { type: 'income' }, { date: '2026-10-13T17:00:00.000Z' }])
+    expect(() => referenceWithC6AndEditType(reference(edited(changes)))).toThrow('no longer records');
+  expect(() => referenceWithC6AndEditType(reference(edited({ local_time: '12:00' })))).toThrow('already records');
 });
