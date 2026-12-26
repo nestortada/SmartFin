@@ -90,8 +90,8 @@ export function BottomNavigation({
         style={styles.tab}>
         {({ pressed }) => (
           <>
-            {/* Android draws a background added later without its rounded corners, so there is always one. */}
-            <View style={[styles.indicator, { backgroundColor: active || pressed ? theme.surfaceContainerHigh : 'transparent' }]}>
+            {/* The key mounts it again: Android draws a background added later without its rounded corners. */}
+            <View key={String(active || pressed)} style={[styles.indicator, active || pressed ? { backgroundColor: theme.surfaceContainerHigh } : null]}>
               <Icon color={active ? 'primary' : 'onSurface'} colorScheme={colorScheme} name={icon} />
             </View>
             {showLabels ? (
