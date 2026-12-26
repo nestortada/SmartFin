@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
@@ -85,11 +85,14 @@ export function DashboardScreen({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.surface }]}>
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      {/* Only while Home is mounted; from Android 15 on, the background is the one of the screen. */}
+      <StatusBar backgroundColor={theme.surface} barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl, paddingTop: insets.top + spacing.lg },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl },
         ]}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.onSurface }]}>Inicio</Text>
@@ -102,7 +105,7 @@ export function DashboardScreen({
 }
 
 const styles = StyleSheet.create({
-  content: { alignSelf: 'center', gap: spacing.md, maxWidth: 520, paddingHorizontal: spacing.lg, width: '100%' },
+  content: { alignSelf: 'center', gap: spacing.md, maxWidth: 520, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, width: '100%' },
   header: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
   loading: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
   loadingText: { ...typography.bodyMedium, textAlign: 'center' },

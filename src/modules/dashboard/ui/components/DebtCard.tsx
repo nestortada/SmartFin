@@ -12,7 +12,7 @@ type DebtCardProps = {
   overview: HomeOverview;
 };
 
-/** How much is owed and, when a card has a statement to pay, until when. */
+/** How much is owed and, when a card has a statement to pay, which card and until when: the date is not of the whole debt. */
 export function DebtCard({ colorScheme, onOpenCards, overview: { hasCardDebt, nextPayment, summary } }: DebtCardProps) {
   const label = 'Deuda total';
   const money = { amount: summary.totalDebt, currency: summary.currency };
@@ -42,7 +42,7 @@ export function DebtCard({ colorScheme, onOpenCards, overview: { hasCardDebt, ne
         />
         {nextPayment ? (
           <Text style={textStyle}>
-            {`Fecha límite del extracto: ${shortDate(nextPayment.dueDate)}`}
+            {`Fecha límite del extracto de ${nextPayment.cardName}: ${shortDate(nextPayment.dueDate)}`}
           </Text>
         ) : null}
       </View>

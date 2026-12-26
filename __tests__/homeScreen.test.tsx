@@ -1,9 +1,10 @@
 // Phase 4, stage 4.6A: Home. Real screen, use case and SQLite in Node with synthetic data; it proves the tree, not pixels.
 import React from 'react';
-import { ActivityIndicator, ScrollView, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { DashboardScreen } from '../src/modules/dashboard';
 import { getHomeOverview, selectNextCardPayment } from '../src/modules/dashboard/useCases/getHomeOverview';
+import { colors } from '../src/shared/theme';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
 import type { CreditCardSummary } from '../src/modules/creditCards';
@@ -12,7 +13,7 @@ import { creditCardFixture, installFixedClock } from './reproductions/creditCard
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }) }));
 jest.setTimeout(30000);
 installFixedClock();
 
@@ -138,11 +139,28 @@ test('the order is what there is, what is owed and the month; paying opens the c
   expect(shown()).toEqual([
     'Inicio', 'Asistente',
     'Disponible en tus cuentas', '$ 1.000.000', 'Patrimonio neto', '$ 699.999,50',
-    'Deuda total', '$ 300.000,50', 'Fecha límite del extracto: 5 nov', 'Pagar Visa',
+    'Deuda total', '$ 300.000,50', 'Fecha límite del extracto de Visa: 5 nov', 'Pagar Visa',
     'Octubre', 'Ingresos', '$ 0', 'Gastos', '-$ 300.000,50', 'Ahorro neto', '-$ 300.000,50',
   ]);
   await press('Pagar Visa');
   expect(onOpenCards).toHaveBeenCalledWith('card');
+});
+
+test('with several cards in debt, the date says which one it belongs to', async () => {
+  await f.purchase(300000, 1, TODAY, 'Mercado');
+  await f.reconcile(TODAY);
+  f.native.exec(`INSERT INTO accounts (id,name,type,status,currency,balance_amount,debt_balance_amount,created_at,updated_at)
+    VALUES ('second','Mastercard','creditCard','active','COP',0,500000,'2026-02-01','2026-02-01')`);
+  await show({ database: f.database });
+  expect(shown()).toEqual(expect.arrayContaining(['$ 800.000', 'Fecha límite del extracto de Visa: 5 nov', 'Pagar Visa']));
+});
+
+test.each([['light', 'dark-content'], ['dark', 'light-content']] as const)('%s: the status bar is legible and the content scrolls below it', async (theme, barStyle) => {
+  await show({ activeTheme: theme });
+  const bar = view!.root.findByType(StatusBar).props;
+  expect([bar.barStyle, bar.backgroundColor]).toEqual([barStyle, colors[theme].surface]);
+  const scroll = view!.root.findByType(ScrollView);
+  expect(StyleSheet.flatten(scroll.parent!.props.style)).toMatchObject({ backgroundColor: colors[theme].surface, paddingTop: 24 });
 });
 
 test('a debt without a pending statement has no date and opens all the cards; without debt there is no button', async () => {
