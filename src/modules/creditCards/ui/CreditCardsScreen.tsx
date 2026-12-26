@@ -105,15 +105,15 @@ export function CreditCardsScreen({
 
   useEffect(() => {
     if (overview.cards.length === 0) {
-      // While the cards load there is nothing to compare the selection with.
-      if (!loading) setSelectedCardId(undefined);
+      // While the cards load, or if they cannot be read, there is nothing to compare the selection with.
+      if (!loading && !error) setSelectedCardId(undefined);
       return;
     }
 
     if (!selectedCardId || !overview.cards.some(card => card.account.id === selectedCardId)) {
       setSelectedCardId(overview.cards[0]?.account.id);
     }
-  }, [loading, overview.cards, selectedCardId]);
+  }, [error, loading, overview.cards, selectedCardId]);
 
   const selectedCard = useMemo(
     () => overview.cards.find(card => card.account.id === selectedCardId) ?? overview.cards[0],

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CreditCardSummary } from '../../types';
@@ -7,6 +7,8 @@ import {
   CREDIT_CARD_PREVIEW_DIMENSIONS,
   CreditCardPreview,
 } from './CreditCardPreview';
+
+const CARD_GAP = 12;
 
 type CreditCardCarouselProps = {
   cards: CreditCardSummary[];
@@ -23,10 +25,17 @@ export function CreditCardCarousel({
   palette,
   selectedCardId,
 }: CreditCardCarouselProps) {
+  // Only where it starts: the selected card is in view on opening, and a later tap does not move the row.
+  const [initialOffset] = useState(() => {
+    const index = cards.findIndex(card => card.account.id === selectedCardId);
+    return { x: Math.max(index, 0) * (CREDIT_CARD_PREVIEW_DIMENSIONS.compactWidth + CARD_GAP), y: 0 };
+  });
+
   return (
     <View style={styles.carouselContainer}>
       <ScrollView
         horizontal
+        contentOffset={initialOffset}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.cardSelector}>
         {cards.map((card, index) => {
@@ -86,7 +95,7 @@ const styles = StyleSheet.create({
     fontWeight: '300',
   },
   cardSelector: {
-    gap: 12,
+    gap: CARD_GAP,
     paddingBottom: 8,
     paddingHorizontal: 20,
   },

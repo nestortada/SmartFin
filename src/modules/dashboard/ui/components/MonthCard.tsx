@@ -4,8 +4,7 @@ import { Text } from 'react-native';
 import { Card, MoneyText } from '../../../../shared/components';
 import { colors, typography, type ColorScheme } from '../../../../shared/theme';
 import type { DashboardSummary } from '../../types/DashboardSummary';
-
-const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+import { monthName } from '../homeDates';
 
 type MonthCardProps = {
   colorScheme: ColorScheme;
@@ -20,7 +19,7 @@ export function MonthCard({ colorScheme, summary, today }: MonthCardProps) {
   return (
     <Card colorScheme={colorScheme}>
       <Text accessibilityRole="header" style={[typography.titleMedium, { color: colors[colorScheme].onSurface }]}>
-        {monthNames[Number(today.slice(5, 7)) - 1]}
+        {monthName(today)}
       </Text>
       <MoneyText {...row} kind="income" label="Ingresos" money={{ amount: summary.monthlyIncome, currency }} />
       <MoneyText {...row} kind="expense" label="Gastos" money={{ amount: summary.monthlyExpenses, currency }} />

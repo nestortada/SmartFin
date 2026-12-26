@@ -71,7 +71,7 @@ export function DashboardScreen({
           icon="account-balance-wallet"
           message="Agrega una cuenta para ver cuánto tienes y cuánto debes."
           onAction={onAddAccount}
-          title="Aún no tienes cuentas"
+          title="No tienes cuentas activas"
         />
       );
     }

@@ -1,6 +1,6 @@
 // Phase 4, stage 4.6A: Home. Real screen, use case and SQLite in Node with synthetic data; it proves the tree, not pixels.
 import React from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { DashboardScreen } from '../src/modules/dashboard';
 import { getHomeOverview, selectNextCardPayment } from '../src/modules/dashboard/useCases/getHomeOverview';
@@ -42,7 +42,7 @@ const buttons = () => view!.root
 const press = async (label: string) => act(async () => view!.root
   .find(node => typeof node.type !== 'string' && node.props.accessibilityLabel === label && typeof node.props.onPress === 'function')
   .props.onPress());
-const expectNoFigures = () => expect(shown().join('|')).not.toMatch(/\$|Aún no tienes/);
+const expectNoFigures = () => expect(shown().join('|')).not.toMatch(/\$|No tienes/);
 
 test('while the database opens and while it reads, there is a loading message and no figure or empty state', async () => {
   await show({});
@@ -80,6 +80,32 @@ test('a failed read shows no figure, and «Reintentar» reads again', async () =
   expect(buttons()).toEqual(['Asistente', 'Reintentar']);
 });
 
+test('a refresh keeps the figures while it reads, and an older read that ends later does not replace the newer one', async () => {
+  const executeSql = f.database.executeSql;
+  let releaseOld = () => {};
+  let gate: Promise<void> | undefined;
+  // The accounts are read at once and answer when the gate opens. Only them: another read of the summary takes the
+  // exclusive turn of the database, and holding it would stop the newer read too.
+  const database = { ...f.database, executeSql: async (...args: Parameters<typeof executeSql>) => {
+    const met = /FROM accounts/.test(args[0]) ? gate : undefined;
+    const result = await executeSql(...args);
+    await met;
+    return result;
+  } } as unknown as Fixture['database'];
+  await show({ database });
+  try {
+    gate = new Promise<void>(resolve => { releaseOld = resolve; });
+    await act(async () => view!.update(screen({ database, refreshKey: 1 })));
+    expect(shown()).toContain('$ 1.000.000');
+    gate = undefined;
+    f.native.exec('UPDATE accounts SET balance_amount = 2000000 WHERE balance_amount = 1000000');
+    await act(async () => view!.update(screen({ database, refreshKey: 2 })));
+    expect(shown()).toContain('$ 2.000.000');
+    await act(async () => { releaseOld(); await new Promise<void>(resolve => { setImmediate(() => resolve()); }); });
+    expect(shown()).toContain('$ 2.000.000');
+  } finally { releaseOld(); }
+});
+
 test('a database that does not open says so instead of loading for ever', async () => {
   await show({ databaseFailed: true });
   expect(shown().join('|')).toContain('No se pudo abrir la base de datos');
@@ -87,14 +113,18 @@ test('a database that does not open says so instead of loading for ever', async 
   expect(buttons()).toEqual(['Asistente']);
 });
 
-test('without accounts Home invites to add one; with a closed account and recent movements it keeps the figures', async () => {
+test('without accounts Home invites to add one; a closed account with movements is not an empty Home', async () => {
   await f.save({ amount: 1000, currentDate: TODAY, now: TODAY });
   f.native.exec("UPDATE accounts SET status = 'closed'");
   expect((await getHomeOverview(f.database, TODAY)).isEmpty).toBe(false);
+  // A movement later this month counts in the figures, not among the recent ones.
+  f.native.exec("UPDATE transactions SET date = '2026-10-25T17:00:00.000Z', civil_date = '2026-10-25'");
+  const { isEmpty, summary } = await getHomeOverview(f.database, TODAY);
+  expect([isEmpty, summary.recentTransactionCount, summary.monthlyExpenses]).toEqual([false, 0, 1000]);
   f.native.exec('DELETE FROM transactions');
   const onAddAccount = jest.fn();
   await show({ database: f.database, onAddAccount });
-  expect(shown()).toContain('Aún no tienes cuentas');
+  expect(shown()).toContain('No tienes cuentas activas');
   expect(shown().join('')).not.toContain('$');
   await press('Agregar cuenta');
   expect(onAddAccount).toHaveBeenCalledTimes(1);
@@ -129,29 +159,73 @@ test('a debt without a pending statement has no date and opens all the cards; wi
   expect(buttons()).toEqual(['Asistente']);
 });
 
+test('an overdue debt does not take the date of the next statement, which is empty', async () => {
+  await f.purchase(300000, 1, TODAY, 'Mercado');
+  await f.reconcile(TODAY);
+  const later = at('2026-11-25');
+  f.at(later);
+  await f.reconcile(later);
+  const { hasCardDebt, nextPayment } = await getHomeOverview(f.database, later);
+  expect({ hasCardDebt, nextPayment }).toEqual({ hasCardDebt: true, nextPayment: undefined });
+});
+
+test('a debt that is not of a card has no button', async () => {
+  f.native.exec(`INSERT INTO accounts (id,name,type,status,currency,balance_amount,debt_balance_amount,created_at,updated_at)
+    VALUES ('loan','Préstamo','loan','active','COP',0,500,'2026-02-01','2026-02-01')`);
+  await show({ database: f.database });
+  expect(shown()).toContain('$ 500');
+  expect(buttons()).toEqual(['Asistente']);
+});
+
+test('«Pagar» stays when a credit balance elsewhere cancels the debt of the card', async () => {
+  await f.purchase(100, 1, TODAY, 'Mercado');
+  await f.reconcile(TODAY);
+  f.native.exec(`INSERT INTO accounts (id,name,type,status,currency,balance_amount,debt_balance_amount,created_at,updated_at)
+    VALUES ('loan','Préstamo','loan','active','COP',0,-500,'2026-02-01','2026-02-01')`);
+  await show({ database: f.database });
+  expect(buttons()).toEqual(['Asistente', 'Pagar Visa']);
+});
+
 test('next payment: the closest date from today, only of cards with debt', () => {
-  const card = (id: string, usedCredit: number, paymentDueDate?: string) => ({
-    account: { id, name: id }, currentStatement: paymentDueDate ? { paymentDueDate } : undefined, usedCredit,
+  const card = (id: string, usedCredit: number, paymentDueDate?: string, totalAmount = 1) => ({
+    account: { id, name: id }, currentStatement: paymentDueDate ? { paymentDueDate, totalAmount } : undefined, usedCredit,
   }) as unknown as CreditCardSummary;
   const next = (...cards: CreditCardSummary[]) => selectNextCardPayment(cards, '2026-11-05')?.accountId;
   expect(next(card('late', 1, '2026-11-20'), card('soon', 1, '2026-11-06T00:00:00.000Z'))).toBe('soon');
   expect(next(card('today', 1, '2026-11-05T00:00:00.000Z'))).toBe('today');
-  expect(next(card('past', 1, '2026-11-04'), card('paid', 0, '2026-11-06'), card('none', 1))).toBeUndefined();
+  expect(next(card('past', 1, '2026-11-04'), card('paid', 0, '2026-11-06'), card('none', 1), card('empty', 1, '2026-11-06', 0))).toBeUndefined();
   expect(next()).toBeUndefined();
 });
 
 test('Tarjetas opens with the card that Home sent, and with the first one if that card is not there', async () => {
   f.native.exec(`INSERT INTO accounts (id,name,type,status,currency,balance_amount,debt_balance_amount,created_at,updated_at)
     VALUES ('second','Mastercard','creditCard','active','COP',0,0,'2026-02-01','2026-02-01')`);
+  let offset = 0;
   const selected = async (initialCardId?: string) => {
     await act(async () => { view = create(<CreditCardsScreen activeTheme="light" database={f.database} initialCardId={initialCardId} />); });
     const id = view!.root.findByType(CreditCardCarousel).props.selectedCardId;
+    offset = view!.root.findByType(CreditCardCarousel).findByType(ScrollView).props.contentOffset.x;
     await act(async () => view!.unmount());
     view = undefined;
     return id;
   };
   const first = await selected();
   const other = first === 'card' ? 'second' : 'card';
+  expect(offset).toBe(0);
   expect(await selected(other)).toBe(other);
+  expect(offset).toBeGreaterThan(0); // the row starts at that card
   expect(await selected('missing')).toBe(first);
+  // The first read fails and the next one works: the card that Home sent is still the selected one.
+  const executeSql = f.database.executeSql;
+  let broken = true;
+  const database = { ...f.database, executeSql: async (...args: Parameters<typeof executeSql>) => {
+    if (broken) throw new Error('disk I/O error');
+    return executeSql(...args);
+  } } as unknown as Fixture['database'];
+  const cards = (refreshKey: number) => <CreditCardsScreen activeTheme="light" database={database} initialCardId={other} refreshKey={refreshKey} />;
+  await act(async () => { view = create(cards(0)); });
+  expect(view!.root.findAllByType(CreditCardCarousel)).toHaveLength(0);
+  broken = false;
+  await act(async () => view!.update(cards(1)));
+  expect(view!.root.findByType(CreditCardCarousel).props.selectedCardId).toBe(other);
 });
