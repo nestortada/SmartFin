@@ -108,6 +108,10 @@ function SubscriptionContent(props: Props) {
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [route]);
+  // The message goes at the top, and the form is saved from its end.
+  useEffect(() => {
+    if (controller.error) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [controller.error]);
   const selected =
     'id' in route
       ? controller.subscriptions.find(value => value.id === route.id)

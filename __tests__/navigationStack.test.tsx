@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Alert, BackHandler, Modal, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import { closeRoute, HOME_STACK, openRoute } from '../src/navigation/routeStack';
 import { AppNavigator } from '../src/navigation/AppNavigator';
 import { BottomNavigation } from '../src/shared/components';
@@ -18,6 +19,7 @@ let mockGuard: WriteGuard | undefined;
 const mockUseWriteGuard = useWriteGuard;
 let mockSetBarHidden: (hidden: boolean) => void;
 const mockUseState = useState;
+const mockCreateElement = React.createElement as (type: string, props: object) => React.ReactElement;
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
@@ -36,7 +38,12 @@ jest.mock('../src/modules/transactions/ui/TransactionsScreen', () => ({ Transact
 jest.mock('../src/modules/transactions/ui/AiAssistantScreen', () => ({ AiAssistantScreen: 'Assistant' }));
 jest.mock('../src/modules/creditCards/ui/CreditCardsScreen', () => ({ CreditCardsScreen: 'CreditCards' }));
 jest.mock('../src/modules/accounts/ui/DebitCardsScreen', () => ({ DebitCardsScreen: 'DebitCards' }));
-jest.mock('../src/modules/settings/ui/SettingsScreen', () => ({ SettingsScreen: 'Settings' }));
+jest.mock('../src/modules/settings/ui/SettingsScreen', () => ({
+  SettingsScreen: function SettingsStub(props: object) {
+    mockUseScreenNavigation({ hasDraft: mockHasDraft });
+    return mockCreateElement('Settings', props);
+  },
+}));
 jest.mock('../src/modules/subscriptions/ui/SubscriptionsScreen', () => ({
   SubscriptionsScreen: function Subscriptions() {
     const [barHidden, setBarHidden] = mockUseState(mockBarHidden);
@@ -195,6 +202,20 @@ test('with a draft in the screen, Back and the bar ask before leaving it', async
   expect(has('Transactions')).toBe(true);
 });
 
+test('with a draft in the settings, its arrow, its link to the categories and the More menu ask too', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  mockHasDraft = true;
+  await press('Más');
+  await press('Ajustes');
+  const settings = () => view.root.find(node => (node.type as unknown) === 'Settings').props;
+  await act(async () => settings().onBack());
+  await act(async () => settings().onOpenCategories());
+  await press('Más');
+  await press('Suscripciones');
+  expect(alert).toHaveBeenCalledTimes(3);
+  expect(has('Settings')).toBe(true);
+});
+
 test('while a write runs, Back and the bar do nothing; its unknown result outlives the navigator', async () => {
   await press('Más');
   await press('Suscripciones');
@@ -204,7 +225,7 @@ test('while a write runs, Back and the bar do nothing; its unknown result outliv
   expect(await pressBack()).toBe(true);
   await press('Movimientos');
   expect(has('Dashboard') || has('Transactions')).toBe(false);
-  await act(async () => { fail(new Error('rolled back')); await write; });
+  await act(async () => { fail(new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') })); await write; });
   expect(await pressBack()).toBe(true);
   expect(has('Dashboard')).toBe(true);
   // Android recreated the activity: a new tree, the same process and the same guard.
@@ -213,6 +234,9 @@ test('while a write runs, Back and the bar do nothing; its unknown result outliv
   await press('Más');
   await press('Suscripciones');
   expect(mockGuard).toBe(guard);
+  const again = jest.fn(async () => undefined);
+  await expect(mockGuard!.write(again)).rejects.toThrow('cierra SmartFin por completo');
+  expect(again).not.toHaveBeenCalled();
 });
 
 test('Back closes each filter modal of Movements', async () => {

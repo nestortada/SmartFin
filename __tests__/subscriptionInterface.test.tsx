@@ -282,6 +282,38 @@ test('after a lost COMMIT receipt, leaving and coming back does not let the same
     f.close();
   }
 });
+test('closing the sheets of a subscription asks only when something was typed', async () => {
+  const f = await setup();
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const field = (label: string) => f.view.root.findAllByType(TextInput).some(input => input.props.accessibilityLabel === label);
+  const back = () => act(async () => f.view.root.findAllByType(Modal).filter(modal => modal.props.visible !== false).at(-1)!.props.onRequestClose());
+  const check = async (open: string[], label: string, text: string) => {
+    alert.mockClear();
+    for (const step of open) await f.press(step);
+    await back();
+    expect(alert).not.toHaveBeenCalled();
+    expect(field(label)).toBe(false);
+    for (const step of open) await f.press(step);
+    await f.enter(label, text);
+    await back();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(field(label)).toBe(true);
+    await act(async () => alert.mock.lastCall![2]![1]!.onPress!());
+    expect(field(label)).toBe(false);
+  };
+  try {
+    await f.press('Añadir suscripción');
+    await check(['Categoría de gasto (opcional)', 'Crear categoría'], 'Nombre de la categoría o subcategoría', 'Streaming');
+    await f.enter('Nombre', 'Netflix');
+    await f.enter('Importe en COP', '44900');
+    await f.press('Crear suscripción');
+    await f.press('Ver Netflix');
+    await check(['Editar importe de este cobro'], 'Importe esperado de este cobro', '47200');
+    await check(['Saltar'], 'Nota opcional', 'vacaciones');
+  } finally {
+    f.close();
+  }
+});
 test('invalid forms preserve drafts and never call a financial mutation', async () => {
   const f = await setup();
   try {
