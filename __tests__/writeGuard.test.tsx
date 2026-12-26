@@ -78,7 +78,7 @@ test('a COMMIT lost by the driver transaction of a repository also blocks', asyn
 });
 
 type Fixture = Awaited<ReturnType<typeof financialIntegrityFixture>>;
-type Screen = { view: ReactTestRenderer; f: Fixture };
+type Screen = { view: ReactTestRenderer; f: Fixture & { loseNextCommit: () => void; changesWhenLost: () => number | undefined } };
 
 const press = async ({ view }: Screen, label: string) => {
   let node = view.root.findAll(item => item.type === Text && [item.props.children].flat().join('') === label)[0]!;
@@ -162,10 +162,20 @@ const writes: [name: string, screen: 'movements' | 'credit' | 'debit' | 'categor
   }],
 ];
 
-async function open(guard: WriteGuard, screen: 'movements' | 'credit' | 'debit' | 'categories'): Promise<Screen> {
-  const f = await financialIntegrityFixture({ managed: true });
+async function open(guard: WriteGuard, screen: 'movements' | 'credit' | 'debit' | 'categories', cardDebt = true): Promise<Screen> {
+  const raw = await financialIntegrityFixture();
+  // The driver saves, and the answer of that COMMIT never arrives. One time.
+  let loseCommit = false;
+  let changesWhenLost: number | undefined;
+  const lose = () => { if (loseCommit) { loseCommit = false; changesWhenLost = changes(raw); throw new Error('error while trying to commit: lost receipt'); } };
+  const driver: SmartFinSQLiteDatabase = {
+    ...raw.database,
+    executeSql: async (sql, values) => { const result = await raw.database.executeSql(sql, values); if (/^\s*COMMIT/i.test(sql)) lose(); return result; },
+    transaction: async operation => { const result = await raw.database.transaction(operation); lose(); return result; },
+  };
+  const f = { ...raw, database: manageSQLiteDatabase(driver), loseNextCommit: () => { loseCommit = true; }, changesWhenLost: () => changesWhenLost };
   f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES ('fun','Ocio','expense','Vida','#ffffff')`);
-  await f.save({ accountId: 'card', operationType: 'Crédito' });
+  if (cardDebt) await f.save({ accountId: 'card', operationType: 'Crédito' });
   const props = { activeTheme: 'dark', database: f.database } as const;
   let view!: ReactTestRenderer;
   await act(async () => {
@@ -180,7 +190,7 @@ async function open(guard: WriteGuard, screen: 'movements' | 'credit' | 'debit' 
   });
   return { f, view };
 }
-const changes = (f: Fixture) => Number((f.native.prepare('SELECT total_changes() AS n').all()[0] as { n: number }).n);
+const changes = (f: Pick<Fixture, 'native'>) => Number((f.native.prepare('SELECT total_changes() AS n').all()[0] as { n: number }).n);
 
 test.each(writes)('after an unconfirmed write, %s writes nothing and says why; without it, it writes', async (_name, screen, write) => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -205,6 +215,29 @@ test.each(writes)('after an unconfirmed write, %s writes nothing and says why; w
       await act(async () => opened.view.unmount());
       opened.f.native.close();
     }
+  }
+});
+
+// Statements without a transaction: SQLite answers for each one, and there is no separate COMMIT to lose.
+const withoutTransaction = ['the category of a movement', 'a category created from the form', 'the category form', 'deleting a category'];
+test.each(writes.filter(([name]) => !withoutTransaction.includes(name)))('when the COMMIT of %s is lost, the row is saved and the whole app stops writing', async (name, screen, write) => {
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const guard = createWriteGuard();
+  const opened = await open(guard, screen, name !== 'deleting a card'); // A card with debt cannot be deleted.
+  try {
+    const before = changes(opened.f);
+    opened.f.loseNextCommit();
+    await write(opened);
+    while (guard.isRunning()) await act(async () => new Promise(resolve => { setImmediate(resolve); }));
+    expect(opened.f.changesWhenLost()).toBeGreaterThan(before);
+    const next = jest.fn(async () => undefined);
+    await expect(guard.write(next)).rejects.toThrow('cierra SmartFin por completo');
+    expect(next).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => opened.view.unmount());
+    // The runner may have closed the connection already, because it cannot trust it.
+    try { opened.f.native.close(); } catch { /* closed */ }
   }
 });
 
