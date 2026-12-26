@@ -20,7 +20,7 @@ import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsLi
 import { deleteManualTransactionSafely, getManualTransactionFormOptions, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
-import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
+import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
@@ -456,7 +456,9 @@ export function TransactionsScreen({
       if (applyToFuture) {
         await guard.write(() => txRepo.saveMerchantMapping(merchantName.trim(), categoryId), database).catch(ruleError => {
           console.error('Error saving the merchant rule:', ruleError);
-          Alert.alert('SmartFin', 'La categoría se guardó, pero la regla no. Inténtalo de nuevo.');
+          Alert.alert('SmartFin', ruleError instanceof UncertainWriteError
+            ? `La categoría se guardó. ${ruleError.message}`
+            : 'La categoría se guardó, pero la regla no. Inténtalo de nuevo.');
         });
       }
 

@@ -80,6 +80,7 @@ export function AiAssistantScreen({
   const scrollRef = useRef<ScrollView>(null);
   const { setInput } = controller;
   // The plan is already stored; only the text not sent yet would be lost.
+  const guard = useWriteGuard();
   useScreenNavigation({ hasDraft: controller.input.trim() !== '' });
   const onTranscript = useCallback((text: string) => setInput(text), [setInput]);
   const speech = useAiSpeechInput(onTranscript, aiEnabled, accessLocked);
@@ -256,7 +257,7 @@ export function AiAssistantScreen({
           />
           <View style={styles.composerActions}>
             {controller.draft ? (
-              <Pressable onPress={controller.closeCorrection} style={[styles.composerCancelButton, { borderColor: palette.border }]}>
+              <Pressable onPress={() => guard.leave(controller.input.trim() !== '', controller.closeCorrection)} style={[styles.composerCancelButton, { borderColor: palette.border }]}>
                 <Text style={[styles.secondaryButtonText, { color: palette.text }]}>Cancelar</Text>
               </Pressable>
             ) : null}

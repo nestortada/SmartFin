@@ -490,15 +490,15 @@ export function AppNavigator() {
   // An open Modal receives Android Back itself (onRequestClose); this handles everything else.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (writeGuard.isRunning()) return true;
-      if (moreMenuVisible) setMoreMenuVisible(false);
+      if (writeGuard.isRunning()) leave(() => undefined); // It only says that it is saving.
+      else if (moreMenuVisible) setMoreMenuVisible(false);
       else if ([...activeScreen.current].some(screen => screen.current.back?.())) return true;
       else if (stack.length > 1) handleBack();
       else return false; // Only Home leaves the app.
       return true;
     });
     return () => subscription.remove();
-  }, [handleBack, moreMenuVisible, stack]);
+  }, [handleBack, leave, moreMenuVisible, stack]);
 
   const handleTabPress = (tab: BottomNavigationTab) => {
     if (tab === 'home') leave(() => open('dashboard'));

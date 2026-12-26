@@ -49,6 +49,25 @@ test('only an unconfirmed write blocks the next ones, and the guard knows when o
   expect(task).not.toHaveBeenCalled();
 });
 
+test('a write that was waiting does not run when the one before it ends without confirmation, and runs when it is confirmed', async () => {
+  for (const lost of [true, false]) {
+    const guard = createWriteGuard();
+    let answer!: () => void;
+    const first = guard.write(async () => {
+      await new Promise<void>(resolve => { answer = resolve; });
+      if (lost) await lostReceipt();
+    }).catch(() => undefined);
+    const task = jest.fn(async () => undefined);
+    const second = guard.write(task).catch((error: Error) => error.message);
+    expect(task).not.toHaveBeenCalled();
+    answer();
+    await first;
+    expect(await second).toEqual(lost ? expect.stringContaining('cierra SmartFin') : undefined);
+    expect(task).toHaveBeenCalledTimes(lost ? 0 : 1);
+    expect(guard.isRunning()).toBe(false);
+  }
+});
+
 test('a COMMIT lost by the driver transaction of a repository also blocks', async () => {
   const database = manageSQLiteDatabase({
     transaction: async () => { throw new Error('error while trying to commit: lost receipt'); },
@@ -186,5 +205,23 @@ test.each(writes)('after an unconfirmed write, %s writes nothing and says why; w
       await act(async () => opened.view.unmount());
       opened.f.native.close();
     }
+  }
+});
+
+test('when only the automatic rule is unconfirmed, the notice does not ask to try again', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const guard = createWriteGuard();
+  const { write } = guard;
+  const opened = await open(guard, 'movements');
+  try {
+    await openMovement(opened);
+    jest.spyOn(guard, 'write').mockImplementationOnce(write).mockImplementationOnce(() => write(lostReceipt));
+    await act(async () => opened.view.root.findByType(CategorizationModal).props.onSelectCategory('fun', true));
+    expect(alert.mock.lastCall![1]).toContain('La categoría se guardó. No se pudo confirmar');
+    expect(alert.mock.lastCall![1]).not.toContain('Inténtalo de nuevo');
+  } finally {
+    await act(async () => opened.view.unmount());
+    opened.f.native.close();
   }
 });

@@ -1,7 +1,7 @@
 // Stage 4.5 (docs/fase-4/PLAN.md): closing a form asks only when the person typed something, and does nothing while a
 // save runs. Real screens on real SQLite in Node, synthetic data; Android Back reaches a modal through onRequestClose.
 import React from 'react';
-import { Alert, Modal, Switch, TextInput } from 'react-native';
+import { Alert, Modal, Switch, TextInput, ToastAndroid } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { DebitCardsScreen } from '../src/modules/accounts/ui/DebitCardsScreen';
 import { DebitCardFormModal } from '../src/modules/accounts/ui/components/DebitCardFormModal';
@@ -45,7 +45,9 @@ test('the guard asks only with a draft, leaves only on «Descartar» and ignores
   alert.mock.lastCall[2][1].onPress();
   expect(exit).toHaveBeenCalledTimes(2);
   alert.mockClear();
+  const notice = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
   await guard.write(async () => { guard.leave(false, exit); guard.leave(true, exit); });
+  expect(notice).toHaveBeenCalledTimes(2); // The person knows why nothing happens.
   expect(exit).toHaveBeenCalledTimes(2);
   expect(alert).not.toHaveBeenCalled();
 });
