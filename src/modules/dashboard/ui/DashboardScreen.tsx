@@ -1,177 +1,114 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
+import { bottomNavigationTop, Button, EmptyState, ErrorState } from '../../../shared/components';
+import { colors, spacing, typography } from '../../../shared/theme';
 import type { AppTheme } from '../../settings';
-import { useDashboardSummary } from '../hooks/useDashboardSummary';
-
-import { DashboardHeader } from './components/DashboardHeader';
-import { MetricsGrid } from './components/MetricsGrid';
-import { ModuleList } from './components/ModuleList';
-import { NetWorthCard } from './components/NetWorthCard';
-import { RecentTransactionsBanner } from './components/RecentTransactionsBanner';
-
-export type DashboardPalette = {
-  background: string;
-  card: string;
-  cardStrong: string;
-  text: string;
-  muted: string;
-  border: string;
-  primary: string;
-  primarySoft: string;
-  secondary: string;
-  tertiary: string;
-  danger: string;
-};
-
-export const dashboardPalettes: Record<AppTheme, DashboardPalette> = {
-  dark: {
-    background: '#131314',
-    border: 'rgba(255, 255, 255, 0.12)',
-    card: 'rgba(255, 255, 255, 0.075)',
-    cardStrong: 'rgba(255, 255, 255, 0.09)',
-    danger: '#ffb4ab',
-    muted: '#c5c5d9',
-    primary: '#bbc3ff',
-    primarySoft: 'rgba(187, 195, 255, 0.16)',
-    secondary: '#cdbdff',
-    tertiary: '#00e475',
-    text: '#f1f0ff',
-  },
-  light: {
-    background: '#f8f7fb',
-    border: 'rgba(35, 42, 65, 0.12)',
-    card: 'rgba(255, 255, 255, 0.78)',
-    cardStrong: 'rgba(255, 255, 255, 0.92)',
-    danger: '#a93932',
-    muted: '#686678',
-    primary: '#2848ee',
-    primarySoft: 'rgba(61, 90, 254, 0.12)',
-    secondary: '#5203d5',
-    tertiary: '#007f3e',
-    text: '#19191d',
-  },
-};
+import { useHomeOverview } from '../hooks/useHomeOverview';
+import { BalanceCard } from './components/BalanceCard';
+import { DebtCard } from './components/DebtCard';
+import { MonthCard } from './components/MonthCard';
 
 type DashboardScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  /** The database could not be opened: there is nothing to retry from here. */
+  databaseFailed?: boolean;
   refreshKey?: number;
+  onAddAccount: () => void;
   onOpenAiAssistant: () => void;
+  /** With the card to pay, or without it to see all of them. */
+  onOpenCards: (cardId?: string) => void;
 };
 
 export function DashboardScreen({
   activeTheme,
   database,
+  databaseFailed = false,
   refreshKey = 0,
+  onAddAccount,
   onOpenAiAssistant,
+  onOpenCards,
 }: DashboardScreenProps) {
   const insets = useSafeAreaInsets();
-  const palette = dashboardPalettes[activeTheme];
-  const { summary, loading, error } = useDashboardSummary(database, refreshKey);
+  const theme = colors[activeTheme];
+  const home = useHomeOverview(database, refreshKey);
+
+  const renderContent = () => {
+    if (databaseFailed) {
+      return (
+        <ErrorState
+          colorScheme={activeTheme}
+          message="No se pudo abrir la base de datos de este teléfono. Cierra la app y vuelve a abrirla."
+        />
+      );
+    }
+    if (home.status === 'error') {
+      return (
+        <ErrorState
+          colorScheme={activeTheme}
+          message="No se pudo leer tu resumen. Tus datos no cambiaron."
+          onRetry={home.retry}
+        />
+      );
+    }
+    if (home.status === 'loading') {
+      return (
+        <View accessibilityLabel="Cargando tu resumen" accessibilityRole="progressbar" accessible style={styles.loading}>
+          <ActivityIndicator color={theme.primary} size="large" />
+          <Text style={[styles.loadingText, { color: theme.onSurfaceVariant }]}>Cargando tu resumen…</Text>
+        </View>
+      );
+    }
+    const { overview } = home;
+    if (overview.isEmpty) {
+      return (
+        <EmptyState
+          actionLabel="Agregar cuenta"
+          colorScheme={activeTheme}
+          icon="account-balance-wallet"
+          message="Agrega una cuenta para ver cuánto tienes y cuánto debes."
+          onAction={onAddAccount}
+          title="No tienes cuentas activas"
+        />
+      );
+    }
+    return (
+      <>
+        <BalanceCard colorScheme={activeTheme} summary={overview.summary} />
+        <DebtCard colorScheme={activeTheme} onOpenCards={onOpenCards} overview={overview} />
+        <MonthCard colorScheme={activeTheme} summary={overview.summary} today={overview.today} />
+      </>
+    );
+  };
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      {/* Only while Home is mounted; from Android 15 on, the background is the one of the screen. */}
+      <StatusBar backgroundColor={theme.surface} barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 112 },
-        ]}
-        style={styles.scrollView}>
-
-        <DashboardHeader
-          currency={summary.currency}
-          onOpenAiAssistant={onOpenAiAssistant}
-          palette={palette}
-        />
-
-        {loading ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator
-              color={palette.primary}
-              size="small"
-            />
-            <Text style={[styles.loadingText, { color: palette.muted }]}>
-              Actualizando…
-            </Text>
-          </View>
-        ) : null}
-
-        {error ? (
-          <View
-            style={[
-              styles.errorPill,
-              { backgroundColor: 'rgba(255,100,100,0.10)', borderColor: palette.danger },
-            ]}>
-            <Text style={[styles.errorText, { color: palette.danger }]}>
-              {error}
-            </Text>
-          </View>
-        ) : null}
-
-        <NetWorthCard
-          availableBalance={summary.availableBalance}
-          currency={summary.currency}
-          netWorth={summary.netWorth}
-          palette={palette}
-        />
-
-        <MetricsGrid
-          currency={summary.currency}
-          monthlyExpenses={summary.monthlyExpenses}
-          monthlyIncome={summary.monthlyIncome}
-          monthlySavings={summary.monthlySavings}
-          palette={palette}
-          totalDebt={summary.totalDebt}
-        />
-
-        <RecentTransactionsBanner
-          palette={palette}
-          recentTransactionCount={summary.recentTransactionCount}
-        />
-
-        <ModuleList modules={summary.modules} palette={palette} />
+          { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl },
+        ]}>
+        <View style={styles.header}>
+          <Text accessibilityRole="header" style={[styles.title, { color: theme.onSurface }]}>Inicio</Text>
+          <Button colorScheme={activeTheme} icon="auto-awesome" label="Asistente" onPress={onOpenAiAssistant} variant="text" />
+        </View>
+        {renderContent()}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    alignSelf: 'center',
-    gap: 22,
-    maxWidth: 520,
-    paddingHorizontal: 20,
-    width: '100%',
-  },
-  errorPill: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  errorText: {
-    fontSize: 13,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  loadingRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    justifyContent: 'center',
-    paddingVertical: 4,
-  },
-  loadingText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  screen: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
+  content: { alignSelf: 'center', gap: spacing.md, maxWidth: 520, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, width: '100%' },
+  header: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
+  loading: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
+  loadingText: { ...typography.bodyMedium, textAlign: 'center' },
+  screen: { flex: 1 },
+  title: { ...typography.headlineMedium },
 });

@@ -14,6 +14,7 @@ import {
 
 let mockInnerBack: (() => boolean) | undefined;
 let mockBarHidden = false;
+let mockOpenDatabase: () => Promise<never>;
 let mockHasDraft = false;
 let mockGuard: WriteGuard | undefined;
 const mockUseWriteGuard = useWriteGuard;
@@ -25,7 +26,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('../src/database', () => ({
   ...jest.requireActual('../src/database/sqliteDatabase'),
-  openSmartFinDatabase: () => new Promise(() => undefined),
+  openSmartFinDatabase: () => mockOpenDatabase(),
   closeSmartFinDatabase: async () => undefined,
 }));
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -73,6 +74,7 @@ const press = async (label: string) => {
 
 beforeEach(async () => {
   handlers = [];
+  mockOpenDatabase = () => new Promise(() => undefined);
   mockInnerBack = undefined;
   mockBarHidden = false;
   mockHasDraft = false;
@@ -123,6 +125,27 @@ test('Back goes to the previous screen from every route', async () => {
   expect(view.root.findAllByType(BottomNavigation)).toHaveLength(0);
   expect(await pressBack()).toBe(true);
   expect(has('Dashboard')).toBe(true);
+});
+
+test('Home opens Tarjetas with the card to pay, and only that visit keeps it', async () => {
+  const props = (name: string) => view.root.find(node => (node.type as unknown) === name).props;
+  await act(async () => props('Dashboard').onOpenCards('visa'));
+  expect(props('CreditCards').initialCardId).toBe('visa');
+  expect(await pressBack()).toBe(true);
+  await press('Tarjetas');
+  expect(props('CreditCards').initialCardId).toBeUndefined();
+  expect(await pressBack()).toBe(true);
+  await act(async () => props('Dashboard').onAddAccount());
+  expect(has('DebitCards')).toBe(true);
+});
+
+test('Home learns that the database did not open, instead of waiting for ever', async () => {
+  const failed = () => view.root.find(node => (node.type as unknown) === 'Dashboard').props.databaseFailed;
+  expect(failed()).toBe(false);
+  await act(async () => view.unmount());
+  mockOpenDatabase = () => Promise.reject(new Error('cannot open'));
+  await act(async () => { view = create(<AppNavigator />); });
+  expect(failed()).toBe(true);
 });
 
 test('«Tarjetas» opens Credit, and changing to Debit replaces it instead of adding a step to Back', async () => {

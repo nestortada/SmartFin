@@ -9,8 +9,8 @@ import { describeAiAction } from '../src/modules/transactions/useCases/aiCommand
 import { synchronizeSubscriptionState, buildSubscription, updateOccurrenceAmount } from '../src/modules/subscriptions/useCases/subscriptionLifecycle';
 import { subscriptionMoney } from '../src/modules/subscriptions/useCases/subscriptionPresentation';
 import { MinimumPaymentCard } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
-import { NetWorthCard } from '../src/modules/dashboard/ui/components/NetWorthCard';
-import type { DashboardPalette } from '../src/modules/dashboard/ui/DashboardScreen';
+import { BalanceCard } from '../src/modules/dashboard/ui/components/BalanceCard';
+import type { DashboardSummary } from '../src/modules/dashboard';
 import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 
@@ -44,7 +44,7 @@ test('subscriptions already followed the rule', () => {
 });
 
 test('the dashboard shows the cents of the balances', async () => {
-  const text = await render(<NetWorthCard availableBalance={154320.5} currency="COP" netWorth={14421650} palette={{} as DashboardPalette} />);
+  const text = await render(<BalanceCard colorScheme="light" summary={{ availableBalance: 154320.5, currency: 'COP', netWorth: 14421650 } as DashboardSummary} />);
   expect(text).toContain('$ 154.320,50');
   expect(text).toContain('$ 14.421.650');
   expect(text).not.toContain('14.421.650,');

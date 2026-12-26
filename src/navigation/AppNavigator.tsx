@@ -95,6 +95,7 @@ export function AppNavigator() {
   }), []);
   const insets = useSafeAreaInsets();
   const [database, setDatabase] = useState<SmartFinSQLiteDatabase>();
+  const [databaseFailed, setDatabaseFailed] = useState(false);
   const [settingsRepository, setSettingsRepository] =
     useState<SettingsRepository>();
   const [settings, setSettings] = useState<SettingsState>(DEFAULT_SETTINGS);
@@ -111,8 +112,10 @@ export function AppNavigator() {
   const backupStatusRequest = useRef(0);
   const [transactionsInitialDraft, setTransactionsInitialDraft] = useState<TransactionsInitialDraft>();
   const [subscriptionPaymentReturn, setSubscriptionPaymentReturn] = useState<SubscriptionCharge>();
+  /** Card that Home asks to pay; Tarjetas opens with it selected. */
+  const [cardToPay, setCardToPay] = useState<string>();
   /**
-   * Incrementing this key forces useDashboardSummary to re-fetch from SQLite.
+   * Incrementing this key forces useHomeOverview to re-fetch from SQLite.
    * We bump it after any operation that mutates financial data:
    * Increment after operations that mutate financial data so the dashboard
    * reloads its SQLite-backed summary.
@@ -173,6 +176,7 @@ export function AppNavigator() {
           return;
         }
 
+        setDatabaseFailed(true);
         setErrorMessage('No se pudo abrir la base de datos local.');
       });
 
@@ -503,6 +507,9 @@ export function AppNavigator() {
     return () => subscription.remove();
   }, [handleBack, leave, moreMenuVisible, stack]);
 
+  // Only the visit that Home started opens with its card.
+  useEffect(() => { if (route !== 'creditCards') setCardToPay(undefined); }, [route]);
+
   const activeTab: BottomNavigationTab = route === 'dashboard' ? 'home'
     : route === 'transactions' ? 'transactions'
       : route === 'creditCards' || route === 'debitCards' ? 'cards' : 'more';
@@ -601,6 +608,7 @@ export function AppNavigator() {
           <CreditCardsScreen
             activeTheme={settings.theme}
             database={database}
+            initialCardId={cardToPay}
             refreshKey={dashboardRefreshKey}
             onOpenDebitCards={() => leave(() => open('debitCards'))}
           />
@@ -624,8 +632,11 @@ export function AppNavigator() {
           <DashboardScreen
             activeTheme={settings.theme}
             database={database}
+            databaseFailed={databaseFailed}
             refreshKey={dashboardRefreshKey}
+            onAddAccount={() => open('debitCards')}
             onOpenAiAssistant={() => open('aiAssistant')}
+            onOpenCards={cardId => { setCardToPay(cardId); open('creditCards'); }}
           />
         );
     }

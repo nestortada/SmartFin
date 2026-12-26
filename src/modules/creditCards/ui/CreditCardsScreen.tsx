@@ -66,6 +66,8 @@ import {
 type CreditCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  /** Card selected when the screen opens; the first one if it is missing or not active. */
+  initialCardId?: string;
   onOpenDebitCards?: () => void;
   refreshKey?: number;
 };
@@ -73,6 +75,7 @@ type CreditCardsScreenProps = {
 export function CreditCardsScreen({
   activeTheme,
   database,
+  initialCardId,
   onOpenDebitCards,
   refreshKey = 0,
 }: CreditCardsScreenProps) {
@@ -80,7 +83,7 @@ export function CreditCardsScreen({
   const palette = creditCardsPalettes[activeTheme];
   const [localRefreshKey, setLocalRefreshKey] = useState(0);
   const { error, loading, overview } = useCreditCardsOverview(database, refreshKey + localRefreshKey);
-  const [selectedCardId, setSelectedCardId] = useState<string>();
+  const [selectedCardId, setSelectedCardId] = useState(initialCardId);
   const [formMode, setFormMode] = useState<CreditCardFormMode>('create');
   const [formCardId, setFormCardId] = useState<string>();
   const formAccount = useRef<Account | undefined>(undefined);
@@ -102,14 +105,15 @@ export function CreditCardsScreen({
 
   useEffect(() => {
     if (overview.cards.length === 0) {
-      setSelectedCardId(undefined);
+      // While the cards load, or if they cannot be read, there is nothing to compare the selection with.
+      if (!loading && !error) setSelectedCardId(undefined);
       return;
     }
 
     if (!selectedCardId || !overview.cards.some(card => card.account.id === selectedCardId)) {
       setSelectedCardId(overview.cards[0]?.account.id);
     }
-  }, [overview.cards, selectedCardId]);
+  }, [error, loading, overview.cards, selectedCardId]);
 
   const selectedCard = useMemo(
     () => overview.cards.find(card => card.account.id === selectedCardId) ?? overview.cards[0],

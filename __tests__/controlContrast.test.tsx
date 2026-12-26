@@ -18,8 +18,10 @@ import { getCreditCardPaletteForTransactions, getTransactionsThemeColors } from 
 import type { Transaction } from '../src/modules/transactions/types';
 import type { Category } from '../src/modules/categories';
 import type { Account } from '../src/modules/accounts';
-import { DashboardHeader } from '../src/modules/dashboard/ui/components/DashboardHeader';
-import { dashboardPalettes } from '../src/modules/dashboard/ui/DashboardScreen';
+import { DashboardScreen } from '../src/modules/dashboard';
+import { DebtCard } from '../src/modules/dashboard/ui/components/DebtCard';
+import type { HomeOverview } from '../src/modules/dashboard/useCases/getHomeOverview';
+import { colors as themeColors } from '../src/shared/theme';
 import { settingsPalettes } from '../src/modules/settings/ui/SettingsScreen';
 import { SecuritySection } from '../src/modules/settings/ui/components/SecuritySection';
 import { PersonalizationSection } from '../src/modules/settings/ui/components/PersonalizationSection';
@@ -195,9 +197,17 @@ describe.each(THEMES)('%s theme', theme => {
       onClose={noop} onDelete={noop} onSave={noop} palette={palette} saving={false} visible />, palette.background, ['Guardar Tarjeta', 'Eliminar Tarjeta'])).toEqual([]);
   });
 
-  test('«Hablar con IA»', () => {
-    const palette = dashboardPalettes[theme];
-    expect(check(<DashboardHeader currency="COP" onOpenAiAssistant={noop} palette={palette} />, palette.background, ['Hablar con IA'])).toEqual([]);
+  test('Home: «Asistente» and «Pagar»', () => {
+    const { surface } = themeColors[theme];
+    expect(check(<DashboardScreen activeTheme={theme} onAddAccount={noop} onOpenAiAssistant={noop} onOpenCards={noop} />, surface, ['Asistente'])).toEqual([]);
+    const overview = { hasCardDebt: true, nextPayment: { accountId: 'card', cardName: 'Visa', dueDate: '2026-11-05' },
+      summary: { currency: 'COP', totalDebt: 1500.5 } } as HomeOverview;
+    expect(check(<DebtCard colorScheme={theme} onOpenCards={noop} overview={overview} />, surface, ['Pagar Visa'])).toEqual([]);
+    const view = render(<DebtCard colorScheme={theme} onOpenCards={noop} overview={overview} />);
+    try {
+      const button = view.root.find(node => typeof node.type === 'string' && node.props.accessibilityRole === 'button');
+      expect(contrastRatio(backgroundOf(button, surface), backgroundOf(button, surface, false))).toBeGreaterThanOrEqual(3);
+    } finally { act(() => view.unmount()); }
   });
 
   test.each([false, true])('settings, switches on: %p', on => {
