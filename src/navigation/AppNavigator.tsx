@@ -487,6 +487,9 @@ export function AppNavigator() {
   // The menu belongs to the visible bar: it does not outlive a change of screen nor stay open behind a hidden bar.
   useEffect(() => setMoreMenuVisible(false), [barHidden, route]);
 
+  // A form that Movements did not get to open is not kept for the next visit.
+  useEffect(() => { if (route !== 'transactions') setTransactionsInitialDraft(undefined); }, [route]);
+
   // An open Modal receives Android Back itself (onRequestClose); this handles everything else.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -630,7 +633,8 @@ export function AppNavigator() {
     <View style={styles.root}>
       <WriteGuardContext.Provider value={writeGuard}>
         <ScreenNavigationContext.Provider value={screenHost}>
-          {renderScreen()}
+          {/* Its own layer: a button of a screen must not cover the menu of the bar. */}
+          <View collapsable={false} style={styles.root}>{renderScreen()}</View>
         </ScreenNavigationContext.Provider>
       </WriteGuardContext.Provider>
       {route === 'aiAssistant' || barHidden ? null : (

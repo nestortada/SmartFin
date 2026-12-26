@@ -374,7 +374,7 @@ export function CreditCardsScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 140, paddingTop: insets.top + 18 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
         ]}
         style={styles.scrollView}>
         <CreditCardsHeader palette={palette} />
@@ -418,6 +418,8 @@ export function CreditCardsScreen({
       </ScrollView>
 
       <Pressable
+        accessibilityLabel="Agregar tarjeta de crédito"
+        accessibilityRole="button"
         onPress={openCreateForm}
         style={[
           styles.fab,

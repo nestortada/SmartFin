@@ -218,7 +218,7 @@ export function DebitCardsScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 132, paddingTop: insets.top + 18 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
         ]}
         style={styles.scrollView}>
         <DebitCardsHeader

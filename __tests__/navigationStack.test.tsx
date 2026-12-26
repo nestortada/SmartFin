@@ -138,6 +138,13 @@ test('«Agregar» opens the movement form in Movements', async () => {
   expect(view.root.find(node => (node.type as unknown) === 'Transactions').props.initialDraft).toMatchObject({ action: 'create' });
 });
 
+test('a form that Movements did not open is forgotten when leaving it', async () => {
+  await press('Agregar movimiento');
+  await press('Inicio');
+  await press('Movimientos');
+  expect(view.root.find(node => (node.type as unknown) === 'Transactions').props.initialDraft).toBeUndefined();
+});
+
 test('Back closes the More menu before anything else', async () => {
   await press('Movimientos');
   await press('Más');

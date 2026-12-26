@@ -22,8 +22,8 @@ export function SegmentedControl<T extends string>({ colorScheme, options, selec
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => { if (!active) onSelect(id); }}
-            style={[styles.option, active ? { backgroundColor: theme.primaryContainer } : null]}>
-            <Text style={[styles.label, { color: active ? theme.onPrimaryContainer : theme.onSurface }]}>{label}</Text>
+            style={[styles.option, active ? { backgroundColor: theme.primary } : null]}>
+            <Text style={[styles.label, { color: active ? theme.onPrimary : theme.onSurface }]}>{label}</Text>
           </Pressable>
         );
       })}
