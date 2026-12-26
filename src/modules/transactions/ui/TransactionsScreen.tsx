@@ -20,7 +20,7 @@ import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsLi
 import { deleteManualTransactionSafely, getManualTransactionFormOptions, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
-import { useWriteGuard } from '../../../shared/hooks';
+import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
@@ -146,11 +146,13 @@ export function TransactionsScreen({
   const [opTypePickerVisible, setOpTypePickerVisible] = useState(false);
   const [selectedTxForOpType, setSelectedTxForOpType] = useState<Transaction | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  // Creating a card hides the movement form for a while; the movement is still being written.
+  const movementOpen = addTxModalVisible || (creditCardFormVisible && creditCardFormReturnsToTransaction);
   useEffect(() => {
-    if (addTxModalVisible && !editingTransaction) {
+    if (movementOpen && !editingTransaction) {
       setNewDate(bogotaToday()); setNewTime(''); setHasTime(false); setDateTouched(false);
     }
-  }, [addTxModalVisible, editingTransaction]);
+  }, [movementOpen, editingTransaction]);
   const [selectedTxForInstallments, setSelectedTxForInstallments] = useState<Transaction | null>(null);
 
   // Categorization Modal States
@@ -191,6 +193,16 @@ export function TransactionsScreen({
     categoryChosen.current = chosen;
     categoryBeforeProposal.current = undefined;
   };
+  // Without the category that a rule proposes nor today's date: nobody typed them.
+  const movementHasDraft = useHasDraft(movementOpen, [
+    newAmount, newMerchant, newType, categoryChosen.current ? newCategory : '', newAccount, newTargetAccount, transferTaxCharged,
+    newCreditCardHint, newNotes, newOperationType, creditInstallmentCount, hasInterestFreeInstallments, interestFreeInstallmentCount,
+    dateTouched ? [newDate, hasTime, newTime] : undefined,
+  ]);
+  const cardHasDraft = useHasDraft(creditCardFormVisible, creditCardFormState);
+  const installmentsHaveDraft = useHasDraft(selectedTxForInstallments !== null,
+    [creditInstallmentCount, hasInterestFreeInstallments, interestFreeInstallmentCount]);
+
   useEffect(() => {
     if (!database || !addTxModalVisible || editingTransaction || categoryChosen.current
       || (newType !== 'income' && newType !== 'expense')) return undefined;
@@ -426,11 +438,12 @@ export function TransactionsScreen({
     setAddTxModalVisible(true);
   };
 
-  const closeAddTransactionModal = () => {
+  const closeAddTransactionModal = () => guard.leave(movementHasDraft, () => {
     subscriptionDraft.current = undefined;
     setAddTxModalVisible(false);
     setEditingTransaction(null);
-  };
+    setDateTouched(false);
+  });
 
   const handleSelectCategory = async (categoryId: string, applyToFuture: boolean) => {
     if (!database || !selectedTxForCategorization) return;
@@ -559,15 +572,13 @@ export function TransactionsScreen({
     setCreditCardFormVisible(true);
   };
 
-  const closeCreateCreditCardForm = () => {
-    if (!savingCreditCard) {
-      setCreditCardFormVisible(false);
-      setPendingNotificationCardName(undefined);
-      if (creditCardFormReturnsToTransaction) {
-        setAddTxModalVisible(true);
-      }
+  const closeCreateCreditCardForm = () => guard.leave(cardHasDraft, () => {
+    setCreditCardFormVisible(false);
+    setPendingNotificationCardName(undefined);
+    if (creditCardFormReturnsToTransaction) {
+      setAddTxModalVisible(true);
     }
-  };
+  });
 
   const loadMissingCardAlerts = async () => {
     if (!database) {
@@ -742,6 +753,7 @@ export function TransactionsScreen({
       setTransferTaxCharged(false);
       setNewCreditCardHint('');
       setNewNotes('');
+      setDateTouched(false);
       resetInstallmentForm();
       if (subscriptionDraft.current) {
         subscriptionDraft.current = undefined;
@@ -1125,10 +1137,10 @@ export function TransactionsScreen({
 
       <InstallmentPickerModal
         tx={selectedTxForInstallments}
-        onClose={() => {
+        onClose={() => guard.leave(installmentsHaveDraft, () => {
           setSelectedTxForInstallments(null);
           resetInstallmentForm();
-        }}
+        })}
         isDark={isDark}
         themeColors={themeColors}
         installmentCount={creditInstallmentCount}

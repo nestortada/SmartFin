@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react';
+import { Alert } from 'react-native';
 import { SQLiteCommandFailure } from '../../database/atomicSQLite';
 import { sqliteConnectionState } from '../../database/managedSQLite';
 import type { SmartFinSQLiteDatabase } from '../../database/sqliteDatabase';
@@ -15,7 +16,7 @@ export class UncertainWriteError extends SQLiteCommandFailure {
 }
 
 /**
- * Runs the writes of the screens. After one whose COMMIT could not be confirmed, none runs again until the process
+ * Runs the writes of the screens and guards the ways out of them. After one whose COMMIT could not be confirmed, none runs again until the process
  * restarts: the row may be saved, and repeating it from this or another screen would duplicate it.
  */
 export function createWriteGuard() {
@@ -23,6 +24,15 @@ export function createWriteGuard() {
   let uncertain: UncertainWriteError | undefined;
   return {
     isRunning: () => running > 0,
+    /** Every way out of a form or screen: nothing while a write runs, and a question if there is an unsaved draft. */
+    leave(hasDraft: boolean, exit: () => void) {
+      if (running > 0) return;
+      if (!hasDraft) exit();
+      else Alert.alert('¿Descartar los cambios?', 'Lo que escribiste no se ha guardado.', [
+        { text: 'Seguir editando', style: 'cancel' },
+        { text: 'Descartar', style: 'destructive', onPress: exit },
+      ], { cancelable: true });
+    },
     /** Pass the connection when the write goes straight to a repository: it reports a lost COMMIT only by its state. */
     async write<T>(task: () => Promise<T>, database?: SmartFinSQLiteDatabase): Promise<T> {
       if (uncertain) throw uncertain;

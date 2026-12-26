@@ -1,0 +1,159 @@
+// Stage 4.5 (docs/fase-4/PLAN.md): closing a form asks only when the person typed something, and does nothing while a
+// save runs. Real screens on real SQLite in Node, synthetic data; Android Back reaches a modal through onRequestClose.
+import React from 'react';
+import { Alert, Modal, TextInput } from 'react-native';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+import { DebitCardsScreen } from '../src/modules/accounts/ui/DebitCardsScreen';
+import { DebitCardFormModal } from '../src/modules/accounts/ui/components/DebitCardFormModal';
+import { DebitCardManageActions } from '../src/modules/accounts/ui/components/DebitCardActions';
+import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
+import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
+import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
+import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
+import { SecuritySection } from '../src/modules/settings/ui/components/SecuritySection';
+import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
+import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
+import { InstallmentPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
+import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
+import { createWriteGuard, ScreenNavigationContext, WriteGuardContext, type ScreenNavigation } from '../src/shared/hooks';
+import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
+
+jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
+jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+
+jest.setTimeout(30_000);
+let alert: jest.SpyInstance;
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });
+  jest.setSystemTime(FINANCIAL_TEST_DATE);
+  alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+});
+afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
+
+test('the guard asks only with a draft, leaves only on «Descartar» and ignores exits while a write runs', async () => {
+  const guard = createWriteGuard();
+  const exit = jest.fn();
+  guard.leave(false, exit);
+  expect(exit).toHaveBeenCalledTimes(1);
+  guard.leave(true, exit);
+  expect(exit).toHaveBeenCalledTimes(1);
+  expect(alert.mock.lastCall[2].map((button: { text: string }) => button.text)).toEqual(['Seguir editando', 'Descartar']);
+  alert.mock.lastCall[2][1].onPress();
+  expect(exit).toHaveBeenCalledTimes(2);
+  alert.mockClear();
+  await guard.write(async () => { guard.leave(false, exit); guard.leave(true, exit); });
+  expect(exit).toHaveBeenCalledTimes(2);
+  expect(alert).not.toHaveBeenCalled();
+});
+
+type Form = { root: ReactTestInstance; open: () => Promise<void>; type: () => void };
+const press = (node: ReactTestInstance, handler: string, ...args: unknown[]) => act(async () => node.props[handler](...args));
+const forms: [name: string, screen: 'movements' | 'credit' | 'debit', form: (view: ReactTestRenderer) => Form][] = [
+  ['editing a movement', 'movements', view => {
+    const root = view.root.findByType(AddTransactionModal);
+    return {
+      root,
+      open: async () => {
+        const { props } = view.root.findAllByType(TransactionCard)[0]!;
+        await press(view.root.findAllByType(TransactionCard)[0]!, 'onPress', props.tx);
+        const edit = view.root.findAll(node => typeof node.props.onEditTransaction === 'function')[0]!;
+        await press(edit, 'onEditTransaction', props.tx);
+      },
+      type: () => root.props.setNewNotes('otra nota'),
+    };
+  }],
+  ['the installments', 'movements', view => {
+    const root = view.root.findByType(InstallmentPickerModal);
+    return {
+      root,
+      open: () => press(view.root.findAllByType(TransactionCard)[0]!, 'onEditInstallments', view.root.findAllByType(TransactionCard)[0]!.props.tx),
+      type: () => root.props.onChangeInstallmentCount('6'),
+    };
+  }],
+  ['the card form', 'credit', view => {
+    const root = view.root.findByType(CreditCardFormModal);
+    const carousel = view.root.findByType(CreditCardCarousel);
+    return { root, open: () => press(carousel, 'onCardPress', carousel.props.cards[0]), type: () => root.props.onChange({ ...root.props.form, name: 'Otra' }) };
+  }],
+  ['the card payment, with its amount filled in by the app', 'credit', view => {
+    const root = view.root.findByType(CreditCardPaymentModal);
+    return { root, open: () => press(view.root.findByType(CreditCardPaymentAction), 'onPress'), type: () => root.props.onAmountChange('5000') };
+  }],
+  ['the debit account form', 'debit', view => {
+    const root = view.root.findByType(DebitCardFormModal);
+    return { root, open: () => press(view.root.findByType(DebitCardManageActions), 'onEdit'), type: () => root.props.onChange({ ...root.props.input, name: 'Otra' }) };
+  }],
+];
+
+test.each(forms)('Back closes %s without a question if untouched, and asks if it was changed', async (_name, screen, locate) => {
+  const f = await financialIntegrityFixture({ managed: true });
+  await f.save({ accountId: 'card', operationType: 'Crédito' });
+  const props = { activeTheme: 'dark', database: f.database } as const;
+  let view!: ReactTestRenderer;
+  await act(async () => {
+    view = create(screen === 'movements' ? <TransactionsScreen {...props} onForceRefresh={() => undefined} />
+      : screen === 'credit' ? <CreditCardsScreen {...props} />
+        : <DebitCardsScreen {...props} onOpenSettings={() => undefined} onOpenTransactionsDraft={() => undefined} />);
+  });
+  try {
+    const form = locate(view);
+    const modal = () => form.root.findAllByType(Modal)[0];
+    const isOpen = () => modal()?.props.visible === true;
+    const back = () => act(async () => modal()!.props.onRequestClose());
+    await form.open();
+    expect(isOpen()).toBe(true);
+    await back();
+    expect(alert).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(false);
+    await form.open();
+    await act(async () => form.type());
+    await back();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(isOpen()).toBe(true);
+    await act(async () => alert.mock.lastCall[2][1].onPress());
+    expect(isOpen()).toBe(false);
+  } finally { await act(async () => view.unmount()); f.native.close(); }
+});
+
+test('creating a card from a new movement keeps its date and its draft', async () => {
+  const f = await financialIntegrityFixture({ managed: true });
+  let view!: ReactTestRenderer;
+  await act(async () => {
+    view = create(<TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={() => undefined}
+      initialDraft={{ accountId: 'bank', action: 'payment' }} />);
+  });
+  try {
+    const form = () => view.root.findByType(AddTransactionModal).props;
+    await act(async () => { form().setNewAmount('5000'); form().setNewDate('2026-10-02'); });
+    await act(async () => form().onCreateCreditCard());
+    await act(async () => view.root.findByType(CreditCardFormModal).props.onClose());
+    expect(form()).toMatchObject({ visible: true, newAmount: '5000', newDate: '2026-10-02' });
+    await act(async () => form().onClose());
+    expect(alert).toHaveBeenCalledTimes(1);
+  } finally { await act(async () => view.unmount()); f.native.close(); }
+});
+
+test('a PIN being typed counts as a draft of the settings screen', async () => {
+  let screen: { current: ScreenNavigation } | undefined;
+  const host = { register: (value?: { current: ScreenNavigation }) => { screen = value; }, setBarHidden: () => undefined };
+  let view!: ReactTestRenderer;
+  const noop = async () => undefined;
+  await act(async () => {
+    view = create(
+      <WriteGuardContext.Provider value={createWriteGuard()}><ScreenNavigationContext.Provider value={host}>
+        <SecuritySection biometricsEnabled={false} localCredentialEnabled={false} palette={{} as never}
+          onSaveCredential={noop} onToggleBiometrics={noop} onToggleLocalCredential={noop} />
+      </ScreenNavigationContext.Provider></WriteGuardContext.Provider>,
+    );
+  });
+  expect(screen?.current.hasDraft).toBe(false);
+  const button = view.root.findAll(node => [node.props.children].flat().includes('Crear PIN'))[0]!;
+  let node = button;
+  while (!node.props.onPress) node = node.parent!;
+  await press(node, 'onPress');
+  await act(async () => view.root.findByType(TextInput).props.onChangeText('12'));
+  expect(screen?.current.hasDraft).toBe(true);
+  await act(async () => view.unmount());
+});

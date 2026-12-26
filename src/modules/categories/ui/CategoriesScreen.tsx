@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import { useWriteGuard } from '../../../shared/hooks';
+import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import type { AppTheme } from '../../settings';
 import type { Category } from '../types';
 import { createSqliteCategoryRepository } from '../repositories/sqliteCategoryRepository';
@@ -146,6 +146,7 @@ export function CategoriesScreen({
   const [formState, setFormState] = useState<CategoryFormState>(emptyExpenseForm);
   const [formVisible, setFormVisible] = useState(false);
   const [loading, setLoading] = useState(true);
+  const formHasDraft = useHasDraft(formVisible, formState);
 
   const visibleCategories = useMemo(
     () => categories.filter(category => category.type === activeType),
@@ -369,7 +370,7 @@ export function CategoriesScreen({
         editing={Boolean(editingCategory)}
         formState={formState}
         onChange={setFormState}
-        onClose={() => setFormVisible(false)}
+        onClose={() => guard.leave(formHasDraft, () => setFormVisible(false))}
         onSave={saveForm}
         palette={palette}
         visible={formVisible}

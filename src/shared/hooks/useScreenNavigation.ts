@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'r
 export type ScreenNavigation = {
   /** Steps back inside the screen. Returns false when there is nothing to step back from. */
   back?: () => boolean;
+  /** Something typed in the screen itself, outside its modals, would be lost by leaving it. */
+  hasDraft?: boolean;
 };
 
 type ScreenNavigationHost = {

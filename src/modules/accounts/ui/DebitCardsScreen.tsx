@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import { useWriteGuard } from '../../../shared/hooks';
+import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { AppTheme } from '../../settings';
@@ -73,6 +73,7 @@ export function DebitCardsScreen({
   const savingRef = useRef(false);
   const guard = useWriteGuard();
   const [formInput, setFormInput] = useState<DebitCardFormState>(EMPTY_DEBIT_CARD_FORM);
+  const formHasDraft = useHasDraft(formVisible, formInput);
 
   // Without a listed selection the first card counts; a new account keeps its id until the reload lists it.
   const selectedCard = useMemo(
@@ -282,11 +283,7 @@ export function DebitCardsScreen({
       <DebitCardFormModal
         input={formInput}
         onChange={setFormInput}
-        onClose={() => {
-          if (!formSaving) {
-            setFormVisible(false);
-          }
-        }}
+        onClose={() => guard.leave(formHasDraft, () => setFormVisible(false))}
         onSave={handleSaveDebitCard}
         palette={palette}
         saving={formSaving}

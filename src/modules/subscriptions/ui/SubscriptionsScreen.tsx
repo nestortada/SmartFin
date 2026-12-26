@@ -21,7 +21,7 @@ import type {
   SubscriptionInput,
   SubscriptionStatus,
 } from '../types';
-import { useCopAmountEdit, useScreenNavigation } from '../../../shared/hooks';
+import { useCopAmountEdit, useHasDraft, useScreenNavigation, useWriteGuard } from '../../../shared/hooks';
 import { useSubscriptionsController } from '../hooks/useSubscriptionsController';
 import {
   subscriptionDate,
@@ -112,11 +112,15 @@ function SubscriptionContent(props: Props) {
     'id' in route
       ? controller.subscriptions.find(value => value.id === route.id)
       : undefined;
+  const guard = useWriteGuard();
+  const [formHasDraft, setFormHasDraft] = useState(false);
+  const overlayHasDraft = useHasDraft(overlay?.type === 'amount' || overlay?.type === 'skip', [chargeAmount, notes]);
+  const closeOverlay = () => guard.leave(overlayHasDraft, () => setOverlay(undefined));
   const back = () => {
     if (controller.busy) return true;
-    if (overlay) setOverlay(undefined);
-    else if (route.type === 'form' && route.id)
-      setRoute({ type: 'detail', id: route.id });
+    if (overlay) closeOverlay();
+    else if (route.type === 'form')
+      guard.leave(formHasDraft, () => setRoute(route.id ? { type: 'detail', id: route.id } : { type: 'list' }));
     else if (route.type !== 'list') setRoute({ type: 'list' });
     else return false;
     return true;
@@ -470,6 +474,7 @@ function SubscriptionContent(props: Props) {
             busy={controller.busy}
             externalError={controller.error}
             onSave={save}
+            onDraftChange={setFormHasDraft}
             onCreateReference={async (name, categoryId) => {
               let id: string | undefined;
               const success = await controller.run(async api => {
@@ -528,7 +533,7 @@ function SubscriptionContent(props: Props) {
         <Sheet
           title="Importe de este cobro"
           busy={controller.busy}
-          onClose={() => setOverlay(undefined)}
+          onClose={closeOverlay}
         >
           <SText style={s.heading}>{overlay.charge.subscriptionName}</SText>
           <SText>{subscriptionDate(overlay.charge.expectedDate, true)}</SText>
@@ -576,7 +581,7 @@ function SubscriptionContent(props: Props) {
         <Sheet
           title="Saltar este cobro"
           busy={controller.busy}
-          onClose={() => setOverlay(undefined)}
+          onClose={closeOverlay}
         >
           <SText style={s.heading}>{overlay.charge.subscriptionName}</SText>
           <SText>

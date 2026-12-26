@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
+import { useScreenNavigation } from '../../../../shared/hooks';
 import {
   GlassButton,
   SettingsRow,
@@ -30,6 +31,7 @@ export function SecuritySection({
 }: SecuritySectionProps) {
   const [credentialDraft, setCredentialDraft] = useState('');
   const [showEditor, setShowEditor] = useState(false);
+  useScreenNavigation({ hasDraft: showEditor && credentialDraft !== '' });
   const [showCredential, setShowCredential] = useState(false);
 
   const saveCredential = () => {

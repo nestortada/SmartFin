@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ActivityIndicator, AppState, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput,
+  ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Modal, Pressable, ScrollView, StatusBar, Switch, Text, TextInput,
 } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { realSQLite } from './helpers/realSQLite';
@@ -232,6 +232,26 @@ test('Back steps from overlay to detail to list, waits for a save and hides the 
     expect(await back()).toBe(true);
     expect(shows('Ver Netflix')).toBe(true);
     expect(await back()).toBe(false);
+  } finally {
+    f.close();
+  }
+});
+test('Back asks before losing a changed subscription form, and not when it is untouched', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const f = await setup();
+  const shows = (label: string) => f.view.root.findAllByProps({ accessibilityLabel: label }).length > 0;
+  try {
+    await f.press('Añadir suscripción');
+    await f.press('Volver');
+    expect(alert).not.toHaveBeenCalled();
+    expect(shows('Nombre')).toBe(false);
+    await f.press('Añadir suscripción');
+    await f.enter('Nombre', 'Netflix');
+    await f.press('Volver');
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(shows('Nombre')).toBe(true);
+    await act(async () => alert.mock.lastCall![2]![1]!.onPress!());
+    expect(shows('Nombre')).toBe(false);
   } finally {
     f.close();
   }

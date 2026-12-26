@@ -12,7 +12,7 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
-import { useCopAmountEdit, useWriteGuard } from '../../../shared/hooks';
+import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
@@ -113,6 +113,9 @@ export function CreditCardsScreen({
     [overview.cards, selectedCardId],
   );
 
+  const formHasDraft = useHasDraft(isFormVisible, formState);
+  const paymentHasDraft = useHasDraft(paymentModalVisible, [paymentAmount, paymentSourceAccountId]);
+
   const refreshCards = () => setLocalRefreshKey(current => current + 1);
 
   const openCreateForm = () => {
@@ -145,11 +148,7 @@ export function CreditCardsScreen({
     openEditForm(card);
   };
 
-  const closeForm = () => {
-    if (!savingCard) {
-      setIsFormVisible(false);
-    }
-  };
+  const closeForm = () => guard.leave(formHasDraft, () => setIsFormVisible(false));
 
   const handleSaveCard = async () => {
     if (cardSubmission.current === 'running' || cardSubmission.current === 'confirmed') return;
@@ -308,11 +307,7 @@ export function CreditCardsScreen({
     setPaymentAmount(editPaymentAmount(value));
   };
 
-  const closePaymentModal = () => {
-    if (!payingCard) {
-      setPaymentModalVisible(false);
-    }
-  };
+  const closePaymentModal = () => guard.leave(paymentHasDraft, () => setPaymentModalVisible(false));
 
   const handleRegisterPayment = async () => {
     if (paymentSubmission.current === 'running' || paymentSubmission.current === 'confirmed') return;

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
-import { useCopAmountEdit } from '../../../shared/hooks';
+import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import type {
   Subscription,
   SubscriptionFormOptions,
@@ -132,6 +132,7 @@ export function SubscriptionForm({
   externalError,
   onSave,
   onCreateReference,
+  onDraftChange,
 }: {
   subscription?: Subscription;
   options: SubscriptionFormOptions;
@@ -142,13 +143,17 @@ export function SubscriptionForm({
     name: string,
     categoryId?: string,
   ) => Promise<string | undefined>;
+  onDraftChange?: (hasDraft: boolean) => void;
 }) {
   const p = useSubscriptionPalette();
   const [draft, setDraft] = useState(() => subscriptionDraft(subscription));
+  const hasDraft = useHasDraft(true, draft);
+  useEffect(() => onDraftChange?.(hasDraft), [hasDraft, onDraftChange]);
   const editAmount = useCopAmountEdit(formatSubscriptionAmountInput(draft.amount));
   const [error, setError] = useState<string>();
   const [creating, setCreating] = useState<'category' | 'subcategory'>();
   const [referenceName, setReferenceName] = useState('');
+  const guard = useWriteGuard();
   const startCreate = (kind: 'category' | 'subcategory') => {
     setReferenceName('');
     setError(undefined);
@@ -417,7 +422,7 @@ export function SubscriptionForm({
               : 'Nueva subcategoría'
           }
           busy={busy}
-          onClose={() => setCreating(undefined)}
+          onClose={() => guard.leave(referenceName.trim() !== '', () => setCreating(undefined))}
         >
           <Field
             label="Nombre de la categoría o subcategoría"

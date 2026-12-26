@@ -477,24 +477,29 @@ export function AppNavigator() {
   const open = useCallback((next: AppRoute) => setStack(current => openRoute(current, next)), []);
   const goBack = useCallback(() => setStack(closeRoute), []);
 
+  // The ways out that the person chooses: Back, the arrow of a screen and the bar.
+  const leave = useCallback((exit: () => void) => writeGuard.leave(activeScreen.current?.current.hasDraft ?? false, exit), []);
+  const handleBack = useCallback(() => leave(goBack), [goBack, leave]);
+
   // The menu belongs to the visible bar: it does not outlive a change of screen nor stay open behind a hidden bar.
   useEffect(() => setMoreMenuVisible(false), [barHidden, route]);
 
   // An open Modal receives Android Back itself (onRequestClose); this handles everything else.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (writeGuard.isRunning()) return true;
       if (moreMenuVisible) setMoreMenuVisible(false);
       else if (activeScreen.current?.current.back?.()) return true;
-      else if (stack.length > 1) goBack();
+      else if (stack.length > 1) handleBack();
       else return false; // Only Home leaves the app.
       return true;
     });
     return () => subscription.remove();
-  }, [goBack, moreMenuVisible, stack]);
+  }, [handleBack, moreMenuVisible, stack]);
 
   const handleTabPress = (tab: BottomNavigationTab) => {
-    if (tab === 'home') open('dashboard');
-    else if (tab === 'transactions') open('transactions');
+    if (tab === 'home') leave(() => open('dashboard'));
+    else if (tab === 'transactions') leave(() => open('transactions'));
   };
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -509,7 +514,7 @@ export function AppNavigator() {
             aiEnabled={aiEnabled}
             database={database}
             onAiConsentChange={setAiConsent}
-            onBack={goBack}
+            onBack={handleBack}
             onCommitted={() => setDashboardRefreshKey(key => key + 1)}
           />
         );
@@ -543,8 +548,8 @@ export function AppNavigator() {
             backupNotice={backupNotice}
             errorMessage={errorMessage}
             onAiConsentChange={handleAiConsentChange}
-            onBack={goBack}
-            onOpenCategories={() => open('categories')}
+            onBack={handleBack}
+            onOpenCategories={() => leave(() => open('categories'))}
             onDeleteFinancialData={handleDeleteFinancialData}
             onChooseDriveBackupDirectory={handleChooseDriveBackupDirectory}
             onExportDriveBackup={handleExportDriveBackup}
@@ -560,7 +565,7 @@ export function AppNavigator() {
           <CategoriesScreen
             activeTheme={settings.theme}
             database={database}
-            onNavigateBack={goBack}
+            onNavigateBack={handleBack}
           />
         );
       case 'transactions':
@@ -622,7 +627,7 @@ export function AppNavigator() {
           bottomInset={insets.bottom}
           colorScheme={settings.theme}
           moreMenuVisible={moreMenuVisible}
-          onMoreActionPress={open}
+          onMoreActionPress={next => leave(() => open(next))}
           onMoreMenuVisibleChange={setMoreMenuVisible}
           onTabPress={handleTabPress}
         />
