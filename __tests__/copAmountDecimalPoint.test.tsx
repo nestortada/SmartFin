@@ -4,6 +4,7 @@
 import React from 'react';
 import { Alert, AppState, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+import { TransactionsScreenWithAdd } from './helpers/TransactionsScreenWithAdd';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { editCopAmountInput, formatCopAmountInput, parseCopAmountText } from '../src/shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../src/shared/utils/copAmountValidation';
@@ -20,7 +21,6 @@ import { getSubscriptionApi } from '../src/modules/subscriptions/services/subscr
 import { createSubscriptionApi } from '../src/modules/subscriptions/useCases/createSubscriptionApi';
 import { createSqliteSubscriptionRepository } from '../src/modules/subscriptions/repositories/sqliteSubscriptionRepository';
 import { createSqliteCategoryRepository, createSqliteSubcategoryRepository } from '../src/modules/categories/repositories';
-import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
@@ -174,7 +174,7 @@ async function rejects(f: Fixture, input: Find, save: () => Promise<void>, messa
   expect(input().props.value).toBe('1.500,755');
 }
 
-const transactions = async (f: Fixture) => <TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={noop} />;
+const transactions = async (f: Fixture) => <TransactionsScreenWithAdd activeTheme="dark" database={f.database} onForceRefresh={noop} />;
 const creditCards = async (f: Fixture) => {
   const overview = await getCreditCardsOverview(f.creditCardRepository, f.transactionRepository, FINANCIAL_TEST_DATE);
   jest.mocked(creditCardHooks.useCreditCardsOverview).mockReturnValue({ loading: false, overview });
@@ -199,7 +199,7 @@ const subscriptions = async (f: Fixture) => {
 describe('an amount with three decimals is never saved', () => {
   test('new movement; with two decimals the typed point is saved exactly', () => withScreen(transactions, async (f, view) => {
     const modal: Find = () => view.root.findByType(AddTransactionModal);
-    await press(view.root, '+');
+    await press(view.root, 'Agregar');
     await act(async () => modal().props.setNewMerchant('Tienda'));
     const amount = byPlaceholder(modal, 'Toque para editar monto');
     const save = async () => act(async () => modal().props.onSave());

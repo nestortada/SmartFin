@@ -511,7 +511,9 @@ export function AppNavigator() {
     leave(() => open(tab === 'home' ? 'dashboard' : tab === 'cards' ? 'creditCards' : 'transactions'));
   };
   const handleAdd = () => leave(() => {
-    setTransactionsInitialDraft({ accountId: '', action: 'create' });
+    // The first tap wins: a second one before the form opens would count as made in Movements.
+    setTransactionsInitialDraft(pending => pending?.action === 'create' ? pending
+      : { accountId: '', action: 'create', stay: route === 'transactions' });
     open('transactions');
   });
 
@@ -591,7 +593,7 @@ export function AppNavigator() {
             onForceRefresh={() => setDashboardRefreshKey(k => k + 1)}
             onInitialDraftConsumed={() => setTransactionsInitialDraft(undefined)}
             // The save may finish after the person left Movements: only that screen is closed.
-            onSubscriptionExpenseSaved={() => setStack(current => current[current.length - 1] === 'transactions' ? closeRoute(current) : current)}
+            onDraftClosed={() => setStack(current => current[current.length - 1] === 'transactions' ? closeRoute(current) : current)}
           />
         );
       case 'creditCards':

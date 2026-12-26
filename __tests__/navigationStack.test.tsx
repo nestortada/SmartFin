@@ -137,9 +137,28 @@ test('«Tarjetas» opens Credit, and changing to Debit replaces it instead of ad
   expect(has('Transactions')).toBe(true);
 });
 
-test('«Agregar» opens the movement form in Movements', async () => {
+test('«Agregar» opens the form in Movements and goes back to where it was pressed; two taps ask for one form', async () => {
+  const movements = () => view.root.find(node => (node.type as unknown) === 'Transactions').props;
+  await press('Tarjetas');
   await press('Agregar movimiento');
-  expect(view.root.find(node => (node.type as unknown) === 'Transactions').props.initialDraft).toMatchObject({ action: 'create' });
+  await press('Agregar movimiento');
+  expect(movements().initialDraft).toEqual({ accountId: '', action: 'create', stay: false });
+  await act(async () => movements().onInitialDraftConsumed());
+  await act(async () => movements().onDraftClosed());
+  expect(has('CreditCards')).toBe(true);
+  await press('Movimientos');
+  await press('Agregar movimiento');
+  expect(movements().initialDraft).toMatchObject({ action: 'create', stay: true });
+});
+
+test('«Agregar» still works when Movements could not open the expense of a subscription', async () => {
+  const props = (name: string) => view.root.find(node => (node.type as unknown) === name).props;
+  await press('Más');
+  await press('Suscripciones');
+  await act(async () => view.root.find(node => typeof node.props.onCreateTransaction === 'function').props.onCreateTransaction({ expectedAmount: 1000, subscriptionName: 'Netflix' }));
+  expect(props('Transactions').initialDraft.action).toBe('subscriptionExpense');
+  await press('Agregar movimiento');
+  expect(props('Transactions').initialDraft.action).toBe('create');
 });
 
 test('a form that Movements did not open is forgotten when leaving it', async () => {
@@ -182,9 +201,9 @@ test('the More menu does not survive a change of screen nor a hidden bar', async
   expect(bar().props.moreMenuVisible).toBe(false);
 });
 
-test('a subscription expense saved after leaving Movements does not close another screen', async () => {
+test('a form closed after leaving Movements does not close another screen', async () => {
   await press('Movimientos');
-  const saved = view.root.find(node => (node.type as unknown) === 'Transactions').props.onSubscriptionExpenseSaved;
+  const saved = view.root.find(node => (node.type as unknown) === 'Transactions').props.onDraftClosed;
   await press('Más');
   await press('Ajustes');
   await act(async () => saved());

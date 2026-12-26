@@ -80,7 +80,8 @@ type TransactionsScreenProps = {
   refreshKey?: number;
   onForceRefresh: () => void;
   onInitialDraftConsumed?: () => void;
-  onSubscriptionExpenseSaved?: () => void;
+  /** The form opened by `initialDraft` was saved or closed: the app goes back to where it was asked for. */
+  onDraftClosed?: () => void;
 };
 
 export type TransactionsInitialDraft = {
@@ -91,6 +92,8 @@ export type TransactionsInitialDraft = {
   merchantName?: string;
   categoryId?: string;
   subcategoryId?: string;
+  /** Asked for in Movements itself: closing the form stays there. */
+  stay?: boolean;
 };
 
 function TransactionSeparator() {
@@ -104,9 +107,10 @@ export function TransactionsScreen({
   refreshKey = 0,
   onForceRefresh,
   onInitialDraftConsumed,
-  onSubscriptionExpenseSaved,
+  onDraftClosed,
 }: TransactionsScreenProps) {
   const subscriptionDraft = useRef<TransactionsInitialDraft | undefined>(undefined);
+  const returnsOnClose = useRef(false);
   const savingTransaction = useRef(false);
   const guard = useWriteGuard();
   const insets = useSafeAreaInsets();
@@ -117,6 +121,8 @@ export function TransactionsScreen({
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [addTxModalVisible, setAddTxModalVisible] = useState(false);
+  const formOpen = useRef(false);
+  formOpen.current = addTxModalVisible;
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [missingCardAlerts, setMissingCardAlerts] = useState<MissingCreditCardAlert[]>([]);
 
@@ -359,7 +365,11 @@ export function TransactionsScreen({
   useEffect(() => {
     if (!initialDraft || !catalogLoaded) return;
     if (initialDraft.action === 'create') {
-      openNewMovement(accounts, categories);
+      // A second tap that arrives with the form already open must not empty it.
+      if (!formOpen.current) {
+        returnsOnClose.current = !initialDraft.stay;
+        openNewMovement(accounts, categories);
+      }
       onInitialDraftConsumed?.();
       return;
     }
@@ -369,6 +379,7 @@ export function TransactionsScreen({
         ? accounts.find(value => value.id === initialDraft.accountId && value.status === 'active' && value.currency === 'COP' && !isSystemAccount(value))
         : accounts.find(value => value.status === 'active' && value.currency === 'COP' && (isSelectableDebitAccount(value) || value.type === 'creditCard'));
       subscriptionDraft.current = initialDraft;
+      returnsOnClose.current = true;
       setEditingTransaction(null);
       setNewType('expense');
       setNewAmount(initialDraft.amount ?? '');
@@ -402,6 +413,7 @@ export function TransactionsScreen({
       return;
     }
 
+    returnsOnClose.current = true;
     setEditingTransaction(null);
     setNewAmount('');
     setNewMerchant(
@@ -468,11 +480,18 @@ export function TransactionsScreen({
     setAddTxModalVisible(true);
   };
 
-  const closeAddTransactionModal = () => guard.leave(movementHasDraft, () => {
+  const closeDraft = () => {
     subscriptionDraft.current = undefined;
+    if (!returnsOnClose.current) return;
+    returnsOnClose.current = false;
+    onDraftClosed?.();
+  };
+
+  const closeAddTransactionModal = () => guard.leave(movementHasDraft, () => {
     setAddTxModalVisible(false);
     setEditingTransaction(null);
     setDateTouched(false);
+    closeDraft();
   });
 
   const handleSelectCategory = async (categoryId: string, applyToFuture: boolean) => {
@@ -787,10 +806,10 @@ export function TransactionsScreen({
       setNewNotes('');
       setDateTouched(false);
       resetInstallmentForm();
-      if (subscriptionDraft.current) {
-        subscriptionDraft.current = undefined;
-        onSubscriptionExpenseSaved?.();
-      }
+      // An expense waiting for its card stays in Movements, where that notice is.
+      const missingCard = isCreditCardExpense && creditCardTarget.missingCreditCard;
+      if (subscriptionDraft.current || !missingCard) closeDraft();
+      else returnsOnClose.current = false;
       if (isCreditCardExpense) {
         if (creditCardTarget.missingCreditCard) {
           await createSqliteCreditCardAlertRepository(database).saveMissingCreditCardAlert({
@@ -982,13 +1001,6 @@ export function TransactionsScreen({
           />
         )}
       />
-
-      {/* Floating Action Button (FAB) */}
-      <Pressable
-        onPress={() => openNewMovement(accounts, categories)}
-        style={[styles.fabButton, { backgroundColor: themeColors.primary }]}>
-        <Text style={[styles.fabIcon, { color: themeColors.background }]}>+</Text>
-      </Pressable>
 
       {/* MODALs: Filtering and manual creation */}
       <MonthPickerModal
@@ -1377,29 +1389,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     marginBottom: 6,
-  },
-  fabButton: {
-    alignItems: 'center',
-    borderRadius: 28,
-    bottom: 104,
-    elevation: 8,
-    height: 56,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 22,
-    shadowColor: '#000',
-    shadowOffset: {
-      height: 4,
-      width: 0,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    width: 56,
-    zIndex: 99,
-  },
-  fabIcon: {
-    fontSize: 28,
-    fontWeight: '600',
   },
   filterChip: {
     alignItems: 'center',

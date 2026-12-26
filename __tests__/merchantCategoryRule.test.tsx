@@ -3,6 +3,7 @@
 import React from 'react';
 import { Alert, Switch, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { TransactionsScreenWithAdd } from './helpers/TransactionsScreenWithAdd';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { createSqliteCategoryRepository } from '../src/modules/categories/repositories';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
@@ -45,7 +46,7 @@ async function setup(
   await f.save({ amount: 2000, categoryId: 'rent', merchantName: 'La Esquina' });
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={() => {}} {...screen} />);
+    view = create(<TransactionsScreenWithAdd activeTheme="dark" database={f.database} onForceRefresh={() => {}} {...screen} />);
   });
   const form = () => view.root.findByType(AddTransactionModal);
   const categorization = () => view.root.findByType(CategorizationModal);
@@ -92,7 +93,7 @@ test('saving a rule keeps every other movement of that merchant and proposes the
     expect(s.movements()).toEqual([{ amount: 1000, category: 'food' }, { amount: 2000, category: 'rent' }]);
     expect(s.rows()).toEqual([{ merchant: 'La Esquina', category: 'food' }]);
 
-    await s.pressText('+');
+    await s.pressText('Agregar');
     expect(s.form().props.newCategory).toBe('rent');
     await s.merchant('la esquina');
     expect(s.form().props.newCategory).toBe('food');
@@ -107,14 +108,17 @@ test('saving a rule keeps every other movement of that merchant and proposes the
 test('a category chosen by the person is never replaced, even if the merchant changes later', async () => {
   const s = await setup([['La Esquina', 'food', '2026-10-01'], ['Cine', 'rent', '2026-10-01']]);
   try {
-    await s.pressText('+');
+    await s.pressText('Agregar');
     await act(async () => s.form().props.setNewCategory('fun'));
     await s.merchant('La Esquina');
     expect(s.form().props.newCategory).toBe('fun');
     await s.merchant('Cine');
     expect(s.form().props.newCategory).toBe('fun');
     // A new form starts without a choice.
-    await s.pressText('+');
+    const discard = jest.spyOn(Alert, 'alert').mockImplementation((_title, _text, buttons) => buttons?.[1]?.onPress?.());
+    await act(async () => s.form().props.onClose());
+    discard.mockRestore();
+    await s.pressText('Agregar');
     await s.merchant('La Esquina');
     expect(s.form().props.newCategory).toBe('food');
     // Accepting the proposal by choosing it is also a choice.
@@ -142,7 +146,7 @@ test.each(['rent', 'fun'])('choosing «%s» while the rule is being read is kept
     const gate = new Promise<void>(resolve => { release = resolve; });
     const read = jest.mocked(proposeMerchantCategory);
     const actual = jest.requireActual('../src/modules/transactions/useCases/proposeMerchantCategory').proposeMerchantCategory;
-    await s.pressText('+');
+    await s.pressText('Agregar');
     read.mockClear();
     read.mockImplementationOnce(async (...args) => { const proposed = await actual(...args); await gate; return proposed; });
     await s.merchant('La Esquina');
@@ -183,7 +187,7 @@ test('if the rule cannot be saved, the movement stays categorized, the list refr
 test('a proposal disappears when the merchant no longer has a rule', async () => {
   const s = await setup([['La Esquina', 'food', '2026-10-01']]);
   try {
-    await s.pressText('+');
+    await s.pressText('Agregar');
     await s.merchant('La Esquina');
     expect(s.form().props.newCategory).toBe('food');
     await s.merchant('La Esquina 2');
@@ -196,7 +200,7 @@ test('the newest rule of a merchant wins, also after deleting the category of an
   try {
     // Deleting a category rewrites updated_at of its rules, which must not make them the newest.
     await createSqliteCategoryRepository(s.database).deleteCategoryAndReassign('fun', 'rent');
-    await s.pressText('+');
+    await s.pressText('Agregar');
     await s.merchant('La Esquina');
     expect(s.form().props.newCategory).toBe('food');
   } finally { await s.close(); }
@@ -205,7 +209,7 @@ test('the newest rule of a merchant wins, also after deleting the category of an
 test('no proposal for a category of the other type nor while editing a saved movement', async () => {
   const s = await setup([['La Esquina', 'food', '2026-10-01'], ['Empresa', 'salary', '2026-10-01']]);
   try {
-    await s.pressText('+');
+    await s.pressText('Agregar');
     await s.merchant('Empresa');
     expect(s.form().props.newCategory).toBe('rent');
     await s.pressText('Ingreso');
