@@ -4,12 +4,13 @@ import {
 } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { realSQLite } from './helpers/realSQLite';
+import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import { SQLITE_SCHEMA_STATEMENTS } from '../src/database/sqliteSchema';
 import { applyVersionedMigrations } from '../src/database/migrations';
 import { createSqliteSubscriptionRepository } from '../src/modules/subscriptions/repositories/sqliteSubscriptionRepository';
 import { createSubscriptionApi } from '../src/modules/subscriptions/useCases/createSubscriptionApi';
 import { getSubscriptionApi } from '../src/modules/subscriptions/services/subscriptionRuntime';
-import { ScreenNavigationContext } from '../src/shared/hooks';
+import { createWriteGuard, ScreenNavigationContext, WriteGuardContext } from '../src/shared/hooks';
 import { SubscriptionsScreen } from '../src/modules/subscriptions/ui/SubscriptionsScreen';
 import type { SubscriptionReminderService } from '../src/modules/subscriptions/services/SubscriptionReminderService';
 import {
@@ -65,20 +66,23 @@ async function setup(host?: React.ContextType<typeof ScreenNavigationContext>) {
   jest.mocked(getSubscriptionApi).mockResolvedValue(api);
   const changed = jest.fn();
   const createMovement = jest.fn();
+  const guard = createWriteGuard();
+  const tree = (key: string) => (
+    <WriteGuardContext.Provider value={guard}><ScreenNavigationContext.Provider value={host}>
+      <SubscriptionsScreen
+        key={key}
+        activeTheme="dark"
+        onChanged={changed}
+        onCreateTransaction={createMovement}
+      />
+    </ScreenNavigationContext.Provider></WriteGuardContext.Provider>
+  );
   let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(
-      <ScreenNavigationContext.Provider value={host}>
-        <SubscriptionsScreen
-          activeTheme="dark"
-          onChanged={changed}
-          onCreateTransaction={createMovement}
-        />
-      </ScreenNavigationContext.Provider>,
-    );
-  });
+  await act(async () => { renderer = create(tree('first')); });
   if (!renderer) throw new Error('Renderer missing');
   const view = renderer;
+  /** Leaves the screen and opens it again, as the navigator does. */
+  const remount = async () => { await act(async () => view.update(tree('second'))); };
   const press = async (label: string) => {
     const button = view.root
       .findAll(node => typeof node.props.onPress === 'function')
@@ -109,6 +113,7 @@ async function setup(host?: React.ContextType<typeof ScreenNavigationContext>) {
   };
   return {
     view,
+    remount,
     api,
     service,
     press,
@@ -227,6 +232,32 @@ test('Back steps from overlay to detail to list, waits for a save and hides the 
     expect(await back()).toBe(true);
     expect(shows('Ver Netflix')).toBe(true);
     expect(await back()).toBe(false);
+  } finally {
+    f.close();
+  }
+});
+test('after a lost COMMIT receipt, leaving and coming back does not let the same subscription be created twice', async () => {
+  // Same failure as the emulator run of stage 4.5: SQLite saved the row, but the confirmation never arrived.
+  const f = await setup();
+  const createForReal = f.api.createSubscription.bind(f.api);
+  const creation = jest.spyOn(f.api, 'createSubscription').mockImplementation(async input => {
+    await createForReal(input);
+    throw new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') });
+  });
+  const fill = async () => {
+    await f.press('Añadir suscripción');
+    await f.enter('Nombre', 'Netflix');
+    await f.enter('Importe en COP', '38.900');
+    await f.press('Crear suscripción');
+  };
+  try {
+    await fill();
+    await f.remount();
+    await fill();
+    expect(creation).toHaveBeenCalledTimes(1);
+    expect(await f.api.getSubscriptions()).toHaveLength(1);
+    expect(f.view.root.findAll(node => typeof node.props.children === 'string'
+      && node.props.children.includes('cierra SmartFin por completo'))).not.toHaveLength(0);
   } finally {
     f.close();
   }

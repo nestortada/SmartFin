@@ -60,7 +60,7 @@ import { SubscriptionsScreen } from '../modules/subscriptions/ui/SubscriptionsSc
 import type { SubscriptionCharge } from '../modules/subscriptions';
 import { CreditCardsScreen } from '../modules/creditCards/ui/CreditCardsScreen';
 import { BottomNavigation, type BottomNavigationTab } from '../shared/components';
-import { ScreenNavigationContext, type ScreenNavigation } from '../shared/hooks';
+import { createWriteGuard, ScreenNavigationContext, WriteGuardContext, type ScreenNavigation } from '../shared/hooks';
 import { closeRoute, HOME_STACK, openRoute, type AppRoute } from './routeStack';
 
 const RECOVERY_RUNNING_MESSAGE = 'Recuperación en curso...';
@@ -76,6 +76,9 @@ function presentDeletionRecovery(owner: SettingsTaskOwner, recovery: DeletionRec
     : 'Datos financieros eliminados. Limpieza Android pendiente.');
   else if (recovery.status === 'running') owner.confirmed('Recuperación en curso en Android. El estado se actualizará al volver a la aplicación.');
 }
+
+// Outside the component: Android can recreate the activity, and with it this tree, while the JS process stays alive.
+const writeGuard = createWriteGuard();
 
 export function AppNavigator() {
   const [stack, setStack] = useState(HOME_STACK);
@@ -608,9 +611,11 @@ export function AppNavigator() {
 
   return (
     <View style={styles.root}>
-      <ScreenNavigationContext.Provider value={screenHost}>
-        {renderScreen()}
-      </ScreenNavigationContext.Provider>
+      <WriteGuardContext.Provider value={writeGuard}>
+        <ScreenNavigationContext.Provider value={screenHost}>
+          {renderScreen()}
+        </ScreenNavigationContext.Provider>
+      </WriteGuardContext.Provider>
       {route === 'aiAssistant' || barHidden ? null : (
         <BottomNavigation
           activeTab={route === 'dashboard' ? 'home' : route === 'transactions' ? 'transactions' : 'more'}
