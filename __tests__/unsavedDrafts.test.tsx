@@ -22,6 +22,7 @@ import { InstallmentPickerModal } from '../src/modules/transactions/ui/component
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { createWriteGuard, ScreenNavigationContext, WriteGuardContext, type ScreenNavigation } from '../src/shared/hooks';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
+import { TransactionsScreenWithAdd } from './helpers/TransactionsScreenWithAdd';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
@@ -65,7 +66,7 @@ const pressText = (view: ReactTestRenderer, label: string, last = false) => {
 const forms: [name: string, screen: 'movements' | 'credit' | 'debit' | 'categories', form: (view: ReactTestRenderer) => Form][] = [
   ['a new movement, with its account and category filled in by the app', 'movements', view => {
     const root = view.root.findByType(AddTransactionModal);
-    return { root, open: () => pressText(view, '+'), type: () => root.props.setNewAmount('5000') };
+    return { root, open: () => pressText(view, 'Agregar'), type: () => root.props.setNewAmount('5000') };
   }],
   ['the category form', 'categories', view => ({
     root: view.root,
@@ -133,7 +134,7 @@ test.each(forms)('Back closes %s without a question if untouched, and asks if it
   const props = { activeTheme: 'dark', database: f.database } as const;
   let view!: ReactTestRenderer;
   await act(async () => {
-    view = create(<WriteGuardContext.Provider value={guard}>{screen === 'movements' ? <TransactionsScreen {...props} onForceRefresh={() => undefined} />
+    view = create(<WriteGuardContext.Provider value={guard}>{screen === 'movements' ? <TransactionsScreenWithAdd {...props} onForceRefresh={() => undefined} />
       : screen === 'credit' ? <CreditCardsScreen {...props} />
         : screen === 'categories' ? <CategoriesScreen {...props} onNavigateBack={() => undefined} />
           : <DebitCardsScreen {...props} onOpenSettings={() => undefined} onOpenTransactionsDraft={() => undefined} />}</WriteGuardContext.Provider>);
