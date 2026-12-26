@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
+import { useWriteGuard } from '../../../shared/hooks';
 import type { AppTheme } from '../../settings';
 import type { Category } from '../types';
 import { createSqliteCategoryRepository } from '../repositories/sqliteCategoryRepository';
@@ -131,6 +132,7 @@ export function CategoriesScreen({
   onNavigateBack,
 }: CategoriesScreenProps) {
   const insets = useSafeAreaInsets();
+  const guard = useWriteGuard();
   const palette = palettes[activeTheme];
   const repository = useMemo(
     () => database ? createSqliteCategoryRepository(database) : undefined,
@@ -187,7 +189,7 @@ export function CategoriesScreen({
     setErrorMessage(undefined);
 
     try {
-      await task();
+      await guard.write(task, database);
       await loadCategories();
     } catch (error) {
       setErrorMessage(

@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
+import { useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { AppTheme } from '../../settings';
@@ -70,6 +71,7 @@ export function DebitCardsScreen({
   const [formVisible, setFormVisible] = useState(false);
   const [formSaving, setFormSaving] = useState(false);
   const savingRef = useRef(false);
+  const guard = useWriteGuard();
   const [formInput, setFormInput] = useState<DebitCardFormState>(EMPTY_DEBIT_CARD_FORM);
 
   // Without a listed selection the first card counts; a new account keeps its id until the reload lists it.
@@ -156,10 +158,10 @@ export function DebitCardsScreen({
     savingRef.current = true;
     setFormSaving(true);
     try {
-      const savedAccount = await saveDebitCardFromForm(
+      const savedAccount = await guard.write(() => saveDebitCardFromForm(
         createSqliteAccountRepository(database),
         toDebitCardFormInput(formInput),
-      );
+      ), database);
       setSelectedCardId(savedAccount.id);
       setFormVisible(false);
       refreshCards();
@@ -187,10 +189,10 @@ export function DebitCardsScreen({
         {
           onPress: async () => {
             try {
-              await deleteDebitCard(
+              await guard.write(() => deleteDebitCard(
                 createSqliteAccountRepository(database),
                 selectedCard.account.id,
-              );
+              ), database);
               setSelectedCardId(undefined);
               refreshCards();
             } catch (deleteError) {

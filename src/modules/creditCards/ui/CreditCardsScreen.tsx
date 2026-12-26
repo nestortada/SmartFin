@@ -12,7 +12,7 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
-import { useCopAmountEdit } from '../../../shared/hooks';
+import { useCopAmountEdit, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
@@ -94,6 +94,7 @@ export function CreditCardsScreen({
   const [payingCard, setPayingCard] = useState(false);
   const paymentSubmission = useRef<'idle' | 'running' | 'confirmed' | 'unknown'>('idle');
   const [savingCard, setSavingCard] = useState(false);
+  const guard = useWriteGuard();
   const cardSubmission = useRef<'idle' | 'running' | 'confirmed' | 'unknown'>('idle');
 
   useEffect(() => {
@@ -177,9 +178,9 @@ export function CreditCardsScreen({
     let confirmed = false;
     try {
       const repository = createSqliteCreditCardRepository(database);
-      const { account: savedAccount, associatedCount } = await saveCreditCardWithAssociations({
+      const { account: savedAccount, associatedCount } = await guard.write(() => saveCreditCardWithAssociations({
         repository, input, existingAccount: formAccount.current, expectedMonthlyInterestRate: formMonthlyRate.current,
-      });
+      }), database);
       confirmed = true;
       cardSubmission.current = 'confirmed';
       setSelectedCardId(savedAccount.id);
@@ -224,10 +225,10 @@ export function CreditCardsScreen({
           let confirmed = false;
           setSavingCard(true);
           try {
-            await closeCreditCardWithReconciliation({
+            await guard.write(() => closeCreditCardWithReconciliation({
               repository: createSqliteCreditCardRepository(database), accountId: formCardId,
               expectedAccount: formAccount.current,
-            });
+            }), database);
             confirmed = true;
             cardSubmission.current = 'confirmed';
             setSelectedCardId(undefined);
@@ -338,7 +339,7 @@ export function CreditCardsScreen({
     setPayingCard(true);
     let confirmed = false;
     try {
-      const result = await registerCreditCardPayment({
+      const result = await guard.write(() => registerCreditCardPayment({
         accountId: selectedCard.account.id,
         accountRepository: createSqliteAccountRepository(database),
         amount,
@@ -346,7 +347,7 @@ export function CreditCardsScreen({
         settlement: fullDebt ? 'fullDebt' : 'partial',
         sourceAccountId: paymentSourceAccountId,
         transactionRepository: createSqliteTransactionRepository(database),
-      });
+      }), database);
 
       confirmed = true;
       paymentSubmission.current = 'confirmed';
