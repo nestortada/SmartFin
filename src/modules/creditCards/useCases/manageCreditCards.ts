@@ -184,8 +184,8 @@ async function requireExactDebtCents(
       `No se puede cerrar: el importe de ${name ? `«${name}»` : 'un movimiento'}`,
       date ? `, del ${date.day}/${date.month}/${date.year},` : '',
       ' no es válido.',
-      others.length === 0 ? ' Corrígelo en Movimientos.'
-        : ` Hay ${others.length} ${others.length === 1 ? 'movimiento' : 'movimientos'} más así. Corrígelos en Movimientos.`,
+      others.length === 0 ? ' Ábrelo en Movimientos y vuelve a escribir el importe.'
+        : ` Hay ${others.length} ${others.length === 1 ? 'movimiento' : 'movimientos'} más así. Ábrelos en Movimientos y vuelve a escribir sus importes.`,
     ].join(''));
   }
 

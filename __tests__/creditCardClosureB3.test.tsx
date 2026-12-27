@@ -139,23 +139,23 @@ const CASES: Array<[string, string, string, (f: Fixture) => unknown]> = [
   ['stored debt 500.000 without movements', '2026-10-26', CLOSED, f => storedDebt(f, 500000)],
   ['unreadable date with debt 0', '2026-10-15', CLOSED, f => {
     legacyRow(f, 'Compra', 100, 'sin-fecha'); legacyRow(f, 'Pago', 100, '2026-10-06', true); }],
-  ['one amount with three decimals', '2026-10-15', 'No se puede cerrar: el importe de «Pago», del 6/10/2026, no es válido. Corrígelo en Movimientos.',
+  ['one amount with three decimals', '2026-10-15', 'No se puede cerrar: el importe de «Pago», del 6/10/2026, no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.',
     f => legacyRow(f, 'Pago', 0.005, '2026-10-06', true)],
-  ['negative amount and unreadable date', '2026-10-15', 'No se puede cerrar: el importe de «Tienda» no es válido. Corrígelo en Movimientos.',
+  ['negative amount and unreadable date', '2026-10-15', 'No se puede cerrar: el importe de «Tienda» no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.',
     f => legacyRow(f, 'Tienda', -100, 'sin-fecha')],
   ['two wrong amounts that cancel each other', '2026-10-15',
-    'No se puede cerrar: el importe de «Pago», del 6/10/2026, no es válido. Hay 1 movimiento más así. Corrígelos en Movimientos.',
+    'No se puede cerrar: el importe de «Pago», del 6/10/2026, no es válido. Hay 1 movimiento más así. Ábrelos en Movimientos y vuelve a escribir sus importes.',
     f => { legacyRow(f, 'Tienda', 0.005, '2026-10-05'); legacyRow(f, 'Pago', 0.005, '2026-10-06', true); }],
   ['three wrong amounts', '2026-10-15',
-    'No se puede cerrar: el importe de «Pago», del 7/10/2026, no es válido. Hay 2 movimientos más así. Corrígelos en Movimientos.',
+    'No se puede cerrar: el importe de «Pago», del 7/10/2026, no es válido. Hay 2 movimientos más así. Ábrelos en Movimientos y vuelve a escribir sus importes.',
     f => { legacyRow(f, 'A', 0.005, '2026-10-05'); legacyRow(f, 'B', 0.001, '2026-10-06'); legacyRow(f, 'Pago', 0.006, '2026-10-07', true); }],
   ['a wrong amount without merchant: its description', '2026-10-15',
-    'No se puede cerrar: el importe de «Compra antigua», del 5/10/2026, no es válido. Corrígelo en Movimientos.', f => {
+    'No se puede cerrar: el importe de «Compra antigua», del 5/10/2026, no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.', f => {
       legacyRow(f, 'Tienda', -100, '2026-10-05');
       f.native.exec("UPDATE transactions SET merchant_name = NULL, description = 'Compra antigua';");
     }],
   ['a wrong amount without any name', '2026-10-15',
-    'No se puede cerrar: el importe de un movimiento, del 5/10/2026, no es válido. Corrígelo en Movimientos.', f => {
+    'No se puede cerrar: el importe de un movimiento, del 5/10/2026, no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.', f => {
       legacyRow(f, 'Tienda', -100, '2026-10-05');
       f.native.exec("UPDATE transactions SET merchant_name = NULL, description = '';");
     }],
@@ -171,7 +171,7 @@ const CASES: Array<[string, string, string, (f: Fixture) => unknown]> = [
     legacyRow(f, 'C', 60000000000000, '2026-10-06', true); legacyRow(f, 'D', 65000000000000.37, '2026-10-06', true);
   }],
   ['totals too large and a wrong amount: the movement is named, not the total', '2026-10-15',
-    'No se puede cerrar: el importe de «Tienda», del 7/10/2026, no es válido. Corrígelo en Movimientos.', f => {
+    'No se puede cerrar: el importe de «Tienda», del 7/10/2026, no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.', f => {
       legacyRow(f, 'A', 60000000000000.01, '2026-10-05'); legacyRow(f, 'B', 65000000000000.37, '2026-10-05');
       legacyRow(f, 'Tienda', 0.005, '2026-10-07');
     }],
@@ -199,15 +199,16 @@ describe.each(Object.keys(ROUTES) as Route[])('closing from the %s', route => {
     } finally { f.native.close(); }
   });
 
-  // 300000.019 shows as 300.000,02. An amount that looks the same (300000.001) keeps the stored one: PLAN.md, B3 pending 5.
-  test.each([['purchase', 300000.019, false], ['purchase', -300000, false], ['payment', 300000.019, true], ['payment', -300000, true]] as const)(
+  // 300000.001 shows as 300.000, the same text that the person types; 300000.019 shows as 300.000,02.
+  test.each([['purchase', 300000.001, false], ['purchase', 300000.019, false], ['purchase', -300000, false],
+    ['payment', 300000.001, true], ['payment', 300000.019, true], ['payment', -300000, true]] as const)(
     'a wrong %s of %s is corrected in the Movimientos screen and then the card closes', async (_kind, wrong, payment) => {
     const f = await creditCardFixture();
     try {
       await boughtAndPaid(f, 300000, 1, 300000, '2026-10-15');
       f.native.prepare("UPDATE transactions SET amount = ?, merchant_name = 'Tienda' WHERE type = ?;").run(wrong, payment ? 'creditCardPayment' : 'expense');
       await expectClosure(f, route, '2026-10-15',
-        `No se puede cerrar: el importe de «Tienda», del ${payment ? 15 : 11}/10/2026, no es válido. Corrígelo en Movimientos.`);
+        `No se puede cerrar: el importe de «Tienda», del ${payment ? 15 : 11}/10/2026, no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.`);
       expect(await correctOnScreen(f, 'Tienda', '300000')).toEqual([]);
       await expectClosure(f, route, '2026-10-15', CLOSED);
     } finally { f.native.close(); }
@@ -227,9 +228,9 @@ describe.each(Object.keys(ROUTES) as Route[])('closing from the %s', route => {
       await expectClosure(f, route, '2026-10-15', DEBT);
       await f.pay(300000, at('2026-10-15'), 'fullDebt');
       const shared = () => { const { shared_expenses, transaction_splits } = tables(f); return { shared_expenses, transaction_splits }; };
-      f.native.exec("UPDATE transactions SET amount = 300000.019 WHERE type = 'expense';");
+      f.native.exec("UPDATE transactions SET amount = 300000.001 WHERE type = 'expense';");
       await expectClosure(f, route, '2026-10-15',
-        'No se puede cerrar: el importe de «Cena», del 11/10/2026, no es válido. Corrígelo en Movimientos.');
+        'No se puede cerrar: el importe de «Cena», del 11/10/2026, no es válido. Ábrelo en Movimientos y vuelve a escribir el importe.');
       // The use case rejects it («Modifica el importe y sus participaciones desde gastos compartidos.»); the screen says less.
       const rejected = tables(f);
       expect(await correctOnScreen(f, 'Cena', '200000')).toEqual(['Error guardando la transacción.']);
@@ -242,23 +243,69 @@ describe.each(Object.keys(ROUTES) as Route[])('closing from the %s', route => {
   });
 });
 
+test('an amount that nobody types is kept: editing only the name, also after typing the amount of another movement', async () => {
+  const f = await creditCardFixture();
+  try {
+    f.at(at('2026-10-15'));
+    legacyRow(f, 'Tienda', 300000.001, '2026-10-05');
+    legacyRow(f, 'Otra', 100, '2026-10-06');
+    const stored = (id: string) => f.native.prepare('SELECT amount, merchant_name AS name FROM transactions WHERE id = ?;').all(id)[0];
+    const alerts = await inMovimientos(f, async form => {
+      await form.open('Tienda');
+      await form.rename('Tienda nueva');
+      await form.save();
+      expect(stored('Tienda')).toEqual({ amount: 300000.001, name: 'Tienda nueva' });
+      await form.open('Otra');
+      await form.type('200');
+      await form.save();
+      expect(stored('Otra')).toEqual({ amount: 200, name: 'Otra' });
+      await form.open('Tienda nueva');
+      await form.rename('Tienda final');
+      await form.save();
+    });
+    expect(alerts).toEqual([]);
+    expect(stored('Tienda')).toEqual({ amount: 300000.001, name: 'Tienda final' });
+  } finally { f.native.close(); }
+});
+
 /** Opens the movement in the Movimientos screen, types the amount in its field and saves. Returns the messages shown. */
-async function correctOnScreen(f: Fixture, name: string, amount: string): Promise<string[]> {
+const correctOnScreen = (f: Fixture, name: string, amount: string) => inMovimientos(f, async form => {
+  await form.open(name);
+  await form.type(amount);
+  await form.save();
+});
+
+interface MovementForm {
+  open(name: string): Promise<void>;
+  type(amount: string): Promise<void>;
+  rename(name: string): Promise<void>;
+  save(): Promise<void>;
+}
+
+async function inMovimientos(f: Fixture, steps: (form: MovementForm) => Promise<void>): Promise<string[]> {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   alert.mockClear();
   let view!: ReactTestRenderer;
-  await act(async () => {
-    view = create(<TransactionsScreen activeTheme="dark" database={manageSQLiteDatabase(f.database)} onForceRefresh={jest.fn()} />);
-  });
+  const database = manageSQLiteDatabase(f.database);
+  // As in the app: after a save, the parent asks the list to read again.
+  const screen = (refreshKey: number) => (
+    <TransactionsScreen activeTheme="dark" database={database} refreshKey={refreshKey} onForceRefresh={() => view.update(screen(refreshKey + 1))} />
+  );
+  await act(async () => { view = create(screen(0)); });
+  const modal = () => view.root.findByType(AddTransactionModal);
+  const write = (text: string) => act(async () => modal().findAll(node =>
+    node.type === TextInput && node.props.placeholder === 'Toque para editar monto')[0]!.props.onChangeText(text));
   try {
-    const card = view.root.findAllByType(TransactionCard).find(item => item.props.tx.merchantName === name)!;
-    await act(async () => card.props.onPress(card.props.tx));
-    await act(async () => view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
-    const field = () => view.root.findByType(AddTransactionModal).findAll(node =>
-      node.type === TextInput && node.props.placeholder === 'Toque para editar monto')[0]!;
-    await act(async () => field().props.onChangeText(''));
-    await act(async () => field().props.onChangeText(amount));
-    await act(async () => view.root.findByType(AddTransactionModal).props.onSave());
+    await steps({
+      open: async name => {
+        const card = view.root.findAllByType(TransactionCard).find(item => item.props.tx.merchantName === name)!;
+        await act(async () => card.props.onPress(card.props.tx));
+        await act(async () => view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
+      },
+      type: async amount => { await write(''); await write(amount); },
+      rename: name => act(async () => modal().props.setNewMerchant(name)),
+      save: () => act(async () => modal().props.onSave()),
+    });
     return alert.mock.calls.map(call => String(call[1]));
   } finally { await act(async () => view.unmount()); }
 }

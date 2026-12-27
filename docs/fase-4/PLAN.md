@@ -311,7 +311,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   2. **Pagar una tarjeta con otra.** `saveManualTransaction` lo acepta y resta deuda a las dos; debería rechazarlo. Ni «Pagar tarjeta», ni el formulario de Movimientos ni el asistente llegan ahí.
   3. **Saldo a favor.** Avisar antes de cerrar: el banco podría deber ese dinero y la tarjeta deja de verse.
   4. **Error genérico en Movimientos** (previo). Si un gasto compartido rechaza el importe, la pantalla solo dice «Error guardando la transacción.», no que se cambia desde gastos compartidos.
-  5. **Reescribir un importe que se ve igual** (previo). Movimientos muestra 300.000,001 como 300.000; al borrar y volver a escribir 300.000 conserva el antiguo, sin avisar, y la tarjeta sigue sin poder cerrarse. Solo con importes que hoy ya no se pueden guardar. En una compra compartida no hay otra forma de corregirlo.
+  5. ~~**Reescribir un importe que se ve igual.**~~ Resuelto en el PR de B3 (2026-12-27): Movimientos guarda el importe que la persona escribe aunque se vea igual que el guardado (300.000,001 se muestra como 300.000); sin tocar el campo lo conserva (D5).
   6. **Pago inválido con la cuenta de origen cerrada** (por lectura). Editarlo exige elegir otra cuenta activa; eso o borrarlo cambia saldos.
   7. **Borrar un pago de una tarjeta ya cerrada** (previo, por lectura). La conciliación omite las tarjetas cerradas y esa deuda no reaparece.
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
