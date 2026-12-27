@@ -25,9 +25,11 @@ test('the payment sheet scrolls its content and keeps «Registrar pago» fixed b
         accounts={[account('a'), account('b'), account('c')]}
         amount=""
         card={{ account: account('card'), usedCredit: 1334320.5 } as CreditCardSummary}
+        date="2026-10-11"
         fullDebtSelected={false}
         onAmountChange={() => {}}
         onClose={() => {}}
+        onDateChange={() => {}}
         onSave={onSave}
         onSelectAccount={() => {}}
         onSelectFullDebt={() => {}}
@@ -44,7 +46,8 @@ test('the payment sheet scrolls its content and keeps «Registrar pago» fixed b
     const scroll = scrolls[0]!;
     // A tap on an account or on the button while the keyboard is open must act, not only close the keyboard.
     expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
-    expect(scroll.findAllByType(TextInput)).toHaveLength(1);
+    // The amount and, since D-U14, the date.
+    expect(scroll.findAllByType(TextInput).map(input => input.props.placeholder)).toEqual(['0', 'YYYY-MM-DD']);
 
     const isSaveLabel = (node: ReactTestInstance) => node.type === Text && node.props.children === 'Registrar pago';
     expect(view.root.findAll(isSaveLabel)).toHaveLength(1);

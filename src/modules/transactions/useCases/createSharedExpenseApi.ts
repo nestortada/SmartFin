@@ -1,6 +1,7 @@
 import type { TransactionDate } from '../../../shared/utils/transactionDate';
 import {
   bogotaToday,
+  requireNotFutureDate,
   encodeTransactionDate,
   transactionDateKey,
 } from '../../../shared/utils/transactionDate';
@@ -221,6 +222,7 @@ async function cashMovement(
   direction: 'inflow' | 'outflow',
 ): Promise<Transaction> {
   toMinor(input.amount);
+  if (input.occurrence) requireNotFutureDate(input.occurrence.date, new Date(context.now));
   const accounts = await context.accountRepository.getAccounts();
   const account = accounts.find(
     a =>
@@ -378,7 +380,7 @@ export function createSharedExpenseApi(repository: SharedExpenseRepository) {
     previewForgiveness: async (input: ForgivenessInput) => {
       const state = await repository.getState();
       // The pure command validates the same rules against a disposable read snapshot.
-      forgive({ state, now: '', id: () => 'preview' }, input);
+      forgive({ state, now: new Date().toISOString(), id: () => 'preview' }, input);
       return {
         bankBalanceDelta: 0,
         debtDelta: 0,
@@ -393,7 +395,7 @@ export function createSharedExpenseApi(repository: SharedExpenseRepository) {
     },
     previewRecovery: async (input: RecoveryInput) => {
       const state = await repository.getState();
-      recover({ state, now: '', id: () => 'preview' }, input);
+      recover({ state, now: new Date().toISOString(), id: () => 'preview' }, input);
       return {
         bankBalanceDelta: 0,
         debtDelta: 0,
@@ -410,7 +412,7 @@ export function createSharedExpenseApi(repository: SharedExpenseRepository) {
     previewLossReversal: async (input: LossReversalInput) => {
       const state = await repository.getState();
       const event = state.lossEvents.find(e => e.id === input.eventId);
-      reverseLoss({ state, now: '', id: () => 'preview' }, input);
+      reverseLoss({ state, now: new Date().toISOString(), id: () => 'preview' }, input);
       const amount = event!.amountMinor / 100;
       const forgiveness = event!.kind === 'forgiveness';
       return {

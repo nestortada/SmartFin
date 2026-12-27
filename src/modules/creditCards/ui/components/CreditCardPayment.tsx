@@ -57,9 +57,11 @@ export function CreditCardPaymentModal({
   accounts,
   amount,
   card,
+  date,
   fullDebtSelected,
   onAmountChange,
   onClose,
+  onDateChange,
   onSave,
   onSelectAccount,
   onSelectFullDebt,
@@ -71,9 +73,11 @@ export function CreditCardPaymentModal({
   accounts: Account[];
   amount: string;
   card?: CreditCardSummary;
+  date: string;
   fullDebtSelected: boolean;
   onAmountChange: (value: string) => void;
   onClose: () => void;
+  onDateChange: (value: string) => void;
   onSave: () => void;
   onSelectAccount: (accountId: string) => void;
   onSelectFullDebt: () => void;
@@ -158,6 +162,24 @@ export function CreditCardPaymentModal({
                   value={amount}
                 />
               </View>
+            </View>
+
+            <View style={styles.paymentInputGroup}>
+              <Text style={[styles.inputLabel, { color: palette.primary }]}>Fecha del pago</Text>
+              <View style={[styles.paymentInputShell, { borderColor: palette.border }]}>
+                <TextInput
+                  accessibilityHint="Hoy o un día anterior, con el formato año, mes y día"
+                  accessibilityLabel="Fecha del pago"
+                  onChangeText={onDateChange}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor={palette.muted}
+                  style={[styles.paymentInput, { color: palette.text }]}
+                  value={date}
+                />
+              </View>
+              <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
+                Hoy o un día anterior (YYYY-MM-DD).
+              </Text>
             </View>
 
             <View style={styles.paymentAccountsBlock}>

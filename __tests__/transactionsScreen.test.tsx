@@ -98,6 +98,22 @@ test('editing only the description of a stored 10,005 movement keeps its amount 
   } finally { f.close(); }
 });
 
+// D-U14: the form says why a future date is not saved.
+test('a future date is not saved and the form explains why', async () => {
+  const f = await setup([movement('dated', '2026-10-06T00:00:00.000Z', { amount: 15000 })]);
+  const alert = jest.spyOn(Alert, 'alert');
+  try {
+    const card = f.view.root.findAllByType(TransactionCard)[0]!;
+    await act(async () => card.props.onPress(card.props.tx));
+    await act(async () => f.view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
+    const input = f.view.root.findAllByType(TextInput).find(node => node.props.accessibilityLabel === 'Fecha')!;
+    await act(async () => input.props.onChangeText('2099-01-01'));
+    await act(async () => f.view.root.findByType(AddTransactionModal).props.onSave());
+    expect(alert).toHaveBeenLastCalledWith('Error', 'La fecha no puede ser posterior a hoy.');
+    expect(f.sqlite.query("SELECT date FROM transactions WHERE id='dated'").rows.item(0)).toEqual({ date: '2026-10-06T00:00:00.000Z' });
+  } finally { alert.mockRestore(); f.close(); }
+});
+
 test('a nonexistent date cannot save or change the bank balance from the editor', async () => {
   const f = await setup([movement('invalidDate', '2026-10-06T00:00:00.000Z')]);
   const alert = jest.spyOn(Alert, 'alert');

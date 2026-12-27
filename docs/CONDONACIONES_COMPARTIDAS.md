@@ -78,6 +78,9 @@ Disponible, deuda y cuotas no cambian por condonar.
 | `getLossEntries(startDate?, endDateExclusive?)` | Diario clasificado, delta firmado y flujo bancario cero |
 | `getLossPeriodTotals(startDate, endDateExclusive)` | Pérdidas, reversiones, recuperaciones y pérdida neta |
 
+Desde D-U14 (2026-12-26), `date` no puede ser posterior a hoy en `America/Bogota` al condonar, recuperar o revertir, ni en sus vistas
+previas. Si ya hay un hecho guardado con fecha futura, la operación espera a ese día, porque tampoco puede ser anterior a él.
+
 Todas las mutaciones usan comandos estables y comprobantes en `shared_commands`.
 Reintento con contenido idéntico devuelve el resultado confirmado incluso tras
 reabrir SQLite; mismo ID con otros datos falla. Las previews no reservan saldo;
