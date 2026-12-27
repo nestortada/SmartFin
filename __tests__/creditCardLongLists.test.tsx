@@ -197,7 +197,7 @@ test.each(['light', 'dark'] as const)('the initials of a purchase reach 4.5:1 in
   await act(async () => view.unmount());
 });
 
-test('payment sheet: the close button is named and 48 dp, and the source accounts say which one is chosen', async () => {
+test('payment sheet: the close button is named and 48 dp, the amount field is named, and the source accounts say which one is chosen', async () => {
   const noop = () => undefined;
   const source = (id: string) => ({ id, name: id, currency: 'COP', balance: { amount: 1000, currency: 'COP' } }) as unknown as Account;
   const card = { account: { name: 'Visa', currency: 'COP' }, usedCredit: 5000 } as CreditCardSummary;
@@ -210,6 +210,8 @@ test('payment sheet: the close button is named and 48 dp, and the source account
   expect(StyleSheet.flatten(close.props.style)).toMatchObject({ height: 48, width: 48 });
   close.props.onPress();
   expect(onClose).toHaveBeenCalledTimes(1);
+  const amountField = view.root.findAll(node => node.props.accessibilityLabel === 'Monto del pago' && typeof node.props.onChangeText === 'function');
+  expect(amountField.length).toBeGreaterThan(0);
   const chosen = (name: string) => buttons.find(node => textOf(node).startsWith(name))!.props.accessibilityState;
   expect([chosen('Banco'), chosen('Ahorros')]).toEqual([{ selected: false }, { selected: true }]);
   await act(async () => view.unmount());

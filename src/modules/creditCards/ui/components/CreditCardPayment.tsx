@@ -160,6 +160,7 @@ export function CreditCardPaymentModal({
               <View style={[styles.paymentInputShell, { borderColor: palette.border }]}>
                 <Text style={[styles.inputPrefix, { color: palette.muted }]}>$</Text>
                 <TextInput
+                  accessibilityLabel="Monto del pago"
                   keyboardType="decimal-pad"
                   onChangeText={onAmountChange}
                   placeholder="0"
