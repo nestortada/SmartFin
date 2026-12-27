@@ -200,13 +200,18 @@ describe.each(THEMES)('%s theme', theme => {
   test('Home: «Asistente» and «Pagar»', () => {
     const { surface } = themeColors[theme];
     expect(check(<DashboardScreen activeTheme={theme} onAddAccount={noop} onOpenAiAssistant={noop} onOpenCards={noop} />, surface, ['Asistente'])).toEqual([]);
-    const overview = { hasCardDebt: true, nextPayment: { accountId: 'card', cardName: 'Visa', dueDate: '2026-11-05' },
-      summary: { currency: 'COP', totalDebt: 1500.5 } } as HomeOverview;
-    expect(check(<DebtCard colorScheme={theme} onOpenCards={noop} overview={overview} />, surface, ['Pagar Visa'])).toEqual([]);
-    const view = render(<DebtCard colorScheme={theme} onOpenCards={noop} overview={overview} />);
+    const overview = { hasCardDebt: true, summary: { currency: 'COP', totalDebt: 1500.5 } } as HomeOverview;
+    const visa = { accountId: 'card', cardName: 'Visa', cardCount: 1, amountCents: 50000 };
+    const cards = { nextPayment: { ...visa, dueDate: '2026-12-05', isOpen: true }, overdue: { ...visa, since: '2026-11-05' },
+      unavailable: visa, unscheduled: { ...visa, closingDayMissing: true } };
+    expect(check(<DebtCard cards={cards} colorScheme={theme} onOpenCards={noop} overview={overview} />, surface, ['Pagar Visa'])).toEqual([]);
+    const view = render(<DebtCard cards={cards} colorScheme={theme} onOpenCards={noop} overview={overview} />);
     try {
       const button = view.root.find(node => typeof node.type === 'string' && node.props.accessibilityRole === 'button');
       expect(contrastRatio(backgroundOf(button, surface), backgroundOf(button, surface, false))).toBeGreaterThanOrEqual(3);
+      const lines = view.root.findAll(node => node.type === Text && /Vencido|Desde|Por pagar|sin fecha|calcular|Cálculo/.test(textOf(node)));
+      expect(lines.length).toBeGreaterThanOrEqual(6);
+      for (const line of lines) expect(contrastRatio(styleOf(line).color!, backgroundOf(line, surface))).toBeGreaterThanOrEqual(4.5);
     } finally { act(() => view.unmount()); }
   });
 

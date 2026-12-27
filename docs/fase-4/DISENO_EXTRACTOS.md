@@ -1,7 +1,7 @@
 # Diseño: extractos de tarjeta derivados de los movimientos (opción B)
 
-Estado: **aprobado por el propietario** (2026-12-26), con las condiciones de §8. B1 está en `main`; B2 (Tarjetas) y B3
-(cierre) van en la rama `fase-4-extractos-integracion`. Inicio (B4) sigue con la fila guardada.
+Estado: **aprobado por el propietario** (2026-12-26), con las condiciones de §8. B1 está en `main`; B2 (Tarjetas), B3
+(cierre) y B4 (Inicio) van en la rama `fase-4-extractos-integracion`. Falta medir B4 en el Honor.
 Las cifras salen de un prototipo con SQLite real en Node y datos sintéticos, no de Android.
 
 ## 1. Reglas aprobadas
@@ -53,14 +53,14 @@ fecha límite, cargos por compra, saldo y estado: `open` (sin cerrar), `due` (ce
 
 Todo en centavos enteros. Si un importe es negativo o no es exacto al centavo, o una fecha no es válida, la función no da resultado y quien la llame conserva el cálculo anterior.
 
-| Consumidor | Hoy | Con B |
+| Consumidor | Antes | Con B |
 |---|---|---|
 | Inicio | Fila guardada con la fecha futura más próxima, sin importe | Línea «Vencido» si hay algo atrasado (§4.1) y, debajo, el próximo pago: fecha e importe |
 | Tarjetas | La misma fila; importe, pago mínimo y periodo salen de ella | El mismo extracto que Inicio y, si hay más, los demás con saldo |
 | Cierre (pantalla y asistente) | Deuda 0, cupo 0 y fila sin saldo | Solo la deuda exacta de los movimientos (§2.4). Con deuda 0 ningún extracto tiene saldo |
 
 **Sin migración ni reescritura.** La conciliación sigue escribiendo la fila del ciclo de hoy, como ahora, pero nadie la lee para mostrar ni
-para cerrar, salvo el respaldo de §2.1 y, hasta B4, Inicio. Así se puede volver atrás sin tocar datos. Dejar de escribirla sería otra decisión.
+para cerrar, salvo el respaldo de §2.1. Así se puede volver atrás sin tocar datos. Dejar de escribirla sería otra decisión.
 
 ### 2.1 Respaldo (B2)
 
@@ -91,6 +91,19 @@ Después de conciliar, y en la misma transacción, la tarjeta se cierra si:
 - Si falla un importe, el mensaje nombra uno (normalmente el más reciente) y cuántos más hay. El mensaje del total solo sale si todos los importes son
   válidos: por encima de unos 90 billones la suma puede perder un centavo y dar deuda 0 sin serlo.
 - Un saldo a favor no bloquea. Una deuda guardada sin movimientos tampoco: la conciliación la deja en 0.
+
+### 2.5 Inicio (B4)
+
+- **Mismas cifras que Tarjetas:** las dos pantallas usan `deriveCardSummary`, con la salvaguarda de §2.1. Inicio suma las tarjetas en
+  `summarizeHomeCards`: vencido, fecha más próxima (si varias la comparten, una sola línea con el total), cuotas sin fecha y tarjetas sin calcular.
+- **Dos tiempos:** primero saldos, deuda y mes; después lo que se debe por fecha. La segunda carga lee deuda, planes y movimientos en un solo
+  turno de la base, así que ningún guardado cae en medio.
+- **Un guardado entre las dos cargas** (por ejemplo, un pago) cambia la revisión de los datos, y se leen de nuevo las dos. Lo que se debe por
+  fecha se retira al llegar una deuda nueva: nunca se ven juntas cifras de momentos distintos.
+- **Si falla solo la segunda carga**, los saldos se quedan y dice «No se pudieron calcular tus pagos».
+- **Límite: deuda guardada 0.** Inicio no lee los movimientos de una tarjeta con deuda guardada 0, para no cargar toda su historia. Si esos
+  movimientos no dan 0 (por ejemplo, un importe con más de dos decimales), Tarjetas dice «No se pudo calcular el extracto» e Inicio no avisa.
+  La siguiente conciliación de la tarjeta corrige la deuda guardada si los importes son válidos.
 
 ## 3. Ejemplos
 
@@ -127,6 +140,8 @@ Corte 20, pago 5. Todos los importes en COP. «—» es sin dato o nada pendient
 - **Compras antiguas del día del corte:** aparecen las cuotas que nunca se cobraron (ejemplo 11). La deuda ya las incluía.
 
 ### 4.1 Línea «Vencido» de Inicio (propuesta de detalle)
+
+Para varias tarjetas la sustituye la condición de §8, que es lo que hace B4.
 
 Muestra la tarjeta, la fecha límite **más antigua** sin cubrir y la suma vencida de esa tarjeta. Si hay varias tarjetas vencidas, la de
 fecha más antigua y «y N más»; el detalle está en Tarjetas. Con las cifras de §3, para una tarjeta Visa:
@@ -227,7 +242,27 @@ La versión rápida (opción A, mismo resultado) se midió igual, con 14 arranqu
 | 10.000 en una tarjeta, hasta 12 cuotas | 165 ms (142–232) | 0 de 14 |
 | 10.000 en una tarjeta, hasta 36 cuotas | 234 ms (213–333) | 4 de 14 |
 
-El propietario aceptó la opción A con la excepción del último caso (D-U15). B4 vuelve a medir con la lectura de SQLite incluida.
+El propietario aceptó la opción A con la excepción del último caso (D-U15). B4 volvió a medir con la lectura de SQLite incluida (§8.2).
+
+### 8.2 Inicio con SQLite incluido (B4, 2026-12-27)
+
+Honor (CRT-NX3), build release, bases sintéticas, una tarjeta con hasta 12 cuotas. De los saldos pintados a los pagos pintados, en ms:
+mediana (mín.–máx.) de 3 o 4 arranques en frío.
+
+| Lectura | 1.000 movimientos | 3.000 | 10.000 |
+|---|---|---|---|
+| Completa, la de la conciliación | 138 (135–165) | 318 (307–320) | 856 (839–908) |
+| **En bloques, solo para Inicio** | 90 (82–106) | 155 (145–167) | **359 (343–361)** |
+
+- **Causa:** con 10.000 movimientos, SQLite tarda unos 60 ms. El resto de la lectura es pasar cada valor de Android a JavaScript. Quitar
+  `INDEXED BY` no aportó una mejora clara; con menos columnas quedaba en 692 y con una fila de texto por movimiento, en 602.
+- **Cambio:** `readCardDebtInBlocks` trae movimientos y planes en bloques de texto, solo con los campos que usa el cálculo. No cambia el
+  esquema ni las consultas de la conciliación y del cierre. Si un importe no es exacto al centavo, un ID contiene un separador o hay más de
+  300 tarjetas, Inicio usa la lectura completa: mismas cifras, con el tiempo anterior más el del intento.
+- **Excepción aceptada (D-U15):** unos 360 ms con 10.000 movimientos en una tarjeta. Quedan unos 156 ms de cálculo, en los que la app puede
+  tardar ese tiempo en responder a un toque.
+- **Sin repetir con la lectura en bloques:** dos tarjetas, 36 cuotas y 100.000 movimientos. Con la completa fueron 885, 926 y 15.174 ms.
+- Las cifras en bloques son del prototipo, con las mismas consultas. La medición se detuvo en la cuarta de ocho rondas.
 
 ## 9. Límites que B no resuelve
 

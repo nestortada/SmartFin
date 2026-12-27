@@ -13,6 +13,7 @@ export {
   buildCreditCardsOverview,
   ensureUnclassifiedCreditCardAccount,
   findMatchingCreditCardAccount,
+  getCardDebtStatements,
   getCreditCardsOverview,
   parseCreditCardVisualMetadata,
   reconcileCreditCardTransactions,
@@ -22,6 +23,7 @@ export {
   saveCreditCardWithAssociations,
   closeCreditCardWithReconciliation,
   serializeCreditCardVisualMetadata,
+  type CardDebtStatement,
   type RegisterCreditCardPaymentResult,
   type ResolveCreditCardTransactionTargetResult,
 } from './useCases';
