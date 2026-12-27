@@ -1,0 +1,173 @@
+// Fase 4: Tarjetas draws a few rows of its two lists and adds more on request, and the payment block stacks its text over
+// its button. Real SQLite in Node, use cases and components, synthetic data. It proves no pixels and no times.
+import React from 'react';
+import { StyleSheet, Text } from 'react-native';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+import { contrastRatio } from './helpers/contrast';
+import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
+import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
+import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
+import { CardRowsSection } from '../src/modules/creditCards/ui/components/CardRowsSection';
+import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
+import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
+import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
+import type { CreditCardSummary } from '../src/modules/creditCards/types';
+
+jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
+jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
+jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'] });
+  jest.setSystemTime(FINANCIAL_TEST_DATE);
+});
+afterEach(() => jest.useRealTimers());
+jest.setTimeout(30000);
+
+const INSTALLMENTS = 'Compras a cuotas';
+const PERIOD = 'Movimientos del periodo';
+const palette = creditCardsPalettes.light;
+const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
+const textsOf = (node: ReactTestInstance) => node.findAllByType(Text).map(item => textOf(item).replace(/\s/g, ' '));
+const buttonOf = (node: ReactTestInstance) => node.findAll(item => item.props.accessibilityRole === 'button' && typeof item.props.onPress === 'function')[0];
+async function render(element: React.ReactElement) {
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(element); });
+  return view;
+}
+
+describe('CardRowsSection', () => {
+  const listOf = (count: number) => render(<CardRowsSection emptyText="Nada" items={Array.from({ length: count }, (_, n) => `fila ${n + 1}`)}
+    palette={palette} renderRow={item => <Text key={item}>{item}</Text>} title={PERIOD} />);
+  const rowsOf = (view: ReactTestRenderer) => textsOf(view.root).filter(text => text.startsWith('fila '));
+
+  // [items, count shown, rows drawn, button]
+  test.each([
+    [0, '0', 0, undefined],
+    [9, '9', 9, undefined],
+    [10, '10', 10, undefined],
+    [11, '10 de 11', 10, 'Ver 1 más'],
+    [29, '10 de 29', 10, 'Ver 19 más'],
+    [30, '10 de 30', 10, 'Ver 20 más'],
+    [3214, '10 de 3.214', 10, 'Ver 20 más'],
+  ])('%i items: count, rows and button', async (items, count, rows, label) => {
+    const view = await listOf(items);
+    expect(textsOf(view.root)).toContain(count);
+    expect(rowsOf(view)).toEqual(Array.from({ length: rows }, (_, n) => `fila ${n + 1}`));
+    const button = buttonOf(view.root);
+    expect(button && textOf(button)).toBe(label);
+    expect(textsOf(view.root).includes('Nada')).toBe(items === 0);
+    await act(async () => view.unmount());
+  });
+
+  test('each press adds 20 rows in order; the last one names what is missing and then goes away', async () => {
+    const view = await listOf(47);
+    await act(async () => buttonOf(view.root)!.props.onPress());
+    expect(rowsOf(view)).toHaveLength(30);
+    expect(textsOf(view.root)).toContain('30 de 47');
+    expect(textOf(buttonOf(view.root)!)).toBe('Ver 17 más');
+    await act(async () => buttonOf(view.root)!.props.onPress());
+    expect(rowsOf(view)).toEqual(Array.from({ length: 47 }, (_, n) => `fila ${n + 1}`));
+    expect(textsOf(view.root)).toContain('47');
+    expect(buttonOf(view.root)).toBeUndefined();
+    await act(async () => view.unmount());
+  });
+
+  test('the button names its list and is at least 48 dp high', async () => {
+    const view = await listOf(11);
+    const button = buttonOf(view.root)!;
+    expect(button.props.accessibilityLabel).toBe(`Ver 1 más, ${PERIOD}`);
+    expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    await act(async () => view.unmount());
+  });
+
+  test.each(['light', 'dark'] as const)('the text of the button reaches 4.5:1 in %s', theme => {
+    expect(contrastRatio(creditCardsPalettes[theme].primary, creditCardsPalettes[theme].background)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('CreditCardsScreen with two cards', () => {
+  /** 45 purchases of Visa and 25 of Master this month, all in 3 installments. */
+  async function setup(initialCardId = 'card') {
+    const f = await financialIntegrityFixture({ managed: true });
+    const other = f.native.prepare('SELECT * FROM accounts WHERE id = ?;').all('card')[0]!;
+    const copy = { ...other, id: 'card2', name: 'Master' };
+    f.native.prepare(`INSERT INTO accounts (${Object.keys(copy).join(', ')}) VALUES (${Object.keys(copy).map(() => '?').join(', ')});`)
+      .run(...Object.values(copy));
+    for (const [accountId, name, count] of [['card', 'Visa', 45], ['card2', 'Master', 25]] as const)
+      for (let n = 1; n <= count; n++)
+        await f.save({ accountId, amount: 1000 * n, installmentCountInput: '3', merchantName: `${name} ${n}`, operationType: 'Crédito' });
+    const view = await render(<CreditCardsScreen activeTheme="light" database={f.database} initialCardId={initialCardId} />);
+    const settle = () => act(async () => { await new Promise<void>(resolve => { setTimeout(resolve, 50); }); });
+    await settle();
+    const list = (title: string) => view.root.findAllByType(CardRowsSection).find(node => node.props.title === title)!;
+    const rows = (title: string) => textsOf(list(title)).filter(text => /^(Visa|Master)( \d+)?$/.test(text));
+    const more = (title: string) => act(async () => buttonOf(list(title))!.props.onPress());
+    const card = (id: string) => (view.root.findByType(CreditCardCarousel).props.cards as CreditCardSummary[]).find(item => item.account.id === id)!;
+    const select = (id: string) => act(async () => view.root.findByType(CreditCardCarousel).props.onCardPress(card(id)));
+    const close = async () => { await act(async () => view.unmount()); f.native.close(); };
+    return { ...f, card, close, list, more, rows, select, settle, view };
+  }
+
+  test('both lists start at 10, grow apart and return to 10 when the card changes', async () => {
+    const f = await setup();
+    try {
+      const total = f.card('card').recentTransactions.length;
+      expect([f.card('card').installments.length, total]).toEqual([45, 45]);
+      expect([f.rows(INSTALLMENTS).length, f.rows(PERIOD).length]).toEqual([10, 10]);
+      await f.more(INSTALLMENTS);
+      expect([f.rows(INSTALLMENTS).length, f.rows(PERIOD).length]).toEqual([30, 10]);
+      await f.more(PERIOD);
+      expect([f.rows(INSTALLMENTS).length, f.rows(PERIOD).length]).toEqual([30, 30]);
+      expect(textsOf(f.list(PERIOD))).toContain('30 de 45');
+
+      await f.select('card2');
+      for (const title of [INSTALLMENTS, PERIOD]) {
+        expect(f.rows(title)).toHaveLength(10);
+        expect(f.rows(title).every(text => text.startsWith('Master '))).toBe(true);
+        expect(textsOf(f.list(title))).toContain('10 de 25');
+      }
+      await f.select('card');
+      expect([f.rows(INSTALLMENTS).length, f.rows(PERIOD).length]).toEqual([10, 10]);
+    } finally { await f.close(); }
+  });
+
+  test('saving a payment keeps both lists with rows of the paid card only, in the order of its data', async () => {
+    // Visa is neither the initial card nor the first one, so going back to any of them would show here.
+    const f = await setup('card2');
+    try {
+      expect((f.view.root.findByType(CreditCardCarousel).props.cards as CreditCardSummary[])[0]!.account.id).toBe('card2');
+      await f.select('card');
+      await f.more(INSTALLMENTS);
+      await f.more(PERIOD);
+      await act(async () => f.view.root.findByType(CreditCardPaymentAction).props.onPress());
+      await act(async () => f.view.root.findByType(CreditCardPaymentModal).props.onAmountChange('5000'));
+      await act(async () => f.view.root.findByType(CreditCardPaymentModal).props.onSave());
+      await f.settle();
+      expect((await f.transactionRepository.getTransactions()).filter(item => item.type === 'creditCardPayment')).toHaveLength(1);
+
+      const stored = (await getCreditCardsOverview(f.creditCardRepository, f.transactionRepository, FINANCIAL_TEST_DATE)).cards
+        .find(item => item.account.id === 'card')!;
+      expect(f.rows(INSTALLMENTS)).toEqual(stored.installments.slice(0, 30).map(item => item.merchantName));
+      expect(textsOf(f.list(PERIOD))).toContain('30 de 46');
+      await f.more(PERIOD);
+      expect(f.rows(PERIOD)).toHaveLength(46);
+      expect(f.rows(PERIOD)).toEqual(stored.recentTransactions.map(item => item.merchantName ?? item.description));
+      for (const title of [INSTALLMENTS, PERIOD]) expect(f.rows(title).some(text => text.startsWith('Master'))).toBe(false);
+    } finally { await f.close(); }
+  });
+});
+
+test('payment block: the text has its own line over the button and neither is cut', async () => {
+  const card = { account: { currency: 'COP' }, usedCredit: 1334320.5 } as CreditCardSummary;
+  const view = await render(<CreditCardPaymentAction card={card} onPress={() => undefined} palette={palette} saving={false} />);
+  expect(textsOf(view.root)).toEqual(['Pago de tarjeta', 'Saldo pendiente: $ 1.334.320,50', 'Pago de tarjeta de credito']);
+  const block = view.root.findAll(node => typeof node.type === 'string')[0]!;
+  expect(StyleSheet.flatten(block.props.style).flexDirection ?? 'column').toBe('column');
+  const button = view.root.findAll(node => typeof node.props.onPress === 'function' && node.props.style)[0]!;
+  expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 48 });
+  for (const node of [block, button]) expect(StyleSheet.flatten(node.props.style).height).toBeUndefined();
+  for (const text of view.root.findAllByType(Text)) expect(text.props.numberOfLines).toBeUndefined();
+  await act(async () => view.unmount());
+});

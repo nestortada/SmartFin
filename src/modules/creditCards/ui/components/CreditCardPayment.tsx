@@ -29,7 +29,7 @@ export function CreditCardPaymentAction({
 
   return (
     <View style={[styles.paymentActionCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View style={styles.paymentActionTextBlock}>
+      <View>
         <Text style={[styles.overline, { color: palette.muted }]}>Pago de tarjeta</Text>
         <Text style={[styles.paymentActionBody, { color: palette.text }]}>
           Saldo pendiente: {formatCurrency(card.usedCredit, card.account.currency)}
@@ -305,24 +305,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   paymentActionButtonText: {
     fontSize: 14,
     fontWeight: '900',
     textAlign: 'center',
   },
+  // Stacked: next to the button, the text was left without width with a large font.
   paymentActionCard: {
-    alignItems: 'center',
     borderRadius: 20,
     borderWidth: 1,
-    flexDirection: 'row',
     gap: 14,
-    justifyContent: 'space-between',
     padding: 16,
-  },
-  paymentActionTextBlock: {
-    flex: 1,
-    minWidth: 0,
   },
   paymentInput: {
     flex: 1,

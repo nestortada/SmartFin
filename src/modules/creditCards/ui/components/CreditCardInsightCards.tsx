@@ -14,6 +14,7 @@ import {
   getBillingDayText,
 } from '../creditCardFormatters';
 import type { CreditCardsPalette } from '../creditCardUiTypes';
+import { CardRowsSection } from './CardRowsSection';
 
 export function CreditCardLimitCard({
   card,
@@ -175,26 +176,20 @@ export function InstallmentsSection({
   palette: CreditCardsPalette;
 }) {
   return (
-    <View style={styles.installmentsSection}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: palette.text }]}>Compras a cuotas</Text>
-        <Text style={[styles.sectionAction, { color: palette.primary }]}>Ver todas</Text>
-      </View>
-      {card.installments.length === 0 ? (
-        <View style={[styles.emptyInstallments, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.emptyBody, { color: palette.muted }]}>No hay compras a cuotas registradas.</Text>
-        </View>
-      ) : (
-        card.installments.map((installment, index) => (
-          <InstallmentRow
-            key={installment.id}
-            installment={installment}
-            palette={palette}
-            tone={index % 2 === 0 ? palette.secondary : palette.tertiary}
-          />
-        ))
+    <CardRowsSection
+      emptyText="No hay compras a cuotas registradas."
+      items={card.installments}
+      palette={palette}
+      renderRow={(installment, index) => (
+        <InstallmentRow
+          key={installment.id}
+          installment={installment}
+          palette={palette}
+          tone={index % 2 === 0 ? palette.secondary : palette.tertiary}
+        />
       )}
-    </View>
+      title="Compras a cuotas"
+    />
   );
 }
 
@@ -209,51 +204,39 @@ export function StatementTransactionsSection({
   const end = formatShortDate(card.period.end).toLowerCase();
 
   return (
-    <View style={styles.installmentsSection}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.statementTransactionText}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>Movimientos del periodo</Text>
-          <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>{start} – {end}</Text>
-        </View>
-        <Text style={[styles.sectionAction, { color: palette.primary }]}>
-          {card.recentTransactions.length}
-        </Text>
-      </View>
-      {card.recentTransactions.length === 0 ? (
-        <View style={[styles.emptyInstallments, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.emptyBody, { color: palette.muted }]}>
-            No hay movimientos entre el {start} y el {end}.
-          </Text>
-        </View>
-      ) : (
-        card.recentTransactions.map((transaction, index) => {
-          const { installment } = transaction;
-          const isPayment = transaction.type === 'creditCardPayment';
+    <CardRowsSection
+      emptyText={`No hay movimientos entre el ${start} y el ${end}.`}
+      items={card.recentTransactions}
+      palette={palette}
+      renderRow={(transaction, index) => {
+        const { installment } = transaction;
+        const isPayment = transaction.type === 'creditCardPayment';
 
-          return (
-            <View
-              // Two cycles with the same due date bill two installments of one purchase.
-              key={`${transaction.id}-${index}`}
-              style={[styles.statementTransactionRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
-              <View style={styles.statementTransactionText}>
-                <Text numberOfLines={1} style={[styles.installmentName, { color: palette.text }]}>
-                  {transaction.merchantName ?? transaction.description}
-                </Text>
-                <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>
-                  {installment
-                    ? `Cuota ${installment.number} de ${installment.count} · compra del ${formatShortDate(transactionDateKey(transaction)).toLowerCase()}`
-                    : formatShortDate(transactionDateKey(transaction))}
-                </Text>
-              </View>
-              <Text style={[styles.statementTransactionAmount, { color: isPayment ? palette.tertiary : palette.primary }]}>
-                {isPayment ? '- ' : ''}
-                {formatCurrency(transaction.chargedAmount ?? transaction.amount, transaction.currency)}
+        return (
+          <View
+            // Two cycles with the same due date bill two installments of one purchase.
+            key={`${transaction.id}-${index}`}
+            style={[styles.statementTransactionRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
+            <View style={styles.statementTransactionText}>
+              <Text numberOfLines={1} style={[styles.installmentName, { color: palette.text }]}>
+                {transaction.merchantName ?? transaction.description}
+              </Text>
+              <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>
+                {installment
+                  ? `Cuota ${installment.number} de ${installment.count} · compra del ${formatShortDate(transactionDateKey(transaction)).toLowerCase()}`
+                  : formatShortDate(transactionDateKey(transaction))}
               </Text>
             </View>
-          );
-        })
-      )}
-    </View>
+            <Text style={[styles.statementTransactionAmount, { color: isPayment ? palette.tertiary : palette.primary }]}>
+              {isPayment ? '- ' : ''}
+              {formatCurrency(transaction.chargedAmount ?? transaction.amount, transaction.currency)}
+            </Text>
+          </View>
+        );
+      }}
+      subtitle={`${start} – ${end}`}
+      title="Movimientos del periodo"
+    />
   );
 }
 
@@ -351,16 +334,6 @@ const styles = StyleSheet.create({
     minHeight: 140,
     padding: 16,
   },
-  emptyBody: {
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 21,
-  },
-  emptyInstallments: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-  },
   glassCard: {
     borderRadius: 20,
     borderWidth: 1,
@@ -411,9 +384,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-  },
-  installmentsSection: {
-    gap: 14,
   },
   limitCard: {
     overflow: 'hidden',
@@ -487,20 +457,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     overflow: 'hidden',
     width: '100%',
-  },
-  sectionAction: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  sectionHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    lineHeight: 26,
   },
   simulationBody: {
     fontSize: 13,
