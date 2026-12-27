@@ -62,7 +62,7 @@ export function DashboardScreen({
         </View>
       );
     }
-    const { overview } = home;
+    const { cards, overview } = home;
     if (overview.isEmpty) {
       return (
         <EmptyState
@@ -78,7 +78,7 @@ export function DashboardScreen({
     return (
       <>
         <BalanceCard colorScheme={activeTheme} summary={overview.summary} />
-        <DebtCard colorScheme={activeTheme} onOpenCards={onOpenCards} overview={overview} />
+        <DebtCard cards={cards} colorScheme={activeTheme} onOpenCards={onOpenCards} overview={overview} />
         <MonthCard colorScheme={activeTheme} summary={overview.summary} today={overview.today} />
       </>
     );

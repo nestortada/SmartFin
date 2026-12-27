@@ -1,7 +1,11 @@
 import type { ISODateString } from '../../../shared/types';
+import { toExactCopCents } from '../../../shared/utils/exactCopCents';
 import type { Account } from '../../accounts';
-import type { CardAmountDue, CardStatementSummary } from '../types';
-import { remainingByDueDate, type DerivedCardStatements } from './deriveCardStatements';
+import type { CardInstallmentPlan } from '../repositories/readCardDebtInBlocks';
+import type { CreditCardReconciliationTransaction } from '../repositories/readCreditCardReconciliationTransactions';
+import type { CardAmountDue, CardStatementSummary, InstallmentPurchase } from '../types';
+import { deriveCardStatements, remainingByDueDate, type DerivedCardStatements } from './deriveCardStatements';
+import { isCardDebtPayment, isCardDebtPurchase } from './installmentSettlement';
 import { getCurrentStatementRange, getPaymentDueDateForStatement, toLocalDate } from './statementCycle';
 
 /** Share of the statement balance used as minimum payment; single source for statements and the overview. */
@@ -37,4 +41,28 @@ export function summarizeCardStatements(
     overdue: overdue[0] ? { amountCents: overdueCents, since: overdue[0].dueDate } : undefined,
     unscheduledCents,
   };
+}
+
+/**
+ * D-U12: the statement of a card from its movements, for Tarjetas and Inicio. Undefined when they do not add up to the
+ * stored debt or are not exact: the screen says that the statement could not be calculated.
+ */
+export function deriveCardSummary<T extends CreditCardReconciliationTransaction>(
+  account: Account,
+  installments: CardInstallmentPlan[],
+  movements: T[],
+  today: ISODateString,
+) {
+  const transactions = movements.filter(transaction => transaction.status !== 'cancelled'
+    && (transaction.accountId === account.id || transaction.targetAccountId === account.id));
+  const derived = deriveCardStatements({
+    card: account,
+    purchases: transactions.filter(transaction => isCardDebtPurchase(transaction, account.id)),
+    payments: transactions.filter(transaction => isCardDebtPayment(transaction, account.id)),
+    // Home reads only the fields that the statements use; `cardDebtInBlocks.test.ts` compares the figures.
+    installments: installments as InstallmentPurchase[],
+    today,
+  });
+  if (!derived || derived.debtCents !== toExactCopCents(account.debtBalance?.amount ?? 0)) return undefined;
+  return { statements: derived.statements, summary: summarizeCardStatements(derived, account, today), transactions };
 }

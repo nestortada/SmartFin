@@ -5,6 +5,7 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 import { creditCardFixture, installFixedClock } from './reproductions/creditCardFixture';
 import { summarizeCardStatements } from '../src/modules/creditCards/useCases/cardStatementSummary';
 import type { DerivedCardStatement } from '../src/modules/creditCards/useCases/deriveCardStatements';
+import { getCardDebtStatements, type CardDebtStatement } from '../src/modules/creditCards/useCases/getCardDebtStatements';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
 import { serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases/creditCardVisualMetadata';
 import { CreditCardStatementCard } from '../src/modules/creditCards/ui/components/CreditCardStatementCard';
@@ -112,6 +113,32 @@ test.each(EXAMPLES)('example %s on %s: same figures as the design; reading chang
     expect(text.includes('puede cambiar')).toBe(due.some(item => item.endsWith('*')));
     expect(text.includes('Puede cambiar hasta el corte')).toBe(due[0]?.endsWith('*') ?? false);
   }));
+
+test.each(EXAMPLES)('example %s on %s: Inicio calculates the same statement as Tarjetas, without writing', (_, day, _overdue, _due, _minimum, debt, movements) =>
+  withCard(async f => {
+    await movements(f);
+    const changes = () => f.native.prepare('SELECT total_changes() AS n').all();
+    const written = changes();
+    const { cards } = await getCardDebtStatements(f.database, at(day));
+    expect(changes()).toEqual(written);
+    // A card without debt is not read.
+    expect(cards.map(card => card.statement)).toEqual(debt > 0 ? [(await viewOn(f, day)).statement] : []);
+  }));
+
+test.each([[0, 1, '2026-10-12'], [1, 0, '2026-10-12'], [0, 1, null], [1, 0, null]])('the time decides which purchase of a day takes a credit balance, also in Inicio (%i, %i, civil date %s)', (single, plan, civil) => withCard(async f => {
+  await buy(f, 100000, '2026-10-11');
+  await f.pay(100000, O);
+  f.native.exec("DELETE FROM transactions WHERE type = 'expense'");
+  await buy(f, 100000, '2026-10-12');
+  await buy(f, 600000, '2026-10-12', 6);
+  const setTime = f.native.prepare("UPDATE transactions SET local_time = ?, civil_date = ?, date_precision = 'dateTime' WHERE amount = ? AND type = ?");
+  setTime.run(`0${8 + single}:00`, civil, 100000, 'expense');
+  setTime.run(`0${8 + plan}:00`, civil, 600000, 'expense');
+  const [{ statement }] = (await getCardDebtStatements(f.database, at('2026-10-26'))).cards as [CardDebtStatement];
+  expect(statement).toEqual((await viewOn(f, '2026-10-26')).statement);
+  // First the single purchase: it is paid. First the plan: its last installment is. Without a civil date the time is ignored.
+  if (civil) expect(statement).toMatchObject({ nextPayment: { amountCents: single < plan ? 100000_00 : 200000_00 } });
+}));
 
 test('6c on screen: the installment really charged, the arrears note instead of the simulation, and the rate is kept', () => withCard(async f => {
   f.native.exec(RATE);
