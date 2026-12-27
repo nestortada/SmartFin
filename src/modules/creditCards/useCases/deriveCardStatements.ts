@@ -5,7 +5,7 @@ import type { Account } from '../../accounts';
 import type { Transaction } from '../../transactions/types';
 import type { InstallmentPurchase } from '../types';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
-import { buildInstallmentPlan, cycleEndContaining, INSTALLMENT_PLAN_TIME_ZONE } from './installmentPlan';
+import { cycleEndContaining, distributeInstallmentCents, MAX_INSTALLMENT_COUNT, shiftCycleEnd } from './installmentPlan';
 import type { SettlementMovement } from './installmentSettlement';
 import { getPaymentDueDateForStatement } from './statementCycle';
 
@@ -54,6 +54,16 @@ type Movement = SettlementMovement & Pick<Transaction, 'id' | 'localTime'>;
 /** Sorts after every civil date. */
 const UNSCHEDULED = '~';
 
+/** One object per cycle: with thousands of installments, looking each one up by its date is what costs (Hermes). */
+type Cycle = {
+  end: string;
+  /** In purchase order. */
+  charges: DerivedCardCharge[];
+  /** Charges with something left, in purchase order. */
+  unpaid: DerivedCardCharge[];
+  next?: Cycle;
+};
+
 /**
  * Undefined if an amount is negative or not exact to the cent, or a date is not a civil date (`today` included):
  * the caller keeps the previous calculation.
@@ -73,15 +83,18 @@ export function deriveCardStatements({ card, purchases, payments, installments, 
   if ([...purchases, ...payments].some(movement => movement.amount < 0)) return undefined;
 
   const { closingDay } = parseCreditCardVisualMetadata(card.description);
+  const cycles = new Map<string, Cycle>();
+  const cycleAt = (end: string): Cycle => {
+    let cycle = cycles.get(end);
+    if (!cycle) cycles.set(end, cycle = { end, charges: [], unpaid: [] });
+    return cycle;
+  };
   // Without a closing day the cycle is the calendar month.
   const cycleOf = (date: string) => cycleEndContaining(date, closingDay ?? 31);
   const openCycle = cycleOf(today);
   if (!openCycle) return undefined;
 
   const plans = new Map(installments.map(plan => [plan.transactionId, plan]));
-  const chargesByCycle = new Map<string, DerivedCardCharge[]>();
-  /** Charges with something left, in purchase order. */
-  const unpaidByCycle = new Map<string, DerivedCardCharge[]>();
   let creditCents = 0;
 
   /** Lowers a charge and returns what is left of the amount. A charge not yet billed is lowered itself. */
@@ -98,41 +111,66 @@ export function deriveCardStatements({ card, purchases, payments, installments, 
   ].sort((a, b) => compare(a.date, b.date) || a.order - b.order
     || compare(a.movement.localTime ?? '', b.movement.localTime ?? '') || compare(a.movement.id, b.movement.id));
 
+  let lastDate: string | undefined;
+  let cycle: Cycle | undefined;
   for (const { movement, date, order } of movements) {
-    const cycle = cycleOf(date);
-    if (!cycle) return undefined;
+    if (date !== lastDate) {
+      const end = cycleOf(date);
+      if (!end) return undefined;
+      lastDate = date;
+      cycle = cycleAt(end);
+    }
+    const current = cycle!;
+    let cents = toExactCopCents(movement.amount)!;
 
     if (order === 0) {
-      const scheduled = scheduleCharges(movement, date, cycle, plans.get(movement.id), closingDay);
-      if (!scheduled) return undefined;
-      for (const [end, cents] of scheduled.reverse()) {
-        const charge = { transactionId: movement.id, chargedCents: cents, remainingCents: cents };
-        creditCents = lower(charge, creditCents, end <= cycle);
-        append(chargesByCycle, end, charge);
-        if (charge.remainingCents > 0) append(unpaidByCycle, end, charge);
+      const charge = (target: Cycle, amount: number) => {
+        const added = { transactionId: movement.id, chargedCents: amount, remainingCents: amount };
+        if (creditCents > 0) creditCents = lower(added, creditCents, target.end <= current.end);
+        target.charges.push(added);
+        if (added.remainingCents > 0) target.unpaid.push(added);
+      };
+      const installment = plans.get(movement.id);
+      if (!installment || installment.installmentCount <= 1 || installment.status !== 'active') {
+        charge(current, cents);
+      } else if (closingDay !== undefined && isSchedulable(movement.id, cents, installment.installmentCount)) {
+        // The schedule of `buildInstallmentPlan`: one installment per cycle from the purchase's, the residue in the last.
+        const { baseCents, lastCents } = distributeInstallmentCents(cents, installment.installmentCount);
+        const targets = [current];
+        while (targets.length < installment.installmentCount) {
+          const previous = targets[targets.length - 1]!;
+          targets.push(previous.next ??= cycleAt(shiftCycleEnd(current.end, targets.length, closingDay)));
+        }
+        // From the last installment back: a credit balance lowers them in that order.
+        for (let index = targets.length - 1; index >= 0; index--) {
+          charge(targets[index]!, index === targets.length - 1 ? lastCents : baseCents);
+        }
+      } else {
+        // Legacy rule (`legacyUnverified`): only the stored monthly amount, in the cycle of the purchase.
+        const stored = toExactCopCents(installment.monthlyAmount);
+        if (stored === undefined) return undefined;
+        const monthly = Math.max(0, Math.min(cents, stored));
+        charge(cycleAt(UNSCHEDULED), cents - monthly);
+        charge(current, monthly);
       }
       continue;
     }
 
-    let cents = toExactCopCents(movement.amount)!;
-    const cycles = [...unpaidByCycle.keys()].sort();
-    const billed = cycles.filter(end => end <= cycle);
-    for (const end of [...billed, ...cycles.slice(billed.length).reverse()]) {
+    const unpaid = [...cycles.values()].filter(item => item.unpaid.length > 0).sort((a, b) => compare(a.end, b.end));
+    const billed = unpaid.filter(item => item.end <= current.end);
+    for (const target of [...billed, ...unpaid.slice(billed.length).reverse()]) {
       if (cents === 0) break;
-      const charges = unpaidByCycle.get(end)!;
-      const isBilled = end <= cycle;
-      for (const charge of isBilled ? charges : [...charges].reverse()) cents = lower(charge, cents, isBilled);
-      const unpaid = charges.filter(charge => charge.remainingCents > 0);
-      if (unpaid.length > 0) unpaidByCycle.set(end, unpaid);
-      else unpaidByCycle.delete(end);
+      const isBilled = target.end <= current.end;
+      for (const item of isBilled ? target.unpaid : [...target.unpaid].reverse()) cents = lower(item, cents, isBilled);
+      target.unpaid = target.unpaid.filter(item => item.remainingCents > 0);
     }
     creditCents += cents;
   }
 
   const total = (charges: readonly DerivedCardCharge[], key: 'chargedCents' | 'remainingCents') =>
     charges.reduce((sum, charge) => sum + charge[key], 0);
-  const statements = [...chargesByCycle]
-    .map(([cycleEnd, charges]) => ({ cycleEnd, charges: charges.filter(charge => charge.chargedCents > 0) }))
+  const statements = [...cycles.values()]
+    .map(({ end, charges }) => ({ cycleEnd: end, charges: charges.filter(charge => charge.chargedCents > 0) }))
     .filter(({ cycleEnd, charges }) => cycleEnd !== UNSCHEDULED && charges.length > 0)
     .sort((a, b) => compare(a.cycleEnd, b.cycleEnd))
     .map(({ cycleEnd, charges }): DerivedCardStatement => {
@@ -148,7 +186,7 @@ export function deriveCardStatements({ card, purchases, payments, installments, 
   return {
     debtCents: Math.max(0, boughtCents - paidCents),
     statements,
-    unscheduledCents: total(chargesByCycle.get(UNSCHEDULED) ?? [], 'remainingCents'),
+    unscheduledCents: total(cycles.get(UNSCHEDULED)?.charges ?? [], 'remainingCents'),
   };
 }
 
@@ -161,38 +199,9 @@ export function remainingByDueDate(statements: readonly DerivedCardStatement[]):
   return [...byDate].sort(([a], [b]) => compare(a, b)).map(([dueDate, remainingCents]) => ({ dueDate, remainingCents }));
 }
 
-/** Cycle and cents of each charge of a purchase, first to last. They always add up to the purchase. Undefined if a stored installment is inexact. */
-function scheduleCharges(
-  purchase: Movement,
-  date: string,
-  cycle: string,
-  installment: InstallmentPurchase | undefined,
-  closingDay: number | undefined,
-): [string, number][] | undefined {
-  const cents = toExactCopCents(purchase.amount)!;
-  if (!installment || installment.installmentCount <= 1 || installment.status !== 'active') return [[cycle, cents]];
-
-  const plan = buildInstallmentPlan({
-    purchaseId: purchase.id,
-    principal: { kind: 'storedAmount', amount: purchase.amount },
-    installmentCount: installment.installmentCount,
-    purchaseDate: date,
-    timeZone: INSTALLMENT_PLAN_TIME_ZONE,
-    billing: { closingDay, closingDayPurchasePolicy: 'closingCycle' },
-  });
-  if (plan.isComplete) return plan.schedule.map(item => [item.cycleEnd!, item.amountCents!]);
-
-  // Legacy rule (`legacyUnverified`): only the stored monthly amount, in the cycle of the purchase.
-  const stored = toExactCopCents(installment.monthlyAmount);
-  if (stored === undefined) return undefined;
-  const monthly = Math.max(0, Math.min(cents, stored));
-  return [[cycle, monthly], [UNSCHEDULED, cents - monthly]];
-}
-
-function append(map: Map<string, DerivedCardCharge[]>, key: string, charge: DerivedCardCharge): void {
-  const charges = map.get(key);
-  if (charges) charges.push(charge);
-  else map.set(key, [charge]);
+/** When `buildInstallmentPlan` completes the plan of an exact, dated purchase with a closing day: no installment is zero cents. */
+function isSchedulable(purchaseId: string, cents: number, count: number): boolean {
+  return purchaseId.trim().length > 0 && Number.isInteger(count) && count <= MAX_INSTALLMENT_COUNT && cents >= count;
 }
 
 function compare(a: string, b: string): number {
