@@ -1,5 +1,5 @@
 import type { SharedExpenseContext } from '../repositories/SharedExpenseRepository';
-import { validateCivilDate } from '../../../shared/utils/transactionDate';
+import { requireNotFutureDate, validateCivilDate } from '../../../shared/utils/transactionDate';
 import {
   allocatedToParticipation,
   availableReceipt,
@@ -29,6 +29,7 @@ function participation(context: LossContext, id: string) {
 }
 export function forgive(context: LossContext, input: ForgivenessInput) {
   validateCivilDate(input.date);
+  requireNotFutureDate(input.date, new Date(context.now));
   const { part, expense } = participation(context, input.participationId);
   const amountMinor = toMinor(input.amount);
   if (input.date < expense.date)
@@ -71,6 +72,7 @@ export function forgive(context: LossContext, input: ForgivenessInput) {
 }
 export function recover(context: LossContext, input: RecoveryInput) {
   validateCivilDate(input.date);
+  requireNotFutureDate(input.date, new Date(context.now));
   const event = context.state.lossEvents.find(
     e => e.id === input.forgivenessId && e.kind === 'forgiveness',
   );
@@ -121,6 +123,7 @@ export function recover(context: LossContext, input: RecoveryInput) {
 }
 export function reverseLoss(context: LossContext, input: LossReversalInput) {
   validateCivilDate(input.date);
+  requireNotFutureDate(input.date, new Date(context.now));
   const event = context.state.lossEvents.find(e => e.id === input.eventId);
   if (
     !event ||

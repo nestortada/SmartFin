@@ -30,6 +30,8 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 type Fixture = Awaited<ReturnType<typeof sharedExpenseFixture>>;
 const date = '2026-10-10';
+// D-U14: these cases record events dated in November, so the clock must reach that day first.
+const NOVEMBER = new Date('2026-11-02T12:00:00.000Z');
 const nextMonth = new Date('2026-11-15T12:00:00Z');
 async function verifyPosition(f: Fixture) {
   const position = await f.api.getPosition();
@@ -176,6 +178,7 @@ test('several partial losses, subsequent normal reimbursement and exact cents ac
       amount: 1000.01,
       date,
     });
+    jest.setSystemTime(NOVEMBER);
     await f.api.forgiveParticipation('b', {
       participationId: purchase.participationId,
       amount: 999.99,
@@ -298,6 +301,7 @@ test('auditable reversal in November reopens receivable without changing October
       amount: 15000,
       date,
     });
+    jest.setSystemTime(NOVEMBER);
     const input = {
       eventId: loss.entityId,
       date: '2026-11-01',
@@ -362,6 +366,7 @@ test('money received after full forgiveness requires explicit recovery, never ea
       amount: 15000,
       date,
     });
+    jest.setSystemTime(NOVEMBER);
     const before = await snapshot(f);
     await expect(
       f.api.recordReceipt('invalid', {
@@ -465,6 +470,7 @@ test('multiple recoveries capped to original loss with exact cents and no duplic
       amount: 1000.03,
       date,
     });
+    jest.setSystemTime(NOVEMBER);
     const receipt = await f.api.recordReceipt('receipt', {
       contactId: f.contactId,
       accountId: 'target',
@@ -990,6 +996,7 @@ test('later recoveries cannot be backdated across a recovery reversal', async ()
       date: '2026-10-11',
     };
     const recovery = await f.api.recoverForgiveness('recover', input);
+    jest.setSystemTime(NOVEMBER);
     await f.api.reverseLossEvent('undo', {
       eventId: recovery.entityId,
       date: '2026-11-01',

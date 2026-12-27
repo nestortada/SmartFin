@@ -50,6 +50,13 @@ function bogotaParts(instant: Date): { date: string; time: string } {
 export function bogotaToday(now: Date = new Date()): string {
   return bogotaParts(now).date;
 }
+export const FUTURE_DATE_MESSAGE = 'La fecha no puede ser posterior a hoy.';
+/** Its own class: the form of Movements shows only the messages of the errors it knows. */
+export class FutureDateError extends Error {}
+/** D-U14: only for a new movement or a date the user changes; stored future dates stay as they are. */
+export function requireNotFutureDate(civilDate: string, now: Date): void {
+  if (civilDate > bogotaToday(now)) throw new FutureDateError(FUTURE_DATE_MESSAGE);
+}
 export function bogotaCalendarDate(now: Date): Date {
   // Civil arithmetic uses the host calendar only after extracting Colombia's day.
   return new Date(`${bogotaToday(now)}T12:00:00`);
