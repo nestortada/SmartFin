@@ -242,7 +242,27 @@ La versión rápida (opción A, mismo resultado) se midió igual, con 14 arranqu
 | 10.000 en una tarjeta, hasta 12 cuotas | 165 ms (142–232) | 0 de 14 |
 | 10.000 en una tarjeta, hasta 36 cuotas | 234 ms (213–333) | 4 de 14 |
 
-El propietario aceptó la opción A con la excepción del último caso (D-U15). B4 vuelve a medir con la lectura de SQLite incluida.
+El propietario aceptó la opción A con la excepción del último caso (D-U15). B4 volvió a medir con la lectura de SQLite incluida (§8.2).
+
+### 8.2 Inicio con SQLite incluido (B4, 2026-12-27)
+
+Honor (CRT-NX3), build release, bases sintéticas, una tarjeta con hasta 12 cuotas. De los saldos pintados a los pagos pintados, en ms:
+mediana (mín.–máx.) de 3 o 4 arranques en frío.
+
+| Lectura | 1.000 movimientos | 3.000 | 10.000 |
+|---|---|---|---|
+| Completa, la de la conciliación | 138 (135–165) | 318 (307–320) | 856 (839–908) |
+| **En bloques, solo para Inicio** | 90 (82–106) | 155 (145–167) | **359 (343–361)** |
+
+- **Causa:** con 10.000 movimientos, SQLite tarda unos 60 ms. El resto de la lectura es pasar cada valor de Android a JavaScript. Quitar
+  `INDEXED BY` no aportó una mejora clara; con menos columnas quedaba en 692 y con una fila de texto por movimiento, en 602.
+- **Cambio:** `readCardDebtInBlocks` trae movimientos y planes en bloques de texto, solo con los campos que usa el cálculo. No cambia el
+  esquema ni las consultas de la conciliación y del cierre. Si un importe no es exacto al centavo, un ID contiene un separador o hay más de
+  300 tarjetas, Inicio usa la lectura completa: mismas cifras, con el tiempo anterior más el del intento.
+- **Excepción aceptada (D-U15):** unos 360 ms con 10.000 movimientos en una tarjeta. Quedan unos 156 ms de cálculo, en los que la app puede
+  tardar ese tiempo en responder a un toque.
+- **Sin repetir con la lectura en bloques:** dos tarjetas, 36 cuotas y 100.000 movimientos. Con la completa fueron 885, 926 y 15.174 ms.
+- Las cifras en bloques son del prototipo, con las mismas consultas. La medición se detuvo en la cuarta de ocho rondas.
 
 ## 9. Límites que B no resuelve
 

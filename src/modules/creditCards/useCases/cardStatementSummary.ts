@@ -1,6 +1,7 @@
 import type { ISODateString } from '../../../shared/types';
 import { toExactCopCents } from '../../../shared/utils/exactCopCents';
 import type { Account } from '../../accounts';
+import type { CardInstallmentPlan } from '../repositories/readCardDebtInBlocks';
 import type { CreditCardReconciliationTransaction } from '../repositories/readCreditCardReconciliationTransactions';
 import type { CardAmountDue, CardStatementSummary, InstallmentPurchase } from '../types';
 import { deriveCardStatements, remainingByDueDate, type DerivedCardStatements } from './deriveCardStatements';
@@ -48,7 +49,7 @@ export function summarizeCardStatements(
  */
 export function deriveCardSummary<T extends CreditCardReconciliationTransaction>(
   account: Account,
-  installments: InstallmentPurchase[],
+  installments: CardInstallmentPlan[],
   movements: T[],
   today: ISODateString,
 ) {
@@ -58,7 +59,8 @@ export function deriveCardSummary<T extends CreditCardReconciliationTransaction>
     card: account,
     purchases: transactions.filter(transaction => isCardDebtPurchase(transaction, account.id)),
     payments: transactions.filter(transaction => isCardDebtPayment(transaction, account.id)),
-    installments,
+    // Home reads only the fields that the statements use; `cardDebtInBlocks.test.ts` compares the figures.
+    installments: installments as InstallmentPurchase[],
     today,
   });
   if (!derived || derived.debtCents !== toExactCopCents(account.debtBalance?.amount ?? 0)) return undefined;

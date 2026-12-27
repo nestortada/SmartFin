@@ -5,6 +5,7 @@ import { bogotaToday } from '../../../shared/utils/transactionDate';
 import type { Account } from '../../accounts';
 import { createSqliteTransactionRepository } from '../../transactions/repositories/sqliteTransactionRepository';
 import { createSqliteCreditCardRepository } from '../repositories';
+import { readCardDebtInBlocks } from '../repositories/readCardDebtInBlocks';
 import { readCreditCardReconciliationTransactions } from '../repositories/readCreditCardReconciliationTransactions';
 import type { CardStatementSummary } from '../types';
 import { deriveCardSummary } from './cardStatementSummary';
@@ -25,10 +26,13 @@ export async function getCardDebtStatements(
     const repository = createSqliteCreditCardRepository(owned);
     const withDebt = (await repository.getCreditCardAccounts()).filter(account => (account.debtBalance?.amount ?? 0) > 0);
     const ids = withDebt.map(account => account.id);
-    return {
-      accounts: withDebt,
+    const read = await readCardDebtInBlocks(owned, ids) ?? {
       installments: await repository.getInstallmentPurchases(ids),
       movements: await readCreditCardReconciliationTransactions(createSqliteTransactionRepository(owned), ids),
+    };
+    return {
+      accounts: withDebt,
+      ...read,
       revision: await getFinancialDataRevision(owned),
     };
   });
