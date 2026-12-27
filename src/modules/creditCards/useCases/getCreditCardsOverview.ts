@@ -2,7 +2,6 @@ import type { ISODateString } from '../../../shared/types';
 import type { Account } from '../../accounts';
 import type { TransactionRepository } from '../../transactions';
 import type { Transaction } from '../../transactions/types';
-import { toExactCopCents } from '../../../shared/utils/exactCopCents';
 import { bogotaCalendarDate, bogotaToday, transactionDateKey, transactionSortValue } from '../../../shared/utils/transactionDate';
 import type { CreditCardRepository } from '../repositories';
 import type {
@@ -15,10 +14,9 @@ import type {
   InstallmentPurchase,
 } from '../types';
 import { statementPeriod, statementPeriodTransactions } from './cardStatementPeriod';
-import { DEFAULT_MINIMUM_PAYMENT_RATIO, summarizeCardStatements } from './cardStatementSummary';
-import { deriveCardStatements } from './deriveCardStatements';
+import { DEFAULT_MINIMUM_PAYMENT_RATIO, deriveCardSummary } from './cardStatementSummary';
 import { buildInstallmentPlan, INSTALLMENT_PLAN_TIME_ZONE } from './installmentPlan';
-import { cardInstallmentSettlementDates, isCardDebtPayment, isCardDebtPurchase } from './installmentSettlement';
+import { cardInstallmentSettlementDates, isCardDebtPurchase } from './installmentSettlement';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
 import { getCurrentStatementRange } from './statementCycle';
 
@@ -214,24 +212,12 @@ function getPeriodTransactions(
     .sort((left, right) => transactionSortValue(right) - transactionSortValue(left));
 }
 
-/**
- * D-U12: the statement of a card from its movements. Undefined when they do not add up to the stored debt or are not
- * exact: the card keeps the previous calculation and says that the statement could not be calculated.
- */
+/** The statement of a card with the movements of its period; undefined as in `deriveCardSummary`. */
 function deriveStatementView(account: Account, installments: InstallmentPurchase[], movements: Transaction[], today: ISODateString) {
-  const transactions = movements.filter(transaction => transaction.status !== 'cancelled'
-    && (transaction.accountId === account.id || transaction.targetAccountId === account.id));
-  const derived = deriveCardStatements({
-    card: account,
-    purchases: transactions.filter(transaction => isCardDebtPurchase(transaction, account.id)),
-    payments: transactions.filter(transaction => isCardDebtPayment(transaction, account.id)),
-    installments,
-    today,
-  });
-  if (!derived || derived.debtCents !== toExactCopCents(account.debtBalance?.amount ?? 0)) return undefined;
+  const derived = deriveCardSummary(account, installments, movements, today);
+  if (!derived) return undefined;
 
-  const { statements } = derived;
-  const summary = summarizeCardStatements(derived, account, today);
+  const { statements, summary, transactions } = derived;
   const period = statementPeriod(account, statements, summary.nextPayment?.dueDate, today);
   return { period, summary, transactions: statementPeriodTransactions({ account, installments, period, statements, transactions }) };
 }
