@@ -2,6 +2,8 @@ import type { ISODateString } from '../../../shared/types';
 import type { Account } from '../../accounts';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
 
+const DEFAULT_PAYMENT_DAY = 25;
+
 function toDateOnly(date: Date): ISODateString {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -65,4 +67,16 @@ export function getCurrentStatementRange(
     key: `${start}-${end}`,
     start,
   };
+}
+
+/** Payment day after the closing date: the same month if it is still to come, otherwise the next one. */
+export function getPaymentDueDateForStatement(account: Pick<Account, 'description'>, statementEndDate: ISODateString): ISODateString {
+  const metadata = parseCreditCardVisualMetadata(account.description);
+  const paymentDay = metadata.paymentDay ?? DEFAULT_PAYMENT_DAY;
+  const statementEnd = toLocalDate(statementEndDate);
+  const sameMonthDueDate = dateInMonth(statementEnd, 0, paymentDay);
+
+  return sameMonthDueDate > statementEndDate
+    ? sameMonthDueDate
+    : dateInMonth(statementEnd, 1, paymentDay);
 }

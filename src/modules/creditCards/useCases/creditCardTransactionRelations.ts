@@ -25,7 +25,7 @@ import {
   parseCreditCardVisualMetadata,
   serializeCreditCardVisualMetadata,
 } from './manageCreditCards';
-import { dateInMonth, getCurrentStatementRange, toLocalDate } from './statementCycle';
+import { getCurrentStatementRange, getPaymentDueDateForStatement } from './statementCycle';
 import { DEFAULT_MINIMUM_PAYMENT_RATIO } from './getCreditCardsOverview';
 import { CopAmountValidationError, requireValidCopAmountCents } from '../../../shared/utils/copAmountValidation';
 // Concrete file, not the accounts index: same import style as the other accounts imports above.
@@ -33,8 +33,6 @@ import { isSystemAccount, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID } from '../../acco
 
 export { UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID };
 export const UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME = 'Tarjeta por clasificar';
-
-const DEFAULT_PAYMENT_DAY = 25;
 
 type AccountRepository = Pick<SqliteAccountRepository, 'getAccounts' | 'saveAccounts'>;
 type TransactionRepository = Pick<SqliteTransactionRepository, 'getTransactions' | 'saveTransactions'>;
@@ -107,17 +105,6 @@ function extractDigits(value?: string): string[] {
 function isDateInRange(value: string, start: string, end: string): boolean {
   const date = value.slice(0, 10);
   return date >= start && date <= end;
-}
-
-function getPaymentDueDateForStatement(account: Account, statementEndDate: ISODateString): ISODateString {
-  const metadata = parseCreditCardVisualMetadata(account.description);
-  const paymentDay = metadata.paymentDay ?? DEFAULT_PAYMENT_DAY;
-  const statementEnd = toLocalDate(statementEndDate);
-  const sameMonthDueDate = dateInMonth(statementEnd, 0, paymentDay);
-
-  return sameMonthDueDate > statementEndDate
-    ? sameMonthDueDate
-    : dateInMonth(statementEnd, 1, paymentDay);
 }
 
 function isRealCreditCardAccount(account: Account): boolean {
