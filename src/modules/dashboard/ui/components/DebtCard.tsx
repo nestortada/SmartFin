@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, MoneyText } from '../../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
@@ -14,15 +14,11 @@ type DebtCardProps = {
   overview: HomeOverview;
 };
 
-/** Height of one line of the list (what, amount and date), in sp. */
-const DUE_ROW_HEIGHT = typography.labelLarge.lineHeight + typography.titleMedium.lineHeight + typography.bodyMedium.lineHeight;
-
 const inCards = ({ cardCount, cardName }: { cardCount: number; cardName: string }) =>
   cardCount === 1 ? cardName : `${cardCount} tarjetas`;
 
 /** How much is owed and, by card, what is overdue and what is due next. The figures come from the use case. */
 export function DebtCard({ cards, colorScheme, onOpenCards, overview: { hasCardDebt, summary } }: DebtCardProps) {
-  const { fontScale } = useWindowDimensions();
   const label = 'Deuda total';
   const money = { amount: summary.totalDebt, currency: summary.currency };
 
@@ -62,9 +58,16 @@ export function DebtCard({ cards, colorScheme, onOpenCards, overview: { hasCardD
   );
 
   const renderCards = () => {
-    // It takes the height of one line, the usual result, so what is below hardly moves when it arrives.
+    // The same three lines as one result (what, amount and date), so that what is below hardly moves when it arrives.
+    // Empty texts and not a height: from Android 14 on, large text does not grow in proportion to the font scale.
     if (cards === 'loading') {
-      return <Text style={[textStyle, { minHeight: DUE_ROW_HEIGHT * fontScale }]}>Calculando tus pagos…</Text>;
+      return (
+        <View>
+          <Text style={textStyle}>Calculando tus pagos…</Text>
+          <Text importantForAccessibility="no" style={typography.titleMedium}>{' '}</Text>
+          <Text importantForAccessibility="no" style={typography.labelLarge}>{' '}</Text>
+        </View>
+      );
     }
     if (cards === 'failed') return notCalculated('No se pudieron calcular tus pagos');
     const { nextPayment, overdue, unavailable, unscheduled } = cards;
