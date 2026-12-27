@@ -128,6 +128,7 @@ export function TransactionsScreen({
 
   // Form states for adding manual transaction
   const [newAmount, setNewAmount] = useState('');
+  const [amountTouched, setAmountTouched] = useState(false);
   const [newMerchant, setNewMerchant] = useState('');
   const [newType, setNewType] = useState<TransactionType>('expense');
   const [newCategory, setNewCategory] = useState('');
@@ -464,7 +465,7 @@ export function TransactionsScreen({
     setEditingTransaction(tx);
     setNewDate(transactionDateKey(tx)); setNewTime(tx.localTime ?? '');
     setHasTime(tx.datePrecision === 'dateTime'); setDateTouched(false);
-    setNewAmount(formatAmountInputForForm(tx.amount));
+    setNewAmount(formatAmountInputForForm(tx.amount)); setAmountTouched(false);
     setNewMerchant(tx.merchantName || tx.description);
     setNewType(tx.type === 'refund' ? 'refund' : tx.type === 'creditCardPayment' ? 'creditCardPayment' : tx.type === 'internalTransfer' ? 'internalTransfer' : tx.type === 'income' || tx.direction === 'inflow' ? 'income' : 'expense');
     setNewCategory(tx.categoryId ?? '');
@@ -753,7 +754,8 @@ export function TransactionsScreen({
     try {
       // D5 (fase 1b): an untouched amount field sends the stored amount as it is. The field shows it rounded to two
       // decimals, so re-parsing it would silently rewrite a stored amount outside the contract (10,005 → 10,01).
-      const cleanAmount = editingTransaction && newAmount === formatAmountInputForForm(editingTransaction.amount)
+      // What the person types is saved even if it looks the same: it is how a wrong amount is corrected.
+      const cleanAmount = editingTransaction && !amountTouched
         ? editingTransaction.amount : parseAmountInput(newAmount);
       if (!cleanAmount) {
         Alert.alert('Error', hasTooManyCopDecimals(newAmount) ? TOO_MANY_DECIMALS_MESSAGE : 'Monto inválido.');
@@ -1043,7 +1045,7 @@ export function TransactionsScreen({
         categories={categories}
         accounts={accounts}
         newAmount={newAmount}
-        setNewAmount={setNewAmount}
+        setNewAmount={value => { setNewAmount(value); setAmountTouched(true); }}
         newMerchant={newMerchant}
         setNewMerchant={setNewMerchant}
         newType={newType}

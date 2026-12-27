@@ -4,7 +4,6 @@ export {
 } from './getCreditCardsOverview';
 export { saveCreditCardWithAssociations, closeCreditCardWithReconciliation } from './creditCardManagementCommands';
 export {
-  deleteCreditCard,
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
   serializeCreditCardVisualMetadata,

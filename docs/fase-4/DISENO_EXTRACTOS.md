@@ -1,6 +1,7 @@
 # Diseño: extractos de tarjeta derivados de los movimientos (opción B)
 
-Estado: **aprobado por el propietario** (2026-12-26), con las condiciones de §8. Solo B1 está autorizado: la función existe y ninguna pantalla la usa.
+Estado: **aprobado por el propietario** (2026-12-26), con las condiciones de §8. B1 está en `main`; B2 (Tarjetas) y B3
+(cierre) van en la rama `fase-4-extractos-integracion`. Inicio (B4) sigue con la fila guardada.
 Las cifras salen de un prototipo con SQLite real en Node y datos sintéticos, no de Android.
 
 ## 1. Reglas aprobadas
@@ -56,10 +57,40 @@ Todo en centavos enteros. Si un importe es negativo o no es exacto al centavo, o
 |---|---|---|
 | Inicio | Fila guardada con la fecha futura más próxima, sin importe | Línea «Vencido» si hay algo atrasado (§4.1) y, debajo, el próximo pago: fecha e importe |
 | Tarjetas | La misma fila; importe, pago mínimo y periodo salen de ella | El mismo extracto que Inicio y, si hay más, los demás con saldo |
-| Cierre (pantalla y asistente) | Deuda 0, cupo 0 y fila sin saldo | La misma función. Con deuda 0 ningún extracto tiene saldo |
+| Cierre (pantalla y asistente) | Deuda 0, cupo 0 y fila sin saldo | Solo la deuda exacta de los movimientos (§2.4). Con deuda 0 ningún extracto tiene saldo |
 
 **Sin migración ni reescritura.** La conciliación sigue escribiendo la fila del ciclo de hoy, como ahora, pero nadie la lee para mostrar ni
-para cerrar. Así se puede volver atrás sin tocar datos. Dejar de escribirla sería otra decisión.
+para cerrar, salvo el respaldo de §2.1 y, hasta B4, Inicio. Así se puede volver atrás sin tocar datos. Dejar de escribirla sería otra decisión.
+
+### 2.1 Respaldo (B2)
+
+Tarjetas usa el extracto derivado solo si la función da resultado y su deuda es igual a la guardada, al centavo. Si no, dice «No se pudo
+calcular el extracto» y avisa de que puede haber pagos vencidos: nunca se presenta como si no los hubiera, y no simula el pago mínimo.
+El periodo y sus movimientos salen entonces de la fila guardada, como antes.
+
+### 2.2 Cuotas sin fecha (B2)
+
+`unscheduledCents > 0` se muestra como «Cuotas sin fecha», aparte de lo vencido y de lo que está por pagar, y nunca junto a «Nada por
+pagar». No entra en el pago mínimo. Si falta el día de corte, sugiere configurarlo.
+
+### 2.3 Periodo mostrado (B2)
+
+«Movimientos del periodo» usa el ciclo de «Por pagar»; si dos ciclos comparten esa fecha límite, los dos. Si no hay nada por pagar, usa el
+ciclo abierto, también cuando hay vencidos. Las compras a cuotas muestran «Cuota N de M» y el importe cobrado en ese periodo.
+
+### 2.4 Cierre (B3)
+
+Después de conciliar, y en la misma transacción, la tarjeta se cierra si:
+
+1. ningún importe de sus compras y pagos es negativo ni inexacto al centavo;
+2. la suma de compras y la de pagos son exactas (`sumExactCopCents`);
+3. la deuda es 0.
+
+- La fila guardada del extracto ya no decide. Un rechazo revierte todo, también la conciliación.
+- No usa `deriveCardStatements`: una fecha ilegible o una cuota guardada inexacta no cambian la deuda y no bloquean.
+- Si falla un importe, el mensaje nombra uno (normalmente el más reciente) y cuántos más hay. El mensaje del total solo sale si todos los importes son
+  válidos: por encima de unos 90 billones la suma puede perder un centavo y dar deuda 0 sin serlo.
+- Un saldo a favor no bloquea. Una deuda guardada sin movimientos tampoco: la conciliación la deja en 0.
 
 ## 3. Ejemplos
 
@@ -88,7 +119,8 @@ Corte 20, pago 5. Todos los importes en COP. «—» es sin dato o nada pendient
 
 - **Inicio:** aparece el importe; aparecen vencidos que hoy no se ven; la fecha desaparece al pagar.
 - **Tarjetas:** cambian el extracto mostrado, su importe, el pago mínimo, la simulación y «Movimientos del periodo», que siguen a ese extracto.
-- **Cierre:** una tarjeta sin deuda se puede cerrar aunque el pago fuera posterior al corte.
+- **Cierre:** una tarjeta sin deuda se puede cerrar aunque el pago fuera posterior al corte o quede saldo a favor. Deja de poder cerrarse
+  si algún importe no es válido (§2.4).
 - **No cambia:** deuda, cupo, saldos, patrimonio, ingresos, gastos, avance de cuotas, historial, respaldo ni lo que recibe Gemini.
 - **Efecto inmediato:** al actualizar, los usuarios con extractos atrasados verán vencidos de golpe. Es el estado real según sus registros,
   pero quien no registró pagos antiguos verá muchos ciclos vencidos sumados en esa línea.

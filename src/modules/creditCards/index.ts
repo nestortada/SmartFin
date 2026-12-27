@@ -11,7 +11,6 @@ export {
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME,
   associatePendingTransactionsForCreditCard,
   buildCreditCardsOverview,
-  deleteCreditCard,
   ensureUnclassifiedCreditCardAccount,
   findMatchingCreditCardAccount,
   getCreditCardsOverview,
