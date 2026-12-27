@@ -38,6 +38,13 @@ const setRate = (rate: number | string) => `INSERT INTO credit_card_profiles (ac
   VALUES ('card', ${rate}, '2026-01-01', '2026-01-01');`;
 const CLEAR_RATE = "DELETE FROM credit_card_profiles WHERE account_id = 'card';";
 
+// B2 (D-U12): the simulation needs a statement, so the debt of 500.000 comes from a purchase of the open cycle (October:
+// the card has no closing day).
+const PURCHASE = `INSERT INTO transactions
+  (id, amount, currency, description, date, civil_date, date_precision, account_id, type, direction, status, payment_method, created_at, updated_at)
+  VALUES ('purchase', 500000, 'COP', 'Compra sintética', '2026-10-10', '2026-10-10', 'date', 'card', 'expense', 'outflow', 'posted', 'credit',
+    '2026-10-10', '2026-10-10');`;
+
 const textOf = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(textOf).join('');
 
@@ -81,7 +88,7 @@ test('without a rate the field is empty, the simulation has no figures and a ren
 });
 
 test('with a stored rate the field shows it and the simulation keeps its figures', async () => {
-  const s = await cardScreen(setRate(0.028));
+  const s = await cardScreen(setRate(0.028) + PURCHASE);
   try {
     expect(s.field(RATE).props.value).toBe('39,29');
     // Independent figures: 500.000 at 2,8 % monthly with a fixed payment of 50.000, month by month, in whole pesos.
@@ -100,7 +107,7 @@ test('with a stored rate the field shows it and the simulation keeps its figures
 });
 
 test('a stored rate of 0 is shown as 0, simulated without interest and kept by a rename', async () => {
-  const s = await cardScreen(setRate(0));
+  const s = await cardScreen(setRate(0) + PURCHASE);
   try {
     expect(s.field(RATE).props.value).toBe('0');
     expect(s.simulation()).toMatch(/10 meses.*\$\s0 adicionales/);

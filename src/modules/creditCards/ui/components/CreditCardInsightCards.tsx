@@ -71,6 +71,11 @@ export function CreditCardDatesCard({
   palette: CreditCardsPalette;
 }) {
   const metadata = parseCreditCardVisualMetadata(card.account.description);
+  // Without a payment day, the date of the statement card; without a closing day there is no date to show.
+  const { statement } = card;
+  const isDerived = statement !== undefined && statement !== 'unavailable';
+  const closingDate = isDerived ? undefined : card.currentStatement?.statementEndDate;
+  const dueDate = isDerived ? statement.nextPayment?.dueDate : card.currentStatement?.paymentDueDate;
   const pct = card.utilizationRatio;
   const borderTopColor = pct > 0 ? palette.primary : 'rgba(255,255,255,0.1)';
   const borderRightColor = pct > 0.25 ? palette.primary : 'rgba(255,255,255,0.1)';
@@ -101,13 +106,13 @@ export function CreditCardDatesCard({
         <View style={styles.dateBlock}>
           <Text style={[styles.metaLabel, { color: palette.muted }]}>Proximo Corte</Text>
           <Text style={[styles.dateValue, { color: palette.text }]}>
-            {metadata.closingDay ? getBillingDayText(metadata.closingDay) : formatShortDate(card.currentStatement?.statementEndDate)}
+            {metadata.closingDay ? getBillingDayText(metadata.closingDay) : formatShortDate(closingDate)}
           </Text>
         </View>
         <View style={styles.dateBlock}>
           <Text style={[styles.metaLabel, { color: palette.muted }]}>Fecha de Pago</Text>
           <Text style={[styles.dateValue, { color: palette.tertiary }]}>
-            {metadata.paymentDay ? getBillingDayText(metadata.paymentDay) : formatShortDate(card.currentStatement?.paymentDueDate)}
+            {metadata.paymentDay ? getBillingDayText(metadata.paymentDay) : formatShortDate(dueDate)}
           </Text>
         </View>
       </View>
@@ -124,6 +129,8 @@ export function MinimumPaymentCard({
 }) {
   const simulation = card.minimumPaymentSimulation;
   const monthsText = simulation?.monthsToPayOff ?? 36;
+  const { statement } = card;
+  const isDerived = statement !== undefined && statement !== 'unavailable';
 
   return (
     <View style={[styles.simulationCard, { backgroundColor: palette.card, borderColor: palette.border, borderLeftColor: palette.danger }]}>
@@ -133,7 +140,19 @@ export function MinimumPaymentCard({
         </View>
         <View style={styles.simulationTextContainer}>
           <Text style={[styles.simulationTitle, { color: palette.danger }]}>Simulacion de Pago</Text>
-          {simulation ? (
+          {isDerived && statement.overdue ? (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              Tienes pagos vencidos. SmartFin no calcula la mora: consulta el valor con tu banco.
+            </Text>
+          ) : simulation && statement === 'unavailable' ? (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              Sin el extracto no se puede simular: puede haber pagos vencidos.
+            </Text>
+          ) : simulation && isDerived && !statement.nextPayment ? (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              No hay un extracto por pagar con fecha para simular.
+            </Text>
+          ) : simulation ? (
             <Text style={[styles.simulationBody, { color: palette.muted }]}>
               Si pagas solo el <Text style={styles.boldText}>minimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text>, el tiempo de deuda aumentara a <Text style={styles.boldText}>{monthsText} meses</Text> y pagaras <Text style={[styles.boldText, { color: palette.danger }]}>{formatWholeCurrency(simulation.additionalInterest, card.account.currency)} adicionales</Text> en intereses.
             </Text>
@@ -207,24 +226,28 @@ export function StatementTransactionsSection({
           </Text>
         </View>
       ) : (
-        card.recentTransactions.map(transaction => {
+        card.recentTransactions.map((transaction, index) => {
+          const { installment } = transaction;
           const isPayment = transaction.type === 'creditCardPayment';
 
           return (
             <View
-              key={transaction.id}
+              // Two cycles with the same due date bill two installments of one purchase.
+              key={`${transaction.id}-${index}`}
               style={[styles.statementTransactionRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
               <View style={styles.statementTransactionText}>
                 <Text numberOfLines={1} style={[styles.installmentName, { color: palette.text }]}>
                   {transaction.merchantName ?? transaction.description}
                 </Text>
                 <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>
-                  {formatShortDate(transactionDateKey(transaction))}
+                  {installment
+                    ? `Cuota ${installment.number} de ${installment.count} · compra del ${formatShortDate(transactionDateKey(transaction)).toLowerCase()}`
+                    : formatShortDate(transactionDateKey(transaction))}
                 </Text>
               </View>
               <Text style={[styles.statementTransactionAmount, { color: isPayment ? palette.tertiary : palette.primary }]}>
                 {isPayment ? '- ' : ''}
-                {formatCurrency(transaction.amount, transaction.currency)}
+                {formatCurrency(transaction.chargedAmount ?? transaction.amount, transaction.currency)}
               </Text>
             </View>
           );
