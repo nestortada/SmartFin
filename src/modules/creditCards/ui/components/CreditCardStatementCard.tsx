@@ -4,8 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { CardAmountDue, CreditCardSummary } from '../../types';
 import { parseCreditCardVisualMetadata } from '../../useCases';
+import { DEFAULT_MINIMUM_PAYMENT_RATIO } from '../../useCases/cardStatementSummary';
 import { formatShortDate } from '../creditCardFormatters';
 import type { CreditCardsPalette } from '../creditCardUiTypes';
+
+const MINIMUM_PERCENT = Math.round(DEFAULT_MINIMUM_PAYMENT_RATIO * 100);
 
 /** With the year: something overdue can be from the previous one. */
 const formatDueDate = (date: string) => `${formatShortDate(date).toLowerCase()} ${date.slice(0, 4)}`;
@@ -53,8 +56,8 @@ export function CreditCardStatementCard({ card, palette }: { card: CreditCardSum
             : null}
           {statement.minimumCents > 0
             ? row('Mínimo estimado', money(statement.minimumCents), `${statement.overdue
-              ? 'Todo lo vencido más el 10 % de lo que está por pagar.'
-              : 'El 10 % de lo que está por pagar.'}${statement.nextPayment?.isOpen ? ' Puede cambiar hasta el corte.' : ''}`)
+              ? `Todo lo vencido más el ${MINIMUM_PERCENT} % de lo que está por pagar.`
+              : `El ${MINIMUM_PERCENT} % de lo que está por pagar.`}${statement.nextPayment?.isOpen ? ' Puede cambiar hasta el corte.' : ''}`)
             : null}
           {!statement.overdue && !statement.nextPayment && statement.unscheduledCents === 0
             ? <Text style={[styles.label, { color: palette.text }]}>Nada por pagar por ahora</Text>

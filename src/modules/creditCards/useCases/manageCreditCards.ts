@@ -1,15 +1,20 @@
 import { PRIMARY_CURRENCY } from '../../../shared/types';
 import type { Account } from '../../accounts';
+import { readCurrentManualTransaction } from '../../transactions/repositories/sqliteTransactionRepository';
 import type { CreditCardRepository } from '../repositories';
+import { readCreditCardReconciliationTransactions } from '../repositories/readCreditCardReconciliationTransactions';
 import type { CreditCardFormInput } from '../types';
-import { buildCreditCardsOverview } from './getCreditCardsOverview';
 import { parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata } from './creditCardVisualMetadata';
 import {
   INVALID_CREDIT_LIMIT_MESSAGE,
   requireManagementFeeCents,
   requireValidCopAmountCents,
 } from '../../../shared/utils/copAmountValidation';
-import { withCreditCardManagementScope } from './creditCardManagementScope';
+import { sumExactCopCents, toExactCopCents } from '../../../shared/utils/exactCopCents';
+import { transactionDateKey } from '../../../shared/utils/transactionDate';
+import { withCreditCardManagementScope, type creditCardManagementRepositories } from './creditCardManagementScope';
+import { parseCivilDate } from './installmentPlan';
+import { isCardDebtPayment, isCardDebtPurchase } from './installmentSettlement';
 
 export { parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata } from './creditCardVisualMetadata';
 
@@ -18,6 +23,8 @@ export { parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata } from
  * out to keep the stored one (F3, fase 1b).
  */
 export type CreditCardSaveInput = Omit<CreditCardFormInput, 'creditLimit'> & { creditLimit?: number };
+
+type ManagementRepositories = ReturnType<typeof creditCardManagementRepositories>;
 
 function createCreditCardId(): string {
   return `credit-card-${Date.now().toString(36)}-${Math.round(Math.random() * 10000).toString(36)}`;
@@ -127,48 +134,65 @@ export async function deleteCreditCard(
   repository: CreditCardRepository,
   accountId: string,
 ): Promise<void> {
-  return withCreditCardManagementScope(repository, current => deleteCreditCardInScope(current, accountId));
+  return withCreditCardManagementScope(repository, (current, dependencies) =>
+    deleteCreditCardInScope(current, accountId, dependencies));
 }
 
 async function deleteCreditCardInScope(
   repository: CreditCardRepository,
   accountId: string,
+  dependencies?: ManagementRepositories,
 ): Promise<void> {
-  const [accounts, statements, installments, profiles] = await Promise.all([
-    repository.getCreditCardAccounts(),
-    repository.getStatements([accountId]),
-    repository.getInstallmentPurchases([accountId]),
-    repository.getProfiles([accountId]),
-  ]);
-  const account = accounts.find(candidate => candidate.id === accountId);
+  const account = (await repository.getCreditCardAccounts()).find(candidate => candidate.id === accountId);
 
   if (!account) {
     throw new Error('Selecciona una tarjeta de credito activa para eliminar.');
   }
 
-  const overview = buildCreditCardsOverview({
-    accounts: [account],
-    installments,
-    profiles,
-    statements,
-  });
-  const card = overview.cards[0];
+  // Domain doubles have no movements to read; every SQLite repository brings its dependencies.
+  const owesCents = dependencies ? await requireExactDebtCents(dependencies.transactionRepository, accountId) : 0;
 
-  // 1b.1 (D-B): the closure gate is the reconciled debt (Σ purchases − Σ payments, exact cents) and the
-  // used credit, not the installment calendar. Pending installments of a fully paid card stay as history.
-  if ((card?.usedCredit ?? 0) > 0 || (card?.utilizationRatio ?? 0) > 0) {
+  // 1b.1 (D-B): the gate is the debt, not the installment calendar nor the stored statement (B3, D-U12). Pending
+  // installments of a fully paid card stay as history. A credit balance does not block.
+  if ((account.debtBalance?.amount ?? 0) > 0 || owesCents > 0) {
     throw new Error('No puedes eliminar la tarjeta hasta que el uso del cupo este en 0%.');
   }
 
-  const currentStatement = card?.currentStatement;
-  if (
-    currentStatement &&
-    currentStatement.totalAmount > 0 &&
-    currentStatement.status !== 'paid' &&
-    currentStatement.status !== 'closed'
-  ) {
-    throw new Error('No puedes eliminar la tarjeta hasta subsanar todos los movimientos del periodo.');
+  await repository.closeCreditCardAccount(accountId);
+}
+
+/**
+ * B3: purchases − payments of the card in exact cents. Throws when a debt of 0 cannot be trusted: an amount that is
+ * negative or not exact to the cent, or totals beyond exact arithmetic. Dates and installments do not change the debt.
+ */
+async function requireExactDebtCents(
+  transactionRepository: ManagementRepositories['transactionRepository'],
+  accountId: string,
+): Promise<number> {
+  const movements = await readCreditCardReconciliationTransactions(transactionRepository, [accountId]);
+  const purchases = movements.filter(movement => isCardDebtPurchase(movement, accountId));
+  const payments = movements.filter(movement => isCardDebtPayment(movement, accountId));
+  // In the order of the reader, by stored date: normally the most recent first.
+  const [invalid, ...others] = movements.filter(movement =>
+    (isCardDebtPurchase(movement, accountId) || isCardDebtPayment(movement, accountId)) && (toExactCopCents(movement.amount) ?? -1) < 0);
+
+  if (invalid) {
+    const stored = await readCurrentManualTransaction(transactionRepository, invalid.id);
+    const name = stored?.merchantName || stored?.description;
+    const date = parseCivilDate(transactionDateKey(invalid));
+    throw new Error([
+      `No se puede cerrar: el importe de ${name ? `«${name}»` : 'un movimiento'}`,
+      date ? `, del ${date.day}/${date.month}/${date.year},` : '',
+      ' no es válido.',
+      others.length === 0 ? ' Corrígelo en Movimientos.'
+        : ` Hay ${others.length} ${others.length === 1 ? 'movimiento' : 'movimientos'} más así. Corrígelos en Movimientos.`,
+    ].join(''));
   }
 
-  await repository.closeCreditCardAccount(accountId);
+  const purchaseCents = sumExactCopCents(purchases.map(movement => movement.amount));
+  const paymentCents = sumExactCopCents(payments.map(movement => movement.amount));
+  if (purchaseCents === undefined || paymentCents === undefined) {
+    throw new Error('No se puede cerrar: el total de sus movimientos es demasiado grande para comprobar la deuda.');
+  }
+  return purchaseCents - paymentCents;
 }

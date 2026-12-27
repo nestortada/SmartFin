@@ -127,7 +127,6 @@ describe('C-1: statement capped at the reconciled debt', () => {
       // The row as the code before 1b.1C wrote it for this open cycle (captured at 286eda18: 100.000, 10.000, pending).
       f.native.prepare(`UPDATE credit_card_statements SET total_amount = 100000, minimum_payment_amount = 10000,
         status = 'pending' WHERE account_id = 'card' AND statement_start_date = '2026-09-21';`).run();
-      await expect(deleteCreditCard(f.creditCardRepository, 'card')).rejects.toThrow('subsanar');
       expect(await reconcileAndRead(f, CYCLE_DATES[0]!)).toEqual({ debt: 0, current: ['2026-09-21', 0, 0, 'paid'] });
       await deleteCreditCard(f.creditCardRepository, 'card');
       expect((await f.card())?.status).toBe('closed');
