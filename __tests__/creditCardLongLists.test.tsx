@@ -8,6 +8,7 @@ import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financ
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
 import { CardRowsSection } from '../src/modules/creditCards/ui/components/CardRowsSection';
+import { InstallmentsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
@@ -159,13 +160,25 @@ describe('CreditCardsScreen with two cards', () => {
   });
 });
 
+test('installment row: the merchant keeps its room and the counter wraps when it does not fit', async () => {
+  const card = { installments: [{ id: 'plan', installmentCount: 24, merchantName: 'Nevera', paidInstallments: 0, progressRatio: 0, progressSource: 'billedCycles' }] } as unknown as CreditCardSummary;
+  const view = await render(<InstallmentsSection card={card} palette={palette} />);
+  const name = view.root.findAllByType(Text).find(node => textOf(node) === 'Nevera')!;
+  expect(StyleSheet.flatten(name.props.style).flexBasis).toBeGreaterThanOrEqual(120);
+  let row = name.parent!;
+  while (typeof row.type !== 'string') row = row.parent!;
+  expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  expect(textsOf(row)).toEqual(['Nevera', '0 de 24 cuotas facturadas']);
+  await act(async () => view.unmount());
+});
+
 test('payment block: the text has its own line over the button and neither is cut', async () => {
   const card = { account: { currency: 'COP' }, usedCredit: 1334320.5 } as CreditCardSummary;
   const view = await render(<CreditCardPaymentAction card={card} onPress={() => undefined} palette={palette} saving={false} />);
   expect(textsOf(view.root)).toEqual(['Pago de tarjeta', 'Saldo pendiente: $ 1.334.320,50', 'Pago de tarjeta de credito']);
   const block = view.root.findAll(node => typeof node.type === 'string')[0]!;
   expect(StyleSheet.flatten(block.props.style).flexDirection ?? 'column').toBe('column');
-  const button = view.root.findAll(node => typeof node.props.onPress === 'function' && node.props.style)[0]!;
+  const button = buttonOf(view.root)!;
   expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 48 });
   for (const node of [block, button]) expect(StyleSheet.flatten(node.props.style).height).toBeUndefined();
   for (const text of view.root.findAllByType(Text)) expect(text.props.numberOfLines).toBeUndefined();

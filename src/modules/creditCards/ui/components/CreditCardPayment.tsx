@@ -36,6 +36,7 @@ export function CreditCardPaymentAction({
         </Text>
       </View>
       <Pressable
+        accessibilityRole="button"
         disabled={disabled}
         onPress={onPress}
         style={[

@@ -256,7 +256,7 @@ function InstallmentRow({
       </View>
       <View style={styles.installmentContent}>
         <View style={styles.installmentTopRow}>
-          <Text numberOfLines={1} style={[styles.installmentName, { color: palette.text }]}>
+          <Text numberOfLines={1} style={[styles.installmentName, styles.installmentMerchant, { color: palette.text }]}>
             {installment.merchantName ?? 'Compra a cuotas'}
           </Text>
           <Text style={[styles.installmentCount, { color: palette.muted }]}>
@@ -366,6 +366,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 48,
   },
+  // Room for the name: when the counter leaves less, as with a large font, the counter goes to its own line.
+  installmentMerchant: {
+    flexBasis: 120,
+  },
   installmentName: {
     flex: 1,
     fontSize: 15,
@@ -383,6 +387,7 @@ const styles = StyleSheet.create({
   installmentTopRow: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
   limitCard: {
