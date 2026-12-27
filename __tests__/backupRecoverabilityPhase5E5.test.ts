@@ -87,23 +87,73 @@ function difference(a: unknown, b: unknown, at = '$'): string | undefined {
 // - «Movimientos del periodo» holds the recorded movements of that period, not the whole history;
 // - without a saved rate there is no simulation (it was computed with an invented 2,8 % monthly rate).
 // Every other field and every movement kept is still required as recorded.
-type RecordedCard = { account: { id: string }; currentStatement?: { statementStartDate: string; statementEndDate: string };
-  minimumPaymentSimulation?: { monthlyInterestRate: number }; recentTransactions: { civilDate?: string; date: string }[] };
+//
+// B2 (D-U12, approved by the owner): the card shows the statement derived from its movements. The new values are written by
+// hand, per generation; none comes from the code under test:
+// - `card` has no closing day and a purchase in 3 installments: its debt has no date, so nothing is due yet;
+// - g1: the debt of `rep-card` and `rep-card2` was written by the fixture and does not match their movements: fallback;
+// - g2: their debt was reconciled. The amount due is the September cycle, so the period and its movements are September's.
+type Statement = 'unavailable' | { overdue?: { amountCents: number; since: string }; minimumCents: number; unscheduledCents: number;
+  nextPayment?: AmountDue; laterPayments: AmountDue[] };
+type AmountDue = { amountCents: number; dueDate: string; isOpen: boolean };
+const SEPTEMBER = { start: '2026-09-01', end: '2026-09-30' };
+const DERIVED: Record<'g1' | 'g2', Record<string, { recorded: number; nextPaymentAmount: number; statement: Statement; period?: typeof SEPTEMBER }>> = {
+  g1: {
+    card: { recorded: 60000, nextPaymentAmount: 0, statement: { minimumCents: 0, unscheduledCents: 60000_00, laterPayments: [] } },
+    'rep-card': { recorded: 1250000, nextPaymentAmount: 1250000, statement: 'unavailable' },
+    'rep-card2': { recorded: 380000, nextPaymentAmount: 380000, statement: 'unavailable' },
+  },
+  g2: {
+    card: { recorded: 59000, nextPaymentAmount: 0, statement: { minimumCents: 0, unscheduledCents: 59000_00, laterPayments: [] } },
+    // 1.562.700 + 806.800 + 2.251.900 = 4.621.400, its debt. Minimum: 1.562.700 + 10 % of 806.800.
+    'rep-card': { recorded: 1546900, nextPaymentAmount: 806800, period: SEPTEMBER, statement: {
+      overdue: { amountCents: 1562700_00, since: '2026-08-25' }, minimumCents: 1643380_00, unscheduledCents: 0,
+      nextPayment: { amountCents: 806800_00, dueDate: '2026-10-25', isOpen: false },
+      laterPayments: [{ amountCents: 2251900_00, dueDate: '2026-11-25', isOpen: true }] } },
+    // 1.522.200 + 625.000 = 2.147.200, its debt. Minimum: 10 % of 1.522.200.
+    'rep-card2': { recorded: 2147200, nextPaymentAmount: 1522200, period: SEPTEMBER, statement: {
+      minimumCents: 152220_00, unscheduledCents: 0,
+      nextPayment: { amountCents: 1522200_00, dueDate: '2026-10-25', isOpen: false },
+      laterPayments: [{ amountCents: 625000_00, dueDate: '2026-11-25', isOpen: true }] } },
+  },
+};
+/** Amount charged in September by each purchase; the other movements of the month are payments and have none. */
+const CHARGED: Record<string, Record<string, number>> = {
+  'rep-card': { 'rep-916': 51500, 'rep-41': 151200, 'rep-260': 121400, 'rep-392': 251100, 'rep-215': 231600 },
+  'rep-card2': { 'rep-435': 181400, 'rep-258': 161900, 'rep-567': 311100, 'rep-390': 291600, 'rep-786': 281300, 'rep-918': 11000,
+    'rep-741': 391500, 'rep-696': 101700 },
+};
+type RecordedMovement = { id: string; type: string; civilDate?: string; date: string };
+type RecordedFigures = { creditCards: { cards: RecordedCard[]; generatedAt: string } };
+type RecordedCard = { account: { id: string }; nextPaymentAmount: number; currentStatement?: { statementStartDate: string; statementEndDate: string };
+  minimumPaymentSimulation?: { monthlyInterestRate: number }; recentTransactions: RecordedMovement[] };
 /** Civil day in Colombia (UTC-5 all year since 1993) of a recorded movement; payments only recorded the timestamp. */
 const recordedDay = (t: { civilDate?: string; date: string }) =>
   t.civilDate ?? (t.date.length === 10 ? t.date : new Date(Date.parse(t.date) - 5 * 3600 * 1000).toISOString().slice(0, 10));
-function currentCardContract(figures: { creditCards: { cards: RecordedCard[]; generatedAt: string } }, accountsWithRate: Set<unknown>) {
+/** `history`: the recorded figures of g1, the only ones with every movement of `rep-card` (g2 only recorded October). */
+function currentCardContract(figures: RecordedFigures, accountsWithRate: Set<unknown>, label: 'g1' | 'g2', history: RecordedFigures) {
   const month = figures.creditCards.generatedAt.slice(0, 7);
   const [year, monthNumber] = month.split('-').map(Number) as [number, number];
   const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const cards = figures.creditCards.cards.map(({ minimumPaymentSimulation, ...card }) => {
     const statement = card.currentStatement;
-    const period = statement ? { start: statement.statementStartDate.slice(0, 10), end: statement.statementEndDate.slice(0, 10) }
-      : { start: `${month}-01`, end: `${month}-${lastDay}` };
+    const id = card.account.id;
+    const derived = DERIVED[label][id]!;
+    expect(card.nextPaymentAmount).toBe(derived.recorded);
+    const period = derived.period ?? (statement ? { start: statement.statementStartDate.slice(0, 10), end: statement.statementEndDate.slice(0, 10) }
+      : { start: `${month}-01`, end: `${month}-${lastDay}` });
     const hasRate = accountsWithRate.has(card.account.id);
     if (!hasRate) expect(minimumPaymentSimulation?.monthlyInterestRate).toBe(0.028);
-    return { ...card, ...(hasRate ? { minimumPaymentSimulation } : {}), period,
-      recentTransactions: card.recentTransactions.filter(t => recordedDay(t) >= period.start && recordedDay(t) <= period.end) };
+    const recorded = derived.period ? history.creditCards.cards.find(c => c.account.id === id)! : card;
+    const recentTransactions = recorded.recentTransactions
+      .filter(t => recordedDay(t) >= period.start && recordedDay(t) <= period.end)
+      .map(t => {
+        if (id === 'card' && t.type === 'expense') return { ...t, chargedAmount: 30000, installment: { number: 1, count: 3 } };
+        const chargedAmount = derived.period && CHARGED[id]![t.id];
+        return chargedAmount ? { ...t, chargedAmount } : t;
+      });
+    return { ...card, ...(hasRate ? { minimumPaymentSimulation } : {}), period, recentTransactions,
+      nextPaymentAmount: derived.nextPaymentAmount, statement: derived.statement };
   });
   return { ...figures, creditCards: { ...figures.creditCards, cards } };
 }
@@ -133,8 +183,9 @@ async function recover(dir: string, label: 'g1' | 'g2', generationId: string, wo
     expect(polymorphic.every(r => r.type === 'subscription_occurrence' && r.orphans === 0)).toBe(true);
     expect(difference(tables, original.tables)).toBeUndefined();
     const figures = await recoverabilityFigures(copy.database);
+    const history = JSON.parse(fs.readFileSync(path.join(dir, 'g1', 'original.json'), 'utf8')).figures;
     const accountsWithRate = new Set(copy.all('SELECT account_id FROM credit_card_profiles').map(r => r.account_id));
-    const figureDifferences = differences(canonical(JSON.parse(JSON.stringify(figures))), canonical(currentCardContract(original.figures, accountsWithRate)));
+    const figureDifferences = differences(canonical(JSON.parse(JSON.stringify(figures))), canonical(currentCardContract(original.figures, accountsWithRate, label, history)));
     expect(figureDifferences.filter(d => !PLATFORM_TIMEZONE_DIFFERENCE.test(d))).toEqual([]);
     // Every CSV component: rebuilt independently from the recovered SQLite, byte for byte.
     const rebuilt = rebuildCsv(copy.all, format);

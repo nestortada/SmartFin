@@ -2,6 +2,7 @@ import type { ISODateString } from '../../../shared/types';
 import type { Account } from '../../accounts';
 import type { TransactionRepository } from '../../transactions';
 import type { Transaction } from '../../transactions/types';
+import { toExactCopCents } from '../../../shared/utils/exactCopCents';
 import { bogotaCalendarDate, bogotaToday, transactionDateKey, transactionSortValue } from '../../../shared/utils/transactionDate';
 import type { CreditCardRepository } from '../repositories';
 import type {
@@ -13,13 +14,15 @@ import type {
   CreditCardsOverview,
   InstallmentPurchase,
 } from '../types';
+import { statementPeriod, statementPeriodTransactions } from './cardStatementPeriod';
+import { DEFAULT_MINIMUM_PAYMENT_RATIO, summarizeCardStatements } from './cardStatementSummary';
+import { deriveCardStatements } from './deriveCardStatements';
 import { buildInstallmentPlan, INSTALLMENT_PLAN_TIME_ZONE } from './installmentPlan';
-import { cardInstallmentSettlementDates, isCardDebtPurchase } from './installmentSettlement';
+import { cardInstallmentSettlementDates, isCardDebtPayment, isCardDebtPurchase } from './installmentSettlement';
 import { parseCreditCardVisualMetadata } from './creditCardVisualMetadata';
 import { getCurrentStatementRange } from './statementCycle';
 
-/** Share of the statement balance used as minimum payment; single source for statements and the overview. */
-export const DEFAULT_MINIMUM_PAYMENT_RATIO = 0.1;
+export { DEFAULT_MINIMUM_PAYMENT_RATIO };
 const MAX_SIMULATION_MONTHS = 600;
 
 type BuildCreditCardsOverviewParams = {
@@ -211,14 +214,37 @@ function getPeriodTransactions(
     .sort((left, right) => transactionSortValue(right) - transactionSortValue(left));
 }
 
+/**
+ * D-U12: the statement of a card from its movements. Undefined when they do not add up to the stored debt or are not
+ * exact: the card keeps the previous calculation and says that the statement could not be calculated.
+ */
+function deriveStatementView(account: Account, installments: InstallmentPurchase[], movements: Transaction[], today: ISODateString) {
+  const transactions = movements.filter(transaction => transaction.status !== 'cancelled'
+    && (transaction.accountId === account.id || transaction.targetAccountId === account.id));
+  const derived = deriveCardStatements({
+    card: account,
+    purchases: transactions.filter(transaction => isCardDebtPurchase(transaction, account.id)),
+    payments: transactions.filter(transaction => isCardDebtPayment(transaction, account.id)),
+    installments,
+    today,
+  });
+  if (!derived || derived.debtCents !== toExactCopCents(account.debtBalance?.amount ?? 0)) return undefined;
+
+  const { statements } = derived;
+  const summary = summarizeCardStatements(derived, account, today);
+  const period = statementPeriod(account, statements, summary.nextPayment?.dueDate, today);
+  return { period, summary, transactions: statementPeriodTransactions({ account, installments, period, statements, transactions }) };
+}
+
 export function buildCreditCardsOverview({
   accounts,
   currentDate = new Date(),
   installments,
   profiles,
   statements,
-  transactions = [],
+  transactions: movements,
 }: BuildCreditCardsOverviewParams): CreditCardsOverview {
+  const transactions = movements ?? [];
   const cards = accounts
     .filter(account => account.status === 'active' && account.type === 'creditCard')
     .map(account => {
@@ -243,17 +269,24 @@ export function buildCreditCardsOverview({
         .filter(purchase => purchase.status !== 'cancelled')
         .map(purchase => summarizeInstallment(purchase, settlementContext));
       const profile = profiles.find(candidate => candidate.accountId === account.id);
-      const balance = currentStatement?.totalAmount ?? usedCredit;
-      const minimumPayment =
-        currentStatement?.minimumPaymentAmount ?? Math.round(balance * DEFAULT_MINIMUM_PAYMENT_RATIO);
+      const view = movements && deriveStatementView(account, installments.filter(purchase => purchase.accountId === account.id),
+        movements, toDateOnly(currentDate));
+      const nextPaymentAmount = view
+        ? (view.summary.nextPayment?.amountCents ?? 0) / 100
+        : currentStatement?.totalAmount ?? usedCredit;
+      // With something overdue there is no simulation (interest on arrears is not calculated), but the rate is kept.
+      const balance = view?.summary.overdue ? 0 : nextPaymentAmount;
+      const minimumPayment = view
+        ? view.summary.minimumCents / 100
+        : currentStatement?.minimumPaymentAmount ?? Math.round(balance * DEFAULT_MINIMUM_PAYMENT_RATIO);
       const minimumPaymentSimulation = profile
         ? simulateMinimumPayment(balance, minimumPayment, profile.monthlyInterestRate)
         : undefined;
       const cycle = getCurrentStatementRange(account, bogotaCalendarDate(currentDate));
-      const period = currentStatement
+      const period = view ? view.period : currentStatement
         ? { start: currentStatement.statementStartDate.slice(0, 10), end: currentStatement.statementEndDate.slice(0, 10) }
         : { start: cycle.start, end: cycle.end };
-      const recentTransactions = getPeriodTransactions(account.id, period, transactions);
+      const recentTransactions = view ? view.transactions : getPeriodTransactions(account.id, period, transactions);
 
       return {
         account,
@@ -261,9 +294,10 @@ export function buildCreditCardsOverview({
         currentStatement,
         installments: accountInstallments,
         minimumPaymentSimulation,
-        nextPaymentAmount: currentStatement?.totalAmount ?? usedCredit,
+        nextPaymentAmount,
         period,
         recentTransactions,
+        statement: movements && (view ? view.summary : 'unavailable' as const),
         totalLimit,
         usedCredit,
         utilizationRatio,
@@ -287,7 +321,7 @@ export async function getCreditCardsOverview(
     repository.getStatements(accountIds),
     repository.getInstallmentPurchases(accountIds),
     repository.getProfiles(accountIds),
-    transactionRepository ? transactionRepository.getTransactions() : Promise.resolve([]),
+    transactionRepository ? transactionRepository.getTransactions() : Promise.resolve(undefined),
   ]);
 
   return buildCreditCardsOverview({
