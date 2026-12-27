@@ -252,7 +252,7 @@ function InstallmentRow({
   return (
     <View style={[styles.installmentRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <View style={[styles.installmentIconCircle, { backgroundColor: 'rgba(255,255,255,0.04)' }]}>
-        <Text style={styles.installmentEmoji}>{getMerchantSymbol(installment.merchantName)}</Text>
+        <Text style={[styles.installmentEmoji, { color: palette.text }]}>{getMerchantSymbol(installment.merchantName)}</Text>
       </View>
       <View style={styles.installmentContent}>
         <View style={styles.installmentTopRow}>
@@ -487,6 +487,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   statementTransactionAmount: {
+    marginLeft: 'auto',
     fontSize: 14,
     fontWeight: '900',
   },
@@ -500,12 +501,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     justifyContent: 'space-between',
     padding: 14,
   },
+  // As in installmentMerchant: with a large font the amount goes to its own line.
   statementTransactionText: {
     flex: 1,
+    flexBasis: 160,
     minWidth: 0,
   },
   twoColumnGrid: {

@@ -3,15 +3,16 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
-import { contrastRatio } from './helpers/contrast';
+import { contrastRatio, flattenColors } from './helpers/contrast';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
 import { CardRowsSection } from '../src/modules/creditCards/ui/components/CardRowsSection';
-import { InstallmentsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
+import { InstallmentsSection, StatementTransactionsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
+import type { Account } from '../src/modules/accounts';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -169,6 +170,48 @@ test('installment row: the merchant keeps its room and the counter wraps when it
   while (typeof row.type !== 'string') row = row.parent!;
   expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
   expect(textsOf(row)).toEqual(['Nevera', '0 de 24 cuotas facturadas']);
+  await act(async () => view.unmount());
+});
+
+test('period row: the text keeps its room and the amount wraps when it does not fit', async () => {
+  const card = { period: { start: '2026-11-21', end: '2026-12-20' }, recentTransactions: [{ id: 'tx', type: 'expense', amount: 1334320.5, currency: 'COP',
+    merchantName: 'Nevera', date: '2026-12-01', civilDate: '2026-12-01' }] } as unknown as CreditCardSummary;
+  const view = await render(<StatementTransactionsSection card={card} palette={palette} />);
+  const hostOver = (node: ReactTestInstance) => { let at = node.parent!; while (typeof at.type !== 'string') at = at.parent!; return at; };
+  const block = hostOver(view.root.findAllByType(Text).find(node => textOf(node) === 'Nevera')!);
+  expect(StyleSheet.flatten(block.props.style).flexBasis).toBeGreaterThanOrEqual(160);
+  const row = hostOver(block);
+  expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  const amount = row.findAllByType(Text).find(node => textOf(node).endsWith('1.334.320,50'))!;
+  expect(StyleSheet.flatten(amount.props.style).marginLeft).toBe('auto');
+  await act(async () => view.unmount());
+});
+
+test.each(['light', 'dark'] as const)('the initials of a purchase reach 4.5:1 in %s', async theme => {
+  const colors = creditCardsPalettes[theme];
+  const card = { installments: [{ id: 'plan', installmentCount: 3, merchantName: 'Nevera', paidInstallments: 0, progressRatio: 0 }] } as unknown as CreditCardSummary;
+  const view = await render(<InstallmentsSection card={card} palette={colors} />);
+  const initials = view.root.findAllByType(Text).find(node => textOf(node) === 'HG')!;
+  const background = flattenColors(['rgba(255,255,255,0.04)', colors.card, colors.background]);
+  expect(contrastRatio(StyleSheet.flatten(initials.props.style).color as string, background)).toBeGreaterThanOrEqual(4.5);
+  await act(async () => view.unmount());
+});
+
+test('payment sheet: the close button is named and 48 dp, and the source accounts say which one is chosen', async () => {
+  const noop = () => undefined;
+  const source = (id: string) => ({ id, name: id, currency: 'COP', balance: { amount: 1000, currency: 'COP' } }) as unknown as Account;
+  const card = { account: { name: 'Visa', currency: 'COP' }, usedCredit: 5000 } as CreditCardSummary;
+  const onClose = jest.fn();
+  const view = await render(<CreditCardPaymentModal accounts={[source('Banco'), source('Ahorros')]} amount="" card={card} date="2026-12-01"
+    fullDebtSelected={false} onAmountChange={noop} onClose={onClose} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop}
+    palette={palette} saving={false} selectedAccountId="Ahorros" visible />);
+  const buttons = view.root.findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function');
+  const close = buttons.find(node => node.props.accessibilityLabel === 'Cerrar')!;
+  expect(StyleSheet.flatten(close.props.style)).toMatchObject({ height: 48, width: 48 });
+  close.props.onPress();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  const chosen = (name: string) => buttons.find(node => textOf(node).startsWith(name))!.props.accessibilityState;
+  expect([chosen('Banco'), chosen('Ahorros')]).toEqual([{ selected: false }, { selected: true }]);
   await act(async () => view.unmount());
 });
 

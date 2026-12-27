@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { minTouchTarget } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { Account } from '../../../accounts';
 import type { CreditCardSummary } from '../../types';
@@ -106,7 +107,11 @@ export function CreditCardPaymentModal({
                   Registra el pago sin sumarlo como gasto del mes.
                 </Text>
               </View>
-              <Pressable onPress={onClose} style={[styles.closeButton, { borderColor: palette.border }]}>
+              <Pressable
+                accessibilityLabel="Cerrar"
+                accessibilityRole="button"
+                onPress={onClose}
+                style={[styles.closeButton, { borderColor: palette.border }]}>
                 <Text style={[styles.closeButtonText, { color: palette.muted }]}>x</Text>
               </Pressable>
             </View>
@@ -190,6 +195,8 @@ export function CreditCardPaymentModal({
 
                 return (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
                     key={account.id}
                     onPress={() => onSelectAccount(account.id)}
                     style={[
@@ -236,11 +243,11 @@ export function CreditCardPaymentModal({
 const styles = StyleSheet.create({
   closeButton: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: minTouchTarget / 2,
     borderWidth: 1,
-    height: 36,
+    height: minTouchTarget,
     justifyContent: 'center',
-    width: 36,
+    width: minTouchTarget,
   },
   closeButtonText: {
     fontSize: 18,
