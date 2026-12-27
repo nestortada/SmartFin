@@ -176,7 +176,7 @@ describe.each(THEMES)('%s theme', theme => {
 
   const summary = { account: account('card', 'creditCard'), usedCredit: 1334320.5 } as CreditCardSummary;
   const payment = <CreditCardPaymentModal accounts={[account('bank', 'bankAccount'), account('target', 'savingsAccount')]} amount="" card={summary}
-    fullDebtSelected={false} onAmountChange={noop} onClose={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop} palette={card}
+    date="2026-10-11" fullDebtSelected={false} onAmountChange={noop} onClose={noop} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop} palette={card}
     saving={false} selectedAccountId="bank" visible />;
   test('card payment', () => {
     expect(check(<CreditCardPaymentAction card={summary} onPress={noop} palette={card} saving={false} />, card.background, ['Pago de tarjeta de credito'])).toEqual([]);

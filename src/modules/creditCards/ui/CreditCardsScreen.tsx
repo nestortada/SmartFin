@@ -17,6 +17,7 @@ import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/ho
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
+import { bogotaToday } from '../../../shared/utils/transactionDate';
 import type { Account } from '../../accounts';
 import type { AppTheme } from '../../settings';
 import { useCreditCardsOverview } from '../hooks';
@@ -92,6 +93,7 @@ export function CreditCardsScreen({
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
   const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentDate, setPaymentDate] = useState('');
   const editPaymentAmount = useCopAmountEdit(paymentAmount);
   // 6B.3: the debt captured when the user explicitly chose "Pagar deuda total"; undefined = partial.
   const [paymentFullDebt, setPaymentFullDebt] = useState<number>();
@@ -121,7 +123,7 @@ export function CreditCardsScreen({
   );
 
   const formHasDraft = useHasDraft(isFormVisible, formState);
-  const paymentHasDraft = useHasDraft(paymentModalVisible, [paymentAmount, paymentSourceAccountId]);
+  const paymentHasDraft = useHasDraft(paymentModalVisible, [paymentAmount, paymentSourceAccountId, paymentDate]);
 
   const refreshCards = () => setLocalRefreshKey(current => current + 1);
 
@@ -287,6 +289,8 @@ export function CreditCardsScreen({
         ? formatCreditLimitInput(String(selectedCard.usedCredit))
         : '');
       setPaymentFullDebt(undefined);
+      // Fixed when the form opens: what is saved is the day shown, even past midnight.
+      setPaymentDate(bogotaToday());
       if (paymentSubmission.current === 'confirmed') paymentSubmission.current = 'idle';
       setPaymentModalVisible(true);
     } catch (loadError) {
@@ -346,6 +350,7 @@ export function CreditCardsScreen({
         accountRepository: createSqliteAccountRepository(database),
         amount,
         creditCardRepository: createSqliteCreditCardRepository(database),
+        paymentDate: paymentDate.trim(),
         settlement: fullDebt ? 'fullDebt' : 'partial',
         sourceAccountId: paymentSourceAccountId,
         transactionRepository: createSqliteTransactionRepository(database),
@@ -456,9 +461,11 @@ export function CreditCardsScreen({
         accounts={paymentAccounts}
         amount={paymentAmount}
         card={selectedCard}
+        date={paymentDate}
         fullDebtSelected={paymentFullDebt !== undefined}
         onAmountChange={changePaymentAmount}
         onClose={closePaymentModal}
+        onDateChange={setPaymentDate}
         onSave={handleRegisterPayment}
         onSelectAccount={setPaymentSourceAccountId}
         onSelectFullDebt={selectFullDebtPayment}

@@ -24,6 +24,8 @@ beforeEach(() => {
   jest.setSystemTime(SHARED_TEST_DATE);
 });
 afterEach(() => jest.useRealTimers());
+// D-U14: these cases record events dated in November, so the clock must reach that day first.
+const NOVEMBER = new Date('2026-11-02T12:00:00.000Z');
 
 test.each(['after', 'before', 'otherAccount'])(
   'purchase and reimbursement preserve all financial indicators (%s)',
@@ -134,6 +136,7 @@ test('partial payments across months leave the expense in its original period', 
       pendingAmount: 5000,
       receivedAmount: 10000,
     });
+    jest.setSystemTime(NOVEMBER);
     await f.api.recordReceipt('second', {
       contactId: f.contactId,
       accountId: 'target',

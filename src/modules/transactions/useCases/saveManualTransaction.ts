@@ -21,7 +21,7 @@ import {
   isSystemAccount, SYSTEM_ACCOUNT_BALANCE_MESSAGE, SYSTEM_ACCOUNT_LEGACY_MESSAGE,
 } from '../../accounts/useCases/systemAccounts';
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
-import { encodeTransactionDate, parseTransactionDate, transactionDateKey, type TransactionDate } from '../../../shared/utils/transactionDate';
+import { encodeTransactionDate, parseTransactionDate, requireNotFutureDate, transactionDateKey, type TransactionDate } from '../../../shared/utils/transactionDate';
 import { addCopAmounts } from '../../../shared/utils/exactCopCents';
 import {
   CopAmountValidationError, INVALID_COP_AMOUNT_MESSAGE, requireInstallmentCountWithinCents, requireValidCopAmountCents,
@@ -546,6 +546,13 @@ async function saveManualTransactionInScope(
       civilDate: editingTransaction.civilDate, localTime: editingTransaction.localTime,
       timeZone: editingTransaction.timeZone, datePrecision: editingTransaction.datePrecision,
     } : {}) };
+  // D-U14: before any write. An edit that keeps the stored day is accepted, even if that day is in the future.
+  // The real clock, not `now` or `currentDate`: a parameter of the caller must not move today.
+  const chosenDay = occurrence?.date ?? (transactionDate !== undefined || !editingTransaction
+    ? parseTransactionDate(effectiveTransactionDate).date : undefined);
+  if (chosenDay && !(editingTransaction && chosenDay === transactionDateKey(editingTransaction))) {
+    requireNotFutureDate(chosenDay, new Date());
+  }
   const installmentCount = normalizeInstallmentCount(installmentCountInput);
   const interestFreeInstallmentCount = normalizeInterestFreeInstallmentCount({
     enabled: hasInterestFreeInstallments,

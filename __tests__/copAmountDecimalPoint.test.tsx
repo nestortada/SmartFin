@@ -223,7 +223,7 @@ describe('an amount with three decimals is never saved', () => {
   test('card payment', () => withScreen(creditCards, async (f, view) => {
     const modal: Find = () => view.root.findByType(CreditCardPaymentModal);
     await act(async () => view.root.findByType(CreditCardPaymentAction).props.onPress());
-    await rejects(f, () => modal().findByType(TextInput), async () => act(async () => modal().props.onSave()));
+    await rejects(f, byPlaceholder(modal, '0'), async () => act(async () => modal().props.onSave()));
   }));
 
   test.each(['Cupo Total', 'Cuota de manejo'])('credit card form: %s', label => withScreen(creditCards, async (f, view) => {

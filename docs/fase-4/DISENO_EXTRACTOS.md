@@ -166,6 +166,22 @@ Tomadas por el propietario (2026-12-26):
    - **B2, B3 y B4** van a una rama de integración y entran juntos a `main`; comprobar que la CI corre en los PRs hacia esa rama.
    - **Medición:** build release de `com.smartfin.prueba` en el Honor, datos sintéticos, 10.000 movimientos y varios arranques en frío;
      Inicio y Tarjetas.
+4. Para B2: el pago mínimo estimado es todo lo vencido más el 10 % del extracto. Las cuotas cobradas aparecen dentro de «Movimientos del
+   periodo» con el importe realmente cobrado. Con algo vencido no se muestra la simulación; en su lugar, una nota breve dice que SmartFin
+   no calcula la mora.
+
+### 8.1 Medición de `deriveCardStatements` (2026-12-26)
+
+Honor (CRT-NX3), build release con datos sintéticos en memoria, 10.000 movimientos, nueve arranques en frío. Solo la función, sin leer
+SQLite. **Supera los 300 ms aprobados**; las opciones están pendientes de decisión del propietario.
+
+| Escenario | Primera llamada (mín.–máx.) | Mediana de las 9 siguientes (mín.–máx.) |
+|---|---|---|
+| Dos tarjetas de 5.000, hasta 12 cuotas | 366–808 ms | 486–588 ms |
+| Una tarjeta, hasta 12 cuotas | 375–622 ms | 491–603 ms |
+| Una tarjeta, hasta 36 cuotas | 677–1.229 ms | 928–1.121 ms |
+
+La primera llamada depende de qué escenario corre primero en cada arranque.
 
 ## 9. Límites que B no resuelve
 

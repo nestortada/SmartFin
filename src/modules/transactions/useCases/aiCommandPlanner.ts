@@ -6,7 +6,7 @@ import { isAiDebitAccountTarget } from './aiDebitAccountTarget';
 import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
-import { parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
+import { bogotaToday, FUTURE_DATE_MESSAGE, parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
 import type {
   AiActionEntity,
   AiActionOperation,
@@ -811,7 +811,14 @@ export function buildClarificationQuestions(
       continue;
     }
     if (action.entity === 'transaction' && action.operation !== 'delete' && action.fields.date) {
-      try { parseTransactionDate(action.fields.date); }
+      try {
+        const day = parseTransactionDate(action.fields.date).date;
+        const target = action.operation === 'create' ? undefined : resolveTarget(action, context, plan.answeredFields);
+        const stored = context.transactions.find(transaction => transaction.id === target);
+        if (day > bogotaToday() && !(stored && transactionDateKey(stored) === day)) {
+          addQuestion(questions, plan, action, 'date', `${FUTURE_DATE_MESSAGE} ¿Qué fecha registro?`, 'date', [], false, true);
+        }
+      }
       catch { addQuestion(questions, plan, action, 'date', 'Indica una fecha válida YYYY-MM-DD y una hora opcional HH:mm.', 'date', [], false, true); }
     }
     for (const field of action.operation === 'delete' ? [] : AI_AMOUNT_GUARD_FIELDS[action.entity] ?? []) {

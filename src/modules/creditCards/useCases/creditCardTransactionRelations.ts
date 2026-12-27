@@ -2,7 +2,9 @@ import { PRIMARY_CURRENCY, type ISODateString } from '../../../shared/types';
 import type { Account } from '../../accounts';
 import type { SqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
 import type { Transaction } from '../../transactions';
-import { bogotaCalendarDate, encodeTransactionDate, parseTransactionDate, transactionDateKey } from '../../../shared/utils/transactionDate';
+import {
+  bogotaCalendarDate, bogotaToday, encodeTransactionDate, parseTransactionDate, requireNotFutureDate, transactionDateKey,
+} from '../../../shared/utils/transactionDate';
 import { addCopAmounts, differenceOfCopSums, toExactCopCents } from '../../../shared/utils/exactCopCents';
 import type { SqliteTransactionRepository } from '../../transactions/repositories/sqliteTransactionRepository';
 import { readCurrentManualTransaction } from '../../transactions/repositories/sqliteTransactionRepository';
@@ -73,6 +75,8 @@ export type RegisterCreditCardPaymentParams = {
   amount: number;
   creditCardRepository: CreditCardRepository;
   currentDate?: Date;
+  /** Civil day of the payment (YYYY-MM-DD), today or earlier. Without it, the payment is made now. */
+  paymentDate?: string;
   settlement?: CreditCardPaymentSettlement;
   sourceAccountId: string;
   transactionRepository: TransactionRepository;
@@ -529,11 +533,16 @@ export async function registerCreditCardPaymentInScope({
   amount,
   creditCardRepository,
   currentDate = new Date(),
+  paymentDate,
   settlement = 'partial',
   sourceAccountId,
   transactionRepository,
   transactionId: requestedTransactionId,
 }: RegisterCreditCardPaymentParams & { transactionId?: string }): Promise<RegisterCreditCardPaymentResult> {
+  // C6: the civil day in Colombia; the UTC day is already the next one from 19:00. An earlier day has no known time.
+  const dateFields = encodeTransactionDate(paymentDate === undefined || paymentDate === bogotaToday(currentDate)
+    ? parseTransactionDate(currentDate.toISOString()) : { kind: 'date', date: paymentDate });
+  if (paymentDate !== undefined) requireNotFutureDate(paymentDate, currentDate);
   const transactionId = requestedTransactionId ?? `tx-credit-card-payment-${accountId}-${Date.now()}-${++paymentIdSequence}`;
   if (await readCurrentManualTransaction(transactionRepository, transactionId)) {
     throw new Error('La identidad del pago ya existe. Actualiza el historial antes de registrarlo.');
@@ -580,8 +589,7 @@ export async function registerCreditCardPaymentInScope({
     amount: paidAmount,
     createdAt: now,
     currency: card.currency,
-    // C6: the civil day in Colombia; the UTC day is already the next one from 19:00.
-    ...encodeTransactionDate(parseTransactionDate(now)),
+    ...dateFields,
     description: `Pago de tarjeta de credito - ${card.name}`,
     direction: 'outflow',
     merchantName: card.name,

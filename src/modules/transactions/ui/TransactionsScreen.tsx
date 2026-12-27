@@ -24,7 +24,7 @@ import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
-import { bogotaToday, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
+import { bogotaToday, FutureDateError, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
 import { createSqliteTransactionRepository } from '../repositories/sqliteTransactionRepository';
 import { createSqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
@@ -830,6 +830,7 @@ export function TransactionsScreen({
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
+            || err instanceof FutureDateError
           ? err.message : 'Error guardando la transacción.');
     } finally {
       savingTransaction.current = false;

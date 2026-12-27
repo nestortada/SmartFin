@@ -10,6 +10,7 @@ import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getC
 import * as hooks from '../src/modules/creditCards/hooks';
 import { financialState, requireIntegralRollback } from './helpers/financialState';
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
+import { bogotaToday, FUTURE_DATE_MESSAGE } from '../src/shared/utils/transactionDate';
 import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn() }));
@@ -156,4 +157,46 @@ test('card creation and association remain confirmed if the success toast fails'
     expect(cards[0]?.debtBalance?.amount).toBe(250000);
     expect((await f.transactionRepository.getTransactions()).filter(tx => tx.accountId === cards[0]?.id)).toHaveLength(1);
   } finally { await f.close(); }
+});
+
+// D-U14: the date of the form reaches the saved payment. FINANCIAL_TEST_DATE is the clock.
+describe('payment date', () => {
+  const modal = (f: Awaited<ReturnType<typeof setup>>) => f.view.root.findByType(CreditCardPaymentModal).props;
+  const payments = async (f: Awaited<ReturnType<typeof setup>>) =>
+    (await f.transactionRepository.getTransactions()).filter(tx => tx.type === 'creditCardPayment');
+  const today = bogotaToday(FINANCIAL_TEST_DATE);
+
+  test('starts as today, saves the earlier day that was typed, and is today again when the form reopens', async () => {
+    const f = await setup();
+    try {
+      expect(modal(f).date).toBe(today);
+      await act(async () => modal(f).onDateChange('2026-10-02'));
+      await act(async () => modal(f).onSave());
+      expect(await payments(f)).toMatchObject([{ civilDate: '2026-10-02', datePrecision: 'date' }]);
+      await act(async () => f.view.root.findByType(CreditCardPaymentAction).props.onPress());
+      expect(modal(f).date).toBe(today);
+    } finally { await f.close(); }
+  });
+
+  test('a future day explains why, writes nothing and keeps the form open', async () => {
+    const f = await setup();
+    try {
+      const before = await financialState(f);
+      await act(async () => modal(f).onDateChange('2099-01-01'));
+      await act(async () => modal(f).onSave());
+      expect(f.alert).toHaveBeenLastCalledWith('SmartFin', FUTURE_DATE_MESSAGE);
+      expect(await financialState(f)).toEqual(before);
+      expect(modal(f)).toMatchObject({ visible: true, date: '2099-01-01' });
+    } finally { await f.close(); }
+  });
+
+  test('saved after midnight, it keeps the day the form shows', async () => {
+    const f = await setup();
+    try {
+      jest.setSystemTime(new Date(FINANCIAL_TEST_DATE.getTime() + 24 * 60 * 60 * 1000));
+      expect(modal(f).date).toBe(today);
+      await act(async () => modal(f).onSave());
+      expect(await payments(f)).toMatchObject([{ civilDate: today }]);
+    } finally { await f.close(); }
+  });
 });
