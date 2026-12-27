@@ -145,7 +145,7 @@ Se descarta guardar el resultado: volvería a haber una copia que puede quedar d
 | B1 | Función pura y sus pruebas, sin consumidores | No |
 | B2 | Tarjetas: extracto, importe, mínimo, periodo y vencido | Sí |
 | B3 | Cierre, por pantalla y asistente | Sí |
-| B4 | Inicio: importe, vencido, carga en dos tiempos y medición | Sí |
+| B4 | Inicio: importe, vencido, carga en dos tiempos y medición con la lectura de SQLite | Sí |
 
 B2 a B4 deben publicarse juntos: por separado, Inicio y Tarjetas darían cifras distintas.
 
@@ -173,7 +173,7 @@ Tomadas por el propietario (2026-12-26):
 ### 8.1 Medición de `deriveCardStatements` (2026-12-26)
 
 Honor (CRT-NX3), build release con datos sintéticos en memoria, 10.000 movimientos, nueve arranques en frío. Solo la función, sin leer
-SQLite. **Supera los 300 ms aprobados**; las opciones están pendientes de decisión del propietario.
+SQLite. La primera versión **superaba los 300 ms aprobados**:
 
 | Escenario | Primera llamada (mín.–máx.) | Mediana de las 9 siguientes (mín.–máx.) |
 |---|---|---|
@@ -182,6 +182,20 @@ SQLite. **Supera los 300 ms aprobados**; las opciones están pendientes de decis
 | Una tarjeta, hasta 36 cuotas | 677–1.229 ms | 928–1.121 ms |
 
 La primera llamada depende de qué escenario corre primero en cada arranque.
+
+La versión rápida (opción A, mismo resultado) se midió igual, con 14 arranques en frío y el teléfono entre 38 y 36 °C:
+
+| Escenario | Primera llamada: mediana (mín.–máx.) | Sobre 300 ms |
+|---|---|---|
+| 1.000 movimientos, hasta 12 cuotas | 25 ms (18–38) | 0 de 14 |
+| 1.000 movimientos, hasta 36 cuotas | 28 ms (24–47) | 0 de 14 |
+| 3.000 movimientos, hasta 12 cuotas | 52 ms (49–79) | 0 de 14 |
+| 3.000 movimientos, hasta 36 cuotas | 75 ms (69–108) | 0 de 14 |
+| Dos tarjetas de 5.000, hasta 12 cuotas | 159 ms (149–236) | 0 de 14 |
+| 10.000 en una tarjeta, hasta 12 cuotas | 165 ms (142–232) | 0 de 14 |
+| 10.000 en una tarjeta, hasta 36 cuotas | 234 ms (213–333) | 4 de 14 |
+
+El propietario aceptó la opción A con la excepción del último caso (D-U15). B4 vuelve a medir con la lectura de SQLite incluida.
 
 ## 9. Límites que B no resuelve
 
