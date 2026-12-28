@@ -278,6 +278,14 @@ mediana (mín.–máx.) de 3 o 4 arranques en frío.
 - **Sin medir con la lectura en bloques:** 100.000 movimientos. Con la completa fueron 15.174 ms.
 - Con muchos arranques seguidos, Honor cierra la app (`iAwareF[CrashClean]`, tras unos 55): conviene medir en tandas más cortas.
 
+### 8.3 Prueba manual del propietario (2026-12-27)
+
+En el Honor (CRT-NX3), con la build normal de `4f97aee0` y datos sintéticos. Según el propietario, los 11 pasos pasaron:
+
+- **Con TalkBack, tema claro y letra normal:** Inicio con lo vencido y lo por pagar; pago con fecha futura, rechazado, y con fecha pasada,
+  registrado; «Ver 20 más» en «Compras a cuotas»; cierre rechazado por deuda y por un importe no válido.
+- **Sin TalkBack, tema oscuro y letra máxima:** Inicio, extracto, formulario de pago y lista larga.
+
 ## 9. Límites que B no resuelve
 
 - Los pagos anteriores a C6 hechos desde las 19:00 siguen contando al día siguiente. Solo importa si ese día es el del corte.
