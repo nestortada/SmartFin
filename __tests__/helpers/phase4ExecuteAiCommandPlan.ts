@@ -28,10 +28,10 @@ import {
 } from '../../src/modules/categories';
 import {
   createSqliteCreditCardRepository,
-  deleteCreditCard,
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
 } from '../../src/modules/creditCards';
+import { deleteCreditCard } from '../../src/modules/creditCards/useCases/manageCreditCards';
 import { createSqliteTransactionRepository } from '../../src/modules/transactions/repositories';
 import type { AiCommandAction, AiCommandPlan, Transaction } from '../../src/modules/transactions/types';
 import { deleteManualTransactionSafely, saveManualTransaction } from '../../src/modules/transactions/useCases/saveManualTransaction';

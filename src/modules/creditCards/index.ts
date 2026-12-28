@@ -11,9 +11,9 @@ export {
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME,
   associatePendingTransactionsForCreditCard,
   buildCreditCardsOverview,
-  deleteCreditCard,
   ensureUnclassifiedCreditCardAccount,
   findMatchingCreditCardAccount,
+  getCardDebtStatements,
   getCreditCardsOverview,
   parseCreditCardVisualMetadata,
   reconcileCreditCardTransactions,
@@ -23,6 +23,7 @@ export {
   saveCreditCardWithAssociations,
   closeCreditCardWithReconciliation,
   serializeCreditCardVisualMetadata,
+  type CardDebtStatement,
   type RegisterCreditCardPaymentResult,
   type ResolveCreditCardTransactionTargetResult,
 } from './useCases';

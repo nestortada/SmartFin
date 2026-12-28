@@ -81,6 +81,32 @@ export type CreditCardInstallmentSummary = InstallmentPurchase & {
   progressSource?: 'billedCycles';
 };
 
+/** An amount to pay on one due date, in cents. */
+export type CardAmountDue = {
+  amountCents: number;
+  dueDate: ISODateString;
+  /** The cycle of today is due on this date: new purchases can still change it. */
+  isOpen: boolean;
+};
+
+/** Figures derived from the movements (D-U12), in cents. */
+export type CardStatementSummary = {
+  /** Other amounts not overdue, after `nextPayment`. */
+  laterPayments: CardAmountDue[];
+  minimumCents: number;
+  nextPayment?: CardAmountDue;
+  /** Every cycle past its due date; `since` is the oldest one. */
+  overdue?: { amountCents: number; since: ISODateString };
+  /** Debt of installment plans that belong to no cycle, e.g. without a closing day. */
+  unscheduledCents: number;
+};
+
+export type CardPeriodTransaction = Transaction & {
+  /** What the period billed of a purchase; undefined: the whole amount. */
+  chargedAmount?: number;
+  installment?: { number: number; count: number };
+};
+
 export type CreditCardSummary = {
   account: Account;
   availableCredit: number;
@@ -89,9 +115,14 @@ export type CreditCardSummary = {
   /** Undefined when the card has no rate: there is nothing to simulate with. */
   minimumPaymentSimulation?: CreditCardMinimumPaymentSimulation;
   nextPaymentAmount: number;
-  /** Dates of `recentTransactions`: the pending statement or, without one, the current billing cycle. */
+  /** Dates of `recentTransactions`: the cycle to pay or, without one, the current billing cycle. */
   period: { start: ISODateString; end: ISODateString };
-  recentTransactions: Transaction[];
+  recentTransactions: CardPeriodTransaction[];
+  /**
+   * Undefined when the movements were not read. `unavailable`: they do not explain the stored debt or are not exact, so
+   * the other figures keep the previous calculation, which cannot tell what is overdue.
+   */
+  statement?: CardStatementSummary | 'unavailable';
   totalLimit: number;
   usedCredit: number;
   utilizationRatio: number;

@@ -2,9 +2,9 @@ export {
   buildCreditCardsOverview,
   getCreditCardsOverview,
 } from './getCreditCardsOverview';
+export { getCardDebtStatements, type CardDebtStatement } from './getCardDebtStatements';
 export { saveCreditCardWithAssociations, closeCreditCardWithReconciliation } from './creditCardManagementCommands';
 export {
-  deleteCreditCard,
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
   serializeCreditCardVisualMetadata,

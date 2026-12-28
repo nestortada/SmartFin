@@ -46,6 +46,7 @@ import {
   CreditCardPaymentAction,
   CreditCardPaymentModal,
 } from './components/CreditCardPayment';
+import { CreditCardStatementCard } from './components/CreditCardStatementCard';
 import {
   CreditCardsEmptyState,
   CreditCardsErrorState,
@@ -419,9 +420,13 @@ export function CreditCardsScreen({
               saving={payingCard}
             />
             <CreditCardDatesCard card={selectedCard} palette={palette} />
+            <CreditCardStatementCard card={selectedCard} palette={palette} />
             <MinimumPaymentCard card={selectedCard} palette={palette} />
-            <InstallmentsSection card={selectedCard} palette={palette} />
-            <StatementTransactionsSection card={selectedCard} palette={palette} />
+            {/* The key returns both lists to their first rows when the card changes. */}
+            <React.Fragment key={selectedCard.account.id}>
+              <InstallmentsSection card={selectedCard} palette={palette} />
+              <StatementTransactionsSection card={selectedCard} palette={palette} />
+            </React.Fragment>
           </>
         ) : null}
       </ScrollView>

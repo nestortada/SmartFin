@@ -1,4 +1,7 @@
 export type {
+  CardAmountDue,
+  CardPeriodTransaction,
+  CardStatementSummary,
   CreditCardFormInput,
   CreditCardInstallmentSummary,
   CreditCardMinimumPaymentSimulation,

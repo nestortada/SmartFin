@@ -1,8 +1,6 @@
 import type { Account } from '../src/modules/accounts';
-import {
-  buildCreditCardsOverview,
-  deleteCreditCard,
-} from '../src/modules/creditCards';
+import { buildCreditCardsOverview } from '../src/modules/creditCards';
+import { deleteCreditCard } from '../src/modules/creditCards/useCases/manageCreditCards';
 import type {
   CreditCardProfile,
   CreditCardStatement,
@@ -266,7 +264,9 @@ test('blocks deleting a credit card until credit utilization is zero', async () 
   expect(repository.closedAccountIds).toHaveLength(0);
 });
 
-test('blocks deleting a credit card with unsettled current period movements', async () => {
+// B3 (D-U12) replaced the former rule «blocks deleting a credit card with unsettled current period movements»: a stored
+// statement can be out of date. Movements that do owe money block the closure: creditCardClosureB3.test.tsx.
+test('a stored statement with an amount does not block the closure of a card without debt', async () => {
   const repository = createCreditCardRepository({
     accounts: [
       {
@@ -277,10 +277,8 @@ test('blocks deleting a credit card with unsettled current period movements', as
     statements: [statement()],
   });
 
-  await expect(deleteCreditCard(repository, 'card-nu')).rejects.toThrow(
-    'movimientos del periodo',
-  );
-  expect(repository.closedAccountIds).toHaveLength(0);
+  await expect(deleteCreditCard(repository, 'card-nu')).resolves.toBeUndefined();
+  expect(repository.closedAccountIds).toEqual(['card-nu']);
 });
 
 test('deletes a credit card only when installments and current debt are cleared', async () => {
