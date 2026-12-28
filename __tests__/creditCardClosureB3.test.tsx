@@ -294,7 +294,7 @@ async function inMovimientos(f: Fixture, steps: (form: MovementForm) => Promise<
   await act(async () => { view = create(screen(0)); });
   const modal = () => view.root.findByType(AddTransactionModal);
   const write = (text: string) => act(async () => modal().findAll(node =>
-    node.type === TextInput && node.props.placeholder === 'Toque para editar monto')[0]!.props.onChangeText(text));
+    node.type === TextInput && node.props.accessibilityLabel === 'Importe en pesos')[0]!.props.onChangeText(text));
   try {
     await steps({
       open: async name => {

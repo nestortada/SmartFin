@@ -204,11 +204,12 @@ describe('an amount with three decimals is never saved', () => {
     await act(async () => { modal().props.setNewMerchant('Tienda'); modal().props.setNewCategory('fun'); });
     // The last expense was with the card, so the form proposes it: this one is paid from the bank.
     await act(async () => { modal().props.setNewOperationType('Débito'); modal().props.setNewAccount('bank'); });
-    const amount = byPlaceholder(modal, 'Toque para editar monto');
+    const amount = byLabel(modal, 'Importe en pesos');
     const save = async () => act(async () => modal().props.onSave());
     await rejects(f, amount, save);
-    // The large figure shows what was typed, not 0.
-    expect(modal().findAllByType(Text).some(node => [node.props.children].flat().includes('1.500,755'))).toBe(true);
+    // The field keeps what was typed, not 0, and says why it is not saved.
+    expect(amount().props.value).toBe('1.500,755');
+    expect(modal().findAllByType(Text).some(node => node.props.children === TOO_MANY_DECIMALS_MESSAGE)).toBe(true);
     await typeKeys(amount, '1500.75');
     await save();
     expect(f.native.prepare("SELECT amount FROM transactions WHERE merchant_name = 'Tienda'").all()).toEqual([{ amount: 1500.75 }]);
@@ -220,7 +221,7 @@ describe('an amount with three decimals is never saved', () => {
     const card = view.root.findAllByType(TransactionCard)[0]!;
     await act(async () => card.props.onPress(card.props.tx));
     await act(async () => view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
-    await rejects(f, byPlaceholder(modal, 'Toque para editar monto'), async () => act(async () => modal().props.onSave()));
+    await rejects(f, byLabel(modal, 'Importe en pesos'), async () => act(async () => modal().props.onSave()));
   }));
 
   test('card payment', () => withScreen(creditCards, async (f, view) => {

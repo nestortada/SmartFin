@@ -250,7 +250,11 @@ estados de carga, vacío y error. `TransactionsScreen` y `AddTransactionModal` s
 - Crédito o débito sale del tipo de cuenta en los movimientos nuevos; al editar sin cambiar la cuenta, se conserva el guardado.
 - Las dos categorías visibles son las dos últimas usadas de ese tipo y no cambian mientras el formulario está abierto.
 
-Para el PR 4, defecto previo: al editar un reembolso, tocar el tipo ya marcado lo convierte en ingreso o gasto y borra su cuenta y su categoría.
+El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el tipo ya marcado no cambia el tipo, la cuenta ni la categoría.
+
+**PR 2, hoja e importe (2026-12-28).** El formulario usa `BottomSheet`, `MoneyField`, `SegmentedControl` y `Button`, con «Guardar» fuera del desplazamiento. No cambia ninguna regla contable. Pruebas adaptadas con autorización del propietario: `copAmountDecimalPoint`, `creditCardClosureB3`, `controlContrast`, `unclassifiedCardGuardsPhase2` (espera a que abra la hoja) y la lista de colores literales, que solo baja. Por comprobar en el Honor: teclado, Atrás, letra máxima, TalkBack y pegado de negativos. Riesgo conocido: con letra grande «Transferir» puede partirse en dos líneas; corregirlo toca `SegmentedControl`, que también usan Débito y Tarjetas.
+
+**Sonda `reassignment` (`scripts/phase1a4b/probes.ts`).** Se deja igual: su huella está fijada en `phaseC3AFixtureR10` y en las evidencias de campañas anteriores. Se adapta en la próxima campaña Android que incluya 1a.4B; hasta entonces ese caso falla en un APK con D-U17.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -483,6 +487,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.4B Componentes | Fusionada (2026-12-25) | PR #26, `8589e646` (`fase-4-4b1-base`), PR #27, `ce06368c` (`fase-4-4b2-dinero`) y PR #28, `c4638937` (`fase-4-4b3-superficies`) | Tres PRs apilados. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
-| 4.6B Agregar movimiento | En curso. PR 1 en revisión y D-U17 programada en su propia rama (2026-12-27) | `fase-4-6b1-valores-iniciales`, `fase-4-6b1b-asociar-pendientes` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. Sin comprobar en dispositivo: tiempo de la lectura de la última cuenta |
+| 4.6B Agregar movimiento | En curso. PR 1 y D-U17 fusionados en `main`; PR 2 en revisión (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; `fase-4-6b2-hoja-importe` hacia `fase-4-6b-integracion` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. Los PR 2 a 4 van a la rama de integración. Sin comprobar en dispositivo: el PR 2, la hoja de D-U17 y el tiempo de la lectura de la última cuenta |
 | 4.6C a 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |
