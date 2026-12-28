@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { minTouchTarget } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { Account } from '../../../accounts';
 import type { CreditCardSummary } from '../../types';
@@ -29,13 +30,14 @@ export function CreditCardPaymentAction({
 
   return (
     <View style={[styles.paymentActionCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View style={styles.paymentActionTextBlock}>
+      <View>
         <Text style={[styles.overline, { color: palette.muted }]}>Pago de tarjeta</Text>
         <Text style={[styles.paymentActionBody, { color: palette.text }]}>
           Saldo pendiente: {formatCurrency(card.usedCredit, card.account.currency)}
         </Text>
       </View>
       <Pressable
+        accessibilityRole="button"
         disabled={disabled}
         onPress={onPress}
         style={[
@@ -105,7 +107,11 @@ export function CreditCardPaymentModal({
                   Registra el pago sin sumarlo como gasto del mes.
                 </Text>
               </View>
-              <Pressable onPress={onClose} style={[styles.closeButton, { borderColor: palette.border }]}>
+              <Pressable
+                accessibilityLabel="Cerrar"
+                accessibilityRole="button"
+                onPress={onClose}
+                style={[styles.closeButton, { borderColor: palette.border }]}>
                 <Text style={[styles.closeButtonText, { color: palette.muted }]}>x</Text>
               </Pressable>
             </View>
@@ -154,6 +160,7 @@ export function CreditCardPaymentModal({
               <View style={[styles.paymentInputShell, { borderColor: palette.border }]}>
                 <Text style={[styles.inputPrefix, { color: palette.muted }]}>$</Text>
                 <TextInput
+                  accessibilityLabel="Monto del pago"
                   keyboardType="decimal-pad"
                   onChangeText={onAmountChange}
                   placeholder="0"
@@ -189,6 +196,8 @@ export function CreditCardPaymentModal({
 
                 return (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
                     key={account.id}
                     onPress={() => onSelectAccount(account.id)}
                     style={[
@@ -235,11 +244,11 @@ export function CreditCardPaymentModal({
 const styles = StyleSheet.create({
   closeButton: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: minTouchTarget / 2,
     borderWidth: 1,
-    height: 36,
+    height: minTouchTarget,
     justifyContent: 'center',
-    width: 36,
+    width: minTouchTarget,
   },
   closeButtonText: {
     fontSize: 18,
@@ -305,24 +314,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   paymentActionButtonText: {
     fontSize: 14,
     fontWeight: '900',
     textAlign: 'center',
   },
+  // Stacked: next to the button, the text was left without width with a large font.
   paymentActionCard: {
-    alignItems: 'center',
     borderRadius: 20,
     borderWidth: 1,
-    flexDirection: 'row',
     gap: 14,
-    justifyContent: 'space-between',
     padding: 16,
-  },
-  paymentActionTextBlock: {
-    flex: 1,
-    minWidth: 0,
   },
   paymentInput: {
     flex: 1,
