@@ -311,6 +311,44 @@ describe('editing without touching «Pagas con»', () => {
     } finally { await s.close(); }
   });
 
+  test.each<[string, string, string, string, Money]>([
+    ['from an account', 'bank', 'debit', 'Banco, Cuenta débito', { Banco: [3000, 0], Destino: [-3000, 0] }],
+    ['from a card, kept in sight', 'card', 'credit', 'Visa, Tarjeta de crédito', { Destino: [-3000, 0] }],
+  ])('a refund paid %s is not offered cards', async (_name, account, method, shown, change) => {
+    const before = async (f: Fixture) => f.native.exec(`INSERT INTO transactions (id,amount,currency,description,merchant_name,date,account_id,type,direction,status,payment_method,created_at,updated_at)
+      VALUES ('refund',3000,'COP','Tienda','Tienda','2026-10-11','${account}','refund','outflow','posted','${method}','2026-10-11','2026-10-11')`);
+    const s = await setup({ isNew: false, before });
+    try {
+      const start = s.money();
+      await s.edit('Tienda');
+      expect(s.paysWith()).toBe(`Pagas con, ${shown}`);
+      await s.tap('Pagas con');
+      expect(['Banco,', 'Destino,', 'Billetera,', 'Visa', 'Oro', 'Otra tarjeta', 'Crear tarjeta'].flatMap(s.said))
+        .toEqual(['Banco, Cuenta débito', 'Destino, Cuenta débito', 'Billetera, Efectivo']);
+      await s.tap('Destino,');
+      await s.saveForm();
+      expect(alert).not.toHaveBeenCalled();
+      expect(s.native.prepare('SELECT type, direction, account_id AS account, payment_method AS method FROM transactions').all())
+        .toEqual([{ type: 'refund', direction: 'outflow', account: 'target', method: 'debit' }]);
+      expect(s.moved(start)).toEqual(change);
+    } finally { await s.close(); }
+  });
+
+  test('an old refund on a card keeps it, and no money moves', async () => {
+    const s = await setup({ isNew: false, before: async f => f.native.exec(`INSERT INTO transactions (id,amount,currency,description,merchant_name,date,account_id,type,direction,status,payment_method,created_at,updated_at)
+      VALUES ('refund',3000,'COP','Tienda','Tienda','2026-10-11','card','refund','outflow','posted','credit','2026-10-11','2026-10-11')`) });
+    try {
+      const start = s.money();
+      await s.edit('Tienda');
+      await s.write('Descripción', 'Tienda nueva');
+      await s.saveForm();
+      expect(alert).not.toHaveBeenCalled();
+      expect(s.native.prepare('SELECT merchant_name AS name, type, direction, account_id AS account, payment_method AS method FROM transactions').all())
+        .toEqual([{ name: 'Tienda nueva', type: 'refund', direction: 'outflow', account: 'card', method: 'credit' }]);
+      expect(s.moved(start)).toEqual({});
+    } finally { await s.close(); }
+  });
+
   test('a card payment keeps its account and its card, and only offers debit accounts', async () => {
     const s = await setup({ isNew: false, before: async f => {
       await f.save({ ...PLAN, accountId: 'card', amount: 9000 });

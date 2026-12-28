@@ -156,8 +156,8 @@ export function AddTransactionModal({
     () => categories.filter(category => categoryFitsMovement(category, isIncome ? 'income' : 'expense')),
     [categories, isIncome],
   );
-  // Only an expense can be paid with a card.
-  const offersCards = !isIncome && !isTransfer && !isCardPayment;
+  // Only an expense adds debt to a card: a refund moved to one would raise the balance and no debt.
+  const offersCards = newType === 'expense';
   const visibleAccounts = useMemo(() => {
     const active = accounts.filter(account => account.status === 'active');
     return [...active.filter(isSelectableDebitAccount),
@@ -284,7 +284,7 @@ export function AddTransactionModal({
         key={`account-${newType}`}
         accounts={visibleAccounts}
         colorScheme={colorScheme}
-        label={offersCards ? 'Pagas con' : isIncome ? 'Cuenta de destino' : 'Cuenta de origen'}
+        label={isIncome ? 'Cuenta de destino' : isTransfer || isCardPayment ? 'Cuenta de origen' : 'Pagas con'}
         onCreateBank={createBank}
         onCreateCreditCard={offersCards ? onCreateCreditCard : undefined}
         onOtherCard={offersCards && !onClosedCard ? writeOtherCard : undefined}
