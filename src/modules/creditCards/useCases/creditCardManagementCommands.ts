@@ -3,8 +3,12 @@ import type { CreditCardRepository } from '../repositories/sqliteCreditCardRepos
 import type { CreditCardFormInput } from '../types';
 import { repositorySQLiteDatabase } from '../../../database/sqliteRepositoryScope';
 import { isSQLiteParticipant } from '../../../database/managedSQLite';
-import { withCreditCardManagementScope } from './creditCardManagementScope';
-import { associatePendingTransactionsForCreditCard, reconcileCreditCardTransactions } from './creditCardTransactionRelations';
+import { withCreditCardManagementScope, type creditCardManagementRepositories } from './creditCardManagementScope';
+import type { Transaction } from '../../transactions';
+import {
+  associatePendingTransactionsForCreditCard, isSameCardName, readMissingCardNotice, readPendingPurchasesForCard,
+  reconcileCreditCardTransactions,
+} from './creditCardTransactionRelations';
 import { deleteCreditCard, requireCurrentCreditCard, saveCreditCardFromForm } from './manageCreditCards';
 
 type SaveCardCommand = {
@@ -15,7 +19,8 @@ type SaveCardCommand = {
   expectedMonthlyInterestRate?: number | null;
   pendingAlertName?: string;
 };
-type SaveCardResult = { account: Account; associatedCount: number };
+/** `similarPurchases` stay pending until the person confirms them with `assignPendingPurchases`. */
+type SaveCardResult = { account: Account; associatedCount: number; similarPurchases: Transaction[] };
 type CloseCardCommand = { repository: CreditCardRepository; accountId: string; expectedAccount?: Account };
 const saves = new WeakMap<SaveCardCommand, Promise<SaveCardResult>>();
 const closes = new WeakMap<CloseCardCommand, Promise<void>>();
@@ -43,14 +48,49 @@ export async function saveCreditCardWithAssociations(command: SaveCardCommand): 
     }
     const account = await saveCreditCardFromForm(repository, input, expected);
     const associatedCount = await associatePendingTransactionsForCreditCard({ ...dependencies, account });
-    if (associatedCount > 0 || alertName) {
-      await dependencies.alertRepository.resolveMissingCreditCardAlert(alertName ?? account.name);
+    const { similar: similarPurchases } = await readPendingPurchasesForCard({ ...dependencies, account });
+    // The notice that opened the form closes, also when the person gave the card another name (3B), unless a purchase
+    // with its name was offered and still waits to be confirmed.
+    if (alertName && !similarPurchases.some(purchase => isSameCardName(purchase.creditCardHint, alertName))) {
+      await dependencies.alertRepository.resolveMissingCreditCardAlert(alertName);
     }
-    return { account, associatedCount };
+    if (associatedCount > 0) await closeSettledNoticesInScope(dependencies);
+    return { account, associatedCount, similarPurchases };
   });
   // A participant value remains provisional until its owner confirms; never retain it as a receipt.
   if (!participant) saves.set(command, result);
   return result;
+}
+
+type ManagementDependencies = ReturnType<typeof creditCardManagementRepositories>;
+
+async function closeSettledNoticesInScope(dependencies: ManagementDependencies): Promise<void> {
+  const { alertRepository } = dependencies;
+  for (const { creditCardName: name } of await alertRepository.getPendingMissingCreditCardAlerts()) {
+    const { purchases } = await readMissingCardNotice({ ...dependencies, name });
+    if (purchases.length === 0) await alertRepository.resolveMissingCreditCardAlert(name);
+  }
+}
+
+/** Closes the «Tarjeta pendiente» notices whose purchases were already classified or deleted. */
+export async function closeSettledCardNotices(repository: CreditCardRepository): Promise<void> {
+  await withCreditCardManagementScope(repository, async (_repository, dependencies) => {
+    if (dependencies) await closeSettledNoticesInScope(dependencies);
+  });
+}
+
+/** Moves to the card the pending purchases that the person confirmed, all or none, and closes the settled notices. */
+export async function assignPendingPurchases({ repository, accountId, transactionIds }: {
+  repository: CreditCardRepository; accountId: string; transactionIds: string[];
+}): Promise<number> {
+  const ids = [...transactionIds];
+  return withCreditCardManagementScope(repository, async (_repository, dependencies) => {
+    const account = (await dependencies?.accountRepository.getAccounts())?.find(card => card.id === accountId);
+    if (!dependencies || !account) throw new Error('La tarjeta ya no existe. Actualiza las tarjetas.');
+    const count = await associatePendingTransactionsForCreditCard({ ...dependencies, account, transactionIds: ids });
+    await closeSettledNoticesInScope(dependencies);
+    return count;
+  });
 }
 
 /** Preserve the screen's reconciliation-before-close policy under the same commit. */

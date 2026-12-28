@@ -3,7 +3,9 @@ export {
   getCreditCardsOverview,
 } from './getCreditCardsOverview';
 export { getCardDebtStatements, type CardDebtStatement } from './getCardDebtStatements';
-export { saveCreditCardWithAssociations, closeCreditCardWithReconciliation } from './creditCardManagementCommands';
+export {
+  assignPendingPurchases, closeCreditCardWithReconciliation, closeSettledCardNotices, saveCreditCardWithAssociations,
+} from './creditCardManagementCommands';
 export {
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
@@ -17,6 +19,8 @@ export {
   findCreditCardByName,
   findMatchingCreditCardAccount,
   isPaymentSourceAccount,
+  isSameCardName,
+  readMissingCardNotice,
   reconcileCreditCardTransactions,
   registerCreditCardPayment,
   resolveCreditCardTransactionTarget,

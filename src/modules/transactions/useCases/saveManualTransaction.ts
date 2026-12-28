@@ -4,6 +4,7 @@ import type { CreditCardRepository } from '../../creditCards/repositories';
 import type { InstallmentPurchase } from '../../creditCards/types';
 import {
   reconcileCreditCardTransactions,
+  isSameCardName,
   resolveCreditCardTransactionTarget,
   type ResolveCreditCardTransactionTargetResult,
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID,
@@ -569,12 +570,14 @@ async function saveManualTransactionInScope(
   const writtenCardName = creditCardHint?.trim();
   const staysPending = editingTransaction?.paymentMethod === 'credit' && editingTransaction.accountId === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID
     && (!accountId || accountId === editingTransaction.accountId) && writtenCardName === editingTransaction.creditCardHint?.trim();
+  // Without a written card the stored name is the merchant: it follows it, or the old one would pass for a written name.
+  const storedMerchantAsName = staysPending && isSameCardName(writtenCardName, editingTransaction.merchantName);
   const creditCardTarget = await resolveCreditCardTransactionTarget({
     accountRepository,
     accounts,
     creditCardHint: staysPending ? undefined : writtenCardName,
     isCreditTransaction: isCreditCardExpense,
-    rawText: writtenCardName || selectedAccount?.name || merchantName,
+    rawText: (storedMerchantAsName ? merchantName : writtenCardName) || selectedAccount?.name || merchantName,
     selectedAccountId: accountId,
   });
   const targetAccountId = transactionType === 'internalTransfer'

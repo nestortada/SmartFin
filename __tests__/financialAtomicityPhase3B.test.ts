@@ -38,7 +38,7 @@ async function setup() {
   // Includes old, pending and cancelled rows. Association historically does not filter status/date.
   for (const [index, status] of ['posted', 'pending', 'cancelled'].entries()) {
     const saved = await f.save({ accountId: 'account-credit-card-unclassified', creditCardHint: 'Ghost',
-      merchantName: 'Ghost', operationType: 'Crédito', amount: 120000 + index,
+      merchantName: 'Tienda', operationType: 'Crédito', amount: 120000 + index,
       installmentCountInput: '3', transactionDate: `2024-01-0${index + 1}` });
     f.native.exec(`UPDATE transactions SET status='${status}' WHERE id='${saved.transaction.id}'`);
   }

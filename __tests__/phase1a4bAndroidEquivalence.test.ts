@@ -6,6 +6,7 @@
 // Every regression part must equal the 1a.4A r2 reference field by field, except the two approved D6/version 4 changes,
 // checked by explicit comparators. The run must equal docs/validacion-fase1a4b/node/results.json; regenerating it is an
 // explicit operation (SMARTFIN_WRITE_EVIDENCE=1) that refuses to overwrite an existing file. Historical references are read only.
+// D-U17: the only wrapper around 1a.4B code is the confirmation below, which runs the real association and its guard.
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 // 1b.2: HISTORICAL REPRODUCIBILITY. D5 and D-Z (src/shared/utils/copAmountValidation.ts) reject, before any write, the
 // out-of-contract amounts these probes create through the use cases (inexact or sub-cent amounts, zero-cent
@@ -13,6 +14,15 @@ jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), open
 // decision 2026-11-30). The current rule is covered by __tests__/amountValidationPhase1b.test.ts. Not an exact copy of
 // the code before 1b.2: `validCopAmountCents` (AI subscriptions) stays real and subscription amounts are no longer
 // rounded; no probe of this suite creates subscriptions. The APK runs these probes without this mock (see PLAN.md §8).
+// D-U17: the purchase of the `reassignment` guard has a similar name, so the association needs the confirmation of the person.
+// Everything after it, the guard of the active allocation included, is the real code; the probe and the reference do not change.
+jest.mock('../src/modules/creditCards/useCases/creditCardTransactionRelations', () => {
+  const actual = jest.requireActual('../src/modules/creditCards/useCases/creditCardTransactionRelations');
+  return { ...actual, associatePendingTransactionsForCreditCard: async (params: Record<string, unknown>) => {
+    const { named, similar } = await actual.readPendingPurchasesForCard(params);
+    return actual.associatePendingTransactionsForCreditCard({ ...params, transactionIds: [...named, ...similar].map((purchase: { id: string }) => purchase.id) });
+  } };
+});
 jest.mock('../src/shared/utils/copAmountValidation', () => ({
   ...jest.requireActual('../src/shared/utils/copAmountValidation'),
   requireValidCopAmountCents: () => 0,

@@ -138,7 +138,7 @@ test('card edit unknown blocks another save even through the old rendered handle
 test('card creation and association remain confirmed if the success toast fails', async () => {
   const f = await setup();
   try {
-    await f.save({ accountId: 'account-credit-card-unclassified', operationType: 'Crédito', creditCardHint: 'Ghost', merchantName: 'Ghost' });
+    await f.save({ accountId: 'account-credit-card-unclassified', operationType: 'Crédito', creditCardHint: 'Ghost', merchantName: 'Tienda' });
     await act(async () => f.view.root.findByType(CreditCardPaymentModal).props.onClose());
     await act(async () => f.view.root.findByType(CreditCardCarousel).props.onAddCard());
     await act(async () => {
