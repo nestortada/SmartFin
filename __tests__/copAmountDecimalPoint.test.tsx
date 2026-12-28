@@ -200,7 +200,10 @@ describe('an amount with three decimals is never saved', () => {
   test('new movement; with two decimals the typed point is saved exactly', () => withScreen(transactions, async (f, view) => {
     const modal: Find = () => view.root.findByType(AddTransactionModal);
     await press(view.root, 'Agregar');
-    await act(async () => modal().props.setNewMerchant('Tienda'));
+    f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES ('fun','Ocio','expense','Vida','#ffffff')`);
+    await act(async () => { modal().props.setNewMerchant('Tienda'); modal().props.setNewCategory('fun'); });
+    // The last expense was with the card, so the form proposes it: this one is paid from the bank.
+    await act(async () => { modal().props.setNewOperationType('Débito'); modal().props.setNewAccount('bank'); });
     const amount = byPlaceholder(modal, 'Toque para editar monto');
     const save = async () => act(async () => modal().props.onSave());
     await rejects(f, amount, save);

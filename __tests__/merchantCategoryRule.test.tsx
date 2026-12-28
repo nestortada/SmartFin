@@ -33,10 +33,10 @@ async function setup(
   screen: Partial<React.ComponentProps<typeof TransactionsScreen>> = {},
 ) {
   const f = await financialIntegrityFixture({ managed: true });
-  // «Arriendo» is the first one alphabetically: the form puts it by default, nobody chose it.
+  // More than one of each type: the form chooses none.
   f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES
     ('rent','Arriendo','expense','Vida','#ffffff'), ('food','Mercado','expense','Vida','#ffffff'),
-    ('fun','Ocio','expense','Vida','#ffffff'), ('salary','Salario','income','income','#ffffff')`);
+    ('fun','Ocio','expense','Vida','#ffffff'), ('salary','Salario','income','income','#ffffff'), ('gift','Bono','income','income','#ffffff')`);
   for (const [index, [merchant, categoryId, createdAt]] of rules.entries()) f.native.prepare(`INSERT INTO merchant_mappings
     (id,raw_merchant_text,normalized_merchant_name,category_id,created_at,updated_at) VALUES (?,?,?,?,?,?)`)
     .run(`rule-${index}`, merchant, merchant, categoryId, createdAt, createdAt);
@@ -94,7 +94,7 @@ test('saving a rule keeps every other movement of that merchant and proposes the
     expect(s.rows()).toEqual([{ merchant: 'La Esquina', category: 'food' }]);
 
     await s.pressText('Agregar');
-    expect(s.form().props.newCategory).toBe('rent');
+    expect(s.form().props.newCategory).toBe('');
     await s.merchant('la esquina');
     expect(s.form().props.newCategory).toBe('food');
     await act(async () => s.form().props.setNewAmount('3000'));
@@ -139,17 +139,19 @@ test('the category that comes with a subscription charge is kept', async () => {
   } finally { await s.close(); }
 });
 
-test.each(['rent', 'fun'])('choosing «%s» while the rule is being read is kept, also when it was already there', async choice => {
-  const s = await setup([['La Esquina', 'food', '2026-10-01']]);
+test.each(['food', 'fun'])('choosing «%s» while the rule is being read is kept, also when it was already there', async choice => {
+  const s = await setup([['La Esquina', 'food', '2026-10-01'], ['Cine', 'rent', '2026-10-01']]);
   try {
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
     const read = jest.mocked(proposeMerchantCategory);
     const actual = jest.requireActual('../src/modules/transactions/useCases/proposeMerchantCategory').proposeMerchantCategory;
     await s.pressText('Agregar');
+    await s.merchant('La Esquina');
+    expect(s.form().props.newCategory).toBe('food');
     read.mockClear();
     read.mockImplementationOnce(async (...args) => { const proposed = await actual(...args); await gate; return proposed; });
-    await s.merchant('La Esquina');
+    await s.merchant('Cine');
     expect(read).toHaveBeenCalledTimes(1);
     await act(async () => s.form().props.setNewCategory(choice));
     await act(async () => { release(); await new Promise<void>(resolve => setImmediate(() => resolve())); });
@@ -191,7 +193,7 @@ test('a proposal disappears when the merchant no longer has a rule', async () =>
     await s.merchant('La Esquina');
     expect(s.form().props.newCategory).toBe('food');
     await s.merchant('La Esquina 2');
-    expect(s.form().props.newCategory).toBe('rent');
+    expect(s.form().props.newCategory).toBe('');
   } finally { await s.close(); }
 });
 
@@ -211,7 +213,7 @@ test('no proposal for a category of the other type nor while editing a saved mov
   try {
     await s.pressText('Agregar');
     await s.merchant('Empresa');
-    expect(s.form().props.newCategory).toBe('rent');
+    expect(s.form().props.newCategory).toBe('');
     await s.pressText('Ingreso');
     expect(s.form().props.newCategory).toBe('salary');
     await act(async () => s.form().props.onClose());

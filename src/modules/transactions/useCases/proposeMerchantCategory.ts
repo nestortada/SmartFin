@@ -1,5 +1,6 @@
 import type { Category } from '../../categories';
 import type { SqliteTransactionRepository } from '../repositories/sqliteTransactionRepository';
+import { categoryFitsMovement } from './categoryFitsMovement';
 
 /**
  * Category that the newest saved rule of this merchant proposes for a new movement (D-U11), or undefined without a rule
@@ -14,6 +15,5 @@ export async function proposeMerchantCategory(
   const merchant = merchantName.trim();
   if (!merchant) return undefined;
   const categoryId = await repository.getMerchantMapping(merchant);
-  return categories.find(category => category.id === categoryId
-    && (movementType === 'income' ? category.type === 'income' : category.type === 'expense' || category.type === 'debt'))?.id;
+  return categories.find(category => category.id === categoryId && categoryFitsMovement(category, movementType))?.id;
 }

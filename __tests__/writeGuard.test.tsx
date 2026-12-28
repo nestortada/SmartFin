@@ -98,7 +98,7 @@ const openMovement = async ({ view }: Screen) => {
 const writes: [name: string, screen: 'movements' | 'credit' | 'debit' | 'categories', write: (screen: Screen) => Promise<unknown>][] = [
   ['the movement form', 'movements', async ({ view }) => {
     const form = () => view.root.findByType(AddTransactionModal).props;
-    await act(async () => { form().setNewAmount('3000'); form().setNewMerchant('Tienda'); form().setNewAccount('bank'); });
+    await act(async () => { form().setNewAmount('3000'); form().setNewMerchant('Tienda'); form().setNewAccount('bank'); form().setNewCategory('fun'); });
     await act(async () => form().onSave());
   }],
   ['the quick payment method', 'movements', async ({ view }) => {
