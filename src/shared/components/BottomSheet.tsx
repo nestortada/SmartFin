@@ -62,5 +62,6 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   scroll: { flexGrow: 0, flexShrink: 1 },
   sheet: { borderTopLeftRadius: shape.extraLarge, borderTopRightRadius: shape.extraLarge, maxHeight: '92%' },
-  title: { ...typography.titleLarge, flex: 1 },
+  // Its own line height would cut the «g»: from Android 14 large text enlarges it less than the letters need.
+  title: { ...typography.titleLarge, flex: 1, lineHeight: undefined },
 });
