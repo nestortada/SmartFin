@@ -410,9 +410,9 @@ describe('the transaction form (render)', () => {
     return view;
   }
   const options = (root: ReactTestInstance) => root.findAll(node => typeof node.type === 'function' &&
-    typeof node.props.label === 'string' && 'active' in node.props && node.props.palette).map(node => node.props.label as string);
+    typeof node.props.label === 'string' && 'active' in node.props && node.props.label !== 'Otra tarjeta').map(node => node.props.label as string);
   const openSource = (root: ReactTestInstance) => act(() => {
-    root.findAll(node => node.props.label === 'Cuenta de origen' || node.props.label === 'Cuenta de Destino')
+    root.findAll(node => /^(Pagas con|Cuenta de origen|Cuenta de destino), bank,/.test(String(node.props.accessibilityLabel)))
       .find(node => typeof node.props.onPress === 'function')!.props.onPress();
   });
 

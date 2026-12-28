@@ -16,6 +16,7 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
+import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
 import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, proposeLastAccount, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
@@ -209,7 +210,8 @@ export function TransactionsScreen({
   };
   // D-U10: the last account used is proposed only while the person has not chosen one, or whether it is credit.
   const accountChosen = useRef(false);
-  const [accountUses, setAccountUses] = useState<AccountUse[]>([]);
+  // Undefined until they are read.
+  const [accountUses, setAccountUses] = useState<AccountUse[]>();
   // Without the category that a rule proposes, the account that the app proposes nor today's date: nobody typed them.
   const movementHasDraft = useHasDraft(movementOpen, [
     newAmount, newMerchant, newType, categoryChosen.current ? newCategory : '',
@@ -246,14 +248,17 @@ export function TransactionsScreen({
     let current = true;
     createSqliteTransactionRepository(database).getAccountUses()
       .then(uses => { if (current) setAccountUses(uses); })
-      // Without them the form opens with the account it always had.
-      .catch(usesError => console.error('Error reading the last accounts used:', usesError));
+      // Without them the form opens with the account it always had, and the first categories.
+      .catch(usesError => {
+        console.error('Error reading the last accounts used:', usesError);
+        if (current) setAccountUses(known => known ?? []);
+      });
     return () => { current = false; };
   }, [database, refreshKey]);
 
   useEffect(() => {
     if (!addTxModalVisible || editingTransaction || accountChosen.current) return;
-    const account = proposeLastAccount(accountUses, accounts, newType);
+    const account = proposeLastAccount(accountUses ?? [], accounts, newType);
     // A late answer must not leave a transfer with the same account on both sides.
     if (!account || account.id === newTargetAccount) return;
     // The three together: the account that is saved also depends on whether it is credit.
@@ -262,6 +267,9 @@ export function TransactionsScreen({
     setNewOperationType(isCard ? 'Crédito' : 'Débito');
     setNewCreditCardHint(isCard ? account.name : '');
   }, [accounts, accountUses, addTxModalVisible, editingTransaction, newTargetAccount, newType]);
+
+  const quickCategoryIds = useQuickCategories(movementOpen,
+    newType === 'income' || (newType === 'refund' && editingTransaction?.direction === 'inflow') ? 'income' : 'expense', accountUses, categories);
 
   // With a single category there is nothing to choose.
   useEffect(() => {
@@ -1121,6 +1129,7 @@ export function TransactionsScreen({
         isDark={isDark}
         themeColors={themeColors}
         categories={categories}
+        quickCategoryIds={quickCategoryIds}
         accounts={accounts}
         newAmount={newAmount}
         setNewAmount={value => { setNewAmount(value); setAmountTouched(true); }}
@@ -1161,6 +1170,8 @@ export function TransactionsScreen({
         onCreateCreditCard={openCreateCreditCardForm}
         mode={editingTransaction ? 'edit' : 'create'}
         editingDirection={editingTransaction?.direction}
+        onClosedCard={accounts.some(account => account.id === editingTransaction?.accountId && account.type === 'creditCard' && account.status !== 'active')}
+        pendingCardName={editingTransaction && isSystemAccount({ id: editingTransaction.accountId }) ? editingTransaction.creditCardHint : undefined}
         onSave={handleSaveTransaction}
       />
 

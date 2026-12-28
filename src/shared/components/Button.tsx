@@ -25,6 +25,8 @@ type ButtonProps = {
   disabled?: boolean;
   /** For an operation that the button does not start itself. */
   busy?: boolean;
+  /** For a button that shows or hides what is below it. */
+  expanded?: boolean;
 };
 
 export function Button({
@@ -35,6 +37,7 @@ export function Button({
   icon,
   disabled = false,
   busy = false,
+  expanded,
 }: ButtonProps) {
   const theme = colors[colorScheme];
   // The ref blocks a second tap that arrives before the render that disables the button.
@@ -65,7 +68,7 @@ export function Button({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      accessibilityState={{ busy: inProgress, disabled: blocked }}
+      accessibilityState={{ busy: inProgress, disabled: blocked, expanded }}
       disabled={blocked}
       onPress={press}
       style={({ pressed }) => [
