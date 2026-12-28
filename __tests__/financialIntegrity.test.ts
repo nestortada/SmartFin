@@ -127,6 +127,7 @@ test('repeated quick changes use persisted state, keep historical identity and n
   const f = await financialIntegrityFixture();
   try {
     const original = await f.save({ transactionDate: '2026-08-10T12:00:00.000Z' });
+    f.native.exec("UPDATE transactions SET credit_card_hint = 'Visa'"); // D-U16: only a written name chooses the card. Artificial: a debit expense stores none.
     await updateTransactionQuickly(f, original.transaction.id, { kind: 'paymentMethod', operationType: 'Crédito' });
     const first = await f.snapshot();
     await updateTransactionQuickly(f, original.transaction.id, { kind: 'paymentMethod', operationType: 'Crédito' });

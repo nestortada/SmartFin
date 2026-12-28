@@ -37,6 +37,7 @@ test.each([['with accounts', true], ['without any account', false]])('Â«AgregarÂ
 
 test('saving or closing the form goes back once; asked for in Movements, or with a card to create, it stays', async () => {
   const f = await financialIntegrityFixture({ managed: true });
+  f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES ('fun','Ocio','expense','Vida','#ffffff')`);
   const closed = jest.fn();
   const open = async (draft: TransactionsInitialDraft) => {
     let view!: ReactTestRenderer;
@@ -45,7 +46,7 @@ test('saving or closing the form goes back once; asked for in Movements, or with
         onForceRefresh={() => undefined} initialDraft={draft} />);
     });
     const form = () => view.root.findByType(AddTransactionModal).props;
-    return { form, fill: () => act(async () => { form().setNewAmount('3000'); form().setNewMerchant('Tienda'); }), end: () => act(async () => view.unmount()) };
+    return { form, fill: () => act(async () => { form().setNewAmount('3000'); form().setNewMerchant('Tienda'); form().setNewCategory('fun'); }), end: () => act(async () => view.unmount()) };
   };
   const saved = () => Number((f.native.prepare('SELECT count(*) AS n FROM transactions').all()[0] as { n: number }).n);
   const NEW = { accountId: '', action: 'create' } as const;
@@ -97,6 +98,7 @@ test.each(['rolled back', 'unconfirmed'])('a save that ends %s keeps the form op
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const f = await financialIntegrityFixture({ managed: true });
+  f.native.exec(`INSERT INTO categories (id,name,type,macro_category,color) VALUES ('fun','Ocio','expense','Vida','#ffffff')`);
   const guard = createWriteGuard();
   const { write } = guard;
   jest.spyOn(guard, 'write').mockImplementation(() => write(async () => {
@@ -110,8 +112,9 @@ test.each(['rolled back', 'unconfirmed'])('a save that ends %s keeps the form op
   });
   const form = () => view.root.findByType(AddTransactionModal).props;
   try {
-    await act(async () => { form().setNewAmount('3000'); form().setNewMerchant('Tienda'); });
+    await act(async () => { form().setNewAmount('3000'); form().setNewMerchant('Tienda'); form().setNewCategory('fun'); });
     await act(async () => form().onSave());
+    expect(guard.write).toHaveBeenCalledTimes(1);
     expect([form().visible, form().newAmount, closed.mock.calls.length]).toEqual([true, '3000', 0]);
     expect(alert).toHaveBeenCalledTimes(1);
   } finally {

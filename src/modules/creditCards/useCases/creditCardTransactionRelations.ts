@@ -170,6 +170,18 @@ export function findMatchingCreditCardAccount(
     .find(account => accountMatchesHint(account, creditCardHint, rawText));
 }
 
+/** Without accents or diaeresis; the tilde of «ñ» stays, because it is another letter. */
+function cardNameKey(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** The only active card with this name, ignoring case, accents and extra spaces; none when several share it. */
+export function findCreditCardByName(accounts: Account[], name?: string): Account | undefined {
+  const key = cardNameKey(name ?? '');
+  const [card, another] = key ? accounts.filter(account => isRealCreditCardAccount(account) && cardNameKey(account.name) === key) : [];
+  return another ? undefined : card;
+}
+
 export async function ensureUnclassifiedCreditCardAccount(
   accountRepository: AccountRepository,
   accounts?: Account[],
@@ -214,6 +226,11 @@ export async function ensureUnclassifiedCreditCardAccount(
   return account;
 }
 
+/**
+ * Card of a credit purchase: the chosen one, or the only active card with the written name (`creditCardHint`). Anything
+ * else waits on «Tarjeta por clasificar». `rawText` never chooses a card: it only names the pending one when no name was
+ * written.
+ */
 export async function resolveCreditCardTransactionTarget({
   accountRepository,
   accounts,
@@ -239,7 +256,7 @@ export async function resolveCreditCardTransactionTarget({
     };
   }
 
-  const matchedAccount = findMatchingCreditCardAccount(accounts, creditCardHint, rawText);
+  const matchedAccount = findCreditCardByName(accounts, creditCardHint);
   if (matchedAccount) {
     return {
       accountId: matchedAccount.id,

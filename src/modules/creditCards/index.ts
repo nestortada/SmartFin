@@ -12,6 +12,7 @@ export {
   associatePendingTransactionsForCreditCard,
   buildCreditCardsOverview,
   ensureUnclassifiedCreditCardAccount,
+  findCreditCardByName,
   findMatchingCreditCardAccount,
   getCardDebtStatements,
   getCreditCardsOverview,

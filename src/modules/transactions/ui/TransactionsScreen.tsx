@@ -17,7 +17,7 @@ import Toast from 'react-native-toast-message';
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, getManualTransactionFormOptions, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, proposeLastAccount, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
@@ -26,7 +26,7 @@ import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../sh
 import type { Transaction, TransactionType } from '../types';
 import { bogotaToday, FutureDateError, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
-import { createSqliteTransactionRepository } from '../repositories/sqliteTransactionRepository';
+import { createSqliteTransactionRepository, type AccountUse } from '../repositories/sqliteTransactionRepository';
 import { createSqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
 import { createSqliteCategoryRepository } from '../../categories/repositories/sqliteCategoryRepository';
 import {
@@ -202,10 +202,14 @@ export function TransactionsScreen({
     categoryChosen.current = chosen;
     categoryBeforeProposal.current = undefined;
   };
-  // Without the category that a rule proposes nor today's date: nobody typed them.
+  // D-U10: the last account used is proposed only while the person has not chosen one, or whether it is credit.
+  const accountChosen = useRef(false);
+  const [accountUses, setAccountUses] = useState<AccountUse[]>([]);
+  // Without the category that a rule proposes, the account that the app proposes nor today's date: nobody typed them.
   const movementHasDraft = useHasDraft(movementOpen, [
-    newAmount, newMerchant, newType, categoryChosen.current ? newCategory : '', newAccount, newTargetAccount, transferTaxCharged,
-    newCreditCardHint, newNotes, newOperationType, creditInstallmentCount, hasInterestFreeInstallments, interestFreeInstallmentCount,
+    newAmount, newMerchant, newType, categoryChosen.current ? newCategory : '',
+    editingTransaction || accountChosen.current ? [newAccount, newOperationType, newCreditCardHint] : undefined,
+    newTargetAccount, transferTaxCharged, newNotes, creditInstallmentCount, hasInterestFreeInstallments, interestFreeInstallmentCount,
     dateTouched ? [newDate, hasTime, newTime] : undefined,
   ]);
   const cardHasDraft = useHasDraft(creditCardFormVisible, creditCardFormState);
@@ -231,6 +235,35 @@ export function TransactionsScreen({
       .catch(ruleError => console.error('Error reading the merchant rule:', ruleError));
     return () => { current = false; };
   }, [addTxModalVisible, categories, database, editingTransaction, newCategory, newMerchant, newType]);
+
+  useEffect(() => {
+    if (!database) return undefined;
+    let current = true;
+    createSqliteTransactionRepository(database).getAccountUses()
+      .then(uses => { if (current) setAccountUses(uses); })
+      // Without them the form opens with the account it always had.
+      .catch(usesError => console.error('Error reading the last accounts used:', usesError));
+    return () => { current = false; };
+  }, [database, refreshKey]);
+
+  useEffect(() => {
+    if (!addTxModalVisible || editingTransaction || accountChosen.current) return;
+    const account = proposeLastAccount(accountUses, accounts, newType);
+    // A late answer must not leave a transfer with the same account on both sides.
+    if (!account || account.id === newTargetAccount) return;
+    // The three together: the account that is saved also depends on whether it is credit.
+    const isCard = account.type === 'creditCard';
+    setNewAccount(account.id);
+    setNewOperationType(isCard ? 'Crédito' : 'Débito');
+    setNewCreditCardHint(isCard ? account.name : '');
+  }, [accounts, accountUses, addTxModalVisible, editingTransaction, newTargetAccount, newType]);
+
+  // With a single category there is nothing to choose.
+  useEffect(() => {
+    if (!addTxModalVisible || editingTransaction || newCategory || (newType !== 'income' && newType !== 'expense')) return;
+    const [only, another] = categories.filter(category => categoryFitsMovement(category, newType));
+    if (only && !another) setNewCategory(only.id);
+  }, [addTxModalVisible, categories, editingTransaction, newCategory, newType]);
 
   const themeColors = getTransactionsThemeColors(activeTheme);
   const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
@@ -339,7 +372,7 @@ export function TransactionsScreen({
     setInterestFreeInstallmentCount('');
   };
 
-  const openNewMovement = useCallback((openAccounts: Account[], openCategories: Category[]) => {
+  const openNewMovement = useCallback((openAccounts: Account[]) => {
     setEditingTransaction(null);
     setNewAmount('');
     setNewMerchant('');
@@ -350,11 +383,10 @@ export function TransactionsScreen({
     setNewCreditCardHint('');
     setNewNotes('');
     resetCategoryProposal(false);
+    accountChosen.current = false;
     setNewType('expense');
     setNewOperationType('Débito');
     resetInstallmentForm();
-    // prefill default category/account if available
-    if (openCategories[0]) setNewCategory(openCategories[0].id);
     const defaultDebitAccount = openAccounts.find(
       account =>
         account.status === 'active' && isSelectableDebitAccount(account),
@@ -369,7 +401,7 @@ export function TransactionsScreen({
       // A second tap that arrives with the form already open must not empty it.
       if (!formOpen.current) {
         returnsOnClose.current = !initialDraft.stay;
-        openNewMovement(accounts, categories);
+        openNewMovement(accounts);
       }
       onInitialDraftConsumed?.();
       return;
@@ -387,6 +419,7 @@ export function TransactionsScreen({
       setNewMerchant(initialDraft.merchantName ?? '');
       setNewCategory(initialDraft.categoryId ?? '');
       resetCategoryProposal(Boolean(initialDraft.categoryId));
+      accountChosen.current = true;
       setNewAccount(account?.id ?? '');
       setNewTargetAccount('');
       setNewOperationType(account?.type === 'creditCard' ? 'Crédito' : 'Débito');
@@ -426,6 +459,7 @@ export function TransactionsScreen({
     );
     setNewCategory('');
     resetCategoryProposal(false);
+    accountChosen.current = true;
     setNewCreditCardHint('');
     setNewNotes('');
     setNewOperationType('Débito');
@@ -448,7 +482,7 @@ export function TransactionsScreen({
 
     setAddTxModalVisible(true);
     onInitialDraftConsumed?.();
-  }, [accounts, catalogLoaded, categories, initialDraft, onInitialDraftConsumed, openNewMovement, setSelectedAccount]);
+  }, [accounts, catalogLoaded, initialDraft, onInitialDraftConsumed, openNewMovement, setSelectedAccount]);
 
   const openInstallmentEditor = async (tx: Transaction) => {
     const installmentDetails = await readFormOptions(tx);
@@ -692,6 +726,7 @@ export function TransactionsScreen({
       }), database);
       confirmed = true;
       creditCardSubmission.current = 'confirmed';
+      accountChosen.current = true;
       setNewOperationType('Crédito');
       setNewAccount(savedAccount.id);
       setNewCreditCardHint(savedAccount.name);
@@ -759,6 +794,10 @@ export function TransactionsScreen({
         ? editingTransaction.amount : parseAmountInput(newAmount);
       if (!cleanAmount) {
         Alert.alert('Error', hasTooManyCopDecimals(newAmount) ? TOO_MANY_DECIMALS_MESSAGE : 'Monto inválido.');
+        return;
+      }
+      if (!editingTransaction && (newType === 'expense' || newType === 'income') && !newCategory) {
+        Alert.alert('Falta la categoría', `Elige una categoría para guardar el ${newType === 'income' ? 'ingreso' : 'gasto'}.`);
         return;
       }
 
@@ -1049,17 +1088,17 @@ export function TransactionsScreen({
         newMerchant={newMerchant}
         setNewMerchant={setNewMerchant}
         newType={newType}
-        setNewType={setNewType}
+        setNewType={value => { accountChosen.current = false; setNewType(value); }}
         newCategory={newCategory}
         setNewCategory={value => { resetCategoryProposal(value !== ''); setNewCategory(value); }}
         newAccount={newAccount}
-        setNewAccount={setNewAccount}
+        setNewAccount={value => { accountChosen.current = true; setNewAccount(value); }}
         newTargetAccount={newTargetAccount}
         setNewTargetAccount={setNewTargetAccount}
         transferTaxCharged={transferTaxCharged}
         setTransferTaxCharged={setTransferTaxCharged}
         newCreditCardHint={newCreditCardHint}
-        setNewCreditCardHint={setNewCreditCardHint}
+        setNewCreditCardHint={value => { accountChosen.current = true; setNewCreditCardHint(value); }}
         newNotes={newNotes}
         newDate={newDate}
         setNewDate={value => { setNewDate(value); setDateTouched(true); }}
@@ -1069,7 +1108,7 @@ export function TransactionsScreen({
         setHasTime={value => { setHasTime(value); setDateTouched(true); }}
         setNewNotes={setNewNotes}
         newOperationType={newOperationType}
-        setNewOperationType={setNewOperationType}
+        setNewOperationType={value => { accountChosen.current = true; setNewOperationType(value); }}
         creditInstallmentCount={creditInstallmentCount}
         setCreditInstallmentCount={setCreditInstallmentCount}
         hasInterestFreeInstallments={hasInterestFreeInstallments}

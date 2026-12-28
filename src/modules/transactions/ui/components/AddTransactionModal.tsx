@@ -194,14 +194,16 @@ export function AddTransactionModal({
   const amountLineHeight = isCompactPhone ? 38 : 48;
 
   const selectType = (type: TransactionType) => {
-    setNewType(type);
+    // The type already marked: nothing changes, so what the person chose stays.
+    if (type === newType) return;
+    // Only an expense can be credit.
+    if (type !== 'expense') setNewOperationType('Débito');
     setNewCategory('');
     setNewAccount('');
     setNewTargetAccount('');
     setNewCreditCardHint('');
-    if (type === 'internalTransfer') {
-      setNewOperationType('Débito');
-    }
+    // Last: with the type, the screen forgets what was chosen for the previous one and proposes again.
+    setNewType(type);
     setCategoryPickerOpen(false);
     setAccountPickerOpen(false);
   };
@@ -376,7 +378,7 @@ export function AddTransactionModal({
                 onPress={() => setCategoryPickerOpen(current => !current)}
                 palette={themeColors}
                 subtitle={visibleCategories.length === 0 ? 'Crea una categoria local' : undefined}
-                title={selectedCategory?.name ?? 'Otro'}
+                title={selectedCategory?.name ?? (mode === 'edit' || isCardPayment ? 'Otro' : 'Elige una categoría')}
               />
             ) : null}
             {!isTransfer && categoryPickerOpen ? (
@@ -608,7 +610,11 @@ export function AddTransactionModal({
                     <CreateCreditCardButton onPress={openCreditCardForm} palette={themeColors} />
                     <CreateInline
                       buttonLabel="Usar pendiente"
-                      onChangeText={setNewCreditCardHint}
+                      onChangeText={name => {
+                        // Another card: the chosen one no longer pays, also without «Usar pendiente».
+                        setNewAccount('');
+                        setNewCreditCardHint(name);
+                      }}
                       onSubmit={() => {
                         setNewAccount('');
                         setAccountPickerOpen(false);
@@ -827,11 +833,11 @@ function PickerField({
     <Pressable onPress={onPress}>
       <GlassCard palette={palette}>
         <View style={styles.pickerRow}>
-          <View style={styles.rowHeader}>
+          <View style={[styles.rowHeader, styles.fieldContent]}>
             <IconBubble label={icon} palette={palette} />
-            <View>
+            <View style={styles.fieldContent}>
               <Text style={[styles.fieldLabel, { color: palette.muted }]}>{label}</Text>
-              <Text numberOfLines={1} style={[styles.fieldValue, { color: palette.text }]}>{title}</Text>
+              <Text numberOfLines={2} style={[styles.fieldValue, { color: palette.text }]}>{title}</Text>
               {subtitle ? <Text style={[styles.fieldSubtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
             </View>
           </View>

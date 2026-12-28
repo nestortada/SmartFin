@@ -361,6 +361,7 @@ describe('integration paths', () => {
     const f = await financialIntegrityFixture({ managed: true });
     try {
       await f.save({ amount: 36224.28 });
+      f.native.exec("UPDATE transactions SET credit_card_hint = 'Visa'"); // D-U16: only a written name chooses the card. Artificial: a debit expense stores none.
       const tx = (await f.transactionRepository.getTransactions())[0]!;
       await updateTransactionQuickly(f, tx.id, { kind: 'paymentMethod', operationType: 'Crédito' });
       let s = await f.snapshot();

@@ -212,6 +212,7 @@ test('repeated quick changes and deletion preserve impacts and installment progr
   const f = await financialIntegrityFixture({ managed: true });
   try {
     const tx = await f.save();
+    f.native.exec("UPDATE transactions SET credit_card_hint = 'Visa'"); // D-U16: only a written name chooses the card. Artificial: a debit expense stores none.
     await Promise.all([1, 2].map(() => updateTransactionQuickly(f, tx.transaction.id, { kind: 'paymentMethod', operationType: 'Crédito' })));
     expect(await f.snapshot()).toMatchObject({ balances: { bank: 1000000 }, debt: 250000, expense: 250000 });
     await Promise.all([1, 2].map(() => updateTransactionQuickly(f, tx.transaction.id, { kind: 'paymentMethod', operationType: 'Débito' })));
