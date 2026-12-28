@@ -14,6 +14,7 @@ export {
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME,
   associatePendingTransactionsForCreditCard,
   ensureUnclassifiedCreditCardAccount,
+  findCreditCardByName,
   findMatchingCreditCardAccount,
   isPaymentSourceAccount,
   reconcileCreditCardTransactions,

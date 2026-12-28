@@ -73,13 +73,15 @@ async function updateTransactionQuicklyInScope(
   const interestFreeCount = purchase ? Number(/Sin intereses:\s*(\d+)\s*$/i.exec(transaction.notes ?? '')?.[1] ?? 0) : 0;
   const notes = transaction.notes?.replace(/^(Débito|Crédito)\s*•\s*/, '');
   return saveManualTransaction({
-    ...dependencies, accounts, accountId: isCredit ? transaction.accountId : debitAccount?.id,
+    // A debit account never pays a credit purchase: without a card, the purchase waits to be classified.
+    ...dependencies, accounts, accountId: !isCredit ? debitAccount?.id
+      : currentAccount && isSelectableDebitAccount(currentAccount) ? undefined : transaction.accountId,
     editingTransaction: transaction, amount: transaction.amount,
     categoryId: transaction.categoryId, subcategoryId: transaction.subcategoryId,
     merchantName: transaction.merchantName ?? transaction.description,
     // A purchase without a plan keeps its text, which still fills the form.
     notes: isCredit && !purchase ? notes : notes?.replace(INSTALLMENT_NOTE, ''),
-    creditCardHint: transaction.creditCardHint || transaction.merchantName || transaction.description,
+    creditCardHint: transaction.creditCardHint,
     operationType: change.operationType, transactionType: transaction.type,
     hasInterestFreeInstallments: interestFreeCount > 0,
     installmentCountInput: String(installmentCount), interestFreeInstallmentCountInput: String(interestFreeCount),

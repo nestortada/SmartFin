@@ -565,12 +565,16 @@ async function saveManualTransactionInScope(
   if (isCreditCardExpense) {
     await requireInstallmentTermsWithinCents({ creditCardRepository, previousTransaction: editingTransaction, amount, installmentCount });
   }
+  // An edit that does not touch the name of a pending purchase never moves it to a card, even if one has that name.
+  const writtenCardName = creditCardHint?.trim();
+  const staysPending = editingTransaction?.paymentMethod === 'credit' && editingTransaction.accountId === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID
+    && (!accountId || accountId === editingTransaction.accountId) && writtenCardName === editingTransaction.creditCardHint?.trim();
   const creditCardTarget = await resolveCreditCardTransactionTarget({
     accountRepository,
     accounts,
-    creditCardHint: creditCardHint?.trim() || selectedAccount?.name || merchantName,
+    creditCardHint: staysPending ? undefined : writtenCardName,
     isCreditTransaction: isCreditCardExpense,
-    rawText: `${merchantName} ${notes ?? ''}`,
+    rawText: writtenCardName || selectedAccount?.name || merchantName,
     selectedAccountId: accountId,
   });
   const targetAccountId = transactionType === 'internalTransfer'

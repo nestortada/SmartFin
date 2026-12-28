@@ -29,6 +29,7 @@ import {
 import {
   closeCreditCardWithReconciliation,
   createSqliteCreditCardRepository,
+  findCreditCardByName,
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
 } from '../../creditCards';
@@ -298,10 +299,11 @@ async function executeAction(
     transactionType,
     transferTaxCharged: action.fields.transferTaxCharged ?? undefined,
   });
-  // Its hint or text may match a real card: that adds debt, so it takes an explicit choice. The throw rolls the plan back.
-  if (unclassifiedPurchase && result.transaction.accountId !== accountId) {
-    const card = accounts.find(account => account.id === result.transaction.accountId)?.name;
-    throw new Error(`Esta compra coincide con la tarjeta «${card}». Elige esa tarjeta en la cuenta del borrador, o edítala desde Movimientos.`);
+  // Its pending name is the one of a real card: choosing it adds debt, so it takes an explicit choice. The throw rolls
+  // the plan back.
+  const namedCard = unclassifiedPurchase ? findCreditCardByName(accounts, existing?.creditCardHint) : undefined;
+  if (namedCard) {
+    throw new Error(`Esta compra coincide con la tarjeta «${namedCard.name}». Elige esa tarjeta en la cuenta del borrador, o edítala desde Movimientos.`);
   }
   if (action.clientRef) references.set(action.clientRef, result.transaction.id);
   return `${existing ? 'Movimiento actualizado' : 'Movimiento creado'}: ${result.transaction.description}`;
