@@ -92,8 +92,14 @@ function render(element: React.ReactElement): ReactTestRenderer {
   act(() => { view = create(element); });
   return view;
 }
-function check(element: React.ReactElement, screen: string, required: string[], skip?: string[], prepare?: (root: ReactTestInstance) => void) {
-  const view = render(element);
+/** A form in a `BottomSheet` opens only when the system has said whether to reduce motion. */
+async function renderSheet(element: React.ReactElement): Promise<ReactTestRenderer> {
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(element); });
+  return view;
+}
+function check(element: React.ReactElement, screen: string, required: string[], skip?: string[], prepare?: (root: ReactTestInstance) => void,
+  view = render(element)) {
   try {
     if (prepare) act(() => prepare(view.root));
     return belowMinimum(view.root, screen, required, skip);
@@ -129,18 +135,19 @@ describe.each(THEMES)('%s theme', theme => {
   }; // the names each case requires prove that its pickers opened
 
   test.each([
-    ['debit expense', { newType: 'expense' }, ['Gasto', 'Débito', 'Crédito', 'Crear categoria', 'Crear banco', 'Guardar Gasto']],
+    ['debit expense', { newType: 'expense' }, ['Gasto', 'Débito', 'Crédito', 'Crear categoria', 'Crear banco', 'Guardar gasto']],
     ['card purchase with interest-free installments', { newType: 'expense', newOperationType: 'Crédito', newAccount: 'card', hasInterestFreeInstallments: true, interestFreeInstallmentCount: '2' },
-      ['Crédito', '36', '3', '2', 'Crear tarjeta', 'Guardar Gasto']],
-    ['income', { newType: 'income' }, ['Ingreso', 'Crear categoria', 'Crear banco', 'Venta', 'Guardar Ingreso']],
-    ['transfer', { newType: 'internalTransfer' }, ['Transferir', 'Crear banco', 'Guardar Transferencia']],
-  ])('movement form: %s', (_name, values, required) => {
-    expect(check(<AddTransactionModal {...addProps(values)} />, colors.background, required, undefined, openPickers)).toEqual([]);
+      ['Crédito', '36', '3', '2', 'Crear tarjeta', 'Guardar gasto']],
+    ['income', { newType: 'income' }, ['Ingreso', 'Crear categoria', 'Crear banco', 'Venta', 'Guardar ingreso']],
+    ['transfer', { newType: 'internalTransfer' }, ['Transferir', 'Crear banco', 'Guardar transferencia']],
+  ])('movement form: %s', async (_name, values, required) => {
+    const form = <AddTransactionModal {...addProps(values)} />;
+    expect(check(form, colors.background, required, undefined, openPickers, await renderSheet(form))).toEqual([]);
   });
 
   test.each([['4x1000', false], ['4x1000', true], ['interest-free', false], ['interest-free', true]])(
-    'movement form: the %s switch (on: %p) shows where its knob is', (name, on) => {
-    const view = render(<AddTransactionModal {...addProps(name === '4x1000' ? { newType: 'internalTransfer', transferTaxCharged: on }
+    'movement form: the %s switch (on: %p) shows where its knob is', async (name, on) => {
+    const view = await renderSheet(<AddTransactionModal {...addProps(name === '4x1000' ? { newType: 'internalTransfer', transferTaxCharged: on }
       : { newOperationType: 'Crédito', newAccount: 'card', hasInterestFreeInstallments: on })} />);
     try {
       act(() => openPickers(view.root));

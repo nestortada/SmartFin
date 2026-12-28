@@ -392,7 +392,7 @@ describe('the transaction form (render)', () => {
     id, name: id === UNCLASSIFIED ? 'Tarjeta por clasificar' : id, type: 'bankAccount', status: 'active', currency: 'COP',
     balance: { amount: 0, currency: 'COP' }, createdAt: '2026-01-01', updatedAt: '2026-01-01',
   }));
-  function renderModal(newType: 'expense' | 'income' | 'internalTransfer') {
+  async function renderModal(newType: 'expense' | 'income' | 'internalTransfer') {
     const values: Record<string, unknown> = { visible: true, isDark: true, themeColors: getTransactionsThemeColors('dark'),
       categories: [], accounts: ACCOUNTS, newType, newOperationType: 'Débito', newAccount: 'bank', newTargetAccount: '',
       newAmount: '', newMerchant: '', newCategory: '', newCreditCardHint: '', newNotes: '', newDate: '2026-10-11', newTime: '',
@@ -406,7 +406,7 @@ describe('the transaction form (render)', () => {
     const props = { ...values, ...Object.fromEntries(callbacks.map(name => [name, jest.fn()])) } as
       React.ComponentProps<typeof AddTransactionModal>;
     let view!: ReactTestRenderer;
-    act(() => { view = create(<AddTransactionModal {...props} />); });
+    await act(async () => { view = create(<AddTransactionModal {...props} />); });
     return view;
   }
   const options = (root: ReactTestInstance) => root.findAll(node => typeof node.type === 'function' &&
@@ -416,16 +416,16 @@ describe('the transaction form (render)', () => {
       .find(node => typeof node.props.onPress === 'function')!.props.onPress();
   });
 
-  test.each(['expense', 'income'] as const)('a debit %s offers the debit accounts but not «Tarjeta por clasificar»', newType => {
-    const view = renderModal(newType);
+  test.each(['expense', 'income'] as const)('a debit %s offers the debit accounts but not «Tarjeta por clasificar»', async newType => {
+    const view = await renderModal(newType);
     try {
       openSource(view.root);
       expect(options(view.root)).toEqual(['bank', 'target']);
     } finally { act(() => view.unmount()); }
   });
 
-  test('a transfer offers neither as source nor as target «Tarjeta por clasificar»', () => {
-    const view = renderModal('internalTransfer');
+  test('a transfer offers neither as source nor as target «Tarjeta por clasificar»', async () => {
+    const view = await renderModal('internalTransfer');
     try {
       // Target panel only (the source is 'bank').
       expect(options(view.root)).toEqual(['target']);
