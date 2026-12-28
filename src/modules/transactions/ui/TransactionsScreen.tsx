@@ -35,9 +35,12 @@ import {
   type MissingCreditCardAlert,
 } from '../../creditCards/repositories';
 import {
+  closeSettledCardNotices,
+  readMissingCardNotice,
   saveCreditCardWithAssociations,
 } from '../../creditCards/useCases';
 import { CreditCardFormModal } from '../../creditCards/ui/components/CreditCardFormModal';
+import { PendingPurchasesSheet, type PendingPurchasesRequest } from '../../creditCards/ui/components/PendingPurchasesSheet';
 import {
   EMPTY_FORM_STATE,
   type CreditCardFormState,
@@ -122,7 +125,6 @@ export function TransactionsScreen({
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [addTxModalVisible, setAddTxModalVisible] = useState(false);
   const formOpen = useRef(false);
-  formOpen.current = addTxModalVisible;
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [missingCardAlerts, setMissingCardAlerts] = useState<MissingCreditCardAlert[]>([]);
 
@@ -148,6 +150,7 @@ export function TransactionsScreen({
   const [creditCardFormState, setCreditCardFormState] = useState<CreditCardFormState>(EMPTY_FORM_STATE);
   const [creditCardFormVisible, setCreditCardFormVisible] = useState(false);
   const [creditCardFormReturnsToTransaction, setCreditCardFormReturnsToTransaction] = useState(true);
+  const [toConfirm, setToConfirm] = useState<PendingPurchasesRequest & { returnsToTransaction: boolean }>();
   const [pendingNotificationCardName, setPendingNotificationCardName] = useState<string>();
   const [savingCreditCard, setSavingCreditCard] = useState(false);
   const creditCardSubmission = useRef<'idle' | 'running' | 'confirmed' | 'unknown'>('idle');
@@ -155,7 +158,9 @@ export function TransactionsScreen({
   const [selectedTxForOpType, setSelectedTxForOpType] = useState<Transaction | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   // Creating a card hides the movement form for a while; the movement is still being written.
-  const movementOpen = addTxModalVisible || (creditCardFormVisible && creditCardFormReturnsToTransaction);
+  const movementOpen = addTxModalVisible || (creditCardFormVisible && creditCardFormReturnsToTransaction)
+    || Boolean(toConfirm?.returnsToTransaction);
+  formOpen.current = movementOpen;
   useEffect(() => {
     if (movementOpen && !editingTransaction) {
       setNewDate(bogotaToday()); setNewTime(''); setHasTime(false); setDateTouched(false);
@@ -295,7 +300,7 @@ export function TransactionsScreen({
         Toast.show({
           type: 'info',
           text1: 'Tarjeta pendiente',
-          text2: 'Crea la tarjeta de credito correspondiente desde notificaciones.',
+          text2: 'Revisa su aviso en notificaciones.',
         });
       }
     } catch (err) {
@@ -680,6 +685,38 @@ export function TransactionsScreen({
     setNotificationsVisible(true);
   };
 
+  const openMissingCardAlert = async (alert: MissingCreditCardAlert) => {
+    if (!database) return;
+    try {
+      const { cards: [card, another], purchases } = await readMissingCardNotice({
+        name: alert.creditCardName,
+        accountRepository: createSqliteAccountRepository(database),
+        transactionRepository: createSqliteTransactionRepository(database),
+      });
+      if (!card) {
+        openCreditCardFormFromAlert(alert);
+      } else if (purchases.length === 0) {
+        await guard.write(() => closeSettledCardNotices(createSqliteCreditCardRepository(database)), database);
+        await loadMissingCardAlerts();
+        Toast.show({ type: 'info', text1: 'Aviso cerrado', text2: 'Ya no hay compras pendientes con ese nombre.' });
+      } else if (another) {
+        Alert.alert('Hay varias tarjetas con ese nombre', `Abre el movimiento y elige cuál «${card.name}» lo pagó.`);
+      } else {
+        // The card already exists: creating it again would leave two with the same name.
+        setNotificationsVisible(false);
+        setToConfirm({ card, purchases, fromNotice: true, returnsToTransaction: false });
+      }
+    } catch (noticeError) {
+      console.error('Error opening the pending card notice:', noticeError);
+      Alert.alert('SmartFin', noticeError instanceof SQLiteCommandFailure ? noticeError.message : 'No se pudieron leer las compras pendientes.');
+    }
+  };
+
+  const closePendingPurchases = () => {
+    if (toConfirm?.returnsToTransaction) setAddTxModalVisible(true);
+    setToConfirm(undefined);
+  };
+
   const openCreditCardFormFromAlert = (alert: MissingCreditCardAlert) => {
     setCreditCardFormState({
       ...EMPTY_FORM_STATE,
@@ -720,7 +757,7 @@ export function TransactionsScreen({
     setSavingCreditCard(true);
     let confirmed = false;
     try {
-      const { account: savedAccount, associatedCount } = await guard.write(() => saveCreditCardWithAssociations({
+      const { account: savedAccount, associatedCount, similarPurchases } = await guard.write(() => saveCreditCardWithAssociations({
         repository: createSqliteCreditCardRepository(database), input,
         pendingAlertName: pendingNotificationCardName,
       }), database);
@@ -731,7 +768,9 @@ export function TransactionsScreen({
       setNewAccount(savedAccount.id);
       setNewCreditCardHint(savedAccount.name);
       setCreditCardFormVisible(false);
-      if (creditCardFormReturnsToTransaction) setAddTxModalVisible(true);
+      if (similarPurchases.length > 0) {
+        setToConfirm({ card: savedAccount, purchases: similarPurchases, returnsToTransaction: creditCardFormReturnsToTransaction });
+      } else if (creditCardFormReturnsToTransaction) setAddTxModalVisible(true);
       setPendingNotificationCardName(undefined);
       setCreditCardFormState(EMPTY_FORM_STATE);
       onForceRefresh();
@@ -741,7 +780,7 @@ export function TransactionsScreen({
           text1: 'Movimientos asociados',
           text2: `${associatedCount} movimiento${associatedCount === 1 ? '' : 's'} pendiente${associatedCount === 1 ? '' : 's'} se vinculó a la tarjeta.`,
         });
-      } else if (pendingNotificationCardName) {
+      } else if (pendingNotificationCardName && similarPurchases.length === 0) {
         Toast.show({
           type: 'success',
           text1: 'Tarjeta creada',
@@ -861,7 +900,7 @@ export function TransactionsScreen({
           Toast.show({
             type: 'info',
             text1: 'Tarjeta pendiente',
-            text2: 'Crea la tarjeta de credito correspondiente para asociar este movimiento.',
+            text2: 'Revisa su aviso en notificaciones.',
           });
         }
       }
@@ -1137,6 +1176,21 @@ export function TransactionsScreen({
         visible={creditCardFormVisible}
       />
 
+      {toConfirm ? (
+        <PendingPurchasesSheet
+          colorScheme={activeTheme}
+          database={database}
+          onAssigned={count => {
+            closePendingPurchases();
+            onForceRefresh();
+            loadMissingCardAlerts().catch(noticeError => console.error('Error reading the card notices:', noticeError));
+            Toast.show({ type: 'success', text1: 'Compras asociadas', text2: `${count} en «${toConfirm.card.name}».` });
+          }}
+          onClose={closePendingPurchases}
+          request={toConfirm}
+        />
+      ) : null}
+
       <Modal
         animationType="fade"
         onRequestClose={() => setNotificationsVisible(false)}
@@ -1154,14 +1208,14 @@ export function TransactionsScreen({
             </View>
             {missingCardAlerts.length === 0 ? (
               <Text style={[styles.notificationEmpty, { color: themeColors.muted }]}>
-                No hay tarjetas pendientes por crear.
+                No hay compras con tarjeta pendiente.
               </Text>
             ) : (
               missingCardAlerts.map(alert => (
                 <Pressable
                   key={alert.id}
                   disabled={savingCreditCard}
-                  onPress={() => openCreditCardFormFromAlert(alert)}
+                  onPress={() => openMissingCardAlert(alert)}
                   style={[styles.notificationCard, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
                   <View style={styles.notificationIcon}>
                     <Text style={[styles.notificationIconText, { color: themeColors.primary }]}>TC</Text>
@@ -1171,7 +1225,7 @@ export function TransactionsScreen({
                       {alert.creditCardName}
                     </Text>
                     <Text style={[styles.notificationCardBody, { color: themeColors.muted }]}>
-                      Toca para abrir el formulario de tarjeta con estos datos.
+                      Se registraron compras con este nombre sin tarjeta. Toca para revisarlas o crear su tarjeta. Si ya la tienes con otro nombre, edita el movimiento y elígela.
                     </Text>
                   </View>
                 </Pressable>

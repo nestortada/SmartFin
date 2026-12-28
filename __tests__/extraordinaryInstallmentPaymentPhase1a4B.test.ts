@@ -672,7 +672,7 @@ describe('scenario J: the original purchase movement under an active allocation'
     const f = await fixture();
     try {
       const pending = await f.save({ accountId: 'bank', operationType: 'Crédito', installmentCountInput: '3', amount: 300000,
-        merchantName: 'Compra sin tarjeta', creditCardHint: 'Amex 9999' });
+        merchantName: 'Compra sin tarjeta', creditCardHint: 'Amex' });
       const purchaseRow = rows(f, 'SELECT id, account_id FROM installment_purchases')[0]!;
       expect(purchaseRow.account_id).toBe('account-credit-card-unclassified');
       f.native.exec(`INSERT INTO transactions (id,account_id,amount,currency,date,description,type,direction,status,target_account_id,payment_method,created_at,updated_at)

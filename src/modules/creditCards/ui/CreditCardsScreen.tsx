@@ -47,6 +47,7 @@ import {
   CreditCardPaymentModal,
 } from './components/CreditCardPayment';
 import { CreditCardStatementCard } from './components/CreditCardStatementCard';
+import { PendingPurchasesSheet, type PendingPurchasesRequest } from './components/PendingPurchasesSheet';
 import {
   CreditCardsEmptyState,
   CreditCardsErrorState,
@@ -92,6 +93,7 @@ export function CreditCardsScreen({
   const formMonthlyRate = useRef<number | null | undefined>(undefined);
   const [formState, setFormState] = useState<CreditCardFormState>(EMPTY_FORM_STATE);
   const [isFormVisible, setIsFormVisible] = useState(false);
+  const [toConfirm, setToConfirm] = useState<PendingPurchasesRequest>();
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState('');
@@ -187,7 +189,7 @@ export function CreditCardsScreen({
     let confirmed = false;
     try {
       const repository = createSqliteCreditCardRepository(database);
-      const { account: savedAccount, associatedCount } = await guard.write(() => saveCreditCardWithAssociations({
+      const { account: savedAccount, associatedCount, similarPurchases } = await guard.write(() => saveCreditCardWithAssociations({
         repository, input, existingAccount: formAccount.current, expectedMonthlyInterestRate: formMonthlyRate.current,
       }), database);
       confirmed = true;
@@ -195,6 +197,7 @@ export function CreditCardsScreen({
       setSelectedCardId(savedAccount.id);
       refreshCards();
       setIsFormVisible(false);
+      if (similarPurchases.length > 0) setToConfirm({ card: savedAccount, purchases: similarPurchases });
       if (associatedCount > 0) {
         Toast.show({
           type: 'success',
@@ -479,6 +482,19 @@ export function CreditCardsScreen({
         selectedAccountId={paymentSourceAccountId}
         visible={paymentModalVisible}
       />
+      {toConfirm ? (
+        <PendingPurchasesSheet
+          colorScheme={activeTheme}
+          database={database}
+          onAssigned={count => {
+            setToConfirm(undefined);
+            refreshCards();
+            Toast.show({ type: 'success', text1: 'Compras asociadas', text2: `${count} en «${toConfirm.card.name}».` });
+          }}
+          onClose={() => setToConfirm(undefined)}
+          request={toConfirm}
+        />
+      ) : null}
     </View>
   );
 }

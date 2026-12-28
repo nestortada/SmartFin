@@ -175,10 +175,15 @@ function cardNameKey(name: string): string {
   return name.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+/** Two names of a card that only differ in case, accents or extra spaces. An empty one equals none. */
+export function isSameCardName(a?: string, b?: string): boolean {
+  const key = cardNameKey(a ?? '');
+  return key !== '' && key === cardNameKey(b ?? '');
+}
+
 /** The only active card with this name, ignoring case, accents and extra spaces; none when several share it. */
 export function findCreditCardByName(accounts: Account[], name?: string): Account | undefined {
-  const key = cardNameKey(name ?? '');
-  const [card, another] = key ? accounts.filter(account => isRealCreditCardAccount(account) && cardNameKey(account.name) === key) : [];
+  const [card, another] = accounts.filter(account => isRealCreditCardAccount(account) && isSameCardName(account.name, name));
   return another ? undefined : card;
 }
 
@@ -421,7 +426,38 @@ type AssociatePendingTransactionsParams = {
   accountRepository: AccountRepository;
   creditCardRepository: CreditCardRepository;
   transactionRepository: TransactionRepository;
+  /** The pending purchases the person confirmed for this card. Without it, only the ones with its exact written name. */
+  transactionIds?: string[];
 };
+
+/**
+ * Pending purchases that may belong to the card (D-U17). `named`: its exact name was written and no other active card has
+ * it. `similar`: any other match, which only the person can confirm; also a name equal to the merchant, because that is
+ * what a purchase without a written name stores.
+ */
+export async function readPendingPurchasesForCard({ account, accountRepository, transactionRepository }: Pick<
+  AssociatePendingTransactionsParams, 'account' | 'accountRepository' | 'transactionRepository'>) {
+  const accounts = await accountRepository.getAccounts();
+  const named: Transaction[] = [];
+  const similar: Transaction[] = [];
+  for (const transaction of await readUnclassifiedCreditTransactions(transactionRepository, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID)) {
+    if (transaction.accountId !== UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID || transaction.paymentMethod !== 'credit') continue;
+    const { creditCardHint: hint, merchantName, notes, status } = transaction;
+    if (findCreditCardByName(accounts, hint)?.id === account.id && !isSameCardName(hint, merchantName)) named.push(transaction);
+    else if (status !== 'cancelled' && (isSameCardName(hint, account.name) || accountMatchesHint(account, hint, notes))) similar.push(transaction);
+  }
+  return { named, similar };
+}
+
+/** What a «Tarjeta pendiente» notice is about: the active cards with its name and the purchases that wait with it. */
+export async function readMissingCardNotice({ name, accountRepository, transactionRepository }: {
+  name: string } & Pick<AssociatePendingTransactionsParams, 'accountRepository' | 'transactionRepository'>) {
+  const waiting = await readUnclassifiedCreditTransactions(transactionRepository, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID);
+  return {
+    cards: (await accountRepository.getAccounts()).filter(card => isRealCreditCardAccount(card) && isSameCardName(card.name, name)),
+    purchases: waiting.filter(purchase => purchase.status !== 'cancelled' && isSameCardName(purchase.creditCardHint, name)),
+  };
+}
 
 export async function associatePendingTransactionsForCreditCard(params: AssociatePendingTransactionsParams): Promise<number> {
   const intention = { ...params, account: { ...params.account } };
@@ -430,7 +466,7 @@ export async function associatePendingTransactionsForCreditCard(params: Associat
     if (!current || !isRealCreditCardAccount(current)) {
       throw new Error('Selecciona una tarjeta de credito activa para asociar los movimientos.');
     }
-    return associatePendingTransactionsInScope({ ...dependencies, account: current });
+    return associatePendingTransactionsInScope({ ...dependencies, account: current, transactionIds: intention.transactionIds });
   });
 }
 
@@ -439,15 +475,16 @@ async function associatePendingTransactionsInScope({
   accountRepository,
   creditCardRepository,
   transactionRepository,
+  transactionIds,
 }: AssociatePendingTransactionsParams): Promise<number> {
-  const transactions = await readUnclassifiedCreditTransactions(transactionRepository, UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID);
   const now = new Date().toISOString();
-  const pendingTransactions = transactions.filter(
-    transaction =>
-      transaction.accountId === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID &&
-      transaction.paymentMethod === 'credit' &&
-      accountMatchesHint(account, transaction.creditCardHint, transaction.notes),
-  );
+  const { named, similar } = await readPendingPurchasesForCard({ account, accountRepository, transactionRepository });
+  const confirmed = transactionIds && new Set(transactionIds);
+  const pendingTransactions = confirmed ? [...named, ...similar].filter(transaction => confirmed.has(transaction.id)) : named;
+  // All or none: the list the person saw is no longer the stored one.
+  if (confirmed && pendingTransactions.length !== confirmed.size) {
+    throw new Error('Alguna de estas compras ya no está pendiente. No se asoció ninguna: cierra la lista y revisa los movimientos.');
+  }
 
   if (pendingTransactions.length === 0) {
     return 0;
