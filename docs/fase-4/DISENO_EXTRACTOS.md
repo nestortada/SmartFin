@@ -259,10 +259,24 @@ mediana (mín.–máx.) de 3 o 4 arranques en frío.
 - **Cambio:** `readCardDebtInBlocks` trae movimientos y planes en bloques de texto, solo con los campos que usa el cálculo. No cambia el
   esquema ni las consultas de la conciliación y del cierre. Si un importe no es exacto al centavo, un ID contiene un separador o hay más de
   300 tarjetas, Inicio usa la lectura completa: mismas cifras, con el tiempo anterior más el del intento.
-- **Excepción aceptada (D-U15):** unos 360 ms con 10.000 movimientos en una tarjeta. Quedan unos 156 ms de cálculo, en los que la app puede
-  tardar ese tiempo en responder a un toque.
-- **Sin repetir con la lectura en bloques:** dos tarjetas, 36 cuotas y 100.000 movimientos. Con la completa fueron 885, 926 y 15.174 ms.
-- Las cifras en bloques son del prototipo, con las mismas consultas. La medición se detuvo en la cuarta de ocho rondas.
+- **Toques:** quedan unos 156 ms de cálculo con 10.000 movimientos, en los que la app puede tardar ese tiempo en responder.
+- Las cifras de esta tabla son del prototipo, con las mismas consultas. La medición se detuvo en la cuarta de ocho rondas.
+
+**Código final** (`4f97aee0`, con #43 y #44), mismo teléfono y mismo día. Mediana (mín.–máx.) en ms, en frío: diez arranques de Inicio por caso
+(nueve con dos tarjetas) y cinco de Tarjetas.
+
+| Caso | Inicio: de saldos a pagos | Hasta ver Tarjetas |
+|---|---|---|
+| 1.000 movimientos, una tarjeta, hasta 12 cuotas | 101 (82–122) | 613 (564–696) |
+| 3.000, una tarjeta, hasta 12 cuotas | 172 (138–205) | 865 (828–981) |
+| 10.000, una tarjeta, hasta 12 cuotas | **403 (373–450)** | 2.035 (1.967–2.721) |
+| 10.000, dos tarjetas, hasta 12 cuotas | **438 (397–450)** | 2.055 (2.023–2.131) |
+| 10.000, una tarjeta, hasta 36 cuotas | **475 (451–528)** | 2.292 (2.231–2.365) |
+
+- **Excepción aceptada (D-U15):** los tres casos de 10.000 movimientos, con los tiempos del código final. Con la lectura completa Inicio
+  tardaba 872, 885 y 926 ms.
+- **Sin medir con la lectura en bloques:** 100.000 movimientos. Con la completa fueron 15.174 ms.
+- Con muchos arranques seguidos, Honor cierra la app (`iAwareF[CrashClean]`, tras unos 55): conviene medir en tandas más cortas.
 
 ## 9. Límites que B no resuelve
 
