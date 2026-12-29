@@ -302,8 +302,17 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Pruebas:** casos nuevos en `movementsStage46c`; la lista de colores literales baja. Ninguna otra existente cambia. Sin comprobar en un dispositivo.
 
 **4.6C, PR 3, fila (2026-12-28).** Ninguna regla, consulta ni importe cambia.
-- **Fila:** icono, título, importe con signo, y debajo categoría, cuenta y hora. Nada se trunca: si el importe no cabe junto al título, baja de línea. **Por comprobar en un dispositivo:** con letra máxima, un importe largo con centavos podría partirse a mitad de cifra. El borde del icono es el color de la categoría. Una transferencia y un pago de tarjeta lo dicen en lugar de «Otros».
-- **Importe en texto normal, no `MoneyText`:** falta la medición en release que fija la decisión del propietario.
+- **Fila:** icono, título, importe con signo, y debajo categoría, cuenta y hora. Nada se trunca: si el importe no cabe junto al título, baja de línea. Con letra 2,0 en el Honor, `-$ 14.356.789,50` baja entero a su línea y casi la llena: uno más largo podría partirse. El borde del icono es el color de la categoría. Una transferencia y un pago de tarjeta lo dicen en lugar de «Otros».
+- **Medición de la fila (2026-12-28).** Honor CRT-NX3, API 35, build release, tema oscuro, letra 0,85, 1.000 movimientos en 6 meses, 10 repeticiones por variante alternadas en 5 rondas. Mediana [mínimo–máximo]:
+
+  | | Texto normal | `MoneyText` |
+  |---|---|---|
+  | p95 (ms) | 18 [18–18] | 18 [18–18] |
+  | Janky (%) | 0,09 [0,09–0,18] | 0,09 [0,09–0,18] |
+
+  - `MoneyText` cumple el límite. `main` dio 21 ms y 1,73 %, pero no es comparable: su cabecera fija recibe el gesto de vuelta y la lista casi no se mueve.
+  - Con letra 2,0, la disposición probada (título e importe a partes iguales) parte el título y la cifra. `MoneyText` necesitaría el importe en su propia línea.
+- **Importe en texto normal por ahora:** el propietario decide con estos datos.
 - **«Débito/Crédito» y cuotas:** siguen en la fila, con 48 dp, hasta que el PR 4 los lleve al detalle; por eso la fila es más alta mientras tanto. Un pago de tarjeta ya no los muestra: ahí no hacían nada útil.
 - **Fechas:** mes completo («30 DE SEPTIEMBRE DE 2026») y encabezado para TalkBack. «HOY» y «AYER» siguen en mayúsculas: `transactionDates` los fija y no está autorizada.
 - **Error al cargar más:** si falla una página de movimientos, solo «Reintentar» vuelve a leer; si solo fallan cuentas, categorías o cuotas, se puede seguir bajando y el aviso continúa arriba. Antes, el cambio de altura que causaba el propio error podía repetir la lectura sin fin (visto en el código de `VirtualizedList`, sin reproducir en un dispositivo).
