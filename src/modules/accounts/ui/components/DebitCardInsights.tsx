@@ -1,12 +1,14 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Card, MoneyText, signedMoney, spokenMoney } from '../../../../shared/components';
+import { colors, shape, spacing, tabularFigures, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import { transactionDateKey } from '../../../../shared/utils/transactionDate';
 import { formatShortDate } from '../../../creditCards/ui/creditCardFormatters';
 import { countMonthlyMovements, type DebitCardMovement, type DebitCardSummary } from '../../useCases';
-import { debitCardsStyles as styles } from '../debitCardsStyles';
-import type { DebitCardsPalette } from '../debitCardsPalette';
+
+type AccountSectionProps = { card: DebitCardSummary; colorScheme: ColorScheme };
 
 const KIND_LABELS: Record<DebitCardMovement['kind'], string> = {
   income: 'Ingreso',
@@ -18,216 +20,156 @@ const KIND_LABELS: Record<DebitCardMovement['kind'], string> = {
   transferOut: 'Transferencia enviada',
 };
 
+const INCOME_TYPE_LABELS = { allowance: 'Mesada', business: 'Negocio', other: 'Otro', salary: 'Salario' };
+
+/** Half of the height of the weekly chart: up what came in, down what went out. */
+const BAR_AREA = 44;
+
 /** With the year: the list is not only of this month. */
 function formatMovementDate({ transaction }: DebitCardMovement): string {
   const date = transactionDateKey(transaction);
   return `${formatShortDate(date).toLowerCase()} ${date.slice(0, 4)}`;
 }
 
-export function RecurringIncomeCard({
-  card,
-  palette,
-}: {
-  card: DebitCardSummary;
-  palette: DebitCardsPalette;
-}) {
-  const recurringIncome = card.recurringIncome;
-  const frequencyLabel = recurringIncome?.frequency === 'biweekly'
-    ? 'Cada 15 días'
-    : recurringIncome?.frequency === 'monthly'
-      ? 'Cada mes'
-      : recurringIncome?.frequency === 'specificDay'
-        ? `Día ${recurringIncome.dayOfMonth ?? 1}`
-        : 'Sin ingreso programado';
-  const incomeTypeLabel = recurringIncome?.incomeType === 'allowance'
-    ? 'Mesada'
-    : recurringIncome?.incomeType === 'business'
-      ? 'Negocio'
-      : recurringIncome?.incomeType === 'other'
-        ? 'Otro'
-        : 'Salario';
-
+function SectionTitle({ children, colorScheme }: { children: string; colorScheme: ColorScheme }) {
   return (
-    <View style={[styles.recurringCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View>
-        <Text style={[styles.metricLabel, { color: palette.muted }]}>Ingreso recurrente</Text>
-        <Text style={[styles.recurringTitle, { color: palette.text }]}>{frequencyLabel}</Text>
-      </View>
-      <View style={styles.recurringRight}>
-        <Text style={[styles.recurringAmount, { color: palette.tertiary }]}>
-          {recurringIncome && recurringIncome.frequency !== 'none'
-            ? formatCurrency(recurringIncome.amount, card.account.currency)
-            : '$0'}
-        </Text>
-        <Text style={[styles.movementSubtitle, { color: palette.muted }]}>{incomeTypeLabel}</Text>
-      </View>
-    </View>
+    <Text accessibilityRole="header" style={[typography.titleLarge, { color: colors[colorScheme].onSurface }]}>{children}</Text>
   );
 }
 
-export function MonthlyAnalysis({
-  card,
-  palette,
-}: {
-  card: DebitCardSummary;
-  palette: DebitCardsPalette;
-}) {
+export function RecurringIncomeCard({ card, colorScheme }: AccountSectionProps) {
+  const income = card.recurringIncome;
+  const hasIncome = income !== undefined && income.frequency !== 'none';
+  const frequency = income?.frequency === 'biweekly' ? 'Cada 15 días'
+    : income?.frequency === 'monthly' ? 'Cada mes' : `Día ${income?.dayOfMonth ?? 1}`;
+
+  return (
+    <Card colorScheme={colorScheme}>
+      <SectionTitle colorScheme={colorScheme}>Ingreso programado</SectionTitle>
+      {hasIncome ? (
+        <MoneyText
+          colorScheme={colorScheme}
+          label={`${INCOME_TYPE_LABELS[income.incomeType]} · ${frequency}`}
+          money={{ amount: income.amount, currency: card.account.currency }}
+          variant="titleMedium"
+        />
+      ) : (
+        <Text style={[typography.bodyMedium, { color: colors[colorScheme].onSurfaceVariant }]}>Sin ingreso programado</Text>
+      )}
+    </Card>
+  );
+}
+
+export function MonthlyAnalysis({ card, colorScheme }: AccountSectionProps) {
+  const theme = colors[colorScheme];
   const { income, netFlow, payments, topUps, transfersOut } = card.monthlyMetrics;
+  const { currency } = card.account;
+  const count = countMonthlyMovements(card.movements);
+  const row = (label: string, amount: number) => (
+    <MoneyText colorScheme={colorScheme} label={label} money={{ amount, currency }} variant="titleMedium" />
+  );
 
   return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.text }]}>Análisis mensual</Text>
-      <View style={[styles.metricWide, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <View>
-          <Text style={[styles.metricLabel, { color: palette.muted }]}>Flujo de caja</Text>
-          <Text style={[styles.metricValue, { color: netFlow >= 0 ? palette.tertiary : palette.danger }]}>
-            {formatCurrency(netFlow, card.account.currency)}
-          </Text>
-        </View>
-        <View style={styles.miniBars}>
-          {[income, topUps, payments, transfersOut, Math.abs(netFlow)].map((value, index) => (
-            <View
-              key={`${value}-${index}`}
-              style={[
-                styles.miniBar,
-                {
-                  backgroundColor: index < 2 ? palette.tertiary : palette.primary,
-                  height: 14 + Math.min(42, value / 50000),
-                },
-              ]}
-            />
-          ))}
-        </View>
+    <Card colorScheme={colorScheme}>
+      <SectionTitle colorScheme={colorScheme}>Análisis mensual</SectionTitle>
+      <MoneyText colorScheme={colorScheme} label="Flujo de caja" money={{ amount: netFlow, currency }} />
+      {row('Ingresos', income)}
+      {row('Recibido de tus cuentas', topUps)}
+      {row('Pagos', payments)}
+      {row('Transferido', transfersOut)}
+      <View accessibilityLabel={`Movimientos, ${count}`} accessible style={styles.countRow}>
+        <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>Movimientos</Text>
+        <Text style={[typography.titleMedium, tabularFigures, { color: theme.onSurface }]}>{count}</Text>
       </View>
-      <View style={styles.metricsGrid}>
-        <MetricCard label="Ingresos" palette={palette} value={income} tone="positive" />
-        <MetricCard label="Recibido de tus cuentas" palette={palette} value={topUps} tone="positive" />
-        <MetricCard label="Pagos" palette={palette} value={payments} tone="primary" />
-        <MetricCard label="Transferido" palette={palette} value={transfersOut} tone="secondary" />
-        <MetricCard label="Movimientos" palette={palette} value={countMonthlyMovements(card.movements)} tone="primary" compact />
-      </View>
-    </View>
+    </Card>
   );
 }
 
-function MetricCard({
-  compact,
-  label,
-  palette,
-  tone,
-  value,
-}: {
-  compact?: boolean;
-  label: string;
-  palette: DebitCardsPalette;
-  tone: 'positive' | 'primary' | 'secondary';
-  value: number;
-}) {
-  const color = tone === 'positive' ? palette.tertiary : tone === 'secondary' ? palette.secondary : palette.primary;
-
-  return (
-    <View style={[styles.metricCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <Text style={[styles.metricLabel, { color: palette.muted }]}>{label}</Text>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[styles.metricValueSmall, { color }]}>
-        {compact ? value : formatCurrency(value, 'COP')}
-      </Text>
-      <View style={[styles.metricLine, { backgroundColor: `${color}55` }]} />
-    </View>
-  );
-}
-
-export function WeeklyTrend({
-  card,
-  palette,
-}: {
-  card: DebitCardSummary;
-  palette: DebitCardsPalette;
-}) {
+export function WeeklyTrend({ card, colorScheme }: AccountSectionProps) {
+  const theme = colors[colorScheme];
+  const { currency } = card.account;
+  const { fontScale } = useWindowDimensions();
   const maxValue = Math.max(...card.weeklyTrend.map(point => Math.abs(point.netAmount)), 1);
+  const spoken = card.weeklyTrend.map(({ date, netAmount }) =>
+    `${formatShortDate(date).toLowerCase()}, ${spokenMoney(formatCurrency(netAmount, currency), currency)}`).join('; ');
 
   return (
-    <View style={[styles.trendCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: palette.text }]}>Tendencia semanal</Text>
-        <Text style={[styles.trendHint, { color: palette.muted }]}>Neto diario</Text>
-      </View>
-      <View style={styles.trendBars}>
-        {card.weeklyTrend.map(point => {
-          const height = 12 + (Math.abs(point.netAmount) / maxValue) * 76;
+    <Card colorScheme={colorScheme}>
+      <SectionTitle colorScheme={colorScheme}>Tendencia semanal</SectionTitle>
+      <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+        Neto de cada día: arriba lo que entró, abajo lo que salió.
+      </Text>
+      <View accessibilityLabel={spoken} accessibilityRole="image" accessible style={styles.trend}>
+        {card.weeklyTrend.map(({ date, label, netAmount }) => {
+          const bar = { height: Math.max((Math.abs(netAmount) / maxValue) * BAR_AREA, netAmount === 0 ? 0 : 2) };
           return (
-            <View key={point.date} style={styles.trendColumn}>
-              <View
-                style={[
-                  styles.trendBar,
-                  {
-                    backgroundColor: point.netAmount >= 0 ? palette.tertiary : palette.primary,
-                    height,
-                  },
-                ]}
-              />
-              <Text style={[styles.trendLabel, { color: palette.muted }]}>{point.label}</Text>
+            <View key={date} style={styles.trendColumn}>
+              <View style={[styles.trendHalf, styles.trendUp, { borderColor: theme.outline }]}>
+                {netAmount > 0 ? <View style={[styles.bar, bar, { backgroundColor: theme.tertiary }]} /> : null}
+              </View>
+              <View style={styles.trendHalf}>
+                {netAmount < 0 ? <View style={[styles.bar, bar, { backgroundColor: theme.primary }]} /> : null}
+              </View>
+              <Text style={[typography.labelMedium, { color: theme.onSurfaceVariant }]}>{/* Seven columns: with large text three letters would break in two lines. */}
+                {fontScale > 1.3 ? label.slice(0, 2) : label}
+              </Text>
             </View>
           );
         })}
       </View>
-    </View>
+    </Card>
   );
 }
 
-export function MovementList({
-  card,
-  palette,
-}: {
-  card: DebitCardSummary;
-  palette: DebitCardsPalette;
-}) {
+export function MovementList({ card, colorScheme }: AccountSectionProps) {
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.text }]}>Movimientos</Text>
+      <SectionTitle colorScheme={colorScheme}>Últimos movimientos</SectionTitle>
       {card.movements.slice(0, 8).map(movement => (
-        <MovementRow
-          key={movement.transaction.id}
-          movement={movement}
-          palette={palette}
-        />
+        <MovementRow colorScheme={colorScheme} key={movement.transaction.id} movement={movement} />
       ))}
       {card.movements.length === 0 ? (
-        <Text style={[styles.statusText, { color: palette.muted }]}>Aún no hay movimientos para esta tarjeta.</Text>
+        <Card colorScheme={colorScheme}>
+          <Text style={[typography.bodyMedium, { color: colors[colorScheme].onSurfaceVariant }]}>
+            Aún no hay movimientos en esta cuenta.
+          </Text>
+        </Card>
       ) : null}
     </View>
   );
 }
 
-function MovementRow({
-  movement,
-  palette,
-}: {
-  movement: DebitCardMovement;
-  palette: DebitCardsPalette;
-}) {
-  const isPositive = movement.signedAmount >= 0;
+function MovementRow({ colorScheme, movement }: { colorScheme: ColorScheme; movement: DebitCardMovement }) {
+  const theme = colors[colorScheme];
+  const { currency, description, merchantName } = movement.transaction;
+  const name = merchantName || description;
+  const detail = `${KIND_LABELS[movement.kind]} · ${formatMovementDate(movement)}`;
+  const amount = signedMoney({ amount: movement.signedAmount, currency }, 'income');
 
   return (
-    <View style={[styles.movementRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View style={[styles.movementIcon, { backgroundColor: isPositive ? 'rgba(0,228,117,0.12)' : 'rgba(187,195,255,0.12)' }]}>
-        <Text style={[styles.movementIconText, { color: isPositive ? palette.tertiary : palette.primary }]}>
-          {isPositive ? '+' : '-'}
-        </Text>
+    <View
+      accessibilityLabel={[name, detail, spokenMoney(amount, currency)].join(', ')}
+      accessible
+      style={[styles.row, { backgroundColor: theme.surfaceContainer }]}>
+      <View style={styles.rowText}>
+        <Text style={[typography.titleMedium, { color: theme.onSurface }]}>{name}</Text>
+        <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>{detail}</Text>
       </View>
-      <View style={styles.movementTextBlock}>
-        <Text numberOfLines={1} style={[styles.movementTitle, { color: palette.text }]}>
-          {movement.transaction.merchantName || movement.transaction.description}
-        </Text>
-        <Text style={[styles.movementSubtitle, { color: palette.muted }]}>
-          {KIND_LABELS[movement.kind]} · {formatMovementDate(movement)}
-        </Text>
-      </View>
-      <Text style={[styles.movementAmount, { color: isPositive ? palette.tertiary : palette.primary }]}>
-        {isPositive ? '+' : '-'}{formatCurrency(Math.abs(movement.signedAmount), movement.transaction.currency)}
-      </Text>
+      <Text style={[styles.rowAmount, { color: movement.signedAmount > 0 ? theme.tertiary : theme.onSurface }]}>{amount}</Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { borderRadius: shape.extraSmall, width: '60%' },
+  countRow: { alignItems: 'baseline', columnGap: spacing.md, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  row: { alignItems: 'center', borderRadius: shape.large, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, padding: spacing.lg },
+  rowAmount: { ...typography.titleMedium, ...tabularFigures, marginLeft: 'auto', maxWidth: '100%', textAlign: 'right' },
+  // Room for the name: with a large font the amount goes to its own line.
+  rowText: { flex: 1, flexBasis: 160, minWidth: 0 },
+  section: { gap: spacing.md },
+  trend: { flexDirection: 'row' },
+  trendColumn: { alignItems: 'center', flex: 1 },
+  trendHalf: { alignItems: 'center', height: BAR_AREA, width: '100%' },
+  trendUp: { borderBottomWidth: 1, justifyContent: 'flex-end' },
+});

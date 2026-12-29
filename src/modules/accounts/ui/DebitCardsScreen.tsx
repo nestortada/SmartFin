@@ -4,13 +4,15 @@ import {
   FlatList,
   Pressable,
   ScrollView,
-  Text,
+  StatusBar,
+  StyleSheet,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import { bottomNavigationTop, ErrorState, SegmentedControl } from '../../../shared/components';
+import { bottomNavigationTop, EmptyState, ErrorState, Icon, SegmentedControl } from '../../../shared/components';
+import { colors, shape, spacing } from '../../../shared/theme';
 import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -40,14 +42,11 @@ import {
   RecurringIncomeCard,
   WeeklyTrend,
 } from './components/DebitCardInsights';
-import { DebitCardPreview } from './components/DebitCardPreview';
+import { DEBIT_CARD_GAP, DEBIT_CARD_INTERVAL, DebitCardPreview } from './components/DebitCardPreview';
 import {
-  DebitCardsEmptyState,
   DebitCardsHeader,
   DebitCardsLoadingState,
 } from './components/DebitCardsScreenStates';
-import { debitCardsPalettes } from './debitCardsPalette';
-import { DEBIT_CARD_INTERVAL, debitCardsStyles as styles } from './debitCardsStyles';
 
 type DebitCardsScreenProps = {
   activeTheme: AppTheme;
@@ -72,7 +71,7 @@ export function DebitCardsScreen({
   startWithForm = false,
 }: DebitCardsScreenProps) {
   const insets = useSafeAreaInsets();
-  const palette = debitCardsPalettes[activeTheme];
+  const theme = colors[activeTheme];
   const [localRefreshKey, setLocalRefreshKey] = useState(0);
   const { error, loading: reading, overview } = useDebitCardsOverview(database, refreshKey + localRefreshKey);
   const loading = reading || (!database && !databaseFailed);
@@ -180,7 +179,7 @@ export function DebitCardsScreen({
     } catch (saveError) {
       Alert.alert(
         'SmartFin',
-        saveError instanceof Error ? saveError.message : 'No se pudo guardar la tarjeta débito.',
+        saveError instanceof Error ? saveError.message : 'No se pudo guardar la cuenta.',
       );
     } finally {
       savingRef.current = false;
@@ -197,8 +196,8 @@ export function DebitCardsScreen({
       : ` Su saldo de ${formatCurrency(amount, currency)} dejará de contar en tu dinero disponible y en tu patrimonio.`;
 
     Alert.alert(
-      'Eliminar tarjeta débito',
-      `La tarjeta se ocultará de tus tarjetas activas. Sus movimientos históricos se conservan.${notice}`,
+      `Eliminar ${selectedCard.account.name}`,
+      `La cuenta se ocultará de tus cuentas activas. Sus movimientos históricos se conservan.${notice}`,
       [
         { style: 'cancel', text: 'Cancelar' },
         {
@@ -213,7 +212,7 @@ export function DebitCardsScreen({
             } catch (deleteError) {
               Alert.alert(
                 'SmartFin',
-                deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar la tarjeta débito.',
+                deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar la cuenta.',
               );
             }
           },
@@ -225,28 +224,28 @@ export function DebitCardsScreen({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      <StatusBar backgroundColor={theme.surface} barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
-        ]}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl }]}
         style={styles.scrollView}>
         <DebitCardsHeader
+          colorScheme={activeTheme}
           onOpenSettings={onOpenSettings}
-          palette={palette}
-          totalAvailable={failed || (loading && !hasCards) ? undefined : overview.totalAvailable}
-        />
-        {onOpenCreditCards ? (
-          <SegmentedControl
-            colorScheme={activeTheme}
-            onSelect={onOpenCreditCards}
-            options={[{ id: 'credit', label: 'Crédito' }, { id: 'debit', label: 'Débito' }]}
-            selected="debit"
-          />
-        ) : null}
+          totalAvailable={failed || !hasCards ? undefined : overview.totalAvailable}>
+          {onOpenCreditCards ? (
+            <SegmentedControl
+              colorScheme={activeTheme}
+              onSelect={onOpenCreditCards}
+              options={[{ id: 'credit', label: 'Crédito' }, { id: 'debit', label: 'Débito' }]}
+              selected="debit"
+            />
+          ) : null}
+        </DebitCardsHeader>
 
-        {loading ? <DebitCardsLoadingState palette={palette} /> : null}
+        {/* A reload after saving keeps what is shown, so nothing jumps. */}
+        {loading && !hasCards ? <DebitCardsLoadingState colorScheme={activeTheme} /> : null}
         {databaseFailed ? (
           <ErrorState
             colorScheme={activeTheme}
@@ -258,70 +257,99 @@ export function DebitCardsScreen({
             message="No se pudieron leer tus cuentas. Tus datos no cambiaron."
             onRetry={refreshCards}
           />
+        ) : !loading && !hasCards ? (
+          <EmptyState
+            actionLabel="Agregar cuenta"
+            colorScheme={activeTheme}
+            icon="account-balance"
+            message="Agrega una cuenta para ver su saldo, sus ingresos y sus movimientos."
+            onAction={openCreateForm}
+            title="No hay cuentas activas"
+          />
         ) : null}
 
         {hasCards ? (
           <FlatList
             ref={railRef}
+            contentContainerStyle={styles.railContent}
             data={overview.cards}
             horizontal
             keyExtractor={card => card.account.id}
-            renderItem={({ item }) => (
-              <DebitCardPreview
-                card={item}
-                onPress={() => setSelectedCardId(item.account.id)}
-                palette={palette}
-                selected={item.account.id === selectedCard?.account.id}
-              />
+            ListFooterComponent={(
+              <Pressable
+                accessibilityLabel="Agregar cuenta"
+                accessibilityRole="button"
+                onPress={openCreateForm}
+                style={[styles.addAccount, { borderColor: theme.outline }]}>
+                <Icon color="primary" colorScheme={activeTheme} name="add" />
+              </Pressable>
             )}
             onScroll={event => handleRailScroll(event.nativeEvent.contentOffset.x)}
             onScrollBeginDrag={() => { railTarget.current = undefined; }}
+            renderItem={({ index, item }) => (
+              <DebitCardPreview
+                card={item}
+                colorScheme={activeTheme}
+                onPress={() => setSelectedCardId(item.account.id)}
+                position={`cuenta ${index + 1} de ${overview.cards.length}`}
+                selected={item.account.id === selectedCard?.account.id}
+              />
+            )}
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.cardRail}
+            style={styles.rail}
           />
-        ) : loading || failed ? null : (
-          <DebitCardsEmptyState palette={palette} />
-        )}
+        ) : null}
 
         {selectedCard ? (
           <>
+            <DebitCardManageActions
+              accountName={selectedCard.account.name}
+              colorScheme={activeTheme}
+              onDelete={handleDeleteDebitCard}
+              onEdit={openEditForm}
+            />
             <DebitCardQuickActions
+              colorScheme={activeTheme}
               onMovements={() => openDraft('movements')}
               onPayment={() => openDraft('payment')}
               onTopUp={() => openDraft('topUp')}
               onTransfer={() => openDraft('transferOut')}
-              palette={palette}
             />
-            <DebitCardManageActions
-              onDelete={handleDeleteDebitCard}
-              onEdit={openEditForm}
-              palette={palette}
-            />
-            <RecurringIncomeCard card={selectedCard} palette={palette} />
-            <MonthlyAnalysis card={selectedCard} palette={palette} />
-            <WeeklyTrend card={selectedCard} palette={palette} />
-            <MovementList card={selectedCard} palette={palette} />
+            <RecurringIncomeCard card={selectedCard} colorScheme={activeTheme} />
+            <MonthlyAnalysis card={selectedCard} colorScheme={activeTheme} />
+            <WeeklyTrend card={selectedCard} colorScheme={activeTheme} />
+            <MovementList card={selectedCard} colorScheme={activeTheme} />
           </>
         ) : null}
       </ScrollView>
 
-      <Pressable
-        accessibilityLabel="Agregar tarjeta debito"
-        accessibilityRole="button"
-        onPress={openCreateForm}
-        style={[styles.fab, { backgroundColor: palette.primary, bottom: bottomNavigationTop(insets.bottom) + 16 }]}>
-        <Text style={[styles.fabText, { color: palette.inverseText }]}>+</Text>
-      </Pressable>
-
       <DebitCardFormModal
+        colorScheme={activeTheme}
         input={formInput}
         onChange={setFormInput}
         onClose={() => guard.leave(formHasDraft, () => setFormVisible(false))}
         onSave={handleSaveDebitCard}
-        palette={palette}
         saving={formSaving}
         visible={formVisible}
       />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  addAccount: {
+    alignItems: 'center',
+    borderRadius: shape.largeIncreased,
+    borderStyle: 'dashed',
+    borderWidth: 2,
+    flexGrow: 1,
+    justifyContent: 'center',
+    width: 64,
+  },
+  content: { alignSelf: 'center', gap: spacing.lg, maxWidth: 520, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, width: '100%' },
+  // Reaches the edges of the screen, over the padding of the content.
+  rail: { flexGrow: 0, marginHorizontal: -spacing.lg },
+  railContent: { gap: DEBIT_CARD_GAP, paddingHorizontal: spacing.lg },
+  screen: { flex: 1 },
+  scrollView: { flex: 1 },
+});

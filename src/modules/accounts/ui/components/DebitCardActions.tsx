@@ -1,43 +1,45 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { debitCardsStyles as styles } from '../debitCardsStyles';
-import type { DebitCardsPalette } from '../debitCardsPalette';
+import { Button, Icon } from '../../../../shared/components';
+import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 
 type DebitCardQuickActionsProps = {
+  colorScheme: ColorScheme;
   onMovements: () => void;
   onPayment: () => void;
   onTopUp: () => void;
   onTransfer: () => void;
-  palette: DebitCardsPalette;
 };
 
 export function DebitCardQuickActions({
+  colorScheme,
   onMovements,
   onPayment,
   onTopUp,
   onTransfer,
-  palette,
 }: DebitCardQuickActionsProps) {
+  const theme = colors[colorScheme];
+  const { fontScale } = useWindowDimensions();
   const actions = [
-    { label: 'Transferir', onPress: onTransfer, symbol: 'TG' },
-    { label: 'Pagar', onPress: onPayment, symbol: '$' },
-    { label: 'Recargar', onPress: onTopUp, symbol: '+' },
-    { label: 'Movimientos', onPress: onMovements, symbol: 'MV' },
+    { icon: 'swap-horiz', label: 'Transferir', onPress: onTransfer },
+    { icon: 'payments', label: 'Pagar', onPress: onPayment },
+    { icon: 'add-card', label: 'Recargar', onPress: onTopUp },
+    { icon: 'receipt-long', label: 'Movimientos', onPress: onMovements },
   ];
 
   return (
     <View style={styles.quickActions}>
       {actions.map(action => (
         <Pressable
+          accessibilityLabel={action.label}
           accessibilityRole="button"
           key={action.label}
           onPress={action.onPress}
-          style={styles.quickAction}>
-          <View style={[styles.quickActionIcon, { backgroundColor: palette.card, borderColor: palette.border }]}>
-            <Text style={[styles.quickActionSymbol, { color: palette.primary }]}>{action.symbol}</Text>
-          </View>
-          <Text style={[styles.quickActionLabel, { color: palette.muted }]}>{action.label}</Text>
+          // Two in a row; with large text «Movimientos» needs the whole width.
+          style={[styles.quickAction, { backgroundColor: theme.primaryContainer, flexBasis: fontScale > 1.2 ? '100%' : '40%' }]}>
+          <Icon color="onPrimaryContainer" colorScheme={colorScheme} name={action.icon} size="small" />
+          <Text style={[styles.quickActionLabel, { color: theme.onPrimaryContainer }]}>{action.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -45,30 +47,33 @@ export function DebitCardQuickActions({
 }
 
 type DebitCardManageActionsProps = {
+  accountName: string;
+  colorScheme: ColorScheme;
   onDelete: () => void;
   onEdit: () => void;
-  palette: DebitCardsPalette;
 };
 
-export function DebitCardManageActions({
-  onDelete,
-  onEdit,
-  palette,
-}: DebitCardManageActionsProps) {
+export function DebitCardManageActions({ accountName, colorScheme, onDelete, onEdit }: DebitCardManageActionsProps) {
   return (
     <View style={styles.manageActions}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onEdit}
-        style={[styles.manageButton, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <Text style={[styles.manageButtonText, { color: palette.primary }]}>Modificar</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onDelete}
-        style={[styles.manageButton, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <Text style={[styles.manageButtonText, { color: palette.danger }]}>Eliminar</Text>
-      </Pressable>
+      <Button colorScheme={colorScheme} icon="edit" label={`Editar ${accountName}`} onPress={onEdit} variant="text" />
+      <Button colorScheme={colorScheme} icon="delete" label="Eliminar" onPress={onDelete} variant="text" />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  manageActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  quickAction: {
+    alignItems: 'center',
+    borderRadius: shape.large,
+    flexDirection: 'row',
+    flexGrow: 1,
+    gap: spacing.sm,
+    justifyContent: 'center',
+    minHeight: minTouchTarget,
+    padding: spacing.md,
+  },
+  quickActionLabel: { ...typography.labelLarge, flexShrink: 1 },
+  quickActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+});

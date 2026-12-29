@@ -289,18 +289,18 @@ describe('debit', () => {
     expect([visible, input.accountId]).toEqual([true, undefined]);
   });
 
-  test('neither loading nor a failed read shows a balance of 0 or «No hay tarjetas»', async () => {
+  test('neither loading nor a failed read shows a balance of 0 or «No hay cuentas»', async () => {
     const total = () => view!.root.findByType(DebitCardsHeader).props.totalAvailable;
     await debit({ database: undefined }, 1);
     expect(total()).toBeUndefined();
     expect(shown()).toContain('Cargando');
-    expect(shown()).not.toMatch(/No hay tarjetas|\$/);
+    expect(shown()).not.toMatch(/No hay (tarjetas|cuentas)|\$/);
     await act(async () => view!.unmount());
 
     const { works } = breakReads();
     await debit();
     expect(shown()).toContain('No se pudieron leer tus cuentas. Tus datos no cambiaron.');
-    expect(shown()).not.toMatch(/No hay tarjetas|\$/);
+    expect(shown()).not.toMatch(/No hay (tarjetas|cuentas)|\$/);
     works();
     await pressLabel('Reintentar');
     await settle();
@@ -310,11 +310,11 @@ describe('debit', () => {
   test('a database that did not open says so in both screens', async () => {
     await debit({ database: undefined, databaseFailed: true });
     expect(shown()).toContain('No se pudo abrir la base de datos');
-    expect(shown()).not.toMatch(/Cargando|No hay tarjetas/);
+    expect(shown()).not.toMatch(/Cargando|No hay (tarjetas|cuentas)/);
     await act(async () => view!.unmount());
     await credit({ database: undefined, databaseFailed: true });
     expect(shown()).toContain('No se pudo abrir la base de datos');
-    expect(shown()).not.toMatch(/Cargando|No hay tarjetas/);
+    expect(shown()).not.toMatch(/Cargando|No hay (tarjetas|cuentas)/);
   });
 
   test('the month counts its own movements, separates own transfers, and the rows are in Spanish', async () => {
