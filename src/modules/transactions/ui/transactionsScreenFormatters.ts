@@ -1,4 +1,5 @@
 import type { Transaction } from '../types';
+import { MONTH_NAMES_SPANISH } from '../hooks/useTransactionsList';
 import { bogotaToday, transactionDateKey } from '../../../shared/utils/transactionDate';
 import { formatExactCopAmountInput } from '../../../shared/utils/copAmountInput';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
@@ -43,23 +44,7 @@ export function formatTransactionDateHeader(date: string): string {
   if (parts.length < 3) return date;
 
   const [year, month, day] = parts;
-  const monthsSpanish = [
-    'ENE',
-    'FEB',
-    'MAR',
-    'ABR',
-    'MAY',
-    'JUN',
-    'JUL',
-    'AGO',
-    'SEP',
-    'OCT',
-    'NOV',
-    'DIC',
-  ];
-  const monthIndex = parseInt(month as string, 10) - 1;
-
-  return `${day} DE ${monthsSpanish[monthIndex]} DE ${year}`;
+  return `${day} DE ${(MONTH_NAMES_SPANISH[month as string] ?? month as string).toUpperCase()} DE ${year}`;
 }
 
 export function formatCOP(value: number): string {

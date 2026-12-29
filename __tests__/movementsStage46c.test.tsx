@@ -1,11 +1,11 @@
-// Stage 4.6C (docs/fase-4/PLAN.md): transfers, dates, failures and states of Movements (PR 1), and its header and filters (PR 2). Real screen on real SQLite in
+// Stage 4.6C (docs/fase-4/PLAN.md): transfers, dates, failures and states of Movements (PR 1), its header and filters (PR 2), and its row (PR 3). Real screen on real SQLite in
 // Node, synthetic data. The buttons are pressed in the sheet itself, as the person does; TalkBack and layout need a device.
 import React from 'react';
 import { Alert, SectionList, StatusBar, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
-import { AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
+import { AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, InstallmentPickerModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
 import { createSqliteCreditCardAlertRepository } from '../src/modules/creditCards/repositories';
@@ -233,7 +233,7 @@ test('a movement of the night says in its detail the same day as in the list', a
   const s = await open(f => insert(f, { id: 'night', date: '2026-10-07T01:30:00.000Z', civil_date: '2026-10-06', local_time: '20:30', time_zone: 'America/Bogota', date_precision: 'dateTime' }));
   try {
     await s.tapRow('night');
-    expect(s.said()).toContain('06 DE OCT DE 2026');
+    expect(s.said()).toContain('06 DE OCTUBRE DE 2026');
     expect(s.said()).toContain('6 de Octubre de 2026');
     expect(s.said()).not.toContain('7 de Octubre');
   } finally { await s.close(); }
@@ -309,10 +309,31 @@ describe('the list says what happens', () => {
       expect([rows(), list().ListFooterComponent.props.message]).toEqual([50, 'No se pudieron cargar los movimientos.']);
       expect(s.said().split('No se pudieron cargar')).toHaveLength(2);
       expect(s.said()).not.toContain('Disponible en tus cuentas');
+      // The list says again that its end was reached when the error changes its height: that alone does not read.
+      expect(list().onEndReached).toBeUndefined();
       s.failOn();
       await act(async () => list().ListFooterComponent.props.onRetry());
+      expect([rows(), list().ListFooterComponent]).toEqual([50, null]);
       await act(async () => list().onEndReached());
       expect([rows(), list().ListFooterComponent]).toEqual([60, null]);
+    } finally { await s.close(); }
+  });
+
+  test.each(['installment_purchases', 'FROM accounts'])('when only %s fails, the rest of the movements can still be reached and it keeps saying it', async failing => {
+    const s = await open(f => { for (let i = 0; i < 60; i += 1) insert(f, { id: `x${i}` }); }, failing);
+    const list = () => s.view.root.findByType(SectionList).props;
+    const rows = () => list().sections.flatMap((section: { data: unknown[] }) => section.data).length;
+    // Above the rows: below them, each new page would push it away.
+    const said = () => s.said().split('No se pudieron cargar los movimientos.').length - 1;
+    try {
+      expect([rows(), list().ListFooterComponent, said()]).toEqual([50, null, 1]);
+      await act(async () => list().onEndReached());
+      expect([rows(), list().ListFooterComponent, said()]).toEqual([60, null, 1]);
+      expect(s.said()).not.toContain('Disponible en tus cuentas');
+      s.failOn();
+      await s.press('Reintentar');
+      expect([rows(), said()]).toEqual([60, 0]);
+      expect(s.said()).toContain('Disponible en tus cuentas');
     } finally { await s.close(); }
   });
 
@@ -473,6 +494,55 @@ describe('the header', () => {
       await createSqliteCreditCardAlertRepository(s.database).saveMissingCreditCardAlert({ creditCardHint: 'Otra' });
       await act(async () => labelled(s.view.root, 'Notificaciones').props.onPress());
       expect(labelled(s.view.root, 'Notificaciones, 1 sin resolver')).toBeDefined();
+    } finally { await s.close(); }
+  });
+});
+
+describe('the row', () => {
+  const row = (s: Awaited<ReturnType<typeof open>>, id: string) => s.view.root.findAllByType(TransactionCard).find(node => node.props.tx.id === id)!;
+  // The space after «$» is a non-breaking one.
+  const texts = (node: ReactTestInstance) => node.findAllByType(Text).map(text => [text.props.children].flat(3).join('').replace(/\u00a0/g, ' '));
+  const labels = (node: ReactTestInstance) => node.findAll(button => typeof button.type === 'string' && button.props.accessibilityRole === 'button')
+    .map(button => button.props.accessibilityLabel);
+
+  test('says what, how much, category, account and hour, to the eye and to TalkBack', async () => {
+    const s = await open(f => {
+      insert(f, { id: 'x', amount: 15000.5, category_id: 'food', civil_date: '2026-10-05', local_time: '14:30', time_zone: 'America/Bogota', date_precision: 'dateTime' });
+      insert(f, { id: 'pay', type: 'income', direction: 'inflow', merchant_name: 'Sueldo', amount: 2000 });
+    });
+    try {
+      expect(texts(row(s, 'x')).slice(0, 3)).toEqual(['Tienda', '-$ 15.000,50', 'Mercado · Banco · 14:30 en Colombia']);
+      expect(labels(row(s, 'x'))).toEqual(['Tienda, menos 15.000,50 pesos, Mercado, Banco, 14:30 en Colombia', 'Tipo de pago: Débito. Tienda']);
+      expect(row(s, 'x').findAllByType(Text).slice(0, 3).map(text => text.props.numberOfLines)).toEqual([undefined, undefined, undefined]);
+      expect(texts(row(s, 'pay')).slice(0, 3)).toEqual(['Sueldo', '+$ 2.000', 'Otros · Banco']);
+      expect(labels(row(s, 'pay'))[0]).toBe('Sueldo, más 2.000 pesos, Otros, Banco');
+    } finally { await s.close(); }
+  });
+
+  test('says that a transfer or a card payment is one, and a card payment has no payment method to change', async () => {
+    const s = await open(f => { transfer(f); insert(f, { id: 'p', type: 'creditCardPayment', target_account_id: 'card', merchant_name: 'Pago' }); });
+    try {
+      expect(texts(row(s, 't'))).toContain('Transferencia · Banco');
+      expect(texts(row(s, 't-in'))).toEqual(expect.arrayContaining(['+$ 15.000', 'Transferencia · Destino']));
+      expect(texts(row(s, 'p'))).toEqual(['Pago', '-$ 15.000', 'Pago de tarjeta · Banco']);
+      expect(labels(row(s, 'p'))).toHaveLength(1);
+    } finally { await s.close(); }
+  });
+
+  test('each part of the row opens its own thing', async () => {
+    const s = await open(f => insert(f, { id: 'x', account_id: 'card', payment_method: 'credit' }));
+    const tap = (label: RegExp) => act(async () => row(s, 'x').findAll(node => typeof node.props.onPress === 'function'
+      && label.test(node.props.accessibilityLabel ?? ''))[0]!.props.onPress());
+    try {
+      expect(labels(row(s, 'x'))).toEqual(['Tienda, menos 15.000 pesos, Otros, Visa', 'Tipo de pago: Crédito. Tienda', 'Cuotas: 1. Tienda']);
+      await tap(/^Tipo de pago: Crédito. Tienda$/);
+      expect(s.view.root.findByType(InlineOpTypeModal).props.tx.id).toBe('x');
+      await act(async () => s.view.root.findByType(InlineOpTypeModal).props.onClose());
+      await tap(/^Cuotas: 1. Tienda$/);
+      expect(s.view.root.findByType(InstallmentPickerModal).props.tx.id).toBe('x');
+      await act(async () => s.view.root.findByType(InstallmentPickerModal).props.onClose());
+      await tap(/^Tienda, menos/);
+      expect([s.sheet().props.visible, s.sheet().props.tx.id]).toEqual([true, 'x']);
     } finally { await s.close(); }
   });
 });

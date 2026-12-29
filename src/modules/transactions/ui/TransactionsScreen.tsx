@@ -21,7 +21,7 @@ import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransacti
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { EmptyState, ErrorState } from '../../../shared/components';
-import { colors } from '../../../shared/theme';
+import { colors, spacing, typography } from '../../../shared/theme';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -188,6 +188,7 @@ export function TransactionsScreen({
     months,
     loading,
     loadMore,
+    pageFailed,
     error,
     retry,
     hasFilters,
@@ -956,7 +957,7 @@ export function TransactionsScreen({
     }
   };
 
-  // After the rows when there are some: at the end of the list nobody sees what the header says.
+  // A failed page says it after the rows, where the person is; the rest, above them: below, each new page would push it away.
   const failure = error ? <ErrorState colorScheme={activeTheme} message={error} onRetry={retry} /> : null;
   const header = (
     <>
@@ -981,7 +982,7 @@ export function TransactionsScreen({
       {loading || (!database && !databaseFailed) ? (
         <Text style={[styles.statusText, { color: theme.onSurfaceVariant }]}>Cargando movimientos...</Text>
       ) : null}
-      {filteredTransactions.length === 0 ? failure : null}
+      {pageFailed && filteredTransactions.length > 0 ? null : failure}
       {databaseFailed ? (
         <ErrorState
           colorScheme={activeTheme}
@@ -998,10 +999,11 @@ export function TransactionsScreen({
       <StatusBar backgroundColor={theme.surface} barStyle={isDark ? 'light-content' : 'dark-content'} />
       {/* Main Transactions List grouped by dates */}
       <SectionList<Transaction, TransactionDateGroup>
-        ListFooterComponent={filteredTransactions.length > 0 ? failure : null}
+        ListFooterComponent={pageFailed && filteredTransactions.length > 0 ? failure : null}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
-        onEndReached={loadMore}
+        // The error changes the height, and the list then says again that its end was reached: only «Reintentar» reads again.
+        onEndReached={pageFailed ? undefined : loadMore}
         onEndReachedThreshold={0.5}
         sections={transactionSections}
         keyExtractor={item => item.id}
@@ -1028,7 +1030,7 @@ export function TransactionsScreen({
           />
         )}
         renderSectionHeader={({ section }) => (
-          <Text style={[styles.dateHeader, { color: themeColors.muted }]}>
+          <Text accessibilityRole="header" style={[styles.dateHeader, { color: theme.onSurfaceVariant }]}>
             {formatTransactionDateHeader(section.date)}
           </Text>
         )}
@@ -1042,7 +1044,6 @@ export function TransactionsScreen({
           <TransactionCard
             tx={tx}
             isDark={isDark}
-            themeColors={themeColors}
             categories={categories}
             accounts={accounts}
             installmentCount={installmentCounts && (installmentCounts.get(tx.id) ?? 1)}
@@ -1365,13 +1366,7 @@ const styles = StyleSheet.create({
     // Preserve the previous 20px group margin plus the 18px list gap.
     height: 38,
   },
-  dateHeader: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 12,
-    paddingHorizontal: 6,
-  },
+  dateHeader: { ...typography.labelLarge, marginBottom: spacing.md },
   formContainer: {
     gap: 16,
     paddingBottom: 32,

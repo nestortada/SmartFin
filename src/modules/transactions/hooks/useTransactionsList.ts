@@ -24,6 +24,8 @@ type UseTransactionsListResult = {
   hasMore: boolean;
   loadMore: () => void;
   error: string | undefined;
+  /** The error is of the movements themselves, not only of the accounts, categories or plans. */
+  pageFailed: boolean;
   retry: () => void;
 
   // Filter & Search states
@@ -103,7 +105,9 @@ export function useTransactionsList(
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  // Apart: reading the next page says nothing about the accounts, categories or plans that could not be read.
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [pageFailed, setPageFailed] = useState(false);
   const [restart, setRestart] = useState(0);
   const query = useMemo(() => ({ month: selectedMonth, accountId: selectedAccount,
     categoryId: selectedCategory, search: searchQuery, sort: sortOrder }),
@@ -118,6 +122,7 @@ export function useTransactionsList(
 
   useEffect(() => {
     let cancelled = false;
+    setCatalogFailed(false);
     if (!database) {
       setAccounts([]); setCategories([]); setCatalogLoaded(false); setInstallmentCounts(undefined); setMonths([]);
       return;
@@ -131,7 +136,7 @@ export function useTransactionsList(
         const plans = await createSqliteCreditCardRepository(database).getInstallmentPurchases(acs.map(account => account.id));
         if (cancelled) return;
         setInstallmentCounts(new Map(plans.map(plan => [plan.transactionId, plan.installmentCount])));
-      }).catch(() => { if (!cancelled) setError('No se pudieron cargar los movimientos.'); });
+      }).catch(() => { if (!cancelled) setCatalogFailed(true); });
     return () => { cancelled = true; };
   }, [database, refreshKey, restart]);
 
@@ -144,7 +149,7 @@ export function useTransactionsList(
     const isCancelled = () => cancelled || latest.current !== request;
     const target = loaded.current.database === database && loaded.current.query === query
       ? Math.max(HISTORY_PAGE_SIZE, loaded.current.count) : HISTORY_PAGE_SIZE;
-    setError(undefined);
+    setPageFailed(false);
     setLoading(!!database);
     setLoadingMore(false);
     setHasMore(false);
@@ -159,7 +164,7 @@ export function useTransactionsList(
       busy = true;
       if (!initial) setLoadingMore(true);
       try {
-        setError(undefined);
+        setPageFailed(false);
         do {
           const page = await repo.getTransactionPage(query, cursor, isCancelled);
           if (isCancelled()) return;
@@ -178,7 +183,7 @@ export function useTransactionsList(
           // Discard the entire generation rather than mixing database revisions.
           setRestart(value => value + 1);
         } else {
-          setError('No se pudieron cargar los movimientos.');
+          setPageFailed(true);
         }
       } finally {
         busy = false;
@@ -195,8 +200,9 @@ export function useTransactionsList(
   return {
     catalogLoaded, transactions, filteredTransactions: transactions, accounts, categories, installmentCounts, months,
     // Also before the effect that starts reading: until then an empty list would say that there is nothing.
-    loading: loading || (!!database && !settled && !error),
-    loadingMore, hasMore, error, retry: () => setRestart(value => value + 1), loadMore: () => more.current(),
+    loading: loading || (!!database && !settled && !pageFailed),
+    loadingMore, hasMore, pageFailed,
+    error: catalogFailed || pageFailed ? 'No se pudieron cargar los movimientos.' : undefined, retry: () => setRestart(value => value + 1), loadMore: () => more.current(),
     selectedMonth, setSelectedMonth, selectedAccount, setSelectedAccount,
     selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder,
     hasFilters: selectedMonth !== 'all' || selectedAccount !== 'all' || selectedCategory !== 'all' || searchQuery.trim() !== '',

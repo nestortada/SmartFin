@@ -362,7 +362,7 @@ test.each([
   try {
     const before = f.sqlite.query('SELECT * FROM transactions').rows.raw();
     const card = f.view.root.findByType(TransactionCard);
-    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join('')).filter(text => /bito|dito/.test(text))).toEqual([`💳 ${expected}`]);
+    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join('')).filter(text => /bito|dito/.test(text))).toEqual([expected]);
     await act(async () => card.props.onShowOpTypeDropdown(card.props.tx));
     const options = f.view.root.findByType(InlineOpTypeModal).findAll(node => typeof node.type === 'string' && node.props.accessibilityState);
     expect(options.filter(node => node.props.accessibilityState?.selected).map(node => node.findByType(Text).props.children)).toEqual([`💳 ${expected}`]);
@@ -437,7 +437,7 @@ test('date sections preserve order, labels, stable keys and existing spacing', a
     for (const [index, section] of list.props.sections.entries()) {
       const header = list.props.renderSectionHeader({ section });
       expect(header.props.children).toBe(
-        ['HOY', 'AYER', '30 DE SEP DE 2026'][index],
+        ['HOY', 'AYER', '30 DE SEPTIEMBRE DE 2026'][index],
       );
       expect(StyleSheet.flatten(header.props.style)).toMatchObject({
         marginBottom: 12,
