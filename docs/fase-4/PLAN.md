@@ -279,6 +279,62 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 
 **Sonda `reassignment` (`scripts/phase1a4b/probes.ts`).** Se deja igual: su huella está fijada en `phaseC3AFixtureR10` y en las evidencias de campañas anteriores. Se adapta en la próxima campaña Android que incluya 1a.4B; hasta entonces ese caso falla en un APK con D-U17.
 
+**4.6C, decisiones del propietario (2026-12-28).** El saldo se llamará «Disponible en tus cuentas» y se ocultará mientras haya búsqueda o filtros. No se añaden totales filtrados. Editar una transferencia conserva la categoría de su 4x1000. La fila usa `MoneyText` solo si la medición en release cumple el límite.
+
+**4.6C, PR 1, defectos de Movimientos (2026-12-28).** Sin rediseño.
+- **Transferencias:** las dos filas abren el mismo detalle, siempre sobre la salida, que es la que el guardado acepta. Se editan y eliminan con los casos de uso que ya existían; la confirmación dice que se borran las dos partes y el 4x1000. Sin su salida guardada, la app lo dice y no abre nada. Con una cuenta cerrada, el guardado se sigue rechazando y ahora explica por qué.
+- **4x1000:** `saveManualTransaction` conserva su categoría y subcategoría al editar la transferencia. Ningún importe cambia.
+- **Detalle:** usa el día civil, el mismo de la lista. Si falla guardar la categoría o eliminar, lo dice y sigue abierto.
+- **Lista:** distingue cargando, error con «Reintentar», «No hay movimientos» y «Sin resultados» con «Quitar filtros».
+- **Pruebas:** nueva, `movementsStage46c`, con la pantalla real sobre SQLite real en Node. En `transactionsScreen` cambian dos textos, con autorización del propietario. Sin comprobar en un dispositivo.
+
+**4.6C, PR 1b, el 4x1000 sigue a su transferencia (propietario, 2026-12-28).** Cambia una regla financiera, con su autorización.
+- **Por separado no cambia de cuenta, medio de pago ni tipo:** se rechaza sin escribir nada y el mensaje remite a la transferencia. Importe, descripción, categoría y fecha se siguen editando. Si su transferencia ya no existe, es un gasto normal.
+- **Si ya estaba en una tarjeta:** editar o eliminar la transferencia recalcula la deuda y borra su plan de cuotas. Al editar, vuelve como débito a la cuenta de origen; también se puede devolver a mano.
+- **Pruebas:** nueva, `transferTaxStage46c`, sobre SQLite real en Node. Ninguna existente cambia.
+
+**4.6C, PR 2, cabecera y filtros (2026-12-28).** Ninguna regla, consulta ni importe cambia.
+- **Cabecera:** se desplaza con la lista, para que con letra máxima no le quite el sitio. El margen superior queda fuera del desplazamiento y la barra de estado sigue el tema, como en Inicio.
+- **Saldo:** «Disponible en tus cuentas», la misma suma de antes, con `MoneyText`. No aparece mientras se leen las cuentas, si la lectura falla, ni con búsqueda o filtros. El orden no cuenta como filtro.
+- **Filtros:** mes, cuenta y categoría abren una hoja con la opción elegida marcada. Una cuenta cerrada lo dice. El botón muestra el valor elegido.
+- **Error al cargar más:** aparece al final de la lista, con «Reintentar»; sin filas, en la cabecera.
+- **La campana conserva su «🔔»:** `accountFormsPhase1b3` y `pendingPurchasesConfirmation` la buscan por ese texto y no están autorizadas. TalkBack lee «Notificaciones» y, después de abrirla o de guardar un movimiento que deja un aviso, cuántas hay sin resolver. **Previo, pendiente:** al entrar en Movimientos no se leen los avisos, así que la campana no los marca hasta entonces.
+- **Pruebas:** casos nuevos en `movementsStage46c`; la lista de colores literales baja. Ninguna otra existente cambia. Sin comprobar en un dispositivo.
+
+**4.6C, PR 3, fila (2026-12-28).** Ninguna regla, consulta ni importe cambia.
+- **Fila:** icono, título, importe con signo, y debajo categoría, cuenta y hora. Nada se trunca: si el importe no cabe junto al título, baja de línea. Con letra 2,0 en el Honor, `-$ 14.356.789,50` baja entero a su línea y casi la llena: uno más largo podría partirse. El borde del icono es el color de la categoría. Una transferencia y un pago de tarjeta lo dicen en lugar de «Otros».
+- **Medición de la fila (2026-12-28).** Honor CRT-NX3, API 35, build release, tema oscuro, letra 0,85, 1.000 movimientos en 6 meses, 10 repeticiones por variante alternadas en 5 rondas. Mediana [mínimo–máximo]:
+
+  | | Texto normal | `MoneyText` |
+  |---|---|---|
+  | p95 (ms) | 18 [18–18] | 18 [18–18] |
+  | Janky (%) | 0,09 [0,09–0,18] | 0,09 [0,09–0,18] |
+
+  - `MoneyText` cumple el límite. `main` dio 21 ms y 1,73 %, pero no es comparable: su cabecera fija recibe el gesto de vuelta y la lista casi no se mueve.
+  - Con letra 2,0, la disposición probada (título e importe a partes iguales) parte el título y la cifra. `MoneyText` necesitaría el importe en su propia línea.
+- **Importe en texto normal (propietario, 2026-12-28):** rinde igual y se lee mejor con letra máxima.
+- **«Débito/Crédito» y cuotas:** siguen en la fila, con 48 dp, hasta que el PR 4 los lleve al detalle; por eso la fila es más alta mientras tanto. Un pago de tarjeta ya no los muestra: ahí no hacían nada útil.
+- **Fechas:** mes completo («30 DE SEPTIEMBRE DE 2026») y encabezado para TalkBack. «HOY» y «AYER» siguen en mayúsculas: `transactionDates` los fija y no está autorizada.
+- **Error al cargar más:** si falla una página de movimientos, solo «Reintentar» vuelve a leer; si solo fallan cuentas, categorías o cuotas, se puede seguir bajando y el aviso continúa arriba. Antes, el cambio de altura que causaba el propio error podía repetir la lectura sin fin (visto en el código de `VirtualizedList`, sin reproducir en un dispositivo).
+- **Pruebas:** casos nuevos en `movementsStage46c`; en `transactionsScreen` cambian dos textos autorizados. Sin comprobar en un dispositivo.
+
+**4.6C, PR 4, detalle (2026-12-29).** Ninguna regla, consulta ni importe cambia.
+- **Hoja de detalle:** dice qué es («Gasto», «Transferencia», «Pago de tarjeta»…), el título completo, el importe con `MoneyText`, la cuenta, la fecha y la hora. La acción principal es «Guardar categoría»; en una transferencia, que no tiene, es «Editar».
+- **Tipo de pago y cuotas:** pasan de la fila al detalle y solo aparecen donde el cambio rápido funciona: el tipo de pago, en un gasto que no es un 4x1000; las cuotas, además, si está guardado como crédito y su tarjeta no está cerrada. Un 4x1000 cuya transferencia ya no existe se cambia desde su formulario. La fila queda con un solo botón.
+- **Después de un cambio rápido** el detalle sigue abierto con el movimiento releído de la base: con el anterior, editarlo o eliminarlo daría un conflicto. Si no se puede releer, se cierra. «Tarjeta pendiente» es ahora una alerta: como mensaje breve, la hoja lo taparía.
+- **Categoría:** el mismo selector del formulario, con las usadas hace poco a la vista y todas en «Más». La nueva conserva la elección de color; el anillo del elegido queda separado de la muestra.
+- **Selectores:** «Tipo de pago» marca la opción actual. «Cuotas de la compra» se desplaza, con «Guardar cuotas» siempre a la vista, y muestra también un número guardado que no está entre las opciones.
+- **Código retirado:** `OpTypePickerModal`, que ya no se abría desde ningún sitio, y los estilos sin uso de la pantalla. `scripts/phase6b3/androidHarness.js` todavía pasa a la fila las propiedades quitadas; solo sirve con su revisión.
+- **Pruebas:** casos nuevos en `movementsStage46c`. Cambian las autorizadas para este PR: el punto de entrada pasa de la fila al detalle, con los mismos resultados en la base.
+- **Comprobado en el Honor (2026-12-29).** CRT-NX3, build `prueba`, tema oscuro, datos sintéticos, letra 0,85 y letra 2,0 con densidad 540.
+  - Los selectores se abren encima del detalle y «atrás» cierra solo el de arriba. «Tarjeta pendiente» se ve sobre la hoja.
+  - Con teclado abierto y letra máxima se alcanzan la categoría nueva, los colores y todos los botones. «Guardar cuotas» sigue a la vista con 36 cuotas sin intereses.
+  - Eliminar justo después de un cambio rápido no da conflicto, y los saldos cuadran.
+  - TalkBack: el foco entra en cada hoja, vuelve al detalle al cerrar el selector y recorre los controles en orden. No se escuchó la voz. Tema claro sin comprobar en el dispositivo.
+- **Pendiente, visto en el Honor:**
+  - Con letra 2,0 y densidad 540, el importe de la fila se parte (`-$ 14.356.789,` / `50`) y el título «Movimientos» también. En el detalle el importe sale entero.
+  - Regla previa, por decidir con el propietario: al pasar un gasto de Débito a Crédito sin tarjeta y volver a Débito, queda en la primera cuenta débito activa, que puede no ser la de origen. El detalle muestra la cuenta nueva.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -307,8 +363,8 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - **Hallazgos de la 4.2A2, sin corregir:**
   - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
   - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
-  - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue a la vista: `themeColors.text` pisa `modalOptionActive`. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
-  - Riesgos por comprobar (`design-reviewer`): en oscuro, el aro del color elegido casi no contrasta con la muestra pastel (≈1,2–1,5), aunque sí con el fondo; «Guardar cuotas» puede salirse con 36 cuotas sin intereses (`InstallmentPickerModal` sin scroll); la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima.
+  - ~~En «Tipo de Pago» rápido, la opción elegida no se distingue a la vista.~~ Resuelto en el PR 4 de la 4.6C. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
+  - Riesgos por comprobar (`design-reviewer`): la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima. Resueltos en el PR 4 de la 4.6C: el anillo del color elegido y «Guardar cuotas» fuera de la vista con 36 cuotas.
   - **(4.2B, hecho)** El asistente aceptaba una tasa negativa; ahora la pregunta, no deja escribirla y la rechaza al confirmar. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
   - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas y la fila «Pago de tarjeta» deja un bloque vacío enorme (el saldo de Movimientos, en «Pendientes visuales»). Con centavos, el texto partido es más largo.
   - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
@@ -331,7 +387,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - **Bajo.** Una subcategoría guardada pero inactiva se ve como «Sin subcategoría» en la revisión, aunque se conserva.
   - **Bajo.** El cambio rápido busca el plan por la cuenta del movimiento: si no coincidiera con la del plan, lo quitaría. No se encontró ningún escritor que las deje distintas.
 - **Pendientes visuales, en este orden** (4.6, sin corregir):
-  1. El saldo de Movimientos se corta con letra máxima (propietario, 2026-12-23: es el primero).
+  1. El saldo de Movimientos se corta con letra máxima (propietario, 2026-12-23: es el primero). Cambiado en el PR 2 de la 4.6C; falta comprobarlo en un dispositivo.
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - **Escrituras y avisos encontrados antes de la 4.6, previos** (2026-12-26, sin corregir):
   - `saveSettings` guarda sus tres claves una por una, sin transacción: si falla a mitad, unas quedan nuevas y otras no. Riesgo latente: hoy cada acción cambia una sola clave.
@@ -355,6 +411,14 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - **Encontrados en la revisión del PR 4 de la 4.6B, previos, sin corregir:**
   - Al editar un movimiento antiguo sin `civil_date`, activar «Agregar hora» y quitarla pierde la hora de su marca de tiempo. No cambia el día ni los saldos.
   - Si se cierra sin guardar una transferencia con 4x1000 y luego se abre un gasto desde Suscripciones y se cambia a «Transferir», el cobro llega activado (por lectura). El formulario dice el importe.
+- **Transferencias, previos encontrados en el PR 1 de la 4.6C** (SQLite real en Node, 2026-12-28):
+  1. ~~**4x1000 llevado a una tarjeta o a otra cuenta, o convertido en transferencia.**~~ Resuelto en el PR 1b de la 4.6C.
+  2. **4x1000 que ya se había convertido en transferencia antes del PR 1b.** Al editar o eliminar la transferencia principal, quedan filas huérfanas y la pantalla no puede borrarlas. Se evita devolviendo antes el 4x1000 a gasto.
+  3. **4x1000 ya pagado en la tarjeta.** Si se editó la transferencia después, ese pago queda como saldo a favor que la app no muestra (por lectura).
+  4. **4x1000 antiguo en «Tarjeta por clasificar».** Asociarlo a su tarjeta todavía lo mueve aparte de la transferencia. La deuda se corrige al editarla o eliminarla. Hoy no se puede crear uno así.
+  5. **4x1000 antiguo en una tarjeta, acción rápida «Débito».** Usa la primera cuenta débito; si no es la de la transferencia, se rechaza sin escribir. Editar la transferencia lo devuelve a su cuenta.
+  6. **Gasto antiguo en una tarjeta con medio «débito».** Al llevarlo a mano a otra cuenta, la deuda no baja hasta la siguiente conciliación. Vale para cualquier gasto, también el 4x1000; no se comprobó si existen filas así.
+  7. **Cuenta cerrada.** Eliminar la transferencia, o cambiarle la cuenta, mueve el saldo de la cerrada, como ya pasa con un gasto. El detalle y la confirmación dicen cuál está cerrada; no se bloquea.
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **Barra de estado en las demás pantallas (previo):** Inicio fija la suya mientras está en pantalla, como Suscripciones. Las otras siguen con la de `App.tsx`, que usa el tema del sistema y no el de la app: en oscuro, los iconos casi no se ven. Falta en cada pantalla que se migre (4.6B a 4.6E), junto con sacar el margen superior fuera del desplazamiento.
 - **Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.
@@ -515,6 +579,7 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.4B Componentes | Fusionada (2026-12-25) | PR #26, `8589e646` (`fase-4-4b1-base`), PR #27, `ce06368c` (`fase-4-4b2-dinero`) y PR #28, `c4638937` (`fase-4-4b3-superficies`) | Tres PRs apilados. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
-| 4.6B Agregar movimiento | En curso. PR 1 y D-U17 fusionados en `main`; PR 2 y 3 en la rama de integración; PR 4 en borrador (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`, y PR #50, `d04d3680`, en `fase-4-6b-integracion`; PR #51, `fase-4-6b4-fecha-detalles`, hacia esa rama | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. Los PR 2 a 4 van a la rama de integración. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
-| 4.6C a 4.6E Pantallas | Pendiente | | |
+| 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
+| 4.6C Movimientos | PR 1 (#53), 1b (#54), 2 (#55), 3 (#56) y 4 (#57) fusionados en `fase-4-6c-integracion`; PR hacia `main` en borrador | `fase-4-6c-integracion`, hacia `main` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor |
+| 4.6D y 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

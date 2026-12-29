@@ -20,14 +20,14 @@ const roles: Record<CardTone, { amount: keyof ColorTokens; label: keyof ColorTok
  * A positive income reads «+$ 50» and a positive expense «-$ 50». Everything else is the text of `formatCurrency` as is: a
  * negative amount keeps its single sign with any kind, and zero has none.
  */
-function signedText({ amount, currency }: Money, kind: MoneyKind): string {
+export function signedMoney({ amount, currency }: Money, kind: MoneyKind): string {
   if (kind === 'expense' && amount > 0) return formatCurrency(-amount, currency);
   const text = formatCurrency(amount, currency);
   return kind === 'income' && amount > 0 ? text.replace('$', () => '+$') : text;
 }
 
 /** What TalkBack says instead of «-$ 50»: «menos 50 pesos». Built from the shown text, so both say the same. */
-function spokenText(text: string, currency: CurrencyCode): string {
+export function spokenMoney(text: string, currency: CurrencyCode): string {
   const digits = text.replace(/[^\d.,]/g, '');
   if (!digits) return text; // NaN or infinity: say what is shown.
   const amount = `${digits} ${digits === '1' ? currencyNames[currency].one : currencyNames[currency].many}`;
@@ -63,14 +63,14 @@ export function MoneyText({
   tone = 'neutral',
 }: MoneyTextProps) {
   const theme = colors[colorScheme];
-  const text = signedText(money, kind);
+  const text = signedMoney(money, kind);
   const type = typography[variant];
   const fit = useMoneyFit(text, type.fontSize, labelHidden ? undefined : label);
   const isIncome = kind === 'income' && money.amount > 0 && tone === 'neutral';
 
   return (
     <View
-      accessibilityLabel={`${label}, ${spokenText(text, money.currency)}`}
+      accessibilityLabel={`${label}, ${spokenMoney(text, money.currency)}`}
       accessible
       onLayout={fit.onRowLayout}
       style={[styles.row, fit.ownLine && styles.stacked]}>

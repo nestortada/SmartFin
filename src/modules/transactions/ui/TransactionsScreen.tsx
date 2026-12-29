@@ -2,13 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SectionList,
   Pressable,
-  ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
   Alert,
-  Dimensions,
   Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,16 +16,18 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, quickChangesOf, readTransferOrigin, saveManualTransaction, TransferEditError, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
+import { EmptyState, ErrorState } from '../../../shared/components';
+import { colors, spacing, typography } from '../../../shared/theme';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type { Transaction, TransactionType } from '../types';
 import { bogotaToday, FutureDateError, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
-import { createSqliteTransactionRepository, type AccountUse } from '../repositories/sqliteTransactionRepository';
+import { createSqliteTransactionRepository, readCurrentManualTransaction, type AccountUse } from '../repositories/sqliteTransactionRepository';
 import { createSqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
 import { createSqliteCategoryRepository } from '../../categories/repositories/sqliteCategoryRepository';
 import {
@@ -53,18 +53,17 @@ import type { Category } from '../../categories';
 
 import { TransactionCard } from './components/TransactionCard';
 import { AddTransactionModal, parseAmountInput } from './components/AddTransactionModal';
+import { MovementsHeader } from './components/MovementsHeader';
 import { CategorizationModal } from './components/CategorizationModal';
 import {
   MonthPickerModal,
   AccountPickerModal,
   CategoryPickerModal,
-  OpTypePickerModal,
   InlineOpTypeModal,
   InstallmentPickerModal,
 } from './components/FilterModals';
 import {
   formatAmountInputForForm,
-  formatCOP,
   formatTransactionDateHeader,
   getOperationType,
   groupTransactionsByDate,
@@ -75,11 +74,10 @@ import {
   getTransactionsThemeColors,
 } from './transactionsTheme';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 type TransactionsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  databaseFailed?: boolean;
   initialDraft?: TransactionsInitialDraft;
   refreshKey?: number;
   onForceRefresh: () => void;
@@ -107,6 +105,7 @@ function TransactionSeparator() {
 export function TransactionsScreen({
   activeTheme,
   database,
+  databaseFailed = false,
   initialDraft,
   refreshKey = 0,
   onForceRefresh,
@@ -157,7 +156,6 @@ export function TransactionsScreen({
   const [pendingNotificationCardName, setPendingNotificationCardName] = useState<string>();
   const [savingCreditCard, setSavingCreditCard] = useState(false);
   const creditCardSubmission = useRef<'idle' | 'running' | 'confirmed' | 'unknown'>('idle');
-  const [opTypePickerVisible, setOpTypePickerVisible] = useState(false);
   const [selectedTxForOpType, setSelectedTxForOpType] = useState<Transaction | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   // Creating a card hides the movement form for a while; the movement is still being written.
@@ -185,7 +183,11 @@ export function TransactionsScreen({
     months,
     loading,
     loadMore,
+    pageFailed,
     error,
+    retry,
+    hasFilters,
+    clearFilters,
     selectedMonth,
     setSelectedMonth,
     selectedAccount,
@@ -273,6 +275,13 @@ export function TransactionsScreen({
   const quickCategoryIds = useQuickCategories(movementOpen,
     newType === 'income' || (newType === 'refund' && editingTransaction?.direction === 'inflow') ? 'income' : 'expense', accountUses, categories);
 
+  const detail = selectedTxForCategorization;
+  const detailAccount = accounts.find(account => account.id === detail?.accountId);
+  // Installments of a closed card are not changed; its payment can still go to a debit account.
+  const onClosedCard = detailAccount?.type === 'creditCard' && detailAccount.status !== 'active';
+  const detailQuickCategoryIds = useQuickCategories(categorizationModalVisible,
+    detail && (detail.direction === 'inflow' || detail.type === 'income') ? 'income' : 'expense', accountUses, categories);
+
   // With a single category there is nothing to choose.
   useEffect(() => {
     if (!addTxModalVisible || editingTransaction || newCategory || (newType !== 'income' && newType !== 'expense')) return;
@@ -280,6 +289,7 @@ export function TransactionsScreen({
     if (only && !another) setNewCategory(only.id);
   }, [addTxModalVisible, categories, editingTransaction, newCategory, newType]);
 
+  const theme = colors[activeTheme];
   const themeColors = getTransactionsThemeColors(activeTheme);
   const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
 
@@ -296,9 +306,13 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
-      const { transaction: updatedTx, creditCardTarget } = await guard.write(() => updateTransactionQuickly({
-        accountRepository, creditCardRepository, transactionRepository: txRepo,
-      }, tx.id, { kind: 'paymentMethod', operationType: opType }), database);
+      const { transaction: updatedTx, creditCardTarget } = await guard.write(async () => {
+        const result = await updateTransactionQuickly({
+          accountRepository, creditCardRepository, transactionRepository: txRepo,
+        }, tx.id, { kind: 'paymentMethod', operationType: opType });
+        await refreshDetail(tx.id);
+        return result;
+      }, database);
       confirmed = true;
       onForceRefresh();
       if (creditCardTarget.missingCreditCard) {
@@ -307,23 +321,31 @@ export function TransactionsScreen({
           transactionId: updatedTx.id,
         });
         await loadMissingCardAlerts();
-        Toast.show({
-          type: 'info',
-          text1: 'Tarjeta pendiente',
-          text2: 'Revisa su aviso en notificaciones.',
-        });
+        // Not a toast: the open detail would cover it.
+        Alert.alert('Tarjeta pendiente', 'Revisa su aviso en notificaciones.');
       }
     } catch (err) {
       console.error('Error updating transaction operation type:', err);
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
+              || err instanceof TransferEditError
           ? err.message : 'No se pudo actualizar el movimiento.');
     }
   };
 
-  const showOpTypeDropdown = (tx: Transaction) => {
-    setSelectedTxForOpType(tx);
+  /**
+   * The detail stays open after a quick change: with the old movement, editing or deleting it would say that it changed.
+   * Inside the write, so that nothing of the detail answers until it has the new one.
+   */
+  const refreshDetail = async (id: string) => {
+    if (!database) return;
+    const saved = await readCurrentManualTransaction(createSqliteTransactionRepository(database), id).catch(readError => {
+      console.error('Error reading the changed movement:', readError);
+      return undefined;
+    });
+    if (saved) setSelectedTxForCategorization(shown => (shown?.id === id ? saved : shown));
+    else setCategorizationModalVisible(false);
   };
 
   const handleSaveInstallmentDetails = async () => {
@@ -339,9 +361,12 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
-      await guard.write(() => updateTransactionQuickly({
-        accountRepository, creditCardRepository, transactionRepository: txRepo,
-      }, selectedTxForInstallments.id, { kind: 'installments', installmentCount, interestFreeCount }), database);
+      await guard.write(async () => {
+        await updateTransactionQuickly({
+          accountRepository, creditCardRepository, transactionRepository: txRepo,
+        }, selectedTxForInstallments.id, { kind: 'installments', installmentCount, interestFreeCount });
+        await refreshDetail(selectedTxForInstallments.id);
+      }, database);
 
       setSelectedTxForInstallments(null);
       resetInstallmentForm();
@@ -353,11 +378,27 @@ export function TransactionsScreen({
     }
   };
 
-  const handleCardPress = (tx: Transaction) => {
-    if (tx.type !== 'internalTransfer') {
-      setSelectedTxForCategorization(tx);
-      setCategorizationModalVisible(true);
+  const lastPress = useRef(0);
+  const handleCardPress = async (tx: Transaction) => {
+    const press = ++lastPress.current;
+    let shown: Transaction | undefined = tx;
+    if (tx.type === 'internalTransfer' && database) {
+      try {
+        shown = await readTransferOrigin(createSqliteTransactionRepository(database), tx);
+      } catch (err) {
+        console.error('Error reading the transfer:', err);
+        Alert.alert('Error', 'No se pudo abrir la transferencia. Inténtalo de nuevo.');
+        return;
+      }
+      // Another row was tapped while this one was read: that one stays open.
+      if (press !== lastPress.current) return;
     }
+    if (!shown) {
+      Alert.alert('Transferencia incompleta', 'No se encontró su salida, así que no se puede editar ni eliminar desde aquí.');
+      return;
+    }
+    setSelectedTxForCategorization(shown);
+    setCategorizationModalVisible(true);
   };
 
   const cleanNotesForForm = (notes?: string) => {
@@ -545,7 +586,7 @@ export function TransactionsScreen({
   });
 
   const handleSelectCategory = async (categoryId: string, applyToFuture: boolean) => {
-    if (!database || !selectedTxForCategorization) return;
+    if (!database || !selectedTxForCategorization) return false;
     try {
       const txRepo = createSqliteTransactionRepository(database);
       const merchantName = selectedTxForCategorization.merchantName || selectedTxForCategorization.description;
@@ -562,14 +603,16 @@ export function TransactionsScreen({
       }
 
       onForceRefresh(); // Trigger parent refresh
+      return true;
     } catch (err) {
       console.error('Error selecting category:', err);
-      alertUncertain(err);
+      Alert.alert('Error', err instanceof SQLiteCommandFailure ? err.message : 'No se pudo guardar la categoría. El movimiento no cambió.');
+      return false;
     }
   };
 
   const handleDeleteTransaction = async (id: string) => {
-    if (!database || !selectedTxForCategorization || selectedTxForCategorization.id !== id) return;
+    if (!database || !selectedTxForCategorization || selectedTxForCategorization.id !== id) return false;
     try {
       const txRepo = createSqliteTransactionRepository(database);
       await guard.write(() => deleteManualTransactionSafely({
@@ -580,10 +623,12 @@ export function TransactionsScreen({
         transactionRepository: txRepo,
       }), database);
       onForceRefresh(); // Trigger parent refresh
+      return true;
     } catch (err) {
       console.error('Error deleting transaction:', err);
       Alert.alert('Error', err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict
         ? err.message : 'No se pudo eliminar el movimiento.');
+      return false;
     }
   };
 
@@ -921,136 +966,60 @@ export function TransactionsScreen({
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
-            || err instanceof FutureDateError
+            || err instanceof FutureDateError || err instanceof TransferEditError
           ? err.message : 'Error guardando la transacción.');
     } finally {
       savingTransaction.current = false;
     }
   };
 
+  // A failed page says it after the rows, where the person is; the rest, above them: below, each new page would push it away.
+  const failure = error ? <ErrorState colorScheme={activeTheme} message={error} onRetry={retry} /> : null;
+  const header = (
+    <>
+      <MovementsHeader
+        // Neither a zero before reading the accounts nor the money of all of them above a filtered list.
+        availableBalance={catalogLoaded && !hasFilters && !error ? totalBalance : undefined}
+        colorScheme={activeTheme}
+        filters={[
+          { name: 'Mes', value: selectedMonth === 'all' ? undefined : formatYearMonth(selectedMonth), onPress: () => setMonthModalVisible(true) },
+          { name: 'Cuenta', value: selectedAccount === 'all' ? undefined : accounts.find(a => a.id === selectedAccount)?.name ?? 'Cuenta',
+            onPress: () => setAccountModalVisible(true) },
+          { name: 'Categoría', value: selectedCategory === 'all' ? undefined : categories.find(c => c.id === selectedCategory)?.name ?? 'Categoría',
+            onPress: () => setCategoryModalVisible(true) },
+        ]}
+        onOpenNotices={openNotifications}
+        onSearch={setSearchQuery}
+        onSortOrder={setSortOrder}
+        pendingNotices={missingCardAlerts.length}
+        search={searchQuery}
+        sortOrder={sortOrder}
+      />
+      {loading || (!database && !databaseFailed) ? (
+        <Text style={[styles.statusText, { color: theme.onSurfaceVariant }]}>Cargando movimientos...</Text>
+      ) : null}
+      {pageFailed && filteredTransactions.length > 0 ? null : failure}
+      {databaseFailed ? (
+        <ErrorState
+          colorScheme={activeTheme}
+          message="No se pudo abrir la base de datos de este teléfono. Cierra la app y vuelve a abrirla."
+        />
+      ) : null}
+    </>
+  );
+
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      {/* Dynamic Background Glowing Circles (Apple Liquid Glass blurs) */}
-      {isDark && (
-        <View style={styles.glowContainer} pointerEvents="none">
-          <View style={styles.purpleGlow} />
-          <View style={styles.greenGlow} />
-        </View>
-      )}
-
-      {/* Header bar */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerLeft}>
-          <View style={[styles.avatarContainer, { borderColor: themeColors.glassBorder }]}>
-            <Text style={styles.avatarText}>SF</Text>
-          </View>
-          <Text style={[styles.headerTitle, { color: themeColors.text }]}>SmartFin</Text>
-        </View>
-        <Pressable
-          onPress={openNotifications}
-          style={[styles.bellButton, { borderColor: themeColors.glassBorder }]}
-          android_ripple={{ color: 'rgba(255,255,255,0.1)' }}>
-          <Text style={styles.bellIcon}>🔔</Text>
-          {missingCardAlerts.length > 0 ? <View style={styles.bellIndicator} /> : null}
-        </Pressable>
-      </View>
-
-      {/* Balance and active route summary */}
-      <View style={styles.activitySummary}>
-        <View>
-          <Text style={[styles.activityLabel, { color: themeColors.muted }]}>Actividad Reciente</Text>
-          <Text style={[styles.sectionTitle, { color: themeColors.text }]}>Movimientos</Text>
-        </View>
-        <View style={styles.balanceContainer}>
-          <Text style={styles.balanceValue}>{formatCOP(totalBalance)}</Text>
-          <Text style={[styles.balanceLabel, { color: themeColors.tertiary }]}>SALDO DISPONIBLE</Text>
-        </View>
-      </View>
-
-      {/* Filter Horizontal Scroll */}
-      <View style={styles.filtersContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersScrollContent}>
-          
-          {/* Month selector */}
-          <Pressable
-            onPress={() => setMonthModalVisible(true)}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>📅</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {selectedMonth === 'all' ? 'Todos los Meses' : formatYearMonth(selectedMonth)}
-            </Text>
-            <Text style={[styles.chevronDown, { color: themeColors.muted }]}>▾</Text>
-          </Pressable>
-
-          {/* Account selector */}
-          <Pressable
-            onPress={() => setAccountModalVisible(true)}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>🏦</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {selectedAccount === 'all'
-                ? 'Todos los Bancos'
-                : accounts.find(a => a.id === selectedAccount)?.name || 'Banco'}
-            </Text>
-            <Text style={[styles.chevronDown, { color: themeColors.muted }]}>▾</Text>
-          </Pressable>
-
-          {/* Category selector */}
-          <Pressable
-            onPress={() => setCategoryModalVisible(true)}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>🏷️</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {selectedCategory === 'all'
-                ? 'Todas las Categorías'
-                : categories.find(c => c.id === selectedCategory)?.name || 'Categoría'}
-            </Text>
-            <Text style={[styles.chevronDown, { color: themeColors.muted }]}>▾</Text>
-          </Pressable>
-
-          {/* Sort order switcher */}
-          <Pressable
-            onPress={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>⇅</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {sortOrder === 'newest' ? 'Recientes Primero' : 'Antiguos Primero'}
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </View>
-
-      {/* Frosted Glass Search Bar */}
-      <View style={styles.searchContainer}>
-        <View style={[styles.searchBar, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-          <Text style={styles.searchIcon}>🔍</Text>
-          <TextInput
-            placeholder="Buscar por comercio, notas..."
-            placeholderTextColor={themeColors.muted}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            style={[styles.searchInput, { color: themeColors.text }]}
-          />
-          {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery('')}>
-              <Text style={[styles.clearIcon, { color: themeColors.muted }]}>✕</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      {loading ? (
-        <Text style={[styles.statusText, { color: themeColors.muted }]}>Cargando movimientos...</Text>
-      ) : null}
-      {error ? (
-        <Text style={[styles.statusText, { color: themeColors.danger }]}>{error}</Text>
-      ) : null}
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      {/* As in Home: from Android 15 on, the background is the one of the screen. */}
+      <StatusBar backgroundColor={theme.surface} barStyle={isDark ? 'light-content' : 'dark-content'} />
       {/* Main Transactions List grouped by dates */}
       <SectionList<Transaction, TransactionDateGroup>
-        onEndReached={loadMore}
+        ListFooterComponent={pageFailed && filteredTransactions.length > 0 ? failure : null}
+        ListHeaderComponent={header}
+        keyboardShouldPersistTaps="handled"
+        // The error changes the height, and the list then says again that its end was reached: only «Reintentar» reads again.
+        onEndReached={pageFailed ? undefined : loadMore}
         onEndReachedThreshold={0.5}
         sections={transactionSections}
         keyExtractor={item => item.id}
@@ -1059,17 +1028,25 @@ export function TransactionsScreen({
           styles.listContent,
           { paddingBottom: insets.bottom + 120 },
         ]}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>📂</Text>
-            <Text style={[styles.emptyTitle, { color: themeColors.text }]}>No se encontraron movimientos</Text>
-            <Text style={[styles.emptySubtitle, { color: themeColors.muted }]}>
-              Intenta quitando algunos filtros o realiza un registro manual.
-            </Text>
-          </View>
-        }
+        // Only an answer of the database says that there is nothing.
+        ListEmptyComponent={!database || loading || error ? null : hasFilters ? (
+          <EmptyState
+            actionLabel="Quitar filtros"
+            colorScheme={activeTheme}
+            icon="search-off"
+            message="Ningún movimiento coincide con la búsqueda y los filtros."
+            onAction={clearFilters}
+            title="Sin resultados"
+          />
+        ) : (
+          <EmptyState
+            colorScheme={activeTheme}
+            message="Toca el botón + para registrar el primero."
+            title="No hay movimientos"
+          />
+        )}
         renderSectionHeader={({ section }) => (
-          <Text style={[styles.dateHeader, { color: themeColors.muted }]}>
+          <Text accessibilityRole="header" style={[styles.dateHeader, { color: theme.onSurfaceVariant }]}>
             {formatTransactionDateHeader(section.date)}
           </Text>
         )}
@@ -1083,12 +1060,8 @@ export function TransactionsScreen({
           <TransactionCard
             tx={tx}
             isDark={isDark}
-            themeColors={themeColors}
             categories={categories}
             accounts={accounts}
-            installmentCount={installmentCounts && (installmentCounts.get(tx.id) ?? 1)}
-            onEditInstallments={openInstallmentEditor}
-            onShowOpTypeDropdown={showOpTypeDropdown}
             onPress={handleCardPress}
           />
         )}
@@ -1099,7 +1072,6 @@ export function TransactionsScreen({
         visible={monthModalVisible}
         onClose={() => setMonthModalVisible(false)}
         isDark={isDark}
-        themeColors={themeColors}
         months={months}
         selectedMonth={selectedMonth}
         onSelectMonth={setSelectedMonth}
@@ -1110,7 +1082,6 @@ export function TransactionsScreen({
         visible={accountModalVisible}
         onClose={() => setAccountModalVisible(false)}
         isDark={isDark}
-        themeColors={themeColors}
         accounts={accounts}
         selectedAccount={selectedAccount}
         onSelectAccount={setSelectedAccount}
@@ -1120,7 +1091,6 @@ export function TransactionsScreen({
         visible={categoryModalVisible}
         onClose={() => setCategoryModalVisible(false)}
         isDark={isDark}
-        themeColors={themeColors}
         categories={categories}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
@@ -1166,8 +1136,6 @@ export function TransactionsScreen({
         setHasInterestFreeInstallments={setHasInterestFreeInstallments}
         interestFreeInstallmentCount={interestFreeInstallmentCount}
         setInterestFreeInstallmentCount={setInterestFreeInstallmentCount}
-        opTypePickerVisible={opTypePickerVisible}
-        setOpTypePickerVisible={setOpTypePickerVisible}
         onCreateCategory={handleCreateCategoryFromTransactionModal}
         onCreateAccount={handleCreateAccount}
         onCreateCreditCard={openCreateCreditCardForm}
@@ -1249,21 +1217,35 @@ export function TransactionsScreen({
         </Pressable>
       </Modal>
 
-      <OpTypePickerModal
-        visible={opTypePickerVisible}
-        onClose={() => setOpTypePickerVisible(false)}
+      <CategorizationModal
+        visible={categorizationModalVisible}
+        onClose={() => setCategorizationModalVisible(false)}
+        tx={detail}
+        accountName={detailAccount && `${detailAccount.name}${detailAccount.status !== 'active' ? ' (cerrada)' : ''}`}
+        transferRoute={detail?.type === 'internalTransfer'
+          ? [detail.accountId, detail.targetAccountId]
+            .map(id => accounts.find(account => account.id === id))
+            .map(account => `${account?.name ?? 'Cuenta'}${account && account.status !== 'active' ? ' (cerrada)' : ''}`).join(' → ') : undefined}
+        operationType={detail && quickChangesOf(detail).paymentMethod ? getOperationType(detail, accounts) : undefined}
+        onChangeOperationType={setSelectedTxForOpType}
+        installments={detail && !onClosedCard && quickChangesOf(detail).installments
+          ? { count: installmentCounts && (installmentCounts.get(detail.id) ?? 1) } : undefined}
+        onEditInstallments={openInstallmentEditor}
         isDark={isDark}
-        themeColors={themeColors}
-        newOperationType={newOperationType}
-        onSelectOpType={setNewOperationType}
+        categories={categories}
+        quickCategoryIds={detailQuickCategoryIds}
+        onSelectCategory={handleSelectCategory}
+        onDeleteTransaction={handleDeleteTransaction}
+        onCreateCategory={handleCreateCategory}
+        onEditTransaction={openEditTransactionForm}
       />
 
+      {/* After the detail: they open over it. */}
       <InlineOpTypeModal
         tx={selectedTxForOpType}
         operationType={selectedTxForOpType ? getOperationType(selectedTxForOpType, accounts) : undefined}
         onClose={() => setSelectedTxForOpType(null)}
         isDark={isDark}
-        themeColors={themeColors}
         onSelectOpType={handleUpdateTransactionOpType}
       />
 
@@ -1274,7 +1256,6 @@ export function TransactionsScreen({
           resetInstallmentForm();
         })}
         isDark={isDark}
-        themeColors={themeColors}
         installmentCount={creditInstallmentCount}
         onChangeInstallmentCount={setCreditInstallmentCount}
         hasInterestFreeInstallments={hasInterestFreeInstallments}
@@ -1283,89 +1264,11 @@ export function TransactionsScreen({
         onChangeInterestFreeInstallmentCount={setInterestFreeInstallmentCount}
         onSave={handleSaveInstallmentDetails}
       />
-
-      <CategorizationModal
-        visible={categorizationModalVisible}
-        onClose={() => setCategorizationModalVisible(false)}
-        tx={selectedTxForCategorization}
-        isDark={isDark}
-        themeColors={themeColors}
-        categories={categories}
-        onSelectCategory={handleSelectCategory}
-        onDeleteTransaction={handleDeleteTransaction}
-        onCreateCategory={handleCreateCategory}
-        onEditTransaction={openEditTransactionForm}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  accText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  activityLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  activitySummary: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-  },
-  avatarContainer: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  avatarText: {
-    color: '#bbc3ff',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  balanceContainer: {
-    alignItems: 'flex-end',
-  },
-  balanceLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  balanceValue: {
-    color: '#00e475',
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  bellButton: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
-  },
-  bellIcon: {
-    fontSize: 16,
-  },
-  bellIndicator: {
-    backgroundColor: '#00e475',
-    borderRadius: 4,
-    height: 8,
-    position: 'absolute',
-    right: 9,
-    top: 9,
-    width: 8,
-  },
   notificationCard: {
     alignItems: 'center',
     borderRadius: 16,
@@ -1442,190 +1345,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
   },
-  catBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  catBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-  },
-  catEmoji: {
-    fontSize: 16,
-  },
-  catIconContainer: {
-    alignItems: 'center',
-    borderRadius: 15,
-    borderWidth: 1,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
-  },
-  chevronDown: {
-    fontSize: 11,
-    marginLeft: 3,
-  },
-  clearIcon: {
-    fontSize: 14,
-    padding: 6,
-  },
   dateGroupFooter: {
     // Preserve the previous 20px group margin plus the 18px list gap.
     height: 38,
   },
-  dateHeader: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 12,
-    paddingHorizontal: 6,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  filterChip: {
-    alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 4,
-    height: 36,
-    paddingHorizontal: 12,
-  },
-  filterChipIcon: {
-    fontSize: 13,
-  },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  filtersContainer: {
-    height: 46,
-    paddingHorizontal: 14,
-  },
-  filtersScrollContent: {
-    alignItems: 'center',
-    gap: 8,
-    paddingRight: 24,
-  },
-  formContainer: {
-    gap: 16,
-    paddingBottom: 32,
-  },
-  formHorizonList: {
-    flexDirection: 'row',
-    marginVertical: 4,
-  },
-  formInput: {
-    borderRadius: 12,
-    borderWidth: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    height: 48,
-    paddingHorizontal: 14,
-  },
-  formInputLarge: {
-    borderRadius: 12,
-    borderWidth: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    height: 80,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    textAlignVertical: 'top',
-  },
-  formDropdownTrigger: {
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: 'row',
-    height: 48,
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  formToggle: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  glassModal: {
-    borderRadius: 24,
-    borderWidth: 1,
-    maxHeight: '60%',
-    padding: 20,
-    width: SCREEN_WIDTH * 0.85,
-  },
-  glassModalLarge: {
-    borderRadius: 28,
-    borderWidth: 1,
-    maxHeight: '90%',
-    padding: 22,
-    width: SCREEN_WIDTH * 0.9,
-  },
-  glowContainer: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  greenGlow: {
-    backgroundColor: 'rgba(0, 228, 117, 0.10)',
-    borderRadius: 180,
-    height: 360,
-    position: 'absolute',
-    right: -100,
-    top: 250,
-    width: 360,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-  headerLeft: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  horizonChip: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    marginRight: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  horizonChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  dateHeader: { ...typography.labelLarge, marginBottom: spacing.md },
   lastDateGroupFooter: {
     height: 20,
   },
@@ -1636,45 +1360,8 @@ const styles = StyleSheet.create({
   transactionSeparator: {
     height: 12,
   },
-  purpleGlow: {
-    backgroundColor: 'rgba(205, 189, 255, 0.12)',
-    borderRadius: 200,
-    height: 400,
-    left: -120,
-    position: 'absolute',
-    top: -50,
-    width: 400,
-  },
   screen: {
     flex: 1,
-  },
-  searchBar: {
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: 'row',
-    height: 44,
-    paddingHorizontal: 12,
-  },
-  searchContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  searchIcon: {
-    fontSize: 14,
-    marginRight: 6,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    height: '100%',
-    padding: 0,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    lineHeight: 28,
   },
   statusText: {
     fontSize: 12,

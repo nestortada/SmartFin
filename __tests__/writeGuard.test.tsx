@@ -107,7 +107,8 @@ const writes: [name: string, screen: 'movements' | 'credit' | 'debit' | 'categor
   }],
   ['the installments', 'movements', async ({ view }) => {
     const card = view.root.findAllByType(TransactionCard).find(node => node.props.tx.amount === 250000)!;
-    await act(async () => card.props.onEditInstallments(card.props.tx));
+    await act(async () => card.props.onPress(card.props.tx));
+    await act(async () => view.root.findByType(CategorizationModal).props.onEditInstallments(card.props.tx));
     await act(async () => view.root.findByType(InstallmentPickerModal).props.onSave());
   }],
   ['the category of a movement', 'movements', async screen => {

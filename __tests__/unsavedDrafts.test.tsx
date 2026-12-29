@@ -1,7 +1,7 @@
 // Stage 4.5 (docs/fase-4/PLAN.md): closing a form asks only when the person typed something, and does nothing while a
 // save runs. Real screens on real SQLite in Node, synthetic data; Android Back reaches a modal through onRequestClose.
 import React from 'react';
-import { Alert, Modal, Switch, Text, TextInput, ToastAndroid } from 'react-native';
+import { Alert, Modal, Text, TextInput, ToastAndroid } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { DebitCardsScreen } from '../src/modules/accounts/ui/DebitCardsScreen';
 import { DebitCardFormModal } from '../src/modules/accounts/ui/components/DebitCardFormModal';
@@ -18,6 +18,7 @@ import { AiAssistantScreen } from '../src/modules/transactions/ui/AiAssistantScr
 import { createSqliteAiDraftRepository } from '../src/modules/transactions/repositories/sqliteAiDraftRepository';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
+import { MovementSwitch } from '../src/modules/transactions/ui/components/MovementSwitch';
 import { InstallmentPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { createWriteGuard, ScreenNavigationContext, WriteGuardContext, type ScreenNavigation } from '../src/shared/hooks';
@@ -100,14 +101,18 @@ const forms: [name: string, screen: 'movements' | 'credit' | 'debit' | 'categori
     return {
       root,
       open: () => press(view.root.findAllByType(TransactionCard)[0]!, 'onPress', tx),
-      type: () => root.findByType(Switch).props.onValueChange(true),
+      type: () => root.findByType(MovementSwitch).props.onChange(true),
     };
   }],
   ['the installments', 'movements', view => {
     const root = view.root.findByType(InstallmentPickerModal);
     return {
       root,
-      open: () => press(view.root.findAllByType(TransactionCard)[0]!, 'onEditInstallments', view.root.findAllByType(TransactionCard)[0]!.props.tx),
+      open: async () => {
+        const { tx } = view.root.findAllByType(TransactionCard)[0]!.props;
+        await press(view.root.findAllByType(TransactionCard)[0]!, 'onPress', tx);
+        await press(view.root.findByType(CategorizationModal), 'onEditInstallments', tx);
+      },
       type: () => root.props.onChangeInstallmentCount('6'),
     };
   }],

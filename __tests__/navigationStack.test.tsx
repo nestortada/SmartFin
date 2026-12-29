@@ -9,7 +9,7 @@ import { AppNavigator } from '../src/navigation/AppNavigator';
 import { BottomNavigation } from '../src/shared/components';
 import { useScreenNavigation, useWriteGuard, type WriteGuard } from '../src/shared/hooks';
 import {
-  AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, InstallmentPickerModal, MonthPickerModal, OpTypePickerModal,
+  AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, InstallmentPickerModal, MonthPickerModal,
 } from '../src/modules/transactions/ui/components/FilterModals';
 
 let mockInnerBack: (() => boolean) | undefined;
@@ -314,7 +314,7 @@ test('while a write runs, Back and the bar do nothing; its unknown result outliv
 test('Back closes each filter modal of Movements', async () => {
   const onClose = jest.fn();
   const common = { visible: true, onClose, isDark: true, themeColors: {}, accounts: [], categories: [], months: [], tx: {} };
-  const modals = [MonthPickerModal, AccountPickerModal, CategoryPickerModal, OpTypePickerModal, InlineOpTypeModal, InstallmentPickerModal];
+  const modals = [MonthPickerModal, AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, InstallmentPickerModal];
   for (const [index, component] of modals.entries()) {
     let modal!: ReactTestRenderer;
     await act(async () => { modal = create(React.createElement(component as unknown as React.ComponentType<typeof common>, common)); });

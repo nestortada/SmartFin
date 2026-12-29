@@ -1,18 +1,25 @@
 import { reconcileCreditCardTransactions } from '../../creditCards/useCases/creditCardTransactionRelations';
 import { isSelectableDebitAccount } from '../../accounts/useCases/systemAccounts';
 import {
-  requireInstallmentTermsWithinCents, saveManualTransaction, saveTransactionInstallments,
+  requireInstallmentTermsWithinCents, saveManualTransaction, saveTransactionInstallments, TRANSFER_TAX_SUFFIX,
   type SaveManualTransactionParams, type ManualTransactionOperationType,
 } from './saveManualTransaction';
 import { withManualTransactionScope } from './manualTransactionScope';
 import { CLOSED_CARD_EDIT_MESSAGE } from './saveManualTransaction';
 import { readCurrentManualTransaction } from '../repositories/sqliteTransactionRepository';
+import type { Transaction } from '../types';
 
 type Dependencies = Pick<SaveManualTransactionParams, 'accountRepository' | 'transactionRepository' | 'creditCardRepository'>;
 /** Earlier edits repeated this text; the whole tail is replaced. */
 const INSTALLMENT_NOTE = /(?:\s*\|\s*Cuotas:\s*\d+(?:\s*\|\s*Sin intereses:\s*\d+)?)+/i;
 type QuickChange = { kind: 'paymentMethod'; operationType: ManualTransactionOperationType }
   | { kind: 'installments'; installmentCount: number; interestFreeCount: number };
+
+/** What the detail offers. The 4x1000 never moves apart from its transfer; one left without it is changed in its form. */
+export function quickChangesOf({ id, type, paymentMethod }: Pick<Transaction, 'id' | 'type' | 'paymentMethod'>) {
+  const changesPayment = type === 'expense' && !id.endsWith(TRANSFER_TAX_SUFFIX);
+  return { paymentMethod: changesPayment, installments: changesPayment && paymentMethod === 'credit' };
+}
 
 export async function updateTransactionQuickly(
   dependencies: Dependencies,

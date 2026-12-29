@@ -2,12 +2,14 @@ export {
   deleteManualTransactionSafely,
   getNextMonthDueDate,
   saveManualTransaction,
+  TransferEditError,
   type DeleteManualTransactionParams,
   type ManualTransactionOperationType,
   type SaveManualTransactionParams,
   type SaveManualTransactionResult,
 } from './saveManualTransaction';
-export { updateTransactionQuickly } from './updateTransactionQuickly';
+export { readTransferOrigin } from './readTransferOrigin';
+export { quickChangesOf, updateTransactionQuickly } from './updateTransactionQuickly';
 export { previewTransferTax } from './previewTransferTax';
 export { proposeLastAccount } from './proposeLastAccount';
 export { recentCategories } from './recentCategories';

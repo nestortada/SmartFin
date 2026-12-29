@@ -1,215 +1,129 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { BottomSheet, Button, MoneyText } from '../../../../shared/components';
 import { useWriteGuard } from '../../../../shared/hooks';
-
+import { colors, minTouchTarget, shape, spacing, typography } from '../../../../shared/theme';
+import { transactionDateKey } from '../../../../shared/utils/transactionDate';
 import type { Category } from '../../../categories/types';
+import { MONTH_NAMES_SPANISH } from '../../hooks/useTransactionsList';
 import type { Transaction } from '../../types';
-import { formatCOP } from '../transactionsScreenFormatters';
-
-const GRID_GAP = 12;
-const SHEET_HORIZONTAL_PADDING = 20;
-const SHEET_MAX_WIDTH = 520;
-
-type ThemeColors = {
-  background: string;
-  border: string;
-  card: string;
-  danger: string;
-  glassBorder: string;
-  muted: string;
-  primary: string;
-  tertiary: string;
-  text: string;
-};
+import { categoryFitsMovement } from '../../useCases';
+import { movementTypeName } from '../transactionsScreenFormatters';
+import { ChoiceChip } from './ChoiceChip';
+import { MovementCategoryPicker } from './MovementCategoryPicker';
+import { MovementSwitch } from './MovementSwitch';
 
 type CategorizationModalProps = {
   visible: boolean;
   onClose: () => void;
   tx: Transaction | null;
+  accountName?: string;
+  /** «Origen → Destino» of a transfer: it has no category, and is deleted with its other side and its tax. */
+  transferRoute?: string;
+  /** Only for a movement whose payment can be changed from here. */
+  operationType?: 'Débito' | 'Crédito';
+  onChangeOperationType: (tx: Transaction) => void;
+  /** Only for a purchase with installments to change; without `count` while the plans are not known. */
+  installments?: { count?: number };
+  onEditInstallments: (tx: Transaction) => void;
   isDark: boolean;
-  themeColors: ThemeColors;
   categories: Category[];
-  onSelectCategory: (categoryId: string, applyToFuture: boolean) => Promise<void>;
-  onDeleteTransaction: (id: string) => Promise<void>;
+  quickCategoryIds?: string[];
+  onSelectCategory: (categoryId: string, applyToFuture: boolean) => Promise<boolean | void>;
+  /** Both answer false if nothing was saved: the sheet stays open. */
+  onDeleteTransaction: (id: string) => Promise<boolean | void>;
   onCreateCategory: (name: string, color: string, type?: 'income' | 'expense') => Promise<Category | null>;
   onEditTransaction: (tx: Transaction) => void;
 };
 
-const paletteColors = [
-  '#bbc3ff',
-  '#cdbdff',
-  '#8ea2ff',
-  '#d7b7ff',
-  '#ffb4ab',
-  '#8fd8ff',
-  '#62ff96',
-  '#ffd062',
+/** What the person can give to a category: saved data, not colours of the app. */
+const CATEGORY_COLORS = [
+  { color: '#bbc3ff', name: 'Azul claro' },
+  { color: '#cdbdff', name: 'Lila' },
+  { color: '#8ea2ff', name: 'Azul' },
+  { color: '#d7b7ff', name: 'Violeta' },
+  { color: '#ffb4ab', name: 'Rosa' },
+  { color: '#8fd8ff', name: 'Celeste' },
+  { color: '#62ff96', name: 'Verde' },
+  { color: '#ffd062', name: 'Amarillo' },
 ];
+const FIRST_COLOR = CATEGORY_COLORS[0]!.color;
 
-const quickCategorySpecs = [
-  { key: 'education', macro: 'education', name: 'Universidad', icon: 'ED', color: '#bbc3ff' },
-  { key: 'food', macro: 'food', name: 'Restaurantes', icon: 'FO', color: '#cdbdff' },
-  { key: 'transport', macro: 'transport', name: 'Transporte', icon: 'TR', color: '#8ea2ff' },
-  { key: 'shopping', macro: 'shopping', name: 'Compras', icon: 'CO', color: '#d7b7ff' },
-  { key: 'entertainment', macro: 'entertainment', name: 'Entretenimiento', icon: 'EN', color: '#ffb4ab' },
-];
+function describeWhen(tx: Transaction): string {
+  const [year, month = '', day] = transactionDateKey(tx).split('-');
+  const date = `${Number(day)} de ${(MONTH_NAMES_SPANISH[month] ?? month).toLowerCase()} de ${year}`;
+  return tx.datePrecision === 'dateTime' && tx.localTime ? `${date}, ${tx.localTime} en Colombia` : date;
+}
 
+/** The detail of a movement: what it is, its category, how it was paid, and editing or deleting it. */
 export function CategorizationModal({
   visible,
   onClose,
   tx,
+  accountName,
+  transferRoute,
+  operationType,
+  onChangeOperationType,
+  installments,
+  onEditInstallments,
   isDark,
-  themeColors,
   categories,
+  quickCategoryIds = [],
   onSelectCategory,
   onDeleteTransaction,
   onCreateCategory,
   onEditTransaction,
 }: CategorizationModalProps) {
-  const { width: windowWidth } = useWindowDimensions();
+  const colorScheme = isDark ? 'dark' : 'light';
+  const theme = colors[colorScheme];
   const [applyToFuture, setApplyToFuture] = useState(false);
-  const [showAllCategories, setShowAllCategories] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>();
-  const [newCatName, setNewCatName] = useState('');
-  const [selectedColor, setSelectedColor] = useState(paletteColors[0] ?? '#cdbdff');
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryColor, setNewCategoryColor] = useState(FIRST_COLOR);
   const guard = useWriteGuard();
-  const close = () => guard.leave(selectedCategoryId !== tx?.categoryId || applyToFuture || newCatName.trim() !== '', onClose);
-  const isIncome = Boolean(tx && (tx.direction === 'inflow' || tx.type === 'income'));
-  const compatibleCategories = useMemo(
-    () => categories.filter(category => isIncome ? category.type === 'income' : category.type !== 'income'),
-    [categories, isIncome],
-  );
 
   useEffect(() => {
     if (visible) {
       setApplyToFuture(false);
-      setShowAllCategories(false);
-      setNewCatName('');
-      setSelectedColor(paletteColors[0] ?? '#cdbdff');
+      setNewCategoryName('');
+      setNewCategoryColor(FIRST_COLOR);
       setSelectedCategoryId(tx?.categoryId);
     }
-  }, [tx?.categoryId, visible]);
+  }, [tx?.id, tx?.categoryId, visible]);
 
-  const quickCategories = useMemo(() => {
-    if (isIncome) {
-      return compatibleCategories.slice(0, 4).map((category, index) => ({
-        color: category.color,
-        icon: quickCategorySpecs[index]?.icon ?? '$',
-        id: category.id,
-        key: category.id,
-        name: category.name,
-      }));
-    }
-    return quickCategorySpecs.map(spec => {
-      const dbCategory =
-        compatibleCategories.find(category => category.name.toLowerCase().includes(spec.name.toLowerCase())) ??
-        compatibleCategories.find(category => category.macroCategory === spec.macro) ??
-        compatibleCategories.find(category => {
-          if (spec.macro === 'shopping') {
-            return ['other', 'utilities'].includes(category.macroCategory);
-          }
-          if (spec.macro === 'education') {
-            return category.macroCategory === 'other';
-          }
-          return false;
-        });
+  if (!tx) return null;
 
-      return {
-        id: dbCategory?.id ?? spec.name,
-        key: spec.key,
-        color: dbCategory?.color ?? spec.color,
-        icon: spec.icon,
-        name: dbCategory?.name ?? spec.name,
-      };
-    });
-  }, [compatibleCategories, isIncome]);
-
-  if (!tx) {
-    return null;
-  }
-
+  const isIncome = tx.direction === 'inflow' || tx.type === 'income';
+  const type = isIncome ? 'income' : 'expense';
+  const name = movementTypeName(tx.type, isIncome);
+  const title = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
   const selectedCategory = categories.find(category => category.id === selectedCategoryId);
-  const merchantName = tx.merchantName || tx.description;
-  const sheetWidth = Math.min(windowWidth, SHEET_MAX_WIDTH);
-  const contentWidth = Math.max(sheetWidth - SHEET_HORIZONTAL_PADDING * 2, 0);
-  const categoryTileWidth = Math.floor((contentWidth - GRID_GAP) / 2);
+  const close = () => guard.leave(selectedCategoryId !== tx.categoryId || applyToFuture || newCategoryName.trim() !== '', onClose);
 
-  const formatDate = (dateStr: string) => {
-    const parts = dateStr.slice(0, 10).split('-');
-    if (parts.length !== 3) {
-      return dateStr;
-    }
-
-    const [year, month, day] = parts;
-    const monthsSpanish = [
-      'Enero',
-      'Febrero',
-      'Marzo',
-      'Abril',
-      'Mayo',
-      'Junio',
-      'Julio',
-      'Agosto',
-      'Septiembre',
-      'Octubre',
-      'Noviembre',
-      'Diciembre',
-    ];
-    const monthName = monthsSpanish[Number(month) - 1] ?? 'Enero';
-    return `${Number(day)} de ${monthName} de ${year}`;
+  const saveCategory = async () => {
+    if (guard.isRunning() || !selectedCategory) return;
+    if (await onSelectCategory(selectedCategory.id, applyToFuture) !== false) onClose();
   };
 
-  const confirmCategory = async () => {
-    if (!selectedCategoryId) {
-      Alert.alert('SmartFin', 'Selecciona una categoria para continuar.');
-      return;
-    }
-    if (!categories.some(category => category.id === selectedCategoryId)) {
-      setShowAllCategories(true);
-      Alert.alert('SmartFin', 'Selecciona una categoria existente o crea una nueva.');
-      return;
-    }
-
-    await onSelectCategory(selectedCategoryId, applyToFuture);
-    onClose();
+  const createCategory = async (categoryName: string) => {
+    const created = await onCreateCategory(categoryName, newCategoryColor, type);
+    if (created) setSelectedCategoryId(created.id);
+    return created !== null;
   };
 
-  const handleCreateAndSelectCategory = async () => {
-    const categoryName = newCatName.trim();
-    if (!categoryName) {
-      Alert.alert('SmartFin', 'Ingresa un nombre para la categoria.');
-      return;
-    }
-
-    const newCategory = await onCreateCategory(categoryName, selectedColor, isIncome ? 'income' : 'expense');
-    if (newCategory) {
-      setSelectedCategoryId(newCategory.id);
-      setShowAllCategories(false);
-      setNewCatName('');
-    }
-  };
-
-  const handleDeletePress = () => {
+  const confirmDeletion = () => {
+    if (guard.isRunning()) return;
     Alert.alert(
-      'Eliminar transaccion',
-      'Esta accion eliminara el registro local y no se podra deshacer.',
+      'Eliminar movimiento',
+      transferRoute
+        ? `${transferRoute}. Se borrarán la salida, la entrada y el 4x1000 si lo tiene, y cambiarán los saldos de las dos cuentas. No se podrá deshacer.`
+        : 'Se borrará de este teléfono y no se podrá deshacer.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           onPress: async () => {
-            await onDeleteTransaction(tx.id);
-            onClose();
+            if (await onDeleteTransaction(tx.id) !== false) onClose();
           },
           style: 'destructive',
           text: 'Eliminar',
@@ -218,514 +132,109 @@ export function CategorizationModal({
     );
   };
 
-  const handleEditPress = () => {
+  // With a write running these only say that it is saving: they would open a movement that is changing or gone.
+  const edit = () => guard.leave(false, () => {
     onClose();
     onEditTransaction(tx);
-  };
+  });
+  const open = (change: (tx: Transaction) => void) => () => guard.leave(false, () => change(tx));
 
   return (
-    <Modal animationType="slide" onRequestClose={close} transparent visible={visible}>
-      <View style={styles.modalOverlay}>
-        <View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: isDark ? '#131314' : themeColors.background,
-              borderColor: themeColors.border,
-              maxWidth: SHEET_MAX_WIDTH,
-            },
-          ]}>
-          <View style={styles.modalHeader}>
-            <View style={styles.headerIndicator} />
-            <Pressable
-              onPress={close}
-              style={[styles.closeButton, { backgroundColor: themeColors.card }]}>
-              <Text style={[styles.closeText, { color: themeColors.text }]}>x</Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}>
-            <View
-              style={[
-                styles.heroCard,
-                { backgroundColor: themeColors.card, borderColor: themeColors.border },
-              ]}>
-              <View style={[styles.heroIcon, { borderColor: themeColors.border }]}>
-                <Text style={[styles.heroIconText, { color: themeColors.primary }]}>
-                  {isIncome ? '$' : 'ED'}
-                </Text>
-              </View>
-              <Text style={[styles.heroEyebrow, { color: themeColors.muted }]}>
-                {isIncome ? 'INGRESO DETECTADO' : 'GASTO DETECTADO'}
-              </Text>
-              <Text numberOfLines={2} style={[styles.heroTitle, { color: themeColors.text }]}>
-                {merchantName.toUpperCase()}
-              </Text>
-              <Text style={[styles.heroAmount, { color: isIncome ? themeColors.tertiary : themeColors.primary }]}>
-                {formatCOP(tx.amount)}
-              </Text>
-              <Text style={[styles.heroDate, { color: themeColors.muted }]}>
-                Pago procesado el {formatDate(tx.date)}
-              </Text>
-            </View>
-
-            <View style={styles.instructionBlock}>
-              <Text style={[styles.instructionTitle, { color: themeColors.text }]}>
-                A que subcategoria pertenece?
-              </Text>
-              <Text style={[styles.instructionBody, { color: themeColors.muted }]}>
-                Tu organizacion ayuda a nuestra IA local a entenderte mejor.
-              </Text>
-            </View>
-
-            {!showAllCategories ? (
-              <View style={styles.quickGrid}>
-                {quickCategories.map(category => (
-                  <CategoryTile
-                    key={category.key}
-                    active={selectedCategoryId === category.id}
-                    color={category.color}
-                    icon={category.icon}
-                    label={category.name}
-                    onPress={() => setSelectedCategoryId(category.id)}
-                    palette={themeColors}
-                    tileWidth={categoryTileWidth}
-                  />
-                ))}
-                <CategoryTile
-                  active={false}
-                  color={themeColors.muted}
-                  icon="..."
-                  label="Otros"
-                  onPress={() => setShowAllCategories(true)}
-                  palette={themeColors}
-                  tileWidth={categoryTileWidth}
-                />
-              </View>
-            ) : (
-              <View style={styles.othersContainer}>
-                <Pressable onPress={() => setShowAllCategories(false)} style={styles.backButton}>
-                  <Text style={[styles.backButtonText, { color: themeColors.primary }]}>
-                    Volver a categorias rapidas
-                  </Text>
-                </Pressable>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {compatibleCategories.map(category => (
-                    <Pressable
-                      key={category.id}
-                      onPress={() => {
-                        setSelectedCategoryId(category.id);
-                        setShowAllCategories(false);
-                      }}
-                      style={[
-                        styles.fullCategoryChip,
-                        {
-                          backgroundColor: `${category.color}22`,
-                          borderColor: category.color,
-                        },
-                      ]}>
-                      <Text style={[styles.fullCategoryText, { color: themeColors.text }]}>
-                        {category.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-
-                <View style={[styles.createForm, { borderColor: themeColors.border }]}>
-                  <Text style={[styles.createTitle, { color: themeColors.text }]}>Crear nueva categoria</Text>
-                  <TextInput
-                    onChangeText={setNewCatName}
-                    placeholder="Ej. Universidad, Mascotas, Regalos"
-                    placeholderTextColor={themeColors.muted}
-                    style={[
-                      styles.createInput,
-                      {
-                        backgroundColor: themeColors.card,
-                        borderColor: themeColors.border,
-                        color: themeColors.text,
-                      },
-                    ]}
-                    value={newCatName}
-                  />
-                  <View style={styles.paletteRow}>
-                    {paletteColors.map(color => (
-                      <Pressable
-                        key={color}
-                        onPress={() => setSelectedColor(color)}
-                        style={[
-                          styles.colorCircle,
-                          { backgroundColor: color },
-                          selectedColor === color && [styles.colorCircleActive, { borderColor: themeColors.text }],
-                        ]}
-                      />
-                    ))}
-                  </View>
-                  <Pressable
-                    onPress={handleCreateAndSelectCategory}
-                    style={[styles.secondaryActionButton, { borderColor: themeColors.border }]}>
-                    <Text style={[styles.secondaryActionText, { color: themeColors.text }]}>
-                      Crear y seleccionar
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
-
-            <Pressable
-              onPress={() => setApplyToFuture(current => !current)}
-              style={[styles.ruleCard, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-              <View style={styles.ruleLeft}>
-                <View style={[styles.ruleIcon, { backgroundColor: 'rgba(0, 228, 117, 0.12)' }]}>
-                  <Text style={[styles.ruleIconText, { color: themeColors.text }]}>AI</Text>
-                </View>
-                <View style={styles.ruleText}>
-                  <Text style={[styles.ruleTitle, { color: themeColors.text }]}>Guardar regla automática</Text>
-                  <Text style={[styles.ruleSubtitle, { color: themeColors.muted }]}>Solo para los próximos movimientos</Text>
-                </View>
-              </View>
-              <Switch
-                accessibilityLabel="Guardar regla automática, solo para los próximos movimientos"
-                onValueChange={setApplyToFuture}
-                thumbColor={applyToFuture ? themeColors.background : themeColors.muted}
-                trackColor={{ false: themeColors.border, true: themeColors.primary }}
-                value={applyToFuture}
-              />
-            </Pressable>
-
-            <Pressable
-              onPress={confirmCategory}
-              style={[styles.primaryButton, { backgroundColor: themeColors.primary }]}>
-              <Text style={[styles.primaryButtonText, { color: themeColors.background }]}>
-                {selectedCategory ? `Confirmar ${selectedCategory.name}` : 'Confirmar Seleccion'}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleEditPress}
-              style={[styles.editButton, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-              <Text style={[styles.editButtonText, { color: themeColors.muted }]}>Editar Detalles</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleDeletePress}
-              style={[styles.deleteButton, { backgroundColor: isDark ? 'rgba(255, 180, 171, 0.10)' : 'rgba(186, 26, 26, 0.06)', borderColor: themeColors.danger }]}>
-              <Text style={[styles.deleteButtonText, { color: themeColors.danger }]}>Eliminar Transaccion</Text>
-            </Pressable>
-
-            {applyToFuture ? (
-              <Text style={[styles.footerHint, { color: themeColors.muted }]}>
-                La próxima vez te propondremos esta categoría
-              </Text>
-            ) : null}
-          </ScrollView>
-        </View>
+    <BottomSheet
+      colorScheme={colorScheme}
+      footer={transferRoute
+        ? <Button colorScheme={colorScheme} icon="edit" label="Editar" onPress={edit} />
+        : <Button colorScheme={colorScheme} label="Guardar categoría" onPress={saveCategory}
+          // With a new one half written it would save the previous category and lose the name.
+          disabled={!selectedCategory || newCategoryName.trim() !== ''} />}
+      onClose={close}
+      title={title}
+      visible={visible}>
+      <View style={styles.summary}>
+        <Text style={[typography.titleMedium, { color: theme.onSurface }]}>{tx.merchantName || tx.description}</Text>
+        <MoneyText
+          colorScheme={colorScheme}
+          kind={transferRoute ? 'neutral' : isIncome ? 'income' : 'expense'}
+          label={title}
+          labelHidden
+          money={{ amount: tx.amount, currency: tx.currency }}
+          variant="headlineMedium"
+        />
+        {transferRoute ? (
+          <Text accessibilityLabel={`De ${transferRoute.replace(' → ', ' a ')}`} style={[typography.bodyLarge, { color: theme.onSurface }]}>
+            {transferRoute}
+          </Text>
+        ) : null}
+        <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+          {[transferRoute ? undefined : accountName, describeWhen(tx)].filter(Boolean).join(' · ')}
+        </Text>
       </View>
-    </Modal>
-  );
-}
 
-function CategoryTile({
-  active,
-  color,
-  icon,
-  label,
-  onPress,
-  palette,
-  tileWidth,
-}: {
-  active: boolean;
-  color: string;
-  icon: string;
-  label: string;
-  onPress: () => void;
-  palette: ThemeColors;
-  tileWidth: number;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.categoryTile,
-        {
-          backgroundColor: palette.card,
-          borderColor: active ? palette.primary : palette.border,
-          borderWidth: active ? 2 : 1,
-          width: tileWidth,
-        },
-      ]}>
-      <Text style={[styles.categoryIcon, { color: active ? palette.primary : color }]}>{icon}</Text>
-      <Text
-        numberOfLines={1}
-        style={[styles.categoryText, { color: active ? palette.primary : palette.muted }]}>
-        {label}
-      </Text>
-    </Pressable>
+      {operationType ? (
+        <View style={styles.chips}>
+          <ChoiceChip colorScheme={colorScheme} label={`Tipo de pago: ${operationType}`} onPress={open(onChangeOperationType)} trailingIcon="expand-more" />
+          {installments ? (
+            <ChoiceChip
+              colorScheme={colorScheme}
+              label={installments.count === undefined ? 'Cuotas' : `Cuotas: ${installments.count}`}
+              onPress={open(onEditInstallments)}
+              trailingIcon="expand-more"
+            />
+          ) : null}
+        </View>
+      ) : null}
+
+      {transferRoute ? null : (
+        <>
+          <MovementCategoryPicker
+            categories={categories.filter(category => categoryFitsMovement(category, type))}
+            colorScheme={colorScheme}
+            onCreate={createCategory}
+            onNameChange={setNewCategoryName}
+            onSelect={setSelectedCategoryId}
+            quickIds={quickCategoryIds}
+            selected={selectedCategory}>
+            <View style={styles.colors}>
+              {CATEGORY_COLORS.map(option => (
+                <Pressable
+                  key={option.color}
+                  accessibilityLabel={`Color ${option.name}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: option.color === newCategoryColor }}
+                  onPress={() => setNewCategoryColor(option.color)}
+                  style={styles.color}>
+                  {/* The ring is apart from the colour: next to a pale one it would not be seen. */}
+                  <View style={[styles.ring, option.color === newCategoryColor ? { borderColor: theme.onSurface, borderWidth: 2 } : null]}>
+                    <View style={[styles.swatch, { backgroundColor: option.color }]} />
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </MovementCategoryPicker>
+          <MovementSwitch
+            checked={applyToFuture}
+            colorScheme={colorScheme}
+            detail="Propone esta categoría en los próximos movimientos del mismo comercio"
+            label="Guardar regla automática"
+            onChange={setApplyToFuture}
+          />
+        </>
+      )}
+
+      <View style={styles.actions}>
+        {transferRoute ? null : <Button colorScheme={colorScheme} icon="edit" label="Editar" onPress={edit} variant="secondary" />}
+        <Button colorScheme={colorScheme} icon="delete" label="Eliminar" onPress={confirmDeletion} variant="text" />
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    paddingVertical: 4,
-  },
-  backButtonText: {
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  categoryIcon: {
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  categoryText: {
-    fontSize: 13,
-    fontWeight: '900',
-    maxWidth: '100%',
-  },
-  categoryTile: {
-    alignItems: 'center',
-    borderRadius: 18,
-    gap: 8,
-    height: 86,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  closeButton: {
-    alignItems: 'center',
-    borderRadius: 16,
-    height: 32,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 0,
-    width: 32,
-  },
-  closeText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  colorCircle: {
-    borderRadius: 14,
-    height: 28,
-    width: 28,
-  },
-  colorCircleActive: {
-    borderWidth: 2,
-    transform: [{ scale: 1.14 }],
-  },
-  createForm: {
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 12,
-    padding: 14,
-  },
-  createInput: {
-    borderRadius: 12,
-    borderWidth: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  createTitle: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  deleteButton: {
-    alignItems: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
-    minHeight: 58,
-    justifyContent: 'center',
-  },
-  deleteButtonText: {
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  editButton: {
-    alignItems: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
-    minHeight: 58,
-    justifyContent: 'center',
-  },
-  editButtonText: {
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  footerHint: {
-    fontSize: 12,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  fullCategoryChip: {
-    borderRadius: 16,
-    borderWidth: 1,
-    marginRight: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  fullCategoryText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  headerIndicator: {
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderRadius: 3,
-    height: 5,
-    width: 48,
-  },
-  heroAmount: {
-    fontSize: 36,
-    fontWeight: '900',
-    lineHeight: 44,
-  },
-  heroCard: {
-    alignItems: 'center',
-    borderRadius: 26,
-    borderWidth: 1,
-    gap: 8,
-    overflow: 'hidden',
-    padding: 22,
-  },
-  heroDate: {
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  heroEyebrow: {
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  heroIcon: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(187, 195, 255, 0.12)',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 66,
-    justifyContent: 'center',
-    marginBottom: 8,
-    width: 66,
-  },
-  heroIconText: {
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  instructionBlock: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  instructionBody: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  instructionTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  modalHeader: {
-    alignItems: 'center',
-    height: 38,
-    justifyContent: 'center',
-  },
-  modalOverlay: {
-    backgroundColor: 'rgba(5, 4, 8, 0.78)',
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  othersContainer: {
-    gap: 14,
-  },
-  paletteRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: GRID_GAP,
-  },
-  primaryButton: {
-    alignItems: 'center',
-    borderRadius: 18,
-    minHeight: 64,
-    justifyContent: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: GRID_GAP,
-  },
-  ruleCard: {
-    alignItems: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  ruleIcon: {
-    alignItems: 'center',
-    borderRadius: 20,
-    height: 42,
-    justifyContent: 'center',
-    width: 42,
-  },
-  ruleIconText: {
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  ruleLeft: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flex: 1,
-    gap: 12,
-  },
-  ruleSubtitle: {
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  ruleText: {
-    flex: 1,
-  },
-  ruleTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  scrollContent: {
-    gap: 20,
-    paddingBottom: 42,
-    paddingTop: 8,
-  },
-  secondaryActionButton: {
-    alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 44,
-  },
-  secondaryActionText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  sheet: {
-    alignSelf: 'center',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    borderWidth: 1,
-    maxHeight: '94%',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    width: '100%',
-  },
+  actions: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  color: { alignItems: 'center', height: minTouchTarget, justifyContent: 'center', width: minTouchTarget },
+  colors: { flexDirection: 'row', flexWrap: 'wrap' },
+  ring: { alignItems: 'center', borderRadius: shape.full, height: 28, justifyContent: 'center', width: 28 },
+  summary: { gap: spacing.xs },
+  swatch: { borderRadius: shape.full, height: 20, width: 20 },
 });

@@ -24,6 +24,9 @@ type UseTransactionsListResult = {
   hasMore: boolean;
   loadMore: () => void;
   error: string | undefined;
+  /** The error is of the movements themselves, not only of the accounts, categories or plans. */
+  pageFailed: boolean;
+  retry: () => void;
 
   // Filter & Search states
   selectedMonth: string; // 'all' or 'YYYY-MM'
@@ -36,6 +39,9 @@ type UseTransactionsListResult = {
   setSearchQuery: (query: string) => void;
   sortOrder: 'newest' | 'oldest';
   setSortOrder: (order: 'newest' | 'oldest') => void;
+  /** The order is not one: it hides nothing. */
+  hasFilters: boolean;
+  clearFilters: () => void;
 };
 
 // Map Spanish month names for displaying in filters
@@ -99,7 +105,9 @@ export function useTransactionsList(
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  // Apart: reading the next page says nothing about the accounts, categories or plans that could not be read.
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [pageFailed, setPageFailed] = useState(false);
   const [restart, setRestart] = useState(0);
   const query = useMemo(() => ({ month: selectedMonth, accountId: selectedAccount,
     categoryId: selectedCategory, search: searchQuery, sort: sortOrder }),
@@ -109,12 +117,12 @@ export function useTransactionsList(
   const latest = useRef(request);
   latest.current = request;
   const loaded = useRef({ database, query, count: 0 });
-  const [data, setData] = useState<{ database: typeof database; query: typeof query; transactions: Transaction[] }>(
-    { database, query, transactions: [] });
+  const [data, setData] = useState<{ database: typeof database; query: typeof query; transactions: Transaction[] }>();
   const more = useRef<() => void>(() => {});
 
   useEffect(() => {
     let cancelled = false;
+    setCatalogFailed(false);
     if (!database) {
       setAccounts([]); setCategories([]); setCatalogLoaded(false); setInstallmentCounts(undefined); setMonths([]);
       return;
@@ -128,7 +136,7 @@ export function useTransactionsList(
         const plans = await createSqliteCreditCardRepository(database).getInstallmentPurchases(acs.map(account => account.id));
         if (cancelled) return;
         setInstallmentCounts(new Map(plans.map(plan => [plan.transactionId, plan.installmentCount])));
-      }).catch(() => { if (!cancelled) setError('No se pudieron cargar los movimientos.'); });
+      }).catch(() => { if (!cancelled) setCatalogFailed(true); });
     return () => { cancelled = true; };
   }, [database, refreshKey, restart]);
 
@@ -141,7 +149,7 @@ export function useTransactionsList(
     const isCancelled = () => cancelled || latest.current !== request;
     const target = loaded.current.database === database && loaded.current.query === query
       ? Math.max(HISTORY_PAGE_SIZE, loaded.current.count) : HISTORY_PAGE_SIZE;
-    setError(undefined);
+    setPageFailed(false);
     setLoading(!!database);
     setLoadingMore(false);
     setHasMore(false);
@@ -156,7 +164,7 @@ export function useTransactionsList(
       busy = true;
       if (!initial) setLoadingMore(true);
       try {
-        setError(undefined);
+        setPageFailed(false);
         do {
           const page = await repo.getTransactionPage(query, cursor, isCancelled);
           if (isCancelled()) return;
@@ -175,7 +183,7 @@ export function useTransactionsList(
           // Discard the entire generation rather than mixing database revisions.
           setRestart(value => value + 1);
         } else {
-          setError('No se pudieron cargar los movimientos.');
+          setPageFailed(true);
         }
       } finally {
         busy = false;
@@ -187,10 +195,16 @@ export function useTransactionsList(
     return () => { cancelled = true; };
   }, [database, query, request]);
 
-  const transactions = data.database === database && data.query === query ? data.transactions : [];
+  const settled = data?.database === database && data?.query === query;
+  const transactions = settled && data ? data.transactions : [];
   return {
     catalogLoaded, transactions, filteredTransactions: transactions, accounts, categories, installmentCounts, months,
-    loading, loadingMore, hasMore, error, loadMore: () => more.current(),
+    // Also before the effect that starts reading: until then an empty list would say that there is nothing.
+    loading: loading || (!!database && !settled && !pageFailed),
+    loadingMore, hasMore, pageFailed,
+    error: catalogFailed || pageFailed ? 'No se pudieron cargar los movimientos.' : undefined, retry: () => setRestart(value => value + 1), loadMore: () => more.current(),
     selectedMonth, setSelectedMonth, selectedAccount, setSelectedAccount,
-    selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder };
+    selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder,
+    hasFilters: selectedMonth !== 'all' || selectedAccount !== 'all' || selectedCategory !== 'all' || searchQuery.trim() !== '',
+    clearFilters: () => { setSelectedMonth('all'); setSelectedAccount('all'); setSelectedCategory('all'); setSearchQuery(''); } };
 }

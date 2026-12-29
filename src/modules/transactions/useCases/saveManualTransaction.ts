@@ -425,6 +425,30 @@ function keepsBalanceIdentity(
     (!targetMovesMoney || (previous.targetAccountId ?? undefined) === (next.targetAccountId ?? undefined));
 }
 
+/** Its message is for the person: the screen shows it as it is. */
+export class TransferEditError extends Error {}
+
+const CLOSED_TRANSFER_ACCOUNT_MESSAGE = 'Una de las cuentas de la transferencia está cerrada. Elige dos cuentas activas para guardarla.';
+const TRANSFER_TAX_MESSAGE = 'El 4x1000 sale de la misma cuenta que su transferencia: no se puede cambiar su cuenta, tipo ni forma de pago por separado. Para moverlo, edita la transferencia.';
+export const TRANSFER_TAX_SUFFIX = '-4x1000';
+
+/** The debt of a card counts what is on its account, whatever its payment method says. */
+const isOnCard = (transaction: Transaction | undefined, accounts: Account[]) => transaction !== undefined &&
+  (transaction.paymentMethod === 'credit' || accounts.some(({ id, type }) => id === transaction.accountId && type === 'creditCard'));
+
+/**
+ * Owner, 2026-12-28: the 4x1000 does not change of account, payment method or type apart from its transfer. The one that an
+ * earlier version left elsewhere is still edited, and can go back to a debit of the account of its transfer.
+ */
+async function requireTransferTaxStays(
+  transactionRepository: ManualTransactionRepository, previous: Transaction, next: Parameters<typeof keepsBalanceIdentity>[1],
+) {
+  if (!previous.id.endsWith(TRANSFER_TAX_SUFFIX) || keepsBalanceIdentity(previous, next)) return;
+  const transfer = await readCurrentManualTransaction(transactionRepository, previous.id.slice(0, -TRANSFER_TAX_SUFFIX.length));
+  if (transfer?.type !== 'internalTransfer') return;
+  if (next.type !== 'expense' || next.paymentMethod === 'credit' || next.accountId !== transfer.accountId) throw new TransferEditError(TRANSFER_TAX_MESSAGE);
+}
+
 export const CLOSED_CARD_EDIT_MESSAGE = 'La tarjeta de esta compra está cerrada: elige una tarjeta activa para editarla.';
 
 /**
@@ -509,13 +533,15 @@ async function saveManualTransactionInScope(
   const selectedAccount = accounts.find(account => account.id === accountId);
   const resolvesWithoutWrites = selectedAccount !== undefined && (selectedAccount.id === UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID ||
     (selectedAccount.type === 'creditCard' && selectedAccount.status === 'active'));
-  if (!editingTransaction || editingTransaction.amount !== amount || !keepsBalanceIdentity(editingTransaction, {
+  const requested: Parameters<typeof keepsBalanceIdentity>[1] = {
     accountId: isCreditCardExpense && !resolvesWithoutWrites ? undefined : accountId,
     targetAccountId: isTransfer ? requestedTargetAccountId : transactionType === 'creditCardPayment'
-      ? requestedTargetAccountId ?? editingTransaction.targetAccountId : undefined,
+      ? requestedTargetAccountId ?? editingTransaction?.targetAccountId : undefined,
     paymentMethod: isCreditCardExpense ? 'credit' : 'debit',
     type: transactionType,
-  })) requireValidCopAmountCents(amount);
+  };
+  if (!editingTransaction || editingTransaction.amount !== amount || !keepsBalanceIdentity(editingTransaction, requested))
+    requireValidCopAmountCents(amount);
 
   // 2.2B guards: after the amount checks (an invalid amount keeps its own message) and before any read or write that
   // resolves the card target.
@@ -531,6 +557,7 @@ async function saveManualTransactionInScope(
       accounts.some(account => account.id === editedCardId && account.type === 'creditCard' && account.status !== 'active')) {
     throw new Error(CLOSED_CARD_EDIT_MESSAGE);
   }
+  if (editingTransaction) await requireTransferTaxStays(transactionRepository, editingTransaction, requested);
 
   const nowDate = requestedNow ?? currentDate;
   const now = nowDate.toISOString();
@@ -609,6 +636,8 @@ async function saveManualTransactionInScope(
     const source = currentAccounts.find(account => account.id ===
       (transactionType === 'internalTransfer' ? accountId : targetAccountId));
     const target = currentAccounts.find(account => account.id === requestedTargetAccountId);
+    if (editingTransaction && transactionType === 'internalTransfer' && source && target &&
+        (source.status !== 'active' || target.status !== 'active')) throw new TransferEditError(CLOSED_TRANSFER_ACCOUNT_MESSAGE);
     if (!source || source.status !== 'active' || source.currency !== (editingTransaction?.currency ?? 'COP')) {
       throw new Error('Selecciona una cuenta activa con moneda compatible.');
     }
@@ -652,7 +681,10 @@ async function saveManualTransactionInScope(
     updatedAt: now,
   };
   // H3, full check before any write: the resolved card target may differ from the stored account.
-  if (editingTransaction && !keepsBalanceIdentity(editingTransaction, transaction)) requireValidCopAmountCents(amount);
+  if (editingTransaction && !keepsBalanceIdentity(editingTransaction, transaction)) {
+    requireValidCopAmountCents(amount);
+    await requireTransferTaxStays(transactionRepository, editingTransaction, transaction);
+  }
 
   if (persisted && !editingTransaction) {
     for (const id of [transaction.id, `${transaction.id}-in`, `${transaction.id}-4x1000`]) {
@@ -685,6 +717,8 @@ async function saveManualTransactionInScope(
         candidate => candidate.id === `${editingTransaction.id}-4x1000`,
       );
       if (existingTransferTax) {
+        if (isOnCard(existingTransferTax, impactAccounts))
+          await requireNoActiveInstallmentAllocations({ creditCardRepository, purchaseTransactionIds: [existingTransferTax.id] });
         applyTransactionImpact({
           accounts: impactAccounts,
           accountUpdates,
@@ -710,6 +744,11 @@ async function saveManualTransactionInScope(
     : undefined;
   if (transferTaxTransaction && existingTransferTax && editingTransaction?.amount === transaction.amount)
     transferTaxTransaction.amount = existingTransferTax.amount;
+  // The person may have put the tax in a category: the edit of the transfer does not ask for it, so it keeps it.
+  if (transferTaxTransaction && existingTransferTax?.type === 'expense') {
+    transferTaxTransaction.categoryId = existingTransferTax.categoryId;
+    transferTaxTransaction.subcategoryId = existingTransferTax.subcategoryId;
+  }
 
   if (transferTaxTransaction) {
     applyTransactionImpact({
@@ -751,7 +790,12 @@ async function saveManualTransactionInScope(
     previousTransaction: editingTransaction,
   });
 
-  if (isCreditCardExpense || editingTransaction?.paymentMethod === 'credit' ||
+  // The tax is written again as a debit: its plan on the card goes with its debt.
+  const taxWasOnCard = isOnCard(existingTransferTax, impactAccounts);
+  if (existingTransferTax && taxWasOnCard)
+    await transactionRepository.deleteInstallmentPurchasesByTransactionId(existingTransferTax.id);
+
+  if (isCreditCardExpense || editingTransaction?.paymentMethod === 'credit' || taxWasOnCard ||
       transaction.type === 'creditCardPayment' || editingTransaction?.type === 'creditCardPayment') {
     await reconcileCreditCardTransactions({
       accountRepository,
@@ -817,6 +861,8 @@ async function deleteManualTransactionInScope({
     ? await readCurrentManualTransaction(transactionRepository, `${transaction.id}-4x1000`)
     : undefined;
   if (transferTax) {
+    if (isOnCard(transferTax, accounts))
+      await requireNoActiveInstallmentAllocations({ creditCardRepository, purchaseTransactionIds: [transferTax.id] });
     applyTransactionImpact({
       accounts,
       accountUpdates,
@@ -834,7 +880,7 @@ async function deleteManualTransactionInScope({
   await transactionRepository.deleteInstallmentPurchasesByTransactionId(transaction.id);
   await transactionRepository.deleteTransaction(transaction.id);
 
-  if (transaction.paymentMethod === 'credit' || transaction.type === 'creditCardPayment') {
+  if (transaction.paymentMethod === 'credit' || transaction.type === 'creditCardPayment' || isOnCard(transferTax, accounts)) {
     await reconcileCreditCardTransactions({
       accountRepository,
       creditCardRepository,
