@@ -1,7 +1,7 @@
 // Fase 4.6D, PR 2 and 3: the credit screen and its payment sheet on the design system. The real screen over real SQLite in Node, with synthetic data;
 // only native modules are mocked. The colours are the ones the tree receives: it proves no pixels, sizes or spoken voice.
 import React from 'react';
-import { Modal, StatusBar, StyleSheet, Text, TextInput } from 'react-native';
+import { Dimensions, Modal, StatusBar, StyleSheet, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { contrastRatio } from './helpers/contrast';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
@@ -116,6 +116,22 @@ test('payment sheet: while it saves, nothing in it can change or close it', asyn
   await press('Ayer');
   await act(async () => view!.root.findByType(Modal).props.onRequestClose());
   for (const change of Object.values(changes)) expect(change).not.toHaveBeenCalled();
+});
+
+// On the Honor (text ×2, 320 dp wide) the amount beside the mark was split in two lines: «$ 14.355.» and «789,50».
+test.each([[1, 'row'], [2, 'column']])('payment sheet: with text ×%d the mark and the amount go in a %s', async (fontScale, direction) => {
+  const window = Dimensions.get('window');
+  Dimensions.set({ window: { ...window, fontScale } });
+  try {
+    await f.save({ accountId: 'card', amount: 10000.4, merchantName: 'Nevera', operationType: 'Crédito' });
+    await open();
+    await press('Pagar Visa');
+    for (const label of ['Pagar deuda total: 10.000,40 pesos', 'Banco, 1.000.000 pesos']) {
+      expect(StyleSheet.flatten(button(label)!.props.style)).toMatchObject({ flexDirection: direction });
+    }
+  } finally {
+    Dimensions.set({ window });
+  }
 });
 
 test('without debt the payment button is there, blocked and with no debt colour', async () => {

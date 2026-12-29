@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BottomSheet, Button, Card, DateField, Icon, MoneyField, MoneyText, spokenMoney } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
@@ -150,6 +150,8 @@ function PaymentOption({ colorScheme, details, disabled, name, onPress, selected
   spoken: string;
 }) {
   const theme = colors[colorScheme];
+  // Beside the mark, large text leaves too little width and Android splits a long amount in two lines.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   return (
     <Pressable
       accessibilityLabel={spoken}
@@ -157,13 +159,13 @@ function PaymentOption({ colorScheme, details, disabled, name, onPress, selected
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.option, { backgroundColor: selected ? theme.primaryContainer : theme.surfaceContainerHigh }]}>
+      style={[styles.option, stacked && styles.stacked, { backgroundColor: selected ? theme.primaryContainer : theme.surfaceContainerHigh }]}>
       <Icon
         color={selected ? 'onPrimaryContainer' : 'onSurfaceVariant'}
         colorScheme={colorScheme}
         name={selected ? 'radio-button-checked' : 'radio-button-unchecked'}
       />
-      <View style={styles.optionText}>
+      <View style={!stacked && styles.optionText}>
         <Text style={[typography.titleMedium, { color: selected ? theme.onPrimaryContainer : theme.onSurface }]}>{name}</Text>
         <Text style={[typography.bodyMedium, { color: selected ? theme.onPrimaryContainerVariant : theme.onSurfaceVariant }]}>{details}</Text>
       </View>
@@ -182,4 +184,5 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   optionText: { flex: 1 },
+  stacked: { alignItems: 'flex-start', flexDirection: 'column', gap: spacing.sm },
 });

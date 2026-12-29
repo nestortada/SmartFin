@@ -372,7 +372,8 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Importe:** `MoneyField`. Al guardar se bloquean el importe, la cuenta y la fecha. La corrección al teclear queda solo en el campo.
 - **Opciones:** la deuda total y las cuentas se marcan con un círculo de la fuente de iconos. El contorno anterior de las no elegidas no llegaba a 3:1.
 - **Fecha:** Hoy, Ayer u Otra fecha, como en Movimientos. `DateField` y `TextField` pasan a `src/shared/components/`; Movimientos los usa igual que antes.
-- **Pruebas:** tres nuevas en `creditCardsScreenStage46d`: dos pulsan los controles y otra cubre el bloqueo al guardar. Adaptadas, las cuatro autorizadas. Sin comprobar en un dispositivo.
+- **Pruebas:** cuatro nuevas en `creditCardsScreenStage46d`: dos pulsan los controles, una cubre el bloqueo al guardar y otra la letra ampliada. Adaptadas, las cuatro autorizadas.
+- **En el Honor** (CRT-NX3, build `prueba`, datos sintéticos): claro y oscuro, letra 0,85 y 2,0 con densidad 540, y teclado abierto. Un pago de $ 1.000 con fecha de ayer bajó la cuenta y la deuda en $ 1.000, sin cambiar gastos ni patrimonio. Con letra 2,0 el importe de la deuda total se partía en dos líneas; desde letra 1,3 el círculo va encima del texto. Sin comprobar: TalkBack y frames.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
