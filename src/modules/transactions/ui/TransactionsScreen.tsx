@@ -18,7 +18,7 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, proposeLastAccount, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
@@ -138,6 +138,8 @@ export function TransactionsScreen({
   const [newAccount, setNewAccount] = useState('');
   const [newTargetAccount, setNewTargetAccount] = useState('');
   const [transferTaxCharged, setTransferTaxCharged] = useState(false);
+  /** The one saved with the edited transfer. */
+  const [savedTransferTax, setSavedTransferTax] = useState<number>();
   const [newCreditCardHint, setNewCreditCardHint] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [newDate, setNewDate] = useState(() => bogotaToday());
@@ -518,7 +520,7 @@ export function TransactionsScreen({
     setNewCategory(tx.categoryId ?? '');
     setNewAccount(tx.accountId);
     setNewTargetAccount(tx.targetAccountId ?? '');
-    setTransferTaxCharged(formOptions.transferTaxCharged);
+    setTransferTaxCharged(formOptions.transferTaxCharged); setSavedTransferTax(formOptions.transferTax);
     setNewCreditCardHint(tx.creditCardHint ?? '');
     setNewNotes(cleanNotesForForm(tx.notes));
     setNewOperationType(getOperationType(tx, accounts));
@@ -816,6 +818,11 @@ export function TransactionsScreen({
     'transactions.availableBalance',
   ).amount;
 
+  // D5 (fase 1b): an untouched amount field sends the stored amount as it is. The field shows it rounded to two
+  // decimals, so re-parsing it would silently rewrite a stored amount outside the contract (10,005 → 10,01).
+  // What the person types is saved even if it looks the same: it is how a wrong amount is corrected.
+  const amountToSave = () => (editingTransaction && !amountTouched ? editingTransaction.amount : parseAmountInput(newAmount));
+
   // Save manual transaction to SQLite
   const handleSaveTransaction = async () => {
     if (savingTransaction.current) return;
@@ -834,11 +841,7 @@ export function TransactionsScreen({
     savingTransaction.current = true;
     let confirmed = false;
     try {
-      // D5 (fase 1b): an untouched amount field sends the stored amount as it is. The field shows it rounded to two
-      // decimals, so re-parsing it would silently rewrite a stored amount outside the contract (10,005 → 10,01).
-      // What the person types is saved even if it looks the same: it is how a wrong amount is corrected.
-      const cleanAmount = editingTransaction && !amountTouched
-        ? editingTransaction.amount : parseAmountInput(newAmount);
+      const cleanAmount = amountToSave();
       if (!cleanAmount) {
         Alert.alert('Error', hasTooManyCopDecimals(newAmount) ? TOO_MANY_DECIMALS_MESSAGE : 'Monto inválido.');
         return;
@@ -1127,7 +1130,6 @@ export function TransactionsScreen({
         visible={addTxModalVisible}
         onClose={closeAddTransactionModal}
         isDark={isDark}
-        themeColors={themeColors}
         categories={categories}
         quickCategoryIds={quickCategoryIds}
         accounts={accounts}
@@ -1145,6 +1147,7 @@ export function TransactionsScreen({
         setNewTargetAccount={setNewTargetAccount}
         transferTaxCharged={transferTaxCharged}
         setTransferTaxCharged={setTransferTaxCharged}
+        transferTax={previewTransferTax(amountToSave(), editingTransaction ? { amount: editingTransaction.amount, tax: savedTransferTax } : undefined)}
         newCreditCardHint={newCreditCardHint}
         setNewCreditCardHint={value => { accountChosen.current = true; setNewCreditCardHint(value); }}
         newNotes={newNotes}

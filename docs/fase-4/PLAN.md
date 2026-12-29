@@ -262,7 +262,20 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Devoluciones (propietario, 2026-12-28):** solo un gasto ofrece tarjetas. Antes, al editar una devolución se podía elegir una: subía el saldo de la cuenta y no la deuda de la tarjeta. Una devolución antigua que ya esté en una tarjeta la conserva y la muestra.
 - **Categorías:** a la vista, las dos últimas usadas del tipo; si faltan, las primeras del catálogo. La elegida, o la que propone una regla, se añade marcada. El resto y «Crear categoría» están en «Más».
 - **Pruebas adaptadas con autorización del propietario:** `controlContrast`, `unclassifiedCardGuardsPhase2`, `addMovementDefaults` (solo cómo se pulsa) y la lista de colores literales, que baja. Nueva: `movementPaymentAccount`, con la pantalla real sobre SQLite real en Node.
-- **Comprobado en el emulador** (API 35, 360 dp, datos sintéticos): letra 1,0 y 2,0 en claro y oscuro, teclado, edición con tarjeta cerrada y un gasto guardado con tarjeta a 3 cuotas. Falta TalkBack y el teléfono.
+- **Comprobado en el emulador** (API 35, 360 dp, datos sintéticos): letra 1,0 y 2,0 en claro y oscuro, teclado, edición con tarjeta cerrada y un gasto guardado con tarjeta a 3 cuotas. TalkBack: comprobado por el propietario (2026-12-28).
+
+**PR 4, fecha, detalles, transferencia y edición (2026-12-28).** `saveManualTransaction` no cambia.
+- **Fecha:** «Hoy», «Ayer» y «Otra fecha», que muestra el campo. Los días son los de Colombia. Una fecha futura se sigue rechazando al guardar. Al editar, volver a elegir el mismo día no reescribe la fecha.
+- **«Más detalles»:** agrupa hora y nota, y empieza cerrado. Cerrado, dice la hora y la nota que ya hay. Cerrarlo con la hora sin escribir la quita: oculta, impediría guardar.
+- **Transferencia:** origen y destino usan el selector de «Pagas con», solo con cuentas débito. El destino no ofrece la cuenta de origen; si se elige como origen la que era destino, el destino queda vacío. Mientras no hay destino, su lista aparece abierta, como antes.
+- **4x1000:** el formulario dice cuánto se descontará. `previewTransferTax` repite la regla del guardado solo para mostrarla, y una prueba compara ambos con SQLite real. Al editar sin cambiar el importe, el formulario dice el que se guardó; hoy la app no abre la edición de una transferencia (previo: `handleCardPress` la omite).
+- **Reembolso de tarjeta que pasa a «Gasto»:** empieza sin cuenta y con una cuota. Ninguna deuda cambia sin elegir una tarjeta (SQLite real en Node).
+- **Limpieza:** desaparece «Adjuntar Recibo». «Venta», «Intereses» y «Regalo» solo aparecen en ingresos, debajo de la descripción.
+- **Pruebas:** nueva, `movementDateTransferEdit`. Ninguna existente cambia; la lista de colores literales baja en tres.
+- **Comprobado en el emulador** (API 35, 360 dp, datos sintéticos): letra 1,0 y 2,0 en claro y oscuro, en gasto, ingreso, transferencia y edición. Con letra 2,0 se cortan los textos de ejemplo de la descripción (ingreso) y de la nota; lo escrito y las etiquetas, no.
+- **Comprobado en el Honor** (CRT-NX3, API 35, datos sintéticos, 2026-12-28): gasto, transferencia con 4x1000, compra con tarjeta y «Otra tarjeta» con el nombre de una existente, con saldos y deuda correctos en la base. «Ayer», hora, nota y 3 cuotas, guardados con un recorrido automático. La lectura de cuentas y categorías, con 10.000 movimientos de 2022 a 2026, tarda una mediana de 112 ms [95–144] en 10 arranques en frío, build release, medida desde que se abre Movimientos.
+- **TalkBack:** el propietario lo comprobó en el PR 3 y en este (2026-12-28); funciona.
+- **Sin comprobar:** la edición en el teléfono.
 
 **Sonda `reassignment` (`scripts/phase1a4b/probes.ts`).** Se deja igual: su huella está fijada en `phaseC3AFixtureR10` y en las evidencias de campañas anteriores. Se adapta en la próxima campaña Android que incluya 1a.4B; hasta entonces ese caso falla en un APK con D-U17.
 
@@ -299,7 +312,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - **(4.2B, hecho)** El asistente aceptaba una tasa negativa; ahora la pregunta, no deja escribirla y la rechaza al confirmar. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
   - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas y la fila «Pago de tarjeta» deja un bloque vacío enorme (el saldo de Movimientos, en «Pendientes visuales»). Con centavos, el texto partido es más largo.
   - «Agrega la tasa de tu tarjeta para simular» no dice dónde se agrega.
-  - «Adjuntar Recibo» no hace nada al tocarlo; `AddTransactionModal.tsx` conserva un bloque muerto `{false ? …}`.
+  - ~~«Adjuntar Recibo» no hace nada al tocarlo.~~ Quitado en el PR 4 de la 4.6B (2026-12-28).
 - **Hallazgos de la 4.2B, previos** (sin corregir salvo los marcados; el alta con categoría vacía necesita decisión del propietario):
   - **Medio, corregido en la 4.2B** (propietario, 2026-12-24). El asistente leía «0.125» como 125 (12.500 % E.A.), porque aplicaba la regla de miles a la tasa.
   - **Bajo.** La tasa del asistente no tiene tope: escribir «24» por 24 % se acepta como 2.400 %. La pregunta pide el formato decimal.
@@ -338,7 +351,10 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   6. **Pago inválido con la cuenta de origen cerrada** (por lectura). Editarlo exige elegir otra cuenta activa; eso o borrarlo cambia saldos.
   7. **Borrar un pago de una tarjeta ya cerrada** (previo, por lectura). La conciliación omite las tarjetas cerradas y esa deuda no reaparece.
   8. **Mover una compra de una tarjeta cerrada a otra** (previo; SQLite real en Node, 2026-12-28). La deuda sube en la nueva y no baja en la cerrada, por la misma causa que el punto 7.
-- **Reembolso en tarjeta que pasa a «Gasto»** (previo; SQLite real en Node, 2026-12-28). Queda en «Otra tarjeta», sin que nadie la elija y con las cuotas anteriores (esto último, por lectura); se ve antes de guardar.
+- ~~**Reembolso en tarjeta que pasa a «Gasto».**~~ Resuelto en el PR 4 de la 4.6B (2026-12-28): empieza sin cuenta elegida y con una cuota.
+- **Encontrados en la revisión del PR 4 de la 4.6B, previos, sin corregir:**
+  - Al editar un movimiento antiguo sin `civil_date`, activar «Agregar hora» y quitarla pierde la hora de su marca de tiempo. No cambia el día ni los saldos.
+  - Si se cierra sin guardar una transferencia con 4x1000 y luego se abre un gasto desde Suscripciones y se cambia a «Transferir», el cobro llega activado (por lectura). El formulario dice el importe.
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **Barra de estado en las demás pantallas (previo):** Inicio fija la suya mientras está en pantalla, como Suscripciones. Las otras siguen con la de `App.tsx`, que usa el tema del sistema y no el de la app: en oscuro, los iconos casi no se ven. Falta en cada pantalla que se migre (4.6B a 4.6E), junto con sacar el margen superior fuera del desplazamiento.
 - **Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.
@@ -499,6 +515,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.4B Componentes | Fusionada (2026-12-25) | PR #26, `8589e646` (`fase-4-4b1-base`), PR #27, `ce06368c` (`fase-4-4b2-dinero`) y PR #28, `c4638937` (`fase-4-4b3-superficies`) | Tres PRs apilados. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
-| 4.6B Agregar movimiento | En curso. PR 1 y D-U17 fusionados en `main`; PR 2 en la rama de integración; PR 3 en borrador (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`, en `fase-4-6b-integracion`; `fase-4-6b3-categoria-pagas-con` hacia esa rama | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. Los PR 2 a 4 van a la rama de integración. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack |
+| 4.6B Agregar movimiento | En curso. PR 1 y D-U17 fusionados en `main`; PR 2 y 3 en la rama de integración; PR 4 en borrador (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`, y PR #50, `d04d3680`, en `fase-4-6b-integracion`; PR #51, `fase-4-6b4-fecha-detalles`, hacia esa rama | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. Los PR 2 a 4 van a la rama de integración. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C a 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

@@ -5,7 +5,7 @@ import {
   type SqliteTransactionRepository,
 } from '../repositories/sqliteTransactionRepository';
 
-type FormOptions = { installmentCount: string; interestFreeInstallmentCount: string; transferTaxCharged: boolean };
+type FormOptions = { installmentCount: string; interestFreeInstallmentCount: string; transferTaxCharged: boolean; transferTax?: number };
 
 export async function getManualTransactionFormOptions(
   { creditCardRepository, transactionRepository }: {
@@ -21,16 +21,12 @@ export async function getManualTransactionFormOptions(
   const note = /Cuotas:\s*(\d+)(?:\s*\|\s*Sin intereses:\s*(\d+))?\s*$/i.exec(transaction.notes ?? '');
   const installmentCount = String(plan?.installmentCount ?? note?.[1] ?? 1);
   const interestFree = note?.[2] ?? '';
+  const tax = transaction.type === 'internalTransfer'
+    ? await readCurrentManualTransaction(transactionRepository, `${transaction.id}-4x1000`) : undefined;
   return {
     installmentCount,
     interestFreeInstallmentCount: Number(interestFree) <= Number(installmentCount) ? interestFree : '',
-    transferTaxCharged:
-      transaction.type === 'internalTransfer' &&
-      Boolean(
-        await readCurrentManualTransaction(
-          transactionRepository,
-          `${transaction.id}-4x1000`,
-        ),
-      ),
+    transferTaxCharged: Boolean(tax),
+    transferTax: tax?.amount,
   };
 }

@@ -8,6 +8,7 @@ export {
   type SaveManualTransactionResult,
 } from './saveManualTransaction';
 export { updateTransactionQuickly } from './updateTransactionQuickly';
+export { previewTransferTax } from './previewTransferTax';
 export { proposeLastAccount } from './proposeLastAccount';
 export { recentCategories } from './recentCategories';
 export { categoryFitsMovement } from './categoryFitsMovement';
