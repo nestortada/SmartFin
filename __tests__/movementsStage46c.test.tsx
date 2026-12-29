@@ -1,20 +1,21 @@
-// Stage 4.6C, PR 1 (docs/fase-4/PLAN.md): transfers, dates, failures and states of Movements. Real screen on real SQLite in
+// Stage 4.6C (docs/fase-4/PLAN.md): transfers, dates, failures and states of Movements (PR 1), and its header and filters (PR 2). Real screen on real SQLite in
 // Node, synthetic data. The buttons are pressed in the sheet itself, as the person does; TalkBack and layout need a device.
 import React from 'react';
-import { Alert, SectionList, Text, TextInput, ToastAndroid } from 'react-native';
+import { Alert, SectionList, StatusBar, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
 import { AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
+import { createSqliteCreditCardAlertRepository } from '../src/modules/creditCards/repositories';
 import { createWriteGuard, WriteGuardContext } from '../src/shared/hooks';
 import { financialIntegrityFixture } from './helpers/financialIntegrityFixture';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }) }));
 
 jest.setTimeout(30_000);
 let alert: jest.SpyInstance;
@@ -297,6 +298,24 @@ describe('the list says what happens', () => {
     } finally { await s.close(); }
   });
 
+  test('when the next page fails it says it after the rows, where the person is, and can go on', async () => {
+    const s = await open(f => { for (let i = 0; i < 60; i += 1) insert(f, { id: `x${i}` }); });
+    const list = () => s.view.root.findByType(SectionList).props;
+    const rows = () => list().sections.flatMap((section: { data: unknown[] }) => section.data).length;
+    try {
+      expect([rows(), list().ListFooterComponent]).toEqual([50, null]);
+      s.failOn(HISTORY);
+      await act(async () => list().onEndReached());
+      expect([rows(), list().ListFooterComponent.props.message]).toEqual([50, 'No se pudieron cargar los movimientos.']);
+      expect(s.said().split('No se pudieron cargar')).toHaveLength(2);
+      expect(s.said()).not.toContain('Disponible en tus cuentas');
+      s.failOn();
+      await act(async () => list().ListFooterComponent.props.onRetry());
+      await act(async () => list().onEndReached());
+      expect([rows(), list().ListFooterComponent]).toEqual([60, null]);
+    } finally { await s.close(); }
+  });
+
   test('nothing saved is not the same as nothing found, which can be undone', async () => {
     const empty = await open();
     try {
@@ -337,5 +356,123 @@ describe('the list says what happens', () => {
     expect(said).toContain('No se pudo abrir la base de datos de este teléfono');
     expect(said).not.toMatch(EMPTY);
     await act(async () => view.unmount());
+  });
+});
+
+describe('the header', () => {
+  const BALANCE = 'Disponible en tus cuentas';
+  const labelled = (root: ReactTestInstance, label: string | RegExp) => root.findAll(node => node.props.accessibilityRole === 'button'
+    && typeof node.props.onPress === 'function' && (typeof label === 'string' ? node.props.accessibilityLabel === label : label.test(node.props.accessibilityLabel ?? '')))[0]!;
+  const search = (s: Awaited<ReturnType<typeof open>>, text: string) => act(async () => s.view.root.findAllByType(TextInput)[0]!.props.onChangeText(text));
+
+  test('says what the active accounts have, without cards nor closed accounts', async () => {
+    const s = await open(f => f.native.exec(`UPDATE accounts SET balance_amount = 2500.5 WHERE id = 'target';
+      UPDATE accounts SET balance_amount = 300 WHERE id = 'card';
+      INSERT INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('old','Vieja','bankAccount','closed','COP',700,'2026-01-01','2026-01-01')`));
+    try {
+      expect(s.view.root.findAll(node => node.props.accessibilityLabel === `${BALANCE}, 1.002.500,50 pesos`)).not.toHaveLength(0);
+    } finally { await s.close(); }
+  });
+
+  test('hides that money while the list shows only a part, and brings it back', async () => {
+    const s = await open(f => insert(f, { id: 'x', category_id: 'food' }));
+    const picker = (type: React.ComponentType<never>) => s.view.root.findByType(type as React.ComponentType<Record<string, never>>).props as Record<string, (id: string) => void>;
+    try {
+      expect(s.said()).toContain(BALANCE);
+      await search(s, 'tienda');
+      expect([s.said().includes(BALANCE), s.view.root.findAllByType(TransactionCard).length]).toEqual([false, 1]);
+      await act(async () => labelled(s.view.root, 'Borrar búsqueda').props.onPress());
+      expect(s.said()).toContain(BALANCE);
+      for (const [type, choose, value] of [[MonthPickerModal, 'onSelectMonth', '2026-10'], [AccountPickerModal, 'onSelectAccount', 'bank'],
+        [CategoryPickerModal, 'onSelectCategory', 'food']] as const) {
+        await act(async () => picker(type)[choose]!(value));
+        expect([choose, s.said().includes(BALANCE)]).toEqual([choose, false]);
+        await act(async () => picker(type)[choose]!('all'));
+        expect([choose, s.said().includes(BALANCE)]).toEqual([choose, true]);
+      }
+      // The order hides nothing.
+      await s.press('Recientes Primero');
+      expect(s.said()).toContain(BALANCE);
+      expect(labelled(s.view.root, 'Orden: Antiguos Primero').props.accessibilityState.selected).toBeUndefined();
+    } finally { await s.close(); }
+  });
+
+  test('does not say zero while the accounts are being read, nor when they cannot be', async () => {
+    const f = await setup();
+    const accounts = f.pauseNextExecuteSql('FROM accounts', 'before');
+    let view!: ReactTestRenderer;
+    await act(async () => { view = create(<TransactionsScreen activeTheme="dark" database={f.database} onForceRefresh={() => undefined} />); });
+    const said = () => view.root.findAllByType(Text).map(text => [text.props.children].flat(3).join('')).join(' ');
+    try {
+      expect(said()).not.toContain(BALANCE);
+      await act(async () => { accounts.release(); await new Promise(resolve => setImmediate(() => resolve(undefined))); });
+      expect(said()).toContain(BALANCE);
+    } finally { accounts.release(); await act(async () => view.unmount()); f.native.close(); }
+    const failed = await open(undefined, 'FROM accounts');
+    try { expect(failed.said()).not.toContain(BALANCE); } finally { await failed.close(); }
+  });
+
+  test('keeps the search field, with its keyboard, while the results come and go', async () => {
+    const s = await open(f => insert(f, { id: 'x' }));
+    try {
+      const field = s.view.root.findAllByType(TextInput)[0]!.instance;
+      await search(s, 'nada');
+      expect(s.said()).toContain('Sin resultados');
+      expect(s.view.root.findAllByType(TextInput)[0]!.instance).toBe(field);
+      expect(s.view.root.findAllByType(TextInput)[0]!.props.value).toBe('nada');
+    } finally { await s.close(); }
+  });
+
+  test.each([
+    ['Mes', MonthPickerModal, 'Todos los meses', 'Septiembre 2026', 'sep'],
+    ['Cuenta', AccountPickerModal, 'Todas las cuentas', 'Destino', 'sep'],
+    ['Categoría', CategoryPickerModal, 'Todas las categorías', 'Ocio', 'sep'],
+  ] as const)('the filter «%s» opens its sheet, marks the chosen one, closes and says it', async (name, Picker, all, value, found) => {
+    const s = await open(f => {
+      insert(f, { id: 'x', category_id: 'food' });
+      insert(f, { id: 'sep', date: '2026-09-05', account_id: 'target', category_id: 'fun' });
+    });
+    try {
+      const sheet = () => s.view.root.findByType(Picker as React.ComponentType<{ visible: boolean }>);
+      const selected = (label: string) => labelled(sheet(), new RegExp(`^${label}(,|$)`)).props.accessibilityState.selected;
+      const chip = () => labelled(s.view.root, new RegExp(`^${name}: `)).props;
+      expect([sheet().props.visible, chip().accessibilityLabel, chip().accessibilityState.selected]).toEqual([false, `${name}: sin filtro`, false]);
+      await act(async () => chip().onPress());
+      expect([sheet().props.visible, selected(all), selected(value)]).toEqual([true, true, false]);
+      await act(async () => labelled(sheet(), new RegExp(`^${value}(,|$)`)).props.onPress());
+      expect([sheet().props.visible, chip().accessibilityLabel, chip().accessibilityState.selected]).toEqual([false, `${name}: ${value}`, true]);
+      expect(s.view.root.findAllByType(TransactionCard).map(node => node.props.tx.id)).toEqual([found]);
+      await act(async () => chip().onPress());
+      expect([selected(all), selected(value)]).toEqual([false, true]);
+    } finally { await s.close(); }
+  });
+
+  test('a closed account can still be a filter, and says that it is closed', async () => {
+    const s = await open(f => f.native.exec("UPDATE accounts SET status = 'closed' WHERE id = 'target'"));
+    try {
+      await act(async () => labelled(s.view.root, /^Cuenta: /).props.onPress());
+      expect(labelled(s.view.root.findByType(AccountPickerModal), 'Destino, Cerrada')).toBeDefined();
+    } finally { await s.close(); }
+  });
+
+  test('scrolls with the list, below the clock, with the status bar of the theme', async () => {
+    const s = await open();
+    try {
+      expect(StyleSheet.flatten(s.view.root.findAllByType(View)[0]!.props.style).paddingTop).toBe(24);
+      expect(s.view.root.findByType(SectionList).findAllByType(TextInput)).toHaveLength(1);
+      expect(s.view.root.findByType(StatusBar).props.barStyle).toBe('light-content');
+      await act(async () => s.view.update(<TransactionsScreen activeTheme="light" database={s.database} onForceRefresh={() => undefined} />));
+      expect(s.view.root.findByType(StatusBar).props.barStyle).toBe('dark-content');
+    } finally { await s.close(); }
+  });
+
+  test('the bell, once opened, says how many cards are pending', async () => {
+    const s = await open();
+    try {
+      expect(labelled(s.view.root, 'Notificaciones')).toBeDefined();
+      await createSqliteCreditCardAlertRepository(s.database).saveMissingCreditCardAlert({ creditCardHint: 'Otra' });
+      await act(async () => labelled(s.view.root, 'Notificaciones').props.onPress());
+      expect(labelled(s.view.root, 'Notificaciones, 1 sin resolver')).toBeDefined();
+    } finally { await s.close(); }
   });
 });

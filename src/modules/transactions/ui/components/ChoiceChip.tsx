@@ -6,15 +6,18 @@ import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } 
 type ChoiceChipProps = {
   colorScheme: ColorScheme;
   label: string;
-  selected: boolean;
+  /** Without it the chip is an action, not a choice. */
+  selected?: boolean;
   onPress: () => void;
   /** What TalkBack says when the visible text is not enough, such as a number. */
   accessibilityLabel?: string;
   /** Colour that the person gave to the option; the name next to it identifies it. */
   tone?: string;
+  /** What it opens or changes, after the text. */
+  trailingIcon?: string;
 };
 
-export function ChoiceChip({ colorScheme, label, selected, onPress, accessibilityLabel = label, tone }: ChoiceChipProps) {
+export function ChoiceChip({ colorScheme, label, selected, onPress, accessibilityLabel = label, tone, trailingIcon }: ChoiceChipProps) {
   const theme = colors[colorScheme];
   return (
     <Pressable
@@ -26,6 +29,7 @@ export function ChoiceChip({ colorScheme, label, selected, onPress, accessibilit
       {selected ? <Icon color="onPrimary" colorScheme={colorScheme} name="check" size="small" />
         : tone ? <View style={[styles.dot, { backgroundColor: tone, borderColor: theme.outline }]} /> : null}
       <Text style={[styles.label, { color: selected ? theme.onPrimary : theme.onSurface }]}>{label}</Text>
+      {trailingIcon ? <Icon color={selected ? 'onPrimary' : 'onSurfaceVariant'} colorScheme={colorScheme} name={trailingIcon} size="small" /> : null}
     </Pressable>
   );
 }
