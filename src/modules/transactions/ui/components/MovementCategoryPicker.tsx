@@ -16,20 +16,25 @@ type MovementCategoryPickerProps = {
   onSelect: (categoryId: string) => void;
   /** Whether it was created. */
   onCreate: (name: string) => Promise<boolean>;
+  /** So that the sheet knows that there is something typed. */
+  onNameChange?: (name: string) => void;
+  /** What else to choose for the new one, before «Crear categoría». */
+  children?: React.ReactNode;
 };
 
-export function MovementCategoryPicker({ colorScheme, categories, quickIds, selected, onSelect, onCreate }: MovementCategoryPickerProps) {
+export function MovementCategoryPicker({ colorScheme, categories, quickIds, selected, onSelect, onCreate, onNameChange, children }: MovementCategoryPickerProps) {
   const theme = colors[colorScheme];
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
+  const [name, setTypedName] = useState('');
+  const setName = (value: string) => { setTypedName(value); onNameChange?.(value); };
   const quick = quickIds.flatMap(id => categories.find(category => category.id === id) ?? []);
   // The chosen one, also by a rule, is always in sight.
   const inSight = selected && !quickIds.includes(selected.id) ? [...quick, selected] : quick;
 
+  // A name left out of sight would still count as something typed.
+  const close = () => { setName(''); setOpen(false); };
   const create = async () => {
-    if (!name.trim() || !await onCreate(name.trim())) return;
-    setName('');
-    setOpen(false);
+    if (name.trim() && await onCreate(name.trim())) close();
   };
 
   return (
@@ -41,7 +46,7 @@ export function MovementCategoryPicker({ colorScheme, categories, quickIds, sele
           expanded={open}
           icon={open ? 'expand-less' : 'expand-more'}
           label={open ? 'Menos' : 'Más'}
-          onPress={() => setOpen(current => !current)}
+          onPress={open ? close : () => setOpen(true)}
           variant="text"
         />
       </View>
@@ -51,7 +56,7 @@ export function MovementCategoryPicker({ colorScheme, categories, quickIds, sele
             key={category.id}
             colorScheme={colorScheme}
             label={category.name}
-            onPress={() => { onSelect(category.id); setOpen(false); }}
+            onPress={() => { onSelect(category.id); close(); }}
             selected={category.id === selected?.id}
             tone={category.color}
           />
@@ -60,6 +65,7 @@ export function MovementCategoryPicker({ colorScheme, categories, quickIds, sele
       {open ? (
         <>
           <MovementTextField colorScheme={colorScheme} label="Nueva categoría" onChangeText={setName} value={name} />
+          {children}
           <Button colorScheme={colorScheme} label="Crear categoría" onPress={create} variant="secondary" />
         </>
       ) : null}

@@ -430,7 +430,7 @@ export class TransferEditError extends Error {}
 
 const CLOSED_TRANSFER_ACCOUNT_MESSAGE = 'Una de las cuentas de la transferencia está cerrada. Elige dos cuentas activas para guardarla.';
 const TRANSFER_TAX_MESSAGE = 'El 4x1000 sale de la misma cuenta que su transferencia: no se puede cambiar su cuenta, tipo ni forma de pago por separado. Para moverlo, edita la transferencia.';
-const TRANSFER_TAX_SUFFIX = '-4x1000';
+export const TRANSFER_TAX_SUFFIX = '-4x1000';
 
 /** The debt of a card counts what is on its account, whatever its payment method says. */
 const isOnCard = (transaction: Transaction | undefined, accounts: Account[]) => transaction !== undefined &&

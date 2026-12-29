@@ -7,7 +7,7 @@ import {
   Alert, Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, SectionList, StyleSheet, Switch, Text, TextInput,
   VirtualizedList,
 } from 'react-native';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import type { SmartFinSQLiteDatabase } from '../src/database/sqliteDatabase';
 import type { SQLitePrimitive } from '../src/database/sqliteRows';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
@@ -242,6 +242,9 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+const pressInDetail = (root: ReactTestInstance, label: string) => act(async () => root.findByType(CategorizationModal)
+  .findAll(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function')[0]!.props.onPress());
+
 test.each(['Débito', 'Crédito'] as const)('quick expense change from %s reverses bank impact and preserves wealth', async originalMethod => {
   const isCredit = originalMethod === 'Crédito';
   const rows = [movement('switch', '2026-10-10T12:00:00.000Z', {
@@ -260,7 +263,8 @@ test.each(['Débito', 'Crédito'] as const)('quick expense change from %s revers
   try {
     const before = await getDashboardSummaryFromDb(f.props.database, new Date('2026-10-11T12:00:00Z'));
     const card = f.view.root.findByType(TransactionCard);
-    await act(async () => card.props.onShowOpTypeDropdown(card.props.tx));
+    await act(async () => card.props.onPress(card.props.tx));
+    await pressInDetail(f.view.root, `Tipo de pago: ${originalMethod}`);
     await act(async () => f.view.root.findByType(InlineOpTypeModal).props.onSelectOpType(card.props.tx, isCredit ? 'Débito' : 'Crédito'));
     const after = await getDashboardSummaryFromDb(f.props.database, new Date('2026-10-11T12:00:00Z'));
     expect(after).toMatchObject({ availableBalance: isCredit ? 750000 : 1000000, totalDebt: isCredit ? 0 : 250000, netWorth: before.netWorth, monthlyIncome: 0, monthlyExpenses: before.monthlyExpenses });
@@ -303,7 +307,8 @@ test('saving unchanged quick installment details retains paid installments and f
   });
   try {
     const card = f.view.root.findByType(TransactionCard);
-    await act(async () => card.props.onEditInstallments(card.props.tx));
+    await act(async () => card.props.onPress(card.props.tx));
+    await pressInDetail(f.view.root, 'Cuotas: 3');
     await act(async () => f.view.root.findByType(InstallmentPickerModal).props.onSave());
     expect(f.sqlite.query('SELECT paid_installments,first_due_date FROM installment_purchases').rows.item(0)).toEqual({ paid_installments: 1, first_due_date: '2026-11-25' });
     expect(f.sqlite.query("SELECT debt_balance_amount FROM accounts WHERE id='card'").rows.item(0)?.debt_balance_amount).toBe(300000);
@@ -312,9 +317,9 @@ test('saving unchanged quick installment details retains paid installments and f
 
 // Stage 4.2B, risk 31: the chip, the quick editor and the form read the saved plan, whatever the note says.
 test.each([
-  ['a plan', 6, '6x', '6'],
+  ['a plan', 6, 'Cuotas: 6', '6'],
   // Without a plan the purchase is a single charge: the note only fills the editors, where its value is visible.
-  ['no plan', undefined, '1x', '3'],
+  ['no plan', undefined, 'Cuotas: 1', '3'],
 ])('a purchase with an old note and %s shows its real installments', async (_label, count, chip, form) => {
   const f = await setup([movement('purchase', '2026-10-10T12:00:00.000Z', { amount: 300000, payment_method: 'credit', notes: 'Crédito • Mercado | Cuotas: 3' })], sql => {
     if (count) sql.native.exec(`INSERT INTO installment_purchases (id,transaction_id,account_id,total_amount,currency,installment_count,paid_installments,monthly_amount,first_due_date,status,created_at,updated_at)
@@ -322,8 +327,8 @@ test.each([
   });
   try {
     const card = f.view.root.findByType(TransactionCard);
-    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join(''))).toContain(chip);
-    await act(async () => card.props.onEditInstallments(card.props.tx));
+    await act(async () => card.props.onPress(card.props.tx));
+    await pressInDetail(f.view.root, chip);
     expect(f.view.root.findByType(InstallmentPickerModal).props.installmentCount).toBe(form);
     await act(async () => f.view.root.findByType(InstallmentPickerModal).props.onClose());
     await act(async () => card.props.onPress(card.props.tx));
@@ -341,7 +346,9 @@ test('a failure reading the installment plans keeps the names of accounts and in
   try {
     const card = f.view.root.findByType(TransactionCard);
     expect(card.props.accounts.length).toBeGreaterThan(0);
-    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join(''))).not.toContain('1x');
+    await act(async () => card.props.onPress(card.props.tx));
+    expect(f.view.root.findByType(CategorizationModal).findAllByType(Text).map(node => [node.props.children].flat().join('')).filter(text => /Cuotas/.test(text)))
+      .toEqual(['Cuotas']);
   } finally { f.close(); }
 });
 
@@ -362,12 +369,13 @@ test.each([
   try {
     const before = f.sqlite.query('SELECT * FROM transactions').rows.raw();
     const card = f.view.root.findByType(TransactionCard);
-    expect(card.findAllByType(Text).map(node => [node.props.children].flat().join('')).filter(text => /bito|dito/.test(text))).toEqual([expected]);
-    await act(async () => card.props.onShowOpTypeDropdown(card.props.tx));
-    const options = f.view.root.findByType(InlineOpTypeModal).findAll(node => typeof node.type === 'string' && node.props.accessibilityState);
-    expect(options.filter(node => node.props.accessibilityState?.selected).map(node => node.findByType(Text).props.children)).toEqual([`💳 ${expected}`]);
-    await act(async () => f.view.root.findByType(InlineOpTypeModal).props.onClose());
     await act(async () => card.props.onPress(card.props.tx));
+    expect(f.view.root.findByType(CategorizationModal).findAllByType(Text).map(node => [node.props.children].flat().join(''))
+      .filter(text => /bito|dito/.test(text))).toEqual([`Tipo de pago: ${expected}`]);
+    await pressInDetail(f.view.root, `Tipo de pago: ${expected}`);
+    const options = f.view.root.findByType(InlineOpTypeModal).findAll(node => typeof node.type === 'string' && node.props.accessibilityState);
+    expect(options.filter(node => node.props.accessibilityState?.selected).map(node => node.findByType(Text).props.children)).toEqual([expected]);
+    await act(async () => f.view.root.findByType(InlineOpTypeModal).props.onClose());
     await act(async () => f.view.root.findByType(CategorizationModal).props.onEditTransaction(card.props.tx));
     expect(f.view.root.findByType(AddTransactionModal).props.newOperationType).toBe(expected);
     expect(f.sqlite.query('SELECT * FROM transactions').rows.raw()).toEqual(before);
@@ -548,7 +556,7 @@ test('individual cards retain categorization, editing, installments and operatio
     await act(async () =>
       f.view.root.findByType(AddTransactionModal).props.onClose(),
     );
-    await act(async () => card.props.onEditInstallments(tx));
+    await act(async () => categorization.props.onEditInstallments(tx));
     expect(f.view.root.findByType(InstallmentPickerModal).props.tx).toBe(tx);
     expect(
       f.view.root.findByType(InstallmentPickerModal).props.installmentCount,
@@ -556,7 +564,7 @@ test('individual cards retain categorization, editing, installments and operatio
     await act(async () =>
       f.view.root.findByType(InstallmentPickerModal).props.onClose(),
     );
-    await act(async () => card.props.onShowOpTypeDropdown(tx));
+    await act(async () => categorization.props.onChangeOperationType(tx));
     expect(f.view.root.findByType(InlineOpTypeModal).props.tx).toBe(tx);
     await act(async () =>
       f.view.root.findByType(InlineOpTypeModal).props.onClose(),

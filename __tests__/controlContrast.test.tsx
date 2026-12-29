@@ -158,17 +158,24 @@ describe.each(THEMES)('%s theme', theme => {
     } finally { act(() => view.unmount()); }
   });
 
-  // The initials keep the colour of the category (user data); the name next to them identifies the option.
-  const INITIALS = ['ED', 'FO', 'TR', 'CO', 'EN'];
-  const categorization = <CategorizationModal categories={[category]} isDark={isDark} onClose={noop} onCreateCategory={async () => null}
-    onDeleteTransaction={asyncNoop} onEditTransaction={noop} onSelectCategory={asyncNoop} themeColors={colors} tx={movement} visible />;
-  test.each([false, true])('categorization, automatic rule on: %p', on => {
-    expect(check(categorization, colors.background, ['Confirmar Seleccion', '...', 'switch'], INITIALS, root => root.findByType(Switch).props.onValueChange(on))).toEqual([]);
+  const categorization = <CategorizationModal categories={[category]} installments={{ count: 3 }} isDark={isDark} onChangeOperationType={noop} onClose={noop}
+    onCreateCategory={async () => null} onDeleteTransaction={asyncNoop} onEditInstallments={noop} onEditTransaction={noop} onSelectCategory={asyncNoop}
+    operationType="Crédito" quickCategoryIds={['food']} tx={{ ...movement, categoryId: 'food' }} visible />;
+  test.each([false, true])('categorization, automatic rule on: %p', async on => {
+    const view = await renderSheet(categorization);
+    const rule = () => view.root.findAll(node => typeof node.type === 'string' && node.props.accessibilityRole === 'switch')[0]!;
+    if (on) act(() => view.root.findAll(node => node.props.accessibilityRole === 'switch' && node.props.onPress)[0]!.props.onPress());
+    expect(rule().props.accessibilityState.checked).toBe(on);
+    const pill = rule().findAll(node => typeof node.type === 'string' && (styleOf(node) as { minWidth?: number }).minWidth === 42)[0]!;
+    const knob = pill.findAll(node => node !== pill && typeof node.type === 'string')[0]!;
+    expect(contrastRatio(styleOf(knob).backgroundColor!, backgroundOf(pill, colors.background))).toBeGreaterThanOrEqual(3);
+    expect(check(categorization, colors.background, ['Guardar categoría', 'Comida', 'Tipo de pago: Crédito', 'Cuotas: 3', 'Editar', 'Eliminar',
+      'Guardar regla automática'], undefined, undefined, view)).toEqual([]);
   });
-  test('categorization: the chosen colour of a new category is marked', () => {
-    const view = render(categorization);
+  test('categorization: the chosen colour of a new category is marked', async () => {
+    const view = await renderSheet(categorization);
     try {
-      act(() => view.root.findAll(node => node.props.label === 'Otros' && node.props.onPress)[0]!.props.onPress());
+      act(() => { view.root.findAll(node => node.props.accessibilityLabel === 'Más' && node.props.onPress)[0]!.props.onPress(); });
       const chosen = view.root.findAll(node => typeof node.type === 'string' && (styleOf(node) as { width?: number }).width === 28)
         .filter(node => styleOf(node).borderColor);
       expect(chosen).toHaveLength(1);
@@ -176,10 +183,11 @@ describe.each(THEMES)('%s theme', theme => {
     } finally { act(() => view.unmount()); }
   });
 
-  test('installments of a movement', () => {
-    expect(check(<InstallmentPickerModal hasInterestFreeInstallments installmentCount="3" interestFreeInstallmentCount="2" isDark={isDark}
+  test('installments of a movement', async () => {
+    const picker = <InstallmentPickerModal hasInterestFreeInstallments installmentCount="3" interestFreeInstallmentCount="2" isDark={isDark}
       onChangeHasInterestFreeInstallments={noop} onChangeInstallmentCount={noop} onChangeInterestFreeInstallmentCount={noop} onClose={noop}
-      onSave={noop} themeColors={colors} tx={movement} />, colors.background, ['3x', '2', 'Si', 'Guardar cuotas'])).toEqual([]);
+      onSave={noop} tx={movement} />;
+    expect(check(picker, colors.background, ['3', '2', 'Cuotas sin intereses', 'Guardar cuotas'], undefined, undefined, await renderSheet(picker))).toEqual([]);
   });
 
   const summary = { account: account('card', 'creditCard'), usedCredit: 1334320.5 } as CreditCardSummary;
