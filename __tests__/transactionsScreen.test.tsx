@@ -521,7 +521,7 @@ test('search, account, category, month and sorting retain the real hook behavior
     expect(
       f.view.root
         .findAllByType(Text)
-        .some(text => text.props.children === 'No se encontraron movimientos'),
+        .some(text => text.props.children === 'Sin resultados'),
     ).toBe(true);
     expect(
       f.executeSql.mock.calls.every(([sql]) => /^\s*SELECT/i.test(sql)),
@@ -583,7 +583,7 @@ test('an empty database renders the existing empty state without date sections',
     expect(
       f.view.root
         .findAllByType(Text)
-        .some(text => text.props.children === 'No se encontraron movimientos'),
+        .some(text => text.props.children === 'No hay movimientos'),
     ).toBe(true);
   } finally {
     f.close();

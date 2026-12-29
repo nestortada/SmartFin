@@ -15,6 +15,7 @@ import { useWriteGuard } from '../../../../shared/hooks';
 
 import type { Category } from '../../../categories/types';
 import type { Transaction } from '../../types';
+import { transactionDateKey } from '../../../../shared/utils/transactionDate';
 import { formatCOP } from '../transactionsScreenFormatters';
 
 const GRID_GAP = 12;
@@ -37,11 +38,14 @@ type CategorizationModalProps = {
   visible: boolean;
   onClose: () => void;
   tx: Transaction | null;
+  /** «Origen → Destino» of a transfer: it has no category, and is deleted with its other side and its tax. */
+  transferRoute?: string;
   isDark: boolean;
   themeColors: ThemeColors;
   categories: Category[];
-  onSelectCategory: (categoryId: string, applyToFuture: boolean) => Promise<void>;
-  onDeleteTransaction: (id: string) => Promise<void>;
+  onSelectCategory: (categoryId: string, applyToFuture: boolean) => Promise<boolean | void>;
+  /** Both answer false if nothing was saved: the sheet stays open. */
+  onDeleteTransaction: (id: string) => Promise<boolean | void>;
   onCreateCategory: (name: string, color: string, type?: 'income' | 'expense') => Promise<Category | null>;
   onEditTransaction: (tx: Transaction) => void;
 };
@@ -69,6 +73,7 @@ export function CategorizationModal({
   visible,
   onClose,
   tx,
+  transferRoute,
   isDark,
   themeColors,
   categories,
@@ -171,6 +176,7 @@ export function CategorizationModal({
   };
 
   const confirmCategory = async () => {
+    if (guard.isRunning()) return;
     if (!selectedCategoryId) {
       Alert.alert('SmartFin', 'Selecciona una categoria para continuar.');
       return;
@@ -181,8 +187,7 @@ export function CategorizationModal({
       return;
     }
 
-    await onSelectCategory(selectedCategoryId, applyToFuture);
-    onClose();
+    if (await onSelectCategory(selectedCategoryId, applyToFuture) !== false) onClose();
   };
 
   const handleCreateAndSelectCategory = async () => {
@@ -201,15 +206,17 @@ export function CategorizationModal({
   };
 
   const handleDeletePress = () => {
+    if (guard.isRunning()) return;
     Alert.alert(
       'Eliminar transaccion',
-      'Esta accion eliminara el registro local y no se podra deshacer.',
+      transferRoute
+        ? `${transferRoute}. Se borrarán la salida, la entrada y el 4x1000 si lo tiene, y cambiarán los saldos de las dos cuentas. No se podrá deshacer.`
+        : 'Esta accion eliminara el registro local y no se podra deshacer.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           onPress: async () => {
-            await onDeleteTransaction(tx.id);
-            onClose();
+            if (await onDeleteTransaction(tx.id) !== false) onClose();
           },
           style: 'destructive',
           text: 'Eliminar',
@@ -218,10 +225,11 @@ export function CategorizationModal({
     );
   };
 
-  const handleEditPress = () => {
+  // With a write running it only says that it is saving: the form would open a movement that is changing or gone.
+  const handleEditPress = () => guard.leave(false, () => {
     onClose();
     onEditTransaction(tx);
-  };
+  });
 
   return (
     <Modal animationType="slide" onRequestClose={close} transparent visible={visible}>
@@ -254,11 +262,11 @@ export function CategorizationModal({
               ]}>
               <View style={[styles.heroIcon, { borderColor: themeColors.border }]}>
                 <Text style={[styles.heroIconText, { color: themeColors.primary }]}>
-                  {isIncome ? '$' : 'ED'}
+                  {transferRoute ? 'TR' : isIncome ? '$' : 'ED'}
                 </Text>
               </View>
               <Text style={[styles.heroEyebrow, { color: themeColors.muted }]}>
-                {isIncome ? 'INGRESO DETECTADO' : 'GASTO DETECTADO'}
+                {transferRoute ? 'TRANSFERENCIA' : isIncome ? 'INGRESO DETECTADO' : 'GASTO DETECTADO'}
               </Text>
               <Text numberOfLines={2} style={[styles.heroTitle, { color: themeColors.text }]}>
                 {merchantName.toUpperCase()}
@@ -266,21 +274,26 @@ export function CategorizationModal({
               <Text style={[styles.heroAmount, { color: isIncome ? themeColors.tertiary : themeColors.primary }]}>
                 {formatCOP(tx.amount)}
               </Text>
+              {transferRoute ? (
+                <Text accessibilityLabel={`De ${transferRoute.replace(' → ', ' a ')}`} style={[styles.heroDate, { color: themeColors.text }]}>
+                  {transferRoute}
+                </Text>
+              ) : null}
               <Text style={[styles.heroDate, { color: themeColors.muted }]}>
-                Pago procesado el {formatDate(tx.date)}
+                {transferRoute ? 'Transferido' : 'Pago procesado'} el {formatDate(transactionDateKey(tx))}
               </Text>
             </View>
 
-            <View style={styles.instructionBlock}>
+            {transferRoute ? null : <View style={styles.instructionBlock}>
               <Text style={[styles.instructionTitle, { color: themeColors.text }]}>
                 A que subcategoria pertenece?
               </Text>
               <Text style={[styles.instructionBody, { color: themeColors.muted }]}>
                 Tu organizacion ayuda a nuestra IA local a entenderte mejor.
               </Text>
-            </View>
+            </View>}
 
-            {!showAllCategories ? (
+            {transferRoute ? null : !showAllCategories ? (
               <View style={styles.quickGrid}>
                 {quickCategories.map(category => (
                   <CategoryTile
@@ -374,7 +387,7 @@ export function CategorizationModal({
               </View>
             )}
 
-            <Pressable
+            {transferRoute ? null : <Pressable
               onPress={() => setApplyToFuture(current => !current)}
               style={[styles.ruleCard, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
               <View style={styles.ruleLeft}>
@@ -393,15 +406,15 @@ export function CategorizationModal({
                 trackColor={{ false: themeColors.border, true: themeColors.primary }}
                 value={applyToFuture}
               />
-            </Pressable>
+            </Pressable>}
 
-            <Pressable
+            {transferRoute ? null : <Pressable
               onPress={confirmCategory}
               style={[styles.primaryButton, { backgroundColor: themeColors.primary }]}>
               <Text style={[styles.primaryButtonText, { color: themeColors.background }]}>
                 {selectedCategory ? `Confirmar ${selectedCategory.name}` : 'Confirmar Seleccion'}
               </Text>
-            </Pressable>
+            </Pressable>}
 
             <Pressable
               onPress={handleEditPress}

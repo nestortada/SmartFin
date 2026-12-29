@@ -425,6 +425,13 @@ function keepsBalanceIdentity(
     (!targetMovesMoney || (previous.targetAccountId ?? undefined) === (next.targetAccountId ?? undefined));
 }
 
+/** Its message is for the person: the screen shows it as it is. */
+export class ClosedTransferAccountError extends Error {
+  constructor() {
+    super('Una de las cuentas de la transferencia está cerrada. Elige dos cuentas activas para guardarla.');
+  }
+}
+
 export const CLOSED_CARD_EDIT_MESSAGE = 'La tarjeta de esta compra está cerrada: elige una tarjeta activa para editarla.';
 
 /**
@@ -609,6 +616,8 @@ async function saveManualTransactionInScope(
     const source = currentAccounts.find(account => account.id ===
       (transactionType === 'internalTransfer' ? accountId : targetAccountId));
     const target = currentAccounts.find(account => account.id === requestedTargetAccountId);
+    if (editingTransaction && transactionType === 'internalTransfer' && source && target &&
+        (source.status !== 'active' || target.status !== 'active')) throw new ClosedTransferAccountError();
     if (!source || source.status !== 'active' || source.currency !== (editingTransaction?.currency ?? 'COP')) {
       throw new Error('Selecciona una cuenta activa con moneda compatible.');
     }
@@ -710,6 +719,11 @@ async function saveManualTransactionInScope(
     : undefined;
   if (transferTaxTransaction && existingTransferTax && editingTransaction?.amount === transaction.amount)
     transferTaxTransaction.amount = existingTransferTax.amount;
+  // The person may have put the tax in a category: the edit of the transfer does not ask for it, so it keeps it.
+  if (transferTaxTransaction && existingTransferTax?.type === 'expense') {
+    transferTaxTransaction.categoryId = existingTransferTax.categoryId;
+    transferTaxTransaction.subcategoryId = existingTransferTax.subcategoryId;
+  }
 
   if (transferTaxTransaction) {
     applyTransactionImpact({
