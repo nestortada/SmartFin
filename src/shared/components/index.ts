@@ -14,3 +14,4 @@ export { MoneyText, signedMoney, spokenMoney, type MoneyKind } from './MoneyText
 export { BottomSheet } from './BottomSheet';
 export { GlassSurface } from './GlassSurface';
 export { SegmentedControl } from './SegmentedControl';
+export { Text } from './Text';

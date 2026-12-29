@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '../../../../shared/components';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { MovementSwitch } from './MovementSwitch';
 import { MovementTextField } from './MovementTextField';

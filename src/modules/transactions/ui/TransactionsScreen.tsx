@@ -4,7 +4,6 @@ import {
   Pressable,
   StatusBar,
   StyleSheet,
-  Text,
   View,
   Alert,
   Modal,
@@ -19,7 +18,7 @@ import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsLi
 import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, quickChangesOf, readTransferOrigin, saveManualTransaction, TransferEditError, DebitAccountError, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
-import { EmptyState, ErrorState } from '../../../shared/components';
+import { EmptyState, ErrorState, Text } from '../../../shared/components';
 import { colors, spacing, typography } from '../../../shared/theme';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';

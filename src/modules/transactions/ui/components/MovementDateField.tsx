@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SegmentedControl } from '../../../../shared/components';
+import { StyleSheet, View } from 'react-native';
+import { SegmentedControl, Text } from '../../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { bogotaToday } from '../../../../shared/utils/transactionDate';
 import { MovementTextField } from './MovementTextField';

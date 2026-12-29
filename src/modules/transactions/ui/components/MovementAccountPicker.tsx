@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Account } from '../../../accounts';
 import { isSystemAccount } from '../../../accounts/useCases/systemAccounts';
-import { Button, Icon } from '../../../../shared/components';
+import { Button, Icon, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { MovementTextField } from './MovementTextField';
 

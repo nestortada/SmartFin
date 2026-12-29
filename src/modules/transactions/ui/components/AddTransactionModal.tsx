@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Account } from '../../../accounts';
 import { isSelectableDebitAccount, isSystemAccount } from '../../../accounts/useCases/systemAccounts';
@@ -7,7 +7,7 @@ import type { Category } from '../../../categories';
 import { findCreditCardByName } from '../../../creditCards/useCases';
 import type { Transaction, TransactionType } from '../../types';
 import { categoryFitsMovement } from '../../useCases';
-import { BottomSheet, Button, MoneyField, SegmentedControl } from '../../../../shared/components';
+import { BottomSheet, Button, MoneyField, SegmentedControl, Text } from '../../../../shared/components';
 import { colors, spacing, typography } from '../../../../shared/theme';
 import { formatCopAmountInput, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
 import { MovementAccountPicker } from './MovementAccountPicker';

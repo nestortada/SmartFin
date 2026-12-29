@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Account } from '../../../accounts';
 import type { Category } from '../../../categories';
-import { BottomSheet, Button, Icon } from '../../../../shared/components';
+import { BottomSheet, Button, Icon, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography } from '../../../../shared/theme';
 import type { Transaction } from '../../types';
 import { MovementInstallments } from './MovementInstallments';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Card, Icon, MoneyText } from '../../../../shared/components';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Card, Icon, MoneyText, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { ChoiceChip } from './ChoiceChip';
 

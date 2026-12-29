@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { Category } from '../../../categories';
-import { Button } from '../../../../shared/components';
+import { Button, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { ChoiceChip } from './ChoiceChip';
 import { MovementTextField } from './MovementTextField';
