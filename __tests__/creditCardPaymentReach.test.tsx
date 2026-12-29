@@ -3,9 +3,10 @@ import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 import type { Account } from '../src/modules/accounts';
+
+jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
 
 const account = (id: string) => ({ id, name: id, currency: 'COP', balance: { amount: 1000, currency: 'COP' } }) as Account;
 
@@ -33,7 +34,7 @@ test('the payment sheet scrolls its content and keeps «Registrar pago» fixed b
         onSave={onSave}
         onSelectAccount={() => {}}
         onSelectFullDebt={() => {}}
-        palette={creditCardsPalettes.dark}
+        colorScheme="dark"
         saving={false}
         selectedAccountId="a"
         visible
@@ -54,7 +55,7 @@ test('the payment sheet scrolls its content and keeps «Registrar pago» fixed b
     expect(scroll.findAll(isSaveLabel)).toHaveLength(0);
 
     const sheet = scroll.parent!;
-    expect(StyleSheet.flatten(sheet.props.style)).toMatchObject({ maxHeight: '90%' });
+    expect(StyleSheet.flatten(sheet.props.style)).toMatchObject({ maxHeight: '92%' });
     let button: ReactTestInstance = view.root.find(isSaveLabel);
     while (!button.props.onPress) button = button.parent!;
     button.props.onPress();

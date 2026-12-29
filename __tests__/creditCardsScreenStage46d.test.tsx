@@ -1,13 +1,14 @@
-// Fase 4.6D, PR 2: the credit screen on the design system. The real screen over real SQLite in Node, with synthetic data;
+// Fase 4.6D, PR 2 and 3: the credit screen and its payment sheet on the design system. The real screen over real SQLite in Node, with synthetic data;
 // only native modules are mocked. The colours are the ones the tree receives: it proves no pixels, sizes or spoken voice.
 import React from 'react';
-import { StatusBar, StyleSheet, Text } from 'react-native';
+import { Modal, StatusBar, StyleSheet, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { contrastRatio } from './helpers/contrast';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
+import type { CreditCardSummary } from '../src/modules/creditCards/types';
 import { registerCreditCardPayment, serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases';
 import { colors } from '../src/shared/theme';
 
@@ -60,6 +61,61 @@ test('«Pagar Visa» opens the payment of that card, and the amounts say what th
   expect(view!.root.findByType(CreditCardPaymentModal).props.visible).toBe(false);
   await press('Pagar Visa');
   expect(view!.root.findByType(CreditCardPaymentModal).props).toMatchObject({ visible: true, card: { account: { id: 'card' } }, amount: '750.000' });
+});
+
+const type = (label: string, text: string) => act(async () =>
+  view!.root.findAllByType(TextInput).find(input => input.props.accessibilityLabel === label)!.props.onChangeText(text));
+
+test('payment sheet: the account, day and amount that were tapped are the ones saved', async () => {
+  f.native.exec("UPDATE accounts SET balance_amount = 500000, institution_name = 'Banco Norte' WHERE id = 'target';");
+  await f.save({ accountId: 'card', amount: 750000, merchantName: 'Nevera', operationType: 'Crédito' });
+  await open();
+  await press('Pagar Visa');
+  expect(button('Banco, 1.000.000 pesos')!.props.accessibilityState).toMatchObject({ selected: true });
+  await press('Destino, Banco Norte, 500.000 pesos');
+  await press('Ayer');
+  await type('Monto del pago', '');
+  for (const key of '30000') {
+    const field = view!.root.findAllByType(TextInput).find(input => input.props.accessibilityLabel === 'Monto del pago')!;
+    await type('Monto del pago', field.props.value + key);
+  }
+  await press('Registrar pago');
+  const paid = (await f.transactionRepository.getTransactions()).filter(item => item.type === 'creditCardPayment');
+  expect(paid).toMatchObject([{ accountId: 'target', amount: 30000, civilDate: '2026-10-10', targetAccountId: 'card' }]);
+  expect(await f.snapshot()).toMatchObject({ balances: { bank: 1000000, target: 470000 }, debt: 720000, expense: 750000 });
+  expect(view!.root.findByType(CreditCardPaymentModal).props.visible).toBe(false);
+});
+
+test('payment sheet: the full debt goes with its cents, and typing an amount takes the choice back', async () => {
+  await f.save({ accountId: 'card', amount: 10000.4, merchantName: 'Nevera', operationType: 'Crédito' });
+  await open();
+  await press('Pagar Visa');
+  const total = 'Pagar deuda total: 10.000,40 pesos';
+  const chosen = () => button(total)!.props.accessibilityState.selected;
+  await press(total);
+  expect(chosen()).toBe(true);
+  await type('Monto del pago', '10.000,4');
+  expect(chosen()).toBe(false);
+  await press(total);
+  await press('Registrar pago');
+  expect(await f.snapshot()).toMatchObject({ balances: { bank: 989999.6 }, debt: 0 });
+});
+
+test('payment sheet: while it saves, nothing in it can change or close it', async () => {
+  const accounts = await f.accountRepository.getAccounts();
+  const changes = { onAmountChange: jest.fn(), onClose: jest.fn(), onDateChange: jest.fn(), onSave: jest.fn(), onSelectAccount: jest.fn(), onSelectFullDebt: jest.fn() };
+  await act(async () => {
+    view = create(<CreditCardPaymentModal {...changes} accounts={accounts.filter(item => item.id !== 'card')} amount="100" colorScheme="light"
+      card={{ account: accounts.find(item => item.id === 'card')!, usedCredit: 50000 } as CreditCardSummary}
+      date="2026-10-11" fullDebtSelected={false} saving selectedAccountId="bank" visible />);
+  });
+  for (const label of ['Cerrar', 'Pagar deuda total: 50.000 pesos', 'Banco, 1.000.000 pesos', 'Destino, 0 pesos', 'Registrar pago']) {
+    expect([label, button(label)?.props.accessibilityState?.disabled]).toEqual([label, true]);
+  }
+  expect(view!.root.findAllByType(TextInput).map(input => input.props.editable)).toEqual([false]);
+  await press('Ayer');
+  await act(async () => view!.root.findByType(Modal).props.onRequestClose());
+  for (const change of Object.values(changes)) expect(change).not.toHaveBeenCalled();
 });
 
 test('without debt the payment button is there, blocked and with no debt colour', async () => {

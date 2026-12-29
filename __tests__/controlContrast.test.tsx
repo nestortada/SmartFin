@@ -3,7 +3,7 @@
 // translucent layers composed over the opaque background of the screen. It proves no pixels: shadows and the decorative glow
 // of the dark theme are not in the tree of the control.
 import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { contrastRatio, flattenColors } from './helpers/contrast';
 import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
@@ -192,19 +192,18 @@ describe.each(THEMES)('%s theme', theme => {
 
   const summary = { account: account('card', 'creditCard'), usedCredit: 1334320.5 } as CreditCardSummary;
   const payment = <CreditCardPaymentModal accounts={[account('bank', 'bankAccount'), account('target', 'savingsAccount')]} amount="" card={summary}
-    date="2026-10-11" fullDebtSelected={false} onAmountChange={noop} onClose={noop} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop} palette={card}
+    date="2026-10-11" fullDebtSelected={false} onAmountChange={noop} onClose={noop} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop} colorScheme={theme}
     saving={false} selectedAccountId="bank" visible />;
-  test('card payment', () => {
+  test('card payment', async () => {
     expect(check(<CreditCardPaymentAction card={summary} colorScheme={theme} onPress={noop} saving={false} />, themeColors[theme].surface, ['Pagar card'])).toEqual([]);
-    expect(check(payment, card.background, ['Registrar pago', 'bank', 'target'])).toEqual([]);
+    expect(check(payment, themeColors[theme].surface, ['Registrar pago', 'bank', 'target', 'Hoy', 'Ayer'], undefined, undefined, await renderSheet(payment))).toEqual([]);
   });
-  test('card payment: chosen and other options are both visible', () => {
-    const view = render(payment);
+  test('card payment: chosen and other options are both visible', async () => {
+    const view = await renderSheet(payment);
     try {
-      const marks = view.root.findAll(node => node.type === View && Boolean(controlOf(node))
-        && Boolean(styleOf(node).borderColor) && textOf(node) === '');
-      expect(marks).toHaveLength(3);
-      for (const mark of marks) expect(contrastRatio(styleOf(mark).borderColor!, backgroundOf(mark, card.background, false))).toBeGreaterThanOrEqual(3);
+      const marks = view.root.findAll(node => String(node.type) === 'Icon' && String(node.props.name).startsWith('radio-button'));
+      expect(marks.map(mark => mark.props.name)).toEqual(['radio-button-unchecked', 'radio-button-checked', 'radio-button-unchecked']);
+      for (const mark of marks) expect(contrastRatio(mark.props.color, backgroundOf(mark, themeColors[theme].surface, false))).toBeGreaterThanOrEqual(3);
     } finally { act(() => view.unmount()); }
   });
 

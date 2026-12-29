@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Category } from '../../../categories';
-import { Button } from '../../../../shared/components';
+import { Button, TextField } from '../../../../shared/components';
 import { colors, minTouchTarget, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { ChoiceChip } from './ChoiceChip';
-import { MovementTextField } from './MovementTextField';
 
 type MovementCategoryPickerProps = {
   colorScheme: ColorScheme;
@@ -64,7 +63,7 @@ export function MovementCategoryPicker({ colorScheme, categories, quickIds, sele
       </View>
       {open ? (
         <>
-          <MovementTextField colorScheme={colorScheme} label="Nueva categoría" onChangeText={setName} value={name} />
+          <TextField colorScheme={colorScheme} label="Nueva categoría" onChangeText={setName} value={name} />
           {children}
           <Button colorScheme={colorScheme} label="Crear categoría" onPress={create} variant="secondary" />
         </>

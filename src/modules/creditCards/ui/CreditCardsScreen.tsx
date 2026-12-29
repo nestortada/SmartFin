@@ -14,7 +14,7 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { bottomNavigationTop, Button, EmptyState, ErrorState, SegmentedControl } from '../../../shared/components';
 import { colors, spacing, typography } from '../../../shared/theme';
-import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
+import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
@@ -103,7 +103,6 @@ export function CreditCardsScreen({
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState('');
-  const editPaymentAmount = useCopAmountEdit(paymentAmount);
   // 6B.3: the debt captured when the user explicitly chose "Pagar deuda total"; undefined = partial.
   const [paymentFullDebt, setPaymentFullDebt] = useState<number>();
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
@@ -355,7 +354,7 @@ export function CreditCardsScreen({
   const changePaymentAmount = (value: string) => {
     // Typing any amount is a partial payment, even if it equals the debt.
     setPaymentFullDebt(undefined);
-    setPaymentAmount(editPaymentAmount(value));
+    setPaymentAmount(value);
   };
 
   const closePaymentModal = () => guard.leave(paymentHasDraft, () => setPaymentModalVisible(false));
@@ -515,6 +514,7 @@ export function CreditCardsScreen({
         accounts={paymentAccounts}
         amount={paymentAmount}
         card={selectedCard}
+        colorScheme={activeTheme}
         date={paymentDate}
         fullDebtSelected={paymentFullDebt !== undefined}
         onAmountChange={changePaymentAmount}
@@ -523,7 +523,6 @@ export function CreditCardsScreen({
         onSave={handleRegisterPayment}
         onSelectAccount={setPaymentSourceAccountId}
         onSelectFullDebt={selectFullDebtPayment}
-        palette={palette}
         saving={payingCard}
         selectedAccountId={paymentSourceAccountId}
         visible={paymentModalVisible}

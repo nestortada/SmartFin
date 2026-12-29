@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SegmentedControl } from '../../../../shared/components';
-import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
-import { bogotaToday } from '../../../../shared/utils/transactionDate';
-import { MovementTextField } from './MovementTextField';
+import { colors, spacing, typography, type ColorScheme } from '../theme';
+import { bogotaToday } from '../utils/transactionDate';
+import { SegmentedControl } from './SegmentedControl';
+import { TextField } from './TextField';
 
 const DAYS = [{ id: 'today', label: 'Hoy' }, { id: 'yesterday', label: 'Ayer' }, { id: 'other', label: 'Otra fecha' }] as const;
 const DAY_MS = 86400000;
 
-export function MovementDateField({ colorScheme, value, onChange }: {
+export function DateField({ colorScheme, fieldLabel = 'Fecha', hint, label, value, onChange }: {
   colorScheme: ColorScheme;
+  /** Name of the field of «Otra fecha». */
+  fieldLabel?: string;
+  hint?: string;
+  label: string;
   /** Civil day in Colombia, `YYYY-MM-DD`. */
   value: string;
   onChange: (value: string) => void;
@@ -22,7 +26,7 @@ export function MovementDateField({ colorScheme, value, onChange }: {
 
   return (
     <View style={styles.block}>
-      <Text style={[typography.labelLarge, { color: colors[colorScheme].onSurfaceVariant }]}>¿Cuándo fue?</Text>
+      <Text style={[typography.labelLarge, { color: colors[colorScheme].onSurfaceVariant }]}>{label}</Text>
       <SegmentedControl
         colorScheme={colorScheme}
         onSelect={day => {
@@ -35,9 +39,10 @@ export function MovementDateField({ colorScheme, value, onChange }: {
         selected={selected}
       />
       {selected === 'other' ? (
-        <MovementTextField
+        <TextField
           colorScheme={colorScheme}
-          label="Fecha"
+          hint={hint}
+          label={fieldLabel}
           // Without this, writing today's or yesterday's date would hide the field under the finger.
           onChangeText={text => { setWriting(true); onChange(text); }}
           placeholder="YYYY-MM-DD"

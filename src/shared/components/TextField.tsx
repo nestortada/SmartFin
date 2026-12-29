@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
+import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
 
-export function MovementTextField({
+export function TextField({
   colorScheme,
+  hint,
   label,
   onChangeText,
   placeholder,
   value,
 }: {
   colorScheme: ColorScheme;
+  /** What is accepted, under the field. */
+  hint?: string;
   label: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
@@ -23,6 +26,7 @@ export function MovementTextField({
         {label}
       </Text>
       <TextInput
+        accessibilityHint={hint}
         accessibilityLabel={label}
         onBlur={() => setFocused(false)}
         onChangeText={onChangeText}
@@ -32,6 +36,9 @@ export function MovementTextField({
         style={[styles.textInput, { borderColor: theme[focused ? 'primary' : 'outline'], color: theme.onSurface }]}
         value={value}
       />
+      {hint ? (
+        <Text accessible={false} importantForAccessibility="no" style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>{hint}</Text>
+      ) : null}
     </View>
   );
 }

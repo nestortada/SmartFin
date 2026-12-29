@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '../../../../shared/components';
+import { Icon, TextField } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { MovementSwitch } from './MovementSwitch';
-import { MovementTextField } from './MovementTextField';
 
 type MovementDetailsProps = {
   colorScheme: ColorScheme;
@@ -48,10 +47,10 @@ export function MovementDetails({ colorScheme, hasTime, setHasTime, time, setTim
         <>
           <MovementSwitch checked={hasTime} colorScheme={colorScheme} label="Agregar hora" onChange={setHasTime} />
           {hasTime ? (
-            <MovementTextField colorScheme={colorScheme} label="Hora en Colombia" onChangeText={text => { setOpen(true); setTime(text); }}
+            <TextField colorScheme={colorScheme} label="Hora en Colombia" onChangeText={text => { setOpen(true); setTime(text); }}
               placeholder="HH:mm (24 horas)" value={time} />
           ) : null}
-          <MovementTextField colorScheme={colorScheme} label="Nota (opcional)" onChangeText={setNotes}
+          <TextField colorScheme={colorScheme} label="Nota (opcional)" onChangeText={setNotes}
             placeholder="Ej: Almuerzo de trabajo" value={notes} />
         </>
       ) : null}
