@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { MONEY_LABEL_GAP, useMoneyFit } from '../hooks/useMoneyFit';
 import { colors, spacing, tabularFigures, typography, type ColorScheme, type ColorTokens } from '../theme';
 import type { CurrencyCode, Money } from '../types';
 import { formatCurrency } from '../utils';
 import type { CardTone } from './Card';
+import { Text } from './Text';
 
 export type MoneyKind = 'neutral' | 'income' | 'expense' | 'debt';
 

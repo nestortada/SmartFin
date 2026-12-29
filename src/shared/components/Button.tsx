@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme, type ColorTokens } from '../theme';
 import { Icon } from './Icon';
+import { Text } from './Text';
 
 type ButtonVariant = 'primary' | 'secondary' | 'text';
 

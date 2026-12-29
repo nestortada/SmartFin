@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, signedMoney, spokenMoney } from '../../../../shared/components';
+import { Icon, signedMoney, spokenMoney, Text } from '../../../../shared/components';
 import { colors, shape, spacing, tabularFigures, typography } from '../../../../shared/theme';
 import type { Category } from '../../../categories';
 import type { Transaction } from '../../types';

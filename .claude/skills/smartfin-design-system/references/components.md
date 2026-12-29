@@ -18,6 +18,7 @@ En `src/shared/components/`. Todos reciben `colorScheme` (el tema de Ajustes, no
 | `GlassSurface` | Único lugar que implementa el glass; con `opaque` («Reducir transparencia») pasa a `surfaceContainer` | Glass |
 | `EmptyState` / `ErrorState` | Mensaje y siguiente paso. Sin `onRetry` si reintentar no es seguro | Opaco |
 | `Icon` | `MaterialIcons` con tamaño y color por token; decorativo u objetivo con etiqueta | — |
+| `Text` | Todo texto con un estilo de `typography`. Con letra ampliada usa la altura de línea natural: la del token recorta «g», «j» y «p» desde Android 14 | — |
 
 Ninguna pantalla implementa su propio glass ni su propio campo de importe.
 

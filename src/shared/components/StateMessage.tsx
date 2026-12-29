@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { colors, spacing, typography, type ColorScheme } from '../theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { Text } from './Text';
 
 type EmptyStateProps = {
   colorScheme: ColorScheme;
