@@ -312,7 +312,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 
   - `MoneyText` cumple el límite. `main` dio 21 ms y 1,73 %, pero no es comparable: su cabecera fija recibe el gesto de vuelta y la lista casi no se mueve.
   - Con letra 2,0, la disposición probada (título e importe a partes iguales) parte el título y la cifra. `MoneyText` necesitaría el importe en su propia línea.
-- **Importe en texto normal por ahora:** el propietario decide con estos datos.
+- **Importe en texto normal (propietario, 2026-12-28):** rinde igual y se lee mejor con letra máxima.
 - **«Débito/Crédito» y cuotas:** siguen en la fila, con 48 dp, hasta que el PR 4 los lleve al detalle; por eso la fila es más alta mientras tanto. Un pago de tarjeta ya no los muestra: ahí no hacían nada útil.
 - **Fechas:** mes completo («30 DE SEPTIEMBRE DE 2026») y encabezado para TalkBack. «HOY» y «AYER» siguen en mayúsculas: `transactionDates` los fija y no está autorizada.
 - **Error al cargar más:** si falla una página de movimientos, solo «Reintentar» vuelve a leer; si solo fallan cuentas, categorías o cuotas, se puede seguir bajando y el aviso continúa arriba. Antes, el cambio de altura que causaba el propio error podía repetir la lectura sin fin (visto en el código de `VirtualizedList`, sin reproducir en un dispositivo).
