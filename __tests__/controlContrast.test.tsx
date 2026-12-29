@@ -6,7 +6,6 @@ import React from 'react';
 import { StyleSheet, Switch, Text } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { contrastRatio, flattenColors } from './helpers/contrast';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { EMPTY_FORM_STATE } from '../src/modules/creditCards/ui/creditCardUiTypes';
@@ -14,7 +13,7 @@ import type { CreditCardSummary } from '../src/modules/creditCards/types';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
 import { InstallmentPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
-import { getCreditCardPaletteForTransactions, getTransactionsThemeColors } from '../src/modules/transactions/ui/transactionsTheme';
+import { getTransactionsThemeColors } from '../src/modules/transactions/ui/transactionsTheme';
 import type { Transaction } from '../src/modules/transactions/types';
 import type { Category } from '../src/modules/categories';
 import type { Account } from '../src/modules/accounts';
@@ -116,7 +115,6 @@ const movement = { id: 'tx', type: 'expense', direction: 'outflow', amount: 1500
 describe.each(THEMES)('%s theme', theme => {
   const isDark = theme === 'dark';
   const colors = getTransactionsThemeColors(theme);
-  const card = creditCardsPalettes[theme];
 
   const addProps = (values: Record<string, unknown>) => ({
     visible: true, isDark, themeColors: colors, categories: [category], accounts: [account('bank', 'bankAccount'), account('target', 'savingsAccount'), account('card', 'creditCard')],
@@ -207,9 +205,11 @@ describe.each(THEMES)('%s theme', theme => {
     } finally { act(() => view.unmount()); }
   });
 
-  test.each([['Tarjetas', card], ['Movimientos', getCreditCardPaletteForTransactions(theme, colors)]] as const)('card form opened from %s', (_from, palette) => {
-    expect(check(<CreditCardFormModal form={EMPTY_FORM_STATE} mode="edit" onChange={noop}
-      onClose={noop} onDelete={noop} onSave={noop} palette={palette} saving={false} visible />, palette.background, ['Guardar Tarjeta', 'Eliminar Tarjeta'])).toEqual([]);
+  // The same form, with the same colours, from Tarjetas and from Movimientos.
+  test('card form', async () => {
+    const form = <CreditCardFormModal colorScheme={theme} form={EMPTY_FORM_STATE} mode="edit" onChange={noop}
+      onClose={noop} onDelete={noop} onSave={noop} saving={false} visible />;
+    expect(check(form, themeColors[theme].surface, ['Guardar tarjeta', 'Eliminar tarjeta'], undefined, undefined, await renderSheet(form))).toEqual([]);
   });
 
   test('Home: «Asistente» and «Pagar»', () => {
@@ -244,7 +244,7 @@ describe.each(THEMES)('%s theme', theme => {
   test.each([false, true])('subscription reminders on: %p', on => {
     const form = <SubscriptionDesign theme={theme}><SubscriptionForm busy={false} onSave={async () => true}
       options={{ accounts: [], categories: [], subcategories: [] } as unknown as React.ComponentProps<typeof SubscriptionForm>['options']} /></SubscriptionDesign>;
-    const screen = theme === 'dark' ? creditCardsPalettes.dark.background : creditCardsPalettes.light.background;
+    const screen = theme === 'dark' ? '#131314' : '#f8f7fb';
     expect(check(form, screen, ['switch'], undefined, root => root.findByType(Switch).props.onValueChange(on))).toEqual([]);
   });
 });
