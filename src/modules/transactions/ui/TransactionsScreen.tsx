@@ -18,9 +18,10 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, saveManualTransaction, updateTransactionQuickly } from '../useCases';
+import { ClosedTransferAccountError, deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, readTransferOrigin, saveManualTransaction, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
+import { EmptyState, ErrorState } from '../../../shared/components';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -80,6 +81,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 type TransactionsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  databaseFailed?: boolean;
   initialDraft?: TransactionsInitialDraft;
   refreshKey?: number;
   onForceRefresh: () => void;
@@ -107,6 +109,7 @@ function TransactionSeparator() {
 export function TransactionsScreen({
   activeTheme,
   database,
+  databaseFailed = false,
   initialDraft,
   refreshKey = 0,
   onForceRefresh,
@@ -186,6 +189,9 @@ export function TransactionsScreen({
     loading,
     loadMore,
     error,
+    retry,
+    hasFilters,
+    clearFilters,
     selectedMonth,
     setSelectedMonth,
     selectedAccount,
@@ -353,11 +359,27 @@ export function TransactionsScreen({
     }
   };
 
-  const handleCardPress = (tx: Transaction) => {
-    if (tx.type !== 'internalTransfer') {
-      setSelectedTxForCategorization(tx);
-      setCategorizationModalVisible(true);
+  const lastPress = useRef(0);
+  const handleCardPress = async (tx: Transaction) => {
+    const press = ++lastPress.current;
+    let shown: Transaction | undefined = tx;
+    if (tx.type === 'internalTransfer' && database) {
+      try {
+        shown = await readTransferOrigin(createSqliteTransactionRepository(database), tx);
+      } catch (err) {
+        console.error('Error reading the transfer:', err);
+        Alert.alert('Error', 'No se pudo abrir la transferencia. Inténtalo de nuevo.');
+        return;
+      }
+      // Another row was tapped while this one was read: that one stays open.
+      if (press !== lastPress.current) return;
     }
+    if (!shown) {
+      Alert.alert('Transferencia incompleta', 'No se encontró su salida, así que no se puede editar ni eliminar desde aquí.');
+      return;
+    }
+    setSelectedTxForCategorization(shown);
+    setCategorizationModalVisible(true);
   };
 
   const cleanNotesForForm = (notes?: string) => {
@@ -545,7 +567,7 @@ export function TransactionsScreen({
   });
 
   const handleSelectCategory = async (categoryId: string, applyToFuture: boolean) => {
-    if (!database || !selectedTxForCategorization) return;
+    if (!database || !selectedTxForCategorization) return false;
     try {
       const txRepo = createSqliteTransactionRepository(database);
       const merchantName = selectedTxForCategorization.merchantName || selectedTxForCategorization.description;
@@ -562,14 +584,16 @@ export function TransactionsScreen({
       }
 
       onForceRefresh(); // Trigger parent refresh
+      return true;
     } catch (err) {
       console.error('Error selecting category:', err);
-      alertUncertain(err);
+      Alert.alert('Error', err instanceof SQLiteCommandFailure ? err.message : 'No se pudo guardar la categoría. El movimiento no cambió.');
+      return false;
     }
   };
 
   const handleDeleteTransaction = async (id: string) => {
-    if (!database || !selectedTxForCategorization || selectedTxForCategorization.id !== id) return;
+    if (!database || !selectedTxForCategorization || selectedTxForCategorization.id !== id) return false;
     try {
       const txRepo = createSqliteTransactionRepository(database);
       await guard.write(() => deleteManualTransactionSafely({
@@ -580,10 +604,12 @@ export function TransactionsScreen({
         transactionRepository: txRepo,
       }), database);
       onForceRefresh(); // Trigger parent refresh
+      return true;
     } catch (err) {
       console.error('Error deleting transaction:', err);
       Alert.alert('Error', err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict
         ? err.message : 'No se pudo eliminar el movimiento.');
+      return false;
     }
   };
 
@@ -921,7 +947,7 @@ export function TransactionsScreen({
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
-            || err instanceof FutureDateError
+            || err instanceof FutureDateError || err instanceof ClosedTransferAccountError
           ? err.message : 'Error guardando la transacción.');
     } finally {
       savingTransaction.current = false;
@@ -1042,14 +1068,21 @@ export function TransactionsScreen({
         </View>
       </View>
 
-      {loading ? (
+      {loading || (!database && !databaseFailed) ? (
         <Text style={[styles.statusText, { color: themeColors.muted }]}>Cargando movimientos...</Text>
       ) : null}
       {error ? (
-        <Text style={[styles.statusText, { color: themeColors.danger }]}>{error}</Text>
+        <ErrorState colorScheme={activeTheme} message={error} onRetry={retry} />
+      ) : null}
+      {databaseFailed ? (
+        <ErrorState
+          colorScheme={activeTheme}
+          message="No se pudo abrir la base de datos de este teléfono. Cierra la app y vuelve a abrirla."
+        />
       ) : null}
       {/* Main Transactions List grouped by dates */}
       <SectionList<Transaction, TransactionDateGroup>
+        keyboardShouldPersistTaps="handled"
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         sections={transactionSections}
@@ -1059,15 +1092,23 @@ export function TransactionsScreen({
           styles.listContent,
           { paddingBottom: insets.bottom + 120 },
         ]}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>📂</Text>
-            <Text style={[styles.emptyTitle, { color: themeColors.text }]}>No se encontraron movimientos</Text>
-            <Text style={[styles.emptySubtitle, { color: themeColors.muted }]}>
-              Intenta quitando algunos filtros o realiza un registro manual.
-            </Text>
-          </View>
-        }
+        // Only an answer of the database says that there is nothing.
+        ListEmptyComponent={!database || loading || error ? null : hasFilters ? (
+          <EmptyState
+            actionLabel="Quitar filtros"
+            colorScheme={activeTheme}
+            icon="search-off"
+            message="Ningún movimiento coincide con la búsqueda y los filtros."
+            onAction={clearFilters}
+            title="Sin resultados"
+          />
+        ) : (
+          <EmptyState
+            colorScheme={activeTheme}
+            message="Toca el botón + para registrar el primero."
+            title="No hay movimientos"
+          />
+        )}
         renderSectionHeader={({ section }) => (
           <Text style={[styles.dateHeader, { color: themeColors.muted }]}>
             {formatTransactionDateHeader(section.date)}
@@ -1288,6 +1329,10 @@ export function TransactionsScreen({
         visible={categorizationModalVisible}
         onClose={() => setCategorizationModalVisible(false)}
         tx={selectedTxForCategorization}
+        transferRoute={selectedTxForCategorization?.type === 'internalTransfer'
+          ? [selectedTxForCategorization.accountId, selectedTxForCategorization.targetAccountId]
+            .map(id => accounts.find(account => account.id === id))
+            .map(account => `${account?.name ?? 'Cuenta'}${account && account.status !== 'active' ? ' (cerrada)' : ''}`).join(' → ') : undefined}
         isDark={isDark}
         themeColors={themeColors}
         categories={categories}
@@ -1480,25 +1525,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     marginBottom: 12,
     paddingHorizontal: 6,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 6,
   },
   filterChip: {
     alignItems: 'center',

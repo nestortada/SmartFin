@@ -279,6 +279,15 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 
 **Sonda `reassignment` (`scripts/phase1a4b/probes.ts`).** Se deja igual: su huella está fijada en `phaseC3AFixtureR10` y en las evidencias de campañas anteriores. Se adapta en la próxima campaña Android que incluya 1a.4B; hasta entonces ese caso falla en un APK con D-U17.
 
+**4.6C, decisiones del propietario (2026-12-28).** El saldo se llamará «Disponible en tus cuentas» y se ocultará mientras haya búsqueda o filtros. No se añaden totales filtrados. Editar una transferencia conserva la categoría de su 4x1000. La fila usa `MoneyText` solo si la medición en release cumple el límite.
+
+**4.6C, PR 1, defectos de Movimientos (2026-12-28).** Sin rediseño.
+- **Transferencias:** las dos filas abren el mismo detalle, siempre sobre la salida, que es la que el guardado acepta. Se editan y eliminan con los casos de uso que ya existían; la confirmación dice que se borran las dos partes y el 4x1000. Sin su salida guardada, la app lo dice y no abre nada. Con una cuenta cerrada, el guardado se sigue rechazando y ahora explica por qué.
+- **4x1000:** `saveManualTransaction` conserva su categoría y subcategoría al editar la transferencia. Ningún importe cambia.
+- **Detalle:** usa el día civil, el mismo de la lista. Si falla guardar la categoría o eliminar, lo dice y sigue abierto.
+- **Lista:** distingue cargando, error con «Reintentar», «No hay movimientos» y «Sin resultados» con «Quitar filtros».
+- **Pruebas:** nueva, `movementsStage46c`, con la pantalla real sobre SQLite real en Node. En `transactionsScreen` cambian dos textos, con autorización del propietario. Sin comprobar en un dispositivo.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -355,6 +364,10 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - **Encontrados en la revisión del PR 4 de la 4.6B, previos, sin corregir:**
   - Al editar un movimiento antiguo sin `civil_date`, activar «Agregar hora» y quitarla pierde la hora de su marca de tiempo. No cambia el día ni los saldos.
   - Si se cierra sin guardar una transferencia con 4x1000 y luego se abre un gasto desde Suscripciones y se cambia a «Transferir», el cobro llega activado (por lectura). El formulario dice el importe.
+- **Transferencias, previos que el PR 1 de la 4.6C hace alcanzables desde la pantalla** (SQLite real en Node, 2026-12-28). Corregirlos cambia reglas financieras y espera al propietario:
+  1. **4x1000 llevado a una tarjeta o a otra cuenta.** Editar la transferencia lo devuelve, como débito, a la cuenta de origen. Si estaba en una tarjeta, al editar o eliminar la deuda no baja y el patrimonio queda corto por ese importe hasta la siguiente conciliación, que solo llega con otra operación de tarjeta. Al editar, si tenía cuotas, su plan queda guardado sin compra.
+  2. **4x1000 convertido en transferencia.** Crea filas que cuelgan de él; al eliminar la transferencia principal quedan huérfanas y la pantalla no puede borrarlas.
+  3. **Cuenta cerrada.** Eliminar la transferencia, o cambiarle la cuenta, mueve el saldo de la cerrada, como ya pasa con un gasto. El detalle y la confirmación dicen cuál está cerrada; no se bloquea.
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **Barra de estado en las demás pantallas (previo):** Inicio fija la suya mientras está en pantalla, como Suscripciones. Las otras siguen con la de `App.tsx`, que usa el tema del sistema y no el de la app: en oscuro, los iconos casi no se ven. Falta en cada pantalla que se migre (4.6B a 4.6E), junto con sacar el margen superior fuera del desplazamiento.
 - **Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.
@@ -515,6 +528,7 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.4B Componentes | Fusionada (2026-12-25) | PR #26, `8589e646` (`fase-4-4b1-base`), PR #27, `ce06368c` (`fase-4-4b2-dinero`) y PR #28, `c4638937` (`fase-4-4b3-superficies`) | Tres PRs apilados. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
-| 4.6B Agregar movimiento | En curso. PR 1 y D-U17 fusionados en `main`; PR 2 y 3 en la rama de integración; PR 4 en borrador (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`, y PR #50, `d04d3680`, en `fase-4-6b-integracion`; PR #51, `fase-4-6b4-fecha-detalles`, hacia esa rama | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. Los PR 2 a 4 van a la rama de integración. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
-| 4.6C a 4.6E Pantallas | Pendiente | | |
+| 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
+| 4.6C Movimientos | En curso. PR 1 en borrador | Rama `fase-4-6c1-defectos`, hacia `fase-4-6c-integracion` | Cuatro PRs: defectos, cabecera y filtros, fila, y detalle. Falta autorizar la medición en el Honor |
+| 4.6D y 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

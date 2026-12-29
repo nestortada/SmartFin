@@ -595,6 +595,7 @@ export function AppNavigator() {
           <TransactionsScreen
             activeTheme={settings.theme}
             database={database}
+            databaseFailed={databaseFailed}
             initialDraft={transactionsInitialDraft}
             refreshKey={dashboardRefreshKey}
             onForceRefresh={() => setDashboardRefreshKey(k => k + 1)}

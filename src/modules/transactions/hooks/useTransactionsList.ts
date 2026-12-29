@@ -24,6 +24,7 @@ type UseTransactionsListResult = {
   hasMore: boolean;
   loadMore: () => void;
   error: string | undefined;
+  retry: () => void;
 
   // Filter & Search states
   selectedMonth: string; // 'all' or 'YYYY-MM'
@@ -36,6 +37,9 @@ type UseTransactionsListResult = {
   setSearchQuery: (query: string) => void;
   sortOrder: 'newest' | 'oldest';
   setSortOrder: (order: 'newest' | 'oldest') => void;
+  /** The order is not one: it hides nothing. */
+  hasFilters: boolean;
+  clearFilters: () => void;
 };
 
 // Map Spanish month names for displaying in filters
@@ -109,8 +113,7 @@ export function useTransactionsList(
   const latest = useRef(request);
   latest.current = request;
   const loaded = useRef({ database, query, count: 0 });
-  const [data, setData] = useState<{ database: typeof database; query: typeof query; transactions: Transaction[] }>(
-    { database, query, transactions: [] });
+  const [data, setData] = useState<{ database: typeof database; query: typeof query; transactions: Transaction[] }>();
   const more = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -187,10 +190,15 @@ export function useTransactionsList(
     return () => { cancelled = true; };
   }, [database, query, request]);
 
-  const transactions = data.database === database && data.query === query ? data.transactions : [];
+  const settled = data?.database === database && data?.query === query;
+  const transactions = settled && data ? data.transactions : [];
   return {
     catalogLoaded, transactions, filteredTransactions: transactions, accounts, categories, installmentCounts, months,
-    loading, loadingMore, hasMore, error, loadMore: () => more.current(),
+    // Also before the effect that starts reading: until then an empty list would say that there is nothing.
+    loading: loading || (!!database && !settled && !error),
+    loadingMore, hasMore, error, retry: () => setRestart(value => value + 1), loadMore: () => more.current(),
     selectedMonth, setSelectedMonth, selectedAccount, setSelectedAccount,
-    selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder };
+    selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, sortOrder, setSortOrder,
+    hasFilters: selectedMonth !== 'all' || selectedAccount !== 'all' || selectedCategory !== 'all' || searchQuery.trim() !== '',
+    clearFilters: () => { setSelectedMonth('all'); setSelectedAccount('all'); setSelectedCategory('all'); setSearchQuery(''); } };
 }
