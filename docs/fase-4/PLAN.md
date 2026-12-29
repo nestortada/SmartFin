@@ -272,7 +272,9 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Reembolso de tarjeta que pasa a «Gasto»:** empieza sin cuenta y con una cuota. Ninguna deuda cambia sin elegir una tarjeta (SQLite real en Node).
 - **Limpieza:** desaparece «Adjuntar Recibo». «Venta», «Intereses» y «Regalo» solo aparecen en ingresos, debajo de la descripción.
 - **Pruebas:** nueva, `movementDateTransferEdit`. Ninguna existente cambia; la lista de colores literales baja en tres.
-- **Comprobado en el emulador** (API 35, 360 dp, datos sintéticos): letra 1,0 y 2,0 en claro y oscuro, en gasto, ingreso, transferencia y edición. Con letra 2,0 se cortan los textos de ejemplo de la descripción (ingreso) y de la nota; lo escrito y las etiquetas, no. Falta TalkBack y el teléfono.
+- **Comprobado en el emulador** (API 35, 360 dp, datos sintéticos): letra 1,0 y 2,0 en claro y oscuro, en gasto, ingreso, transferencia y edición. Con letra 2,0 se cortan los textos de ejemplo de la descripción (ingreso) y de la nota; lo escrito y las etiquetas, no.
+- **Comprobado en el Honor** (CRT-NX3, API 35, datos sintéticos, 2026-12-28): gasto, transferencia con 4x1000, compra con tarjeta y «Otra tarjeta» con el nombre de una existente, con saldos y deuda correctos en la base. «Ayer», hora, nota y 3 cuotas, guardados con un recorrido automático. La lectura de cuentas y categorías, con 10.000 movimientos de 2022 a 2026, tarda una mediana de 112 ms [95–144] en 10 arranques en frío, build release, medida desde que se abre Movimientos.
+- **Sin comprobar:** TalkBack en este PR y en el PR 3, y la edición en el teléfono.
 
 **Sonda `reassignment` (`scripts/phase1a4b/probes.ts`).** Se deja igual: su huella está fijada en `phaseC3AFixtureR10` y en las evidencias de campañas anteriores. Se adapta en la próxima campaña Android que incluya 1a.4B; hasta entonces ese caso falla en un APK con D-U17.
 
