@@ -9,7 +9,7 @@ export {
   type SaveManualTransactionResult,
 } from './saveManualTransaction';
 export { readTransferOrigin } from './readTransferOrigin';
-export { quickChangesOf, updateTransactionQuickly } from './updateTransactionQuickly';
+export { DebitAccountError, quickChangesOf, updateTransactionQuickly } from './updateTransactionQuickly';
 export { previewTransferTax } from './previewTransferTax';
 export { proposeLastAccount } from './proposeLastAccount';
 export { recentCategories } from './recentCategories';

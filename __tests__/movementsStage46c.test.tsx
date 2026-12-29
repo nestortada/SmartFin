@@ -5,12 +5,13 @@ import { Alert, ScrollView, SectionList, StatusBar, StyleSheet, Text, TextInput,
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
-import { AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, InstallmentPickerModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
+import { AccountPickerModal, CategoryPickerModal, DebitAccountModal, InlineOpTypeModal, InstallmentPickerModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
 import { MovementSwitch } from '../src/modules/transactions/ui/components/MovementSwitch';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
 import { createSqliteCreditCardAlertRepository } from '../src/modules/creditCards/repositories';
 import { Button, MoneyText } from '../src/shared/components';
+import { SQLiteCommandFailure } from '../src/database/atomicSQLite';
 import { createWriteGuard, WriteGuardContext } from '../src/shared/hooks';
 import { financialIntegrityFixture } from './helpers/financialIntegrityFixture';
 
@@ -82,7 +83,7 @@ async function open(before?: (f: Fixture) => unknown, failOnStart?: string) {
   const balances = () => Object.fromEntries((all("SELECT id, balance_amount AS amount FROM accounts WHERE type = 'bankAccount'") as { id: string; amount: number }[])
     .map(({ id, amount }) => [id, amount]));
   const close = async () => { await act(async () => view.unmount()); f.native.close(); };
-  return { ...f, view, said: () => textOf(view.root), sheet, press, tapRow, confirmDelete, all, balances, close,
+  return { ...f, view, guard, said: () => textOf(view.root), sheet, press, tapRow, confirmDelete, all, balances, close,
     form: () => view.root.findByType(AddTransactionModal) };
 }
 
@@ -612,6 +613,7 @@ describe('the detail', () => {
       alert.mockClear();
       await s.press('Tipo de pago: Crédito', s.sheet());
       await s.press('Débito', s.view.root.findByType(InlineOpTypeModal));
+      await s.press('Banco', s.view.root.findByType(DebitAccountModal));
       expect([controls(s), s.balances()]).toMatchObject([['Tipo de pago: Débito'], before]);
       expect(await s.confirmDelete()).toMatch(/no se podrá deshacer/);
       expect([alert.mock.calls, s.all('SELECT id FROM transactions'), s.sheet().props.visible]).toEqual([[], [], false]);
@@ -639,10 +641,10 @@ describe('the detail', () => {
     try {
       const before = s.balances();
       await s.tapRow('x');
-      const picker = s.view.root.findByType(InlineOpTypeModal).props;
+      const picker = s.view.root.findByType(DebitAccountModal).props;
       let reading!: ReturnType<typeof s.pauseNextExecuteSql>;
       await act(async () => {
-        reading = await untilReadAgain(s, () => picker.onSelectOpType(s.sheet().props.tx, 'Débito'));
+        reading = await untilReadAgain(s, () => picker.onSelectAccount(s.sheet().props.tx, 'bank'));
       });
       await s.press('Editar', s.sheet());
       await s.press(controls(s)[0]!, s.sheet());
@@ -657,13 +659,123 @@ describe('the detail', () => {
     } finally { await s.close(); }
   });
 
+  const toDebit = async (s: Open) => {
+    await s.tapRow('x');
+    await s.press('Tipo de pago: Crédito', s.sheet());
+    await s.press('Débito', s.view.root.findByType(InlineOpTypeModal));
+    return s.view.root.findByType(DebitAccountModal);
+  };
+  const saved = (s: Open) => s.all('SELECT account_id AS account, payment_method AS method FROM transactions');
+
+  test('a purchase that goes to debit is paid by the chosen account, not by the first one', async () => {
+    const s = await open(purchase);
+    try {
+      const before = s.balances();
+      const picker = await toDebit(s);
+      expect([picker.props.tx.id, saved(s), s.balances()]).toEqual(['x', [{ account: 'card', method: 'credit' }], before]);
+      expect(buttons(picker)).toEqual(['Cerrar', 'Banco', 'Destino']);
+      await s.press('Destino', picker);
+      expect([picker.props.tx, saved(s), controls(s), alert.mock.calls]).toEqual([null, [{ account: 'target', method: 'debit' }], ['Tipo de pago: Débito'], []]);
+      expect(s.balances()).toEqual({ ...before, target: before.target! - 15000 });
+    } finally { await s.close(); }
+  });
+
+  test('asks also when the screen could not read its accounts', async () => {
+    const s = await open(purchase, 'FROM accounts');
+    try {
+      s.failOn();
+      const before = s.balances();
+      const picker = await toDebit(s);
+      expect([buttons(picker), saved(s), s.balances()]).toEqual([['Cerrar', 'Banco', 'Destino'], [{ account: 'card', method: 'credit' }], before]);
+    } finally { await s.close(); }
+  });
+
+  test('without reading the accounts it says it and changes nothing', async () => {
+    const s = await open(purchase);
+    try {
+      const before = [s.balances(), s.all('SELECT * FROM transactions')];
+      s.failOn('FROM accounts');
+      const picker = await toDebit(s);
+      s.failOn();
+      expect([picker.props.tx, alert.mock.calls]).toEqual([null, [['Error', 'No se pudieron leer tus cuentas. Inténtalo de nuevo.']]]);
+      expect([s.balances(), s.all('SELECT * FROM transactions')]).toEqual(before);
+    } finally { await s.close(); }
+  });
+
+  test('after an uncertain write it asks to close the app, not to try again', async () => {
+    const s = await open(purchase);
+    try {
+      await s.guard.write(async () => { throw new SQLiteCommandFailure({ status: 'unknown', error: new Error('lost receipt') }); }).catch(() => undefined);
+      const picker = await toDebit(s);
+      expect([picker.props.tx, alert.mock.calls]).toEqual([null, [['Error', expect.stringMatching(/cierra SmartFin/)]]]);
+      expect(saved(s)).toEqual([{ account: 'card', method: 'credit' }]);
+    } finally { await s.close(); }
+  });
+
+  test('nothing of the detail answers while the accounts are read', async () => {
+    const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
+    const s = await open(purchase);
+    try {
+      await s.tapRow('x');
+      const { onSelectOpType } = s.view.root.findByType(InlineOpTypeModal).props;
+      const reading = s.pauseNextExecuteSql('FROM accounts', 'before');
+      let done!: Promise<unknown>;
+      await act(async () => { done = onSelectOpType(s.sheet().props.tx, 'Débito'); await reading.reached; });
+      await s.press('Tipo de pago: Crédito', s.sheet());
+      expect([s.view.root.findByType(InlineOpTypeModal).props.tx, toast.mock.calls.length]).toEqual([null, 1]);
+      await act(async () => { reading.release(); await done; });
+      expect(s.view.root.findByType(DebitAccountModal).props.tx.id).toBe('x');
+    } finally { await s.close(); }
+  });
+
+  test('closing the question about the account changes nothing', async () => {
+    const s = await open(purchase);
+    try {
+      const before = [s.balances(), s.all('SELECT * FROM transactions')];
+      const picker = await toDebit(s);
+      await act(async () => picker.props.onClose());
+      expect([picker.props.tx, s.sheet().props.visible, controls(s)[0]]).toEqual([null, true, 'Tipo de pago: Crédito']);
+      expect([s.balances(), s.all('SELECT * FROM transactions')]).toEqual(before);
+    } finally { await s.close(); }
+  });
+
+  test('does not ask with a single debit account', async () => {
+    const s = await open(f => { purchase(f); f.native.exec("UPDATE accounts SET status = 'closed' WHERE id = 'bank'"); });
+    try {
+      const picker = await toDebit(s);
+      expect([picker.props.tx, saved(s)]).toEqual([null, [{ account: 'target', method: 'debit' }]]);
+    } finally { await s.close(); }
+  });
+
+  test('does not ask for one that is already on a debit account: it stays there', async () => {
+    const s = await open(f => insert(f, { id: 'x', account_id: 'target', payment_method: 'credit' }));
+    try {
+      const picker = await toDebit(s);
+      expect([picker.props.tx, saved(s)]).toEqual([null, [{ account: 'target', method: 'debit' }]]);
+    } finally { await s.close(); }
+  });
+
+  test.each([
+    ['no debit account', "UPDATE accounts SET status = 'closed' WHERE id IN ('bank', 'target')", undefined, 'Crea una cuenta débito para mover esta transacción.'],
+    ['the chosen account closed meanwhile', undefined, "UPDATE accounts SET status = 'closed' WHERE id = 'target'", 'La cuenta elegida ya no está disponible. Elige otra.'],
+  ])('with %s it says it and changes nothing', async (_name, before, meanwhile, message) => {
+    const s = await open(f => { purchase(f); if (before) f.native.exec(before); });
+    try {
+      const rows = [s.balances(), s.all('SELECT * FROM transactions')];
+      const picker = await toDebit(s);
+      if (meanwhile) { s.native.exec(meanwhile); await s.press('Destino', picker); }
+      expect(alert.mock.calls).toEqual([['Error', message]]);
+      expect([s.balances(), s.all('SELECT * FROM transactions')]).toEqual(rows);
+    } finally { await s.close(); }
+  });
+
   test('closes without an error if the changed movement cannot be read again', async () => {
     const s = await open(f => insert(f, { id: 'x', account_id: 'card', payment_method: 'credit' }));
     try {
       await s.tapRow('x');
-      const picker = s.view.root.findByType(InlineOpTypeModal).props;
+      const picker = s.view.root.findByType(DebitAccountModal).props;
       await act(async () => {
-        const reading = await untilReadAgain(s, () => picker.onSelectOpType(s.sheet().props.tx, 'Débito'));
+        const reading = await untilReadAgain(s, () => picker.onSelectAccount(s.sheet().props.tx, 'bank'));
         s.failOn('SELECT * FROM transactions WHERE id = ?');
         reading.release();
       });
