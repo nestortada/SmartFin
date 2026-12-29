@@ -325,7 +325,15 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Categoría:** el mismo selector del formulario, con las usadas hace poco a la vista y todas en «Más». La nueva conserva la elección de color; el anillo del elegido queda separado de la muestra.
 - **Selectores:** «Tipo de pago» marca la opción actual. «Cuotas de la compra» se desplaza, con «Guardar cuotas» siempre a la vista, y muestra también un número guardado que no está entre las opciones.
 - **Código retirado:** `OpTypePickerModal`, que ya no se abría desde ningún sitio, y los estilos sin uso de la pantalla. `scripts/phase6b3/androidHarness.js` todavía pasa a la fila las propiedades quitadas; solo sirve con su revisión.
-- **Pruebas:** casos nuevos en `movementsStage46c`. Cambian las autorizadas para este PR: el punto de entrada pasa de la fila al detalle, con los mismos resultados en la base. Sin comprobar en un dispositivo.
+- **Pruebas:** casos nuevos en `movementsStage46c`. Cambian las autorizadas para este PR: el punto de entrada pasa de la fila al detalle, con los mismos resultados en la base.
+- **Comprobado en el Honor (2026-12-29).** CRT-NX3, build `prueba`, tema oscuro, datos sintéticos, letra 0,85 y letra 2,0 con densidad 540.
+  - Los selectores se abren encima del detalle y «atrás» cierra solo el de arriba. «Tarjeta pendiente» se ve sobre la hoja.
+  - Con teclado abierto y letra máxima se alcanzan la categoría nueva, los colores y todos los botones. «Guardar cuotas» sigue a la vista con 36 cuotas sin intereses.
+  - Eliminar justo después de un cambio rápido no da conflicto, y los saldos cuadran.
+  - TalkBack: el foco entra en cada hoja, vuelve al detalle al cerrar el selector y recorre los controles en orden. No se escuchó la voz. Tema claro sin comprobar en el dispositivo.
+- **Pendiente, visto en el Honor:**
+  - Con letra 2,0 y densidad 540, el importe de la fila se parte (`-$ 14.356.789,` / `50`) y el título «Movimientos» también. En el detalle el importe sale entero.
+  - Regla previa, por decidir con el propietario: al pasar un gasto de Débito a Crédito sin tarjeta y volver a Débito, queda en la primera cuenta débito activa, que puede no ser la de origen. El detalle muestra la cuenta nueva.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -572,6 +580,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
-| 4.6C Movimientos | En curso. PR 1 (#53), 1b (#54), 2 (#55) y 3 (#56) fusionados en `fase-4-6c-integracion`; PR 4 (#57) en borrador | `fase-4-6c4-detalle`, hacia `fase-4-6c-integracion` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Falta comprobar el detalle en un dispositivo |
+| 4.6C Movimientos | En curso. PR 1 (#53), 1b (#54), 2 (#55) y 3 (#56) fusionados en `fase-4-6c-integracion`; PR 4 (#57) en borrador | `fase-4-6c4-detalle`, hacia `fase-4-6c-integracion` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor |
 | 4.6D y 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |
