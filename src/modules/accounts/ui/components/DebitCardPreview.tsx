@@ -36,14 +36,13 @@ export function DebitCardPreview({
       <View style={styles.cardTopRow}>
         <View>
           <Text style={[styles.cardBrand, { color: palette.text }]}>SmartFin</Text>
-          <Text style={[styles.cardType, { color: palette.muted }]}>Debito Gold</Text>
+          <Text style={[styles.cardType, { color: palette.muted }]}>Débito</Text>
         </View>
         <Text style={[styles.contactless, { color: palette.muted }]}>)))</Text>
       </View>
       <View style={styles.cardChip} />
       <View style={styles.cardBottomRow}>
         <View>
-          <Text style={[styles.cardNumber, { color: palette.text }]}>{card.maskedNumber}</Text>
           <Text style={[styles.cardHolder, { color: palette.muted }]} numberOfLines={1}>
             {card.account.name}
           </Text>

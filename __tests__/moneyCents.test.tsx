@@ -54,7 +54,7 @@ test('the minimum payment simulation stays rounded to whole pesos', async () => 
   const card = { account: { currency: 'COP' }, minimumPaymentSimulation: { additionalInterest: 66583.61, amortizable: true, balance: 1000,
     minimumPayment: 1500.5, monthlyInterestRate: 0.028, monthsToPayOff: 12 } } as CreditCardSummary;
   const text = await render(<MinimumPaymentCard card={card} palette={creditCardsPalettes.light} />);
-  expect(text).toContain('minimo ($ 1.501)');
+  expect(text).toContain('mínimo ($ 1.501)');
   expect(text).toContain('$ 66.584 adicionales');
 });
 

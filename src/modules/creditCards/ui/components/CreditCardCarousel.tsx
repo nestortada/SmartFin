@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CreditCardSummary } from '../../types';
+import { writtenLastDigits } from '../creditCardFormatters';
 import type { CreditCardsPalette } from '../creditCardUiTypes';
 import {
   CREDIT_CARD_PREVIEW_DIMENSIONS,
@@ -40,9 +41,14 @@ export function CreditCardCarousel({
         contentContainerStyle={styles.cardSelector}>
         {cards.map((card, index) => {
           const isSelected = card.account.id === selectedCardId;
+          const digits = writtenLastDigits(card.account);
 
           return (
             <Pressable
+              accessibilityHint={isSelected ? 'Abre su edición' : 'Muestra esta tarjeta'}
+              accessibilityLabel={[card.account.name, card.account.institutionName, digits && `terminada en ${digits}`, `tarjeta ${index + 1} de ${cards.length}`].filter(Boolean).join(', ')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               key={card.account.id}
               onPress={() => onCardPress(card)}
               style={[
@@ -65,6 +71,8 @@ export function CreditCardCarousel({
         })}
 
         <Pressable
+          accessibilityLabel="Agregar tarjeta de crédito"
+          accessibilityRole="button"
           onPress={onAddCard}
           style={[
             styles.addCardBtn,

@@ -21,6 +21,7 @@ export {
   isPaymentSourceAccount,
   isSameCardName,
   readMissingCardNotice,
+  readPendingPurchasesForCard,
   reconcileCreditCardTransactions,
   registerCreditCardPayment,
   resolveCreditCardTransactionTarget,

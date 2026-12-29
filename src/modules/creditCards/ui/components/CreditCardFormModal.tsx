@@ -107,7 +107,7 @@ export function CreditCardFormModal({
                 <View style={styles.formTwoColumns}>
                   <LiquidInput
                     keyboardType="number-pad"
-                    label="Ultimos 4 numeros"
+                    label="Últimos 4 números"
                     maxLength={4}
                     onChangeText={value => update('lastFourDigits', value.replace(/\D/g, '').slice(0, 4))}
                     palette={palette}
@@ -131,7 +131,7 @@ export function CreditCardFormModal({
                     maxLength={2}
                     onChangeText={value => update('closingDay', value.replace(/\D/g, '').slice(0, 2))}
                     palette={palette}
-                    placeholder="Dia"
+                    placeholder="Día"
                     rightIcon="cal"
                     value={form.closingDay}
                   />
@@ -141,7 +141,7 @@ export function CreditCardFormModal({
                     maxLength={2}
                     onChangeText={value => update('paymentDay', value.replace(/\D/g, '').slice(0, 2))}
                     palette={palette}
-                    placeholder="Dia"
+                    placeholder="Día"
                     rightIcon="pay"
                     value={form.paymentDay}
                   />

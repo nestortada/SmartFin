@@ -10,10 +10,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import { bottomNavigationTop, SegmentedControl } from '../../../shared/components';
+import { bottomNavigationTop, ErrorState, SegmentedControl } from '../../../shared/components';
 import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
+import { formatCurrency } from '../../../shared/utils/formatCurrency';
 import type { AppTheme } from '../../settings';
 import type { TransactionsInitialDraft } from '../../transactions/ui/TransactionsScreen';
 import { useDebitCardsOverview } from '../hooks';
@@ -42,7 +43,6 @@ import {
 import { DebitCardPreview } from './components/DebitCardPreview';
 import {
   DebitCardsEmptyState,
-  DebitCardsErrorState,
   DebitCardsHeader,
   DebitCardsLoadingState,
 } from './components/DebitCardsScreenStates';
@@ -52,26 +52,34 @@ import { DEBIT_CARD_INTERVAL, debitCardsStyles as styles } from './debitCardsSty
 type DebitCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  databaseFailed?: boolean;
   onOpenCreditCards?: () => void;
   onOpenSettings: () => void;
   onOpenTransactionsDraft: (draft: TransactionsInitialDraft) => void;
   refreshKey?: number;
+  /** The screen opens with the form of a new account. */
+  startWithForm?: boolean;
 };
 
 export function DebitCardsScreen({
   activeTheme,
   database,
+  databaseFailed = false,
   onOpenCreditCards,
   onOpenSettings,
   onOpenTransactionsDraft,
   refreshKey = 0,
+  startWithForm = false,
 }: DebitCardsScreenProps) {
   const insets = useSafeAreaInsets();
   const palette = debitCardsPalettes[activeTheme];
   const [localRefreshKey, setLocalRefreshKey] = useState(0);
-  const { error, loading, overview } = useDebitCardsOverview(database, refreshKey + localRefreshKey);
+  const { error, loading: reading, overview } = useDebitCardsOverview(database, refreshKey + localRefreshKey);
+  const loading = reading || (!database && !databaseFailed);
+  const failed = databaseFailed || Boolean(error);
+  const hasCards = overview.cards.length > 0;
   const [selectedCardId, setSelectedCardId] = useState<string>();
-  const [formVisible, setFormVisible] = useState(false);
+  const [formVisible, setFormVisible] = useState(startWithForm);
   const [formSaving, setFormSaving] = useState(false);
   const savingRef = useRef(false);
   const guard = useWriteGuard();
@@ -149,7 +157,7 @@ export function DebitCardsScreen({
       return;
     }
     if (!database) {
-      Alert.alert('SmartFin', 'La base de datos local no esta disponible.');
+      Alert.alert('SmartFin', 'La base de datos local no está disponible.');
       return;
     }
 
@@ -172,7 +180,7 @@ export function DebitCardsScreen({
     } catch (saveError) {
       Alert.alert(
         'SmartFin',
-        saveError instanceof Error ? saveError.message : 'No se pudo guardar la tarjeta debito.',
+        saveError instanceof Error ? saveError.message : 'No se pudo guardar la tarjeta débito.',
       );
     } finally {
       savingRef.current = false;
@@ -184,10 +192,13 @@ export function DebitCardsScreen({
     if (!database || !selectedCard) {
       return;
     }
+    const { amount, currency } = selectedCard.account.balance;
+    const notice = amount === 0 ? ''
+      : ` Su saldo de ${formatCurrency(amount, currency)} dejará de contar en tu dinero disponible y en tu patrimonio.`;
 
     Alert.alert(
-      'Eliminar tarjeta debito',
-      'La tarjeta se ocultara de tus tarjetas activas. Sus movimientos historicos se conservan.',
+      'Eliminar tarjeta débito',
+      `La tarjeta se ocultará de tus tarjetas activas. Sus movimientos históricos se conservan.${notice}`,
       [
         { style: 'cancel', text: 'Cancelar' },
         {
@@ -202,7 +213,7 @@ export function DebitCardsScreen({
             } catch (deleteError) {
               Alert.alert(
                 'SmartFin',
-                deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar la tarjeta debito.',
+                deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar la tarjeta débito.',
               );
             }
           },
@@ -224,7 +235,7 @@ export function DebitCardsScreen({
         <DebitCardsHeader
           onOpenSettings={onOpenSettings}
           palette={palette}
-          totalAvailable={overview.totalAvailable}
+          totalAvailable={failed || (loading && !hasCards) ? undefined : overview.totalAvailable}
         />
         {onOpenCreditCards ? (
           <SegmentedControl
@@ -236,9 +247,20 @@ export function DebitCardsScreen({
         ) : null}
 
         {loading ? <DebitCardsLoadingState palette={palette} /> : null}
-        {error ? <DebitCardsErrorState error={error} palette={palette} /> : null}
+        {databaseFailed ? (
+          <ErrorState
+            colorScheme={activeTheme}
+            message="No se pudo abrir la base de datos de este teléfono. Cierra la app y vuelve a abrirla."
+          />
+        ) : error ? (
+          <ErrorState
+            colorScheme={activeTheme}
+            message="No se pudieron leer tus cuentas. Tus datos no cambiaron."
+            onRetry={refreshCards}
+          />
+        ) : null}
 
-        {overview.cards.length > 0 ? (
+        {hasCards ? (
           <FlatList
             ref={railRef}
             data={overview.cards}
@@ -257,7 +279,7 @@ export function DebitCardsScreen({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.cardRail}
           />
-        ) : (
+        ) : loading || failed ? null : (
           <DebitCardsEmptyState palette={palette} />
         )}
 

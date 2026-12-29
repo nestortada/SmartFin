@@ -1,5 +1,6 @@
 export {
   buildDebitCardsOverview,
+  countMonthlyMovements,
   getDebitCardsOverview,
   type DebitCardMonthlyMetrics,
   type DebitCardMovement,

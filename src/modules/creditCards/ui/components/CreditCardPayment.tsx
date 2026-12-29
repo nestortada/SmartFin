@@ -142,7 +142,7 @@ export function CreditCardPaymentModal({
                 </Text>
                 <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
                   {fullDebtSelected
-                    ? 'Se pagara exactamente la deuda actual, incluidos los centavos.'
+                    ? 'Se pagará exactamente la deuda actual, incluidos los centavos.'
                     : 'Liquida la deuda completa con centavos exactos.'}
                 </Text>
               </View>
@@ -210,6 +210,7 @@ export function CreditCardPaymentModal({
                     <View style={styles.paymentAccountText}>
                       <Text style={[styles.paymentAccountName, { color: palette.text }]}>{account.name}</Text>
                       <Text style={[styles.paymentAccountBalance, { color: palette.muted }]}>
+                        {account.institutionName ? `${account.institutionName} · ` : ''}
                         {formatCurrency(account.balance.amount, account.currency)}
                       </Text>
                     </View>

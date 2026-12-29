@@ -401,7 +401,7 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
       await act(async () => f.modal().props.onSelectFullDebt());
       expect(f.modal().props).toMatchObject({ amount: '0,40', fullDebtSelected: true });
       await act(async () => f.modal().props.onSave());
-      expect(Toast.show).toHaveBeenLastCalledWith(expect.objectContaining({ text2: cop('Se restauro $ 0,40 de cupo disponible.') }));
+      expect(Toast.show).toHaveBeenLastCalledWith(expect.objectContaining({ text2: cop('Se restauró $ 0,40 de cupo disponible.') }));
       expect(await f.snapshot()).toMatchObject({ balances: { bank: 999999.6 }, debt: 0, wealth: 999999.6, expense: 0.4 });
       await act(async () => f.modal().props.onSave());
       expect((await f.transactionRepository.getTransactions()).filter(tx => tx.type === 'creditCardPayment')).toHaveLength(1);

@@ -46,7 +46,7 @@ import {
   EMPTY_FORM_STATE,
   type CreditCardFormState,
 } from '../../creditCards/ui/creditCardUiTypes';
-import { toFormInput } from '../../creditCards/ui/creditCardFormatters';
+import { hasInvalidCardDay, INVALID_CARD_DAY_MESSAGE, toFormInput } from '../../creditCards/ui/creditCardFormatters';
 import type { Account } from '../../accounts';
 import { isSelectableDebitAccount, isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import type { Category } from '../../categories';
@@ -820,6 +820,11 @@ export function TransactionsScreen({
 
     if (hasTooManyCopDecimals(creditCardFormState.creditLimit) || hasTooManyCopDecimals(creditCardFormState.managementFee)) {
       Alert.alert('SmartFin', TOO_MANY_DECIMALS_MESSAGE);
+      return;
+    }
+
+    if (hasInvalidCardDay(creditCardFormState)) {
+      Alert.alert('SmartFin', INVALID_CARD_DAY_MESSAGE);
       return;
     }
 

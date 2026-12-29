@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { CreditCardSummary } from '../../types';
 import { parseCreditCardVisualMetadata } from '../../useCases';
-import { getDisplayLastDigits } from '../creditCardFormatters';
+import { writtenLastDigits } from '../creditCardFormatters';
 import { parseCopAmountText } from '../../../../shared/utils/copAmountInput';
 import type {
   CreditCardFormState,
@@ -24,6 +24,7 @@ export function CreditCardPreview({
   variant = 'compact',
 }: CreditCardPreviewProps) {
   const metadata = parseCreditCardVisualMetadata(card.account.description);
+  const lastDigits = writtenLastDigits(card.account);
   const isForm = variant === 'form';
 
   return (
@@ -51,9 +52,11 @@ export function CreditCardPreview({
       </View>
       <View style={styles.footer}>
         <View style={styles.footerText}>
-          <Text style={[styles.number, { color: palette.text }]}>
-            **** **** **** {getDisplayLastDigits(card)}
-          </Text>
+          {lastDigits ? (
+            <Text style={[styles.number, { color: palette.text }]}>
+              **** **** **** {lastDigits}
+            </Text>
+          ) : null}
           <Text style={[styles.dates, { color: palette.muted }]}>
             CORTE {metadata.closingDay ?? '--'} / PAGO {metadata.paymentDay ?? '--'}
           </Text>
