@@ -26,6 +26,8 @@ type MovementAccountPickerProps = {
   onCreateBank: (name: string) => Promise<boolean>;
   /** Without it, «Crear tarjeta» is not offered. */
   onCreateCreditCard?: () => void;
+  /** The other side of a transfer: nothing proposes it, so it starts open while empty, and its bank is told apart. */
+  isDestination?: boolean;
 };
 
 const CARD = { icon: 'credit-card', kind: 'Tarjeta de crédito' };
@@ -40,10 +42,10 @@ function describe(account: Account): { icon: string; kind: string } {
 }
 
 export function MovementAccountPicker({
-  colorScheme, label, accounts, selected, otherCard, onOtherCard, onSelect, onCreateBank, onCreateCreditCard,
+  colorScheme, label, accounts, selected, otherCard, onOtherCard, onSelect, onCreateBank, onCreateCreditCard, isDestination = false,
 }: MovementAccountPickerProps) {
   const theme = colors[colorScheme];
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(isDestination && !selected);
   const [bankName, setBankName] = useState('');
   const shown = otherCard ? { name: otherCard.name.trim() || 'Otra tarjeta', ...(otherCard.match ? CARD : UNCLASSIFIED) }
     : selected ? { name: selected.name, ...describe(selected) } : { name: 'Elige una cuenta', icon: 'account-balance', kind: '' };
@@ -115,8 +117,8 @@ export function MovementAccountPicker({
           {onCreateCreditCard ? (
             <Button colorScheme={colorScheme} icon="add-card" label="Crear tarjeta" onPress={onCreateCreditCard} variant="text" />
           ) : null}
-          <MovementTextField colorScheme={colorScheme} label="Nuevo banco o cuenta" onChangeText={setBankName} value={bankName} />
-          <Button colorScheme={colorScheme} label="Crear banco" onPress={createBank} variant="secondary" />
+          <MovementTextField colorScheme={colorScheme} label={isDestination ? 'Nuevo banco o cuenta de destino' : 'Nuevo banco o cuenta'} onChangeText={setBankName} value={bankName} />
+          <Button colorScheme={colorScheme} label={isDestination ? 'Crear banco de destino' : 'Crear banco'} onPress={createBank} variant="secondary" />
         </View>
       ) : null}
     </View>

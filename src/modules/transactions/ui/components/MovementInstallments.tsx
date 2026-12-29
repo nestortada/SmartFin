@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { ChoiceChip } from './ChoiceChip';
+import { MovementSwitch } from './MovementSwitch';
 
 const COUNTS = ['1', '3', '6', '12', '18', '24', '36'];
 
@@ -43,21 +44,15 @@ export function MovementInstallments({
         ))}
       </View>
       {total > 1 ? (
-        <Pressable
-          accessibilityLabel="Cuotas sin intereses"
-          accessibilityRole="switch"
-          accessibilityState={{ checked: hasInterestFree }}
-          onPress={() => {
-            setHasInterestFree(!hasInterestFree);
-            setInterestFreeCount(hasInterestFree ? '' : count);
+        <MovementSwitch
+          checked={hasInterestFree}
+          colorScheme={colorScheme}
+          label="Cuotas sin intereses"
+          onChange={checked => {
+            setHasInterestFree(checked);
+            setInterestFreeCount(checked ? count : '');
           }}
-          style={styles.switchRow}>
-          <Text style={[typography.bodyLarge, styles.switchText, { color: theme.onSurface }]}>Cuotas sin intereses</Text>
-          <View style={[styles.pill, { backgroundColor: hasInterestFree ? theme.primary : theme.outlineVariant }]}>
-            <View style={[styles.knob, hasInterestFree ? styles.knobOn : null,
-              { backgroundColor: hasInterestFree ? theme.onPrimary : theme.onSurfaceVariant }]} />
-          </View>
-        </Pressable>
+        />
       ) : null}
       {total > 1 && hasInterestFree ? (
         <View style={styles.chips}>
@@ -74,9 +69,4 @@ export function MovementInstallments({
 const styles = StyleSheet.create({
   block: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  knob: { borderRadius: shape.full, height: 18, width: 18 },
-  knobOn: { transform: [{ translateX: 18 }] },
-  pill: { borderRadius: shape.full, justifyContent: 'center', minWidth: 42, padding: 3 },
-  switchRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: minTouchTarget },
-  switchText: { flex: 1 },
 });
