@@ -17,7 +17,7 @@ import { MovementDetails } from './MovementDetails';
 import { MovementInstallments } from './MovementInstallments';
 import { MovementSwitch } from './MovementSwitch';
 import { MovementTextField } from './MovementTextField';
-import { formatCOP } from '../transactionsScreenFormatters';
+import { formatCOP, movementTypeName } from '../transactionsScreenFormatters';
 
 const MOVEMENT_TYPES = [
   { id: 'expense', label: 'Gasto' },
@@ -70,8 +70,6 @@ type AddTransactionModalProps = {
   setHasInterestFreeInstallments: (val: boolean) => void;
   interestFreeInstallmentCount: string;
   setInterestFreeInstallmentCount: (val: string) => void;
-  opTypePickerVisible: boolean;
-  setOpTypePickerVisible: (val: boolean) => void;
   onCreateCategory: (name: string, type: 'income' | 'expense') => Promise<Category | null>;
   onCreateAccount: (name: string, type: 'bankAccount' | 'creditCard') => Promise<Account | null>;
   onCreateCreditCard: () => void;
@@ -138,8 +136,7 @@ export function AddTransactionModal({
   const isIncome = newType === 'income' || (newType === 'refund' && editingDirection === 'inflow');
   const isTransfer = newType === 'internalTransfer';
   const isCardPayment = newType === 'creditCardPayment';
-  const movementName = newType === 'refund' ? (isIncome ? 'reembolso' : 'devolución')
-    : isCardPayment ? 'pago de tarjeta' : isTransfer ? 'transferencia' : isIncome ? 'ingreso' : 'gasto';
+  const movementName = movementTypeName(newType, isIncome);
   const title = `${mode === 'edit' ? 'Modificar' : 'Agregar'} ${movementName}`;
   const selectedCategory = categories.find(category => category.id === newCategory);
   const isCreditPayment = !isCardPayment && !isIncome && !isTransfer && isCreditOperation(newOperationType);

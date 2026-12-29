@@ -1,4 +1,4 @@
-import type { Transaction } from '../types';
+import type { Transaction, TransactionType } from '../types';
 import { MONTH_NAMES_SPANISH } from '../hooks/useTransactionsList';
 import { bogotaToday, transactionDateKey } from '../../../shared/utils/transactionDate';
 import { formatExactCopAmountInput } from '../../../shared/utils/copAmountInput';
@@ -31,6 +31,13 @@ export function groupTransactionsByDate(transactions: Transaction[]): Transactio
     date,
     data: groups[date] ?? [],
   }));
+}
+
+export function movementTypeName(type: TransactionType, isIncome: boolean): string {
+  if (type === 'refund') return isIncome ? 'reembolso' : 'devolución';
+  if (type === 'creditCardPayment') return 'pago de tarjeta';
+  if (type === 'internalTransfer') return 'transferencia';
+  return isIncome ? 'ingreso' : 'gasto';
 }
 
 export function formatTransactionDateHeader(date: string): string {

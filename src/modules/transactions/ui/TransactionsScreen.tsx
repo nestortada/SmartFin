@@ -7,7 +7,6 @@ import {
   Text,
   View,
   Alert,
-  Dimensions,
   Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +16,7 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, readTransferOrigin, saveManualTransaction, TransferEditError, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, quickChangesOf, readTransferOrigin, saveManualTransaction, TransferEditError, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { EmptyState, ErrorState } from '../../../shared/components';
@@ -28,7 +27,7 @@ import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../sh
 import type { Transaction, TransactionType } from '../types';
 import { bogotaToday, FutureDateError, transactionDateKey, TRANSACTION_TIME_ZONE } from '../../../shared/utils/transactionDate';
 import { sumCopAmounts } from '../../../shared/utils/exactCopCents';
-import { createSqliteTransactionRepository, type AccountUse } from '../repositories/sqliteTransactionRepository';
+import { createSqliteTransactionRepository, readCurrentManualTransaction, type AccountUse } from '../repositories/sqliteTransactionRepository';
 import { createSqliteAccountRepository } from '../../accounts/repositories/sqliteAccountRepository';
 import { createSqliteCategoryRepository } from '../../categories/repositories/sqliteCategoryRepository';
 import {
@@ -60,7 +59,6 @@ import {
   MonthPickerModal,
   AccountPickerModal,
   CategoryPickerModal,
-  OpTypePickerModal,
   InlineOpTypeModal,
   InstallmentPickerModal,
 } from './components/FilterModals';
@@ -75,8 +73,6 @@ import {
   getCreditCardPaletteForTransactions,
   getTransactionsThemeColors,
 } from './transactionsTheme';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 type TransactionsScreenProps = {
   activeTheme: AppTheme;
@@ -160,7 +156,6 @@ export function TransactionsScreen({
   const [pendingNotificationCardName, setPendingNotificationCardName] = useState<string>();
   const [savingCreditCard, setSavingCreditCard] = useState(false);
   const creditCardSubmission = useRef<'idle' | 'running' | 'confirmed' | 'unknown'>('idle');
-  const [opTypePickerVisible, setOpTypePickerVisible] = useState(false);
   const [selectedTxForOpType, setSelectedTxForOpType] = useState<Transaction | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   // Creating a card hides the movement form for a while; the movement is still being written.
@@ -280,6 +275,13 @@ export function TransactionsScreen({
   const quickCategoryIds = useQuickCategories(movementOpen,
     newType === 'income' || (newType === 'refund' && editingTransaction?.direction === 'inflow') ? 'income' : 'expense', accountUses, categories);
 
+  const detail = selectedTxForCategorization;
+  const detailAccount = accounts.find(account => account.id === detail?.accountId);
+  // Installments of a closed card are not changed; its payment can still go to a debit account.
+  const onClosedCard = detailAccount?.type === 'creditCard' && detailAccount.status !== 'active';
+  const detailQuickCategoryIds = useQuickCategories(categorizationModalVisible,
+    detail && (detail.direction === 'inflow' || detail.type === 'income') ? 'income' : 'expense', accountUses, categories);
+
   // With a single category there is nothing to choose.
   useEffect(() => {
     if (!addTxModalVisible || editingTransaction || newCategory || (newType !== 'income' && newType !== 'expense')) return;
@@ -304,9 +306,13 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
-      const { transaction: updatedTx, creditCardTarget } = await guard.write(() => updateTransactionQuickly({
-        accountRepository, creditCardRepository, transactionRepository: txRepo,
-      }, tx.id, { kind: 'paymentMethod', operationType: opType }), database);
+      const { transaction: updatedTx, creditCardTarget } = await guard.write(async () => {
+        const result = await updateTransactionQuickly({
+          accountRepository, creditCardRepository, transactionRepository: txRepo,
+        }, tx.id, { kind: 'paymentMethod', operationType: opType });
+        await refreshDetail(tx.id);
+        return result;
+      }, database);
       confirmed = true;
       onForceRefresh();
       if (creditCardTarget.missingCreditCard) {
@@ -315,11 +321,8 @@ export function TransactionsScreen({
           transactionId: updatedTx.id,
         });
         await loadMissingCardAlerts();
-        Toast.show({
-          type: 'info',
-          text1: 'Tarjeta pendiente',
-          text2: 'Revisa su aviso en notificaciones.',
-        });
+        // Not a toast: the open detail would cover it.
+        Alert.alert('Tarjeta pendiente', 'Revisa su aviso en notificaciones.');
       }
     } catch (err) {
       console.error('Error updating transaction operation type:', err);
@@ -331,8 +334,18 @@ export function TransactionsScreen({
     }
   };
 
-  const showOpTypeDropdown = (tx: Transaction) => {
-    setSelectedTxForOpType(tx);
+  /**
+   * The detail stays open after a quick change: with the old movement, editing or deleting it would say that it changed.
+   * Inside the write, so that nothing of the detail answers until it has the new one.
+   */
+  const refreshDetail = async (id: string) => {
+    if (!database) return;
+    const saved = await readCurrentManualTransaction(createSqliteTransactionRepository(database), id).catch(readError => {
+      console.error('Error reading the changed movement:', readError);
+      return undefined;
+    });
+    if (saved) setSelectedTxForCategorization(shown => (shown?.id === id ? saved : shown));
+    else setCategorizationModalVisible(false);
   };
 
   const handleSaveInstallmentDetails = async () => {
@@ -348,9 +361,12 @@ export function TransactionsScreen({
       const txRepo = createSqliteTransactionRepository(database);
       const accountRepository = createSqliteAccountRepository(database);
       const creditCardRepository = createSqliteCreditCardRepository(database);
-      await guard.write(() => updateTransactionQuickly({
-        accountRepository, creditCardRepository, transactionRepository: txRepo,
-      }, selectedTxForInstallments.id, { kind: 'installments', installmentCount, interestFreeCount }), database);
+      await guard.write(async () => {
+        await updateTransactionQuickly({
+          accountRepository, creditCardRepository, transactionRepository: txRepo,
+        }, selectedTxForInstallments.id, { kind: 'installments', installmentCount, interestFreeCount });
+        await refreshDetail(selectedTxForInstallments.id);
+      }, database);
 
       setSelectedTxForInstallments(null);
       resetInstallmentForm();
@@ -1046,9 +1062,6 @@ export function TransactionsScreen({
             isDark={isDark}
             categories={categories}
             accounts={accounts}
-            installmentCount={installmentCounts && (installmentCounts.get(tx.id) ?? 1)}
-            onEditInstallments={openInstallmentEditor}
-            onShowOpTypeDropdown={showOpTypeDropdown}
             onPress={handleCardPress}
           />
         )}
@@ -1123,8 +1136,6 @@ export function TransactionsScreen({
         setHasInterestFreeInstallments={setHasInterestFreeInstallments}
         interestFreeInstallmentCount={interestFreeInstallmentCount}
         setInterestFreeInstallmentCount={setInterestFreeInstallmentCount}
-        opTypePickerVisible={opTypePickerVisible}
-        setOpTypePickerVisible={setOpTypePickerVisible}
         onCreateCategory={handleCreateCategoryFromTransactionModal}
         onCreateAccount={handleCreateAccount}
         onCreateCreditCard={openCreateCreditCardForm}
@@ -1206,21 +1217,35 @@ export function TransactionsScreen({
         </Pressable>
       </Modal>
 
-      <OpTypePickerModal
-        visible={opTypePickerVisible}
-        onClose={() => setOpTypePickerVisible(false)}
+      <CategorizationModal
+        visible={categorizationModalVisible}
+        onClose={() => setCategorizationModalVisible(false)}
+        tx={detail}
+        accountName={detailAccount && `${detailAccount.name}${detailAccount.status !== 'active' ? ' (cerrada)' : ''}`}
+        transferRoute={detail?.type === 'internalTransfer'
+          ? [detail.accountId, detail.targetAccountId]
+            .map(id => accounts.find(account => account.id === id))
+            .map(account => `${account?.name ?? 'Cuenta'}${account && account.status !== 'active' ? ' (cerrada)' : ''}`).join(' → ') : undefined}
+        operationType={detail && quickChangesOf(detail).paymentMethod ? getOperationType(detail, accounts) : undefined}
+        onChangeOperationType={setSelectedTxForOpType}
+        installments={detail && !onClosedCard && quickChangesOf(detail).installments
+          ? { count: installmentCounts && (installmentCounts.get(detail.id) ?? 1) } : undefined}
+        onEditInstallments={openInstallmentEditor}
         isDark={isDark}
-        themeColors={themeColors}
-        newOperationType={newOperationType}
-        onSelectOpType={setNewOperationType}
+        categories={categories}
+        quickCategoryIds={detailQuickCategoryIds}
+        onSelectCategory={handleSelectCategory}
+        onDeleteTransaction={handleDeleteTransaction}
+        onCreateCategory={handleCreateCategory}
+        onEditTransaction={openEditTransactionForm}
       />
 
+      {/* After the detail: they open over it. */}
       <InlineOpTypeModal
         tx={selectedTxForOpType}
         operationType={selectedTxForOpType ? getOperationType(selectedTxForOpType, accounts) : undefined}
         onClose={() => setSelectedTxForOpType(null)}
         isDark={isDark}
-        themeColors={themeColors}
         onSelectOpType={handleUpdateTransactionOpType}
       />
 
@@ -1231,7 +1256,6 @@ export function TransactionsScreen({
           resetInstallmentForm();
         })}
         isDark={isDark}
-        themeColors={themeColors}
         installmentCount={creditInstallmentCount}
         onChangeInstallmentCount={setCreditInstallmentCount}
         hasInterestFreeInstallments={hasInterestFreeInstallments}
@@ -1240,32 +1264,11 @@ export function TransactionsScreen({
         onChangeInterestFreeInstallmentCount={setInterestFreeInstallmentCount}
         onSave={handleSaveInstallmentDetails}
       />
-
-      <CategorizationModal
-        visible={categorizationModalVisible}
-        onClose={() => setCategorizationModalVisible(false)}
-        tx={selectedTxForCategorization}
-        transferRoute={selectedTxForCategorization?.type === 'internalTransfer'
-          ? [selectedTxForCategorization.accountId, selectedTxForCategorization.targetAccountId]
-            .map(id => accounts.find(account => account.id === id))
-            .map(account => `${account?.name ?? 'Cuenta'}${account && account.status !== 'active' ? ' (cerrada)' : ''}`).join(' → ') : undefined}
-        isDark={isDark}
-        themeColors={themeColors}
-        categories={categories}
-        onSelectCategory={handleSelectCategory}
-        onDeleteTransaction={handleDeleteTransaction}
-        onCreateCategory={handleCreateCategory}
-        onEditTransaction={openEditTransactionForm}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  accText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
   notificationCard: {
     alignItems: 'center',
     borderRadius: 16,
@@ -1342,101 +1345,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
   },
-  catBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  catBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-  },
-  catEmoji: {
-    fontSize: 16,
-  },
-  catIconContainer: {
-    alignItems: 'center',
-    borderRadius: 15,
-    borderWidth: 1,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
-  },
   dateGroupFooter: {
     // Preserve the previous 20px group margin plus the 18px list gap.
     height: 38,
   },
   dateHeader: { ...typography.labelLarge, marginBottom: spacing.md },
-  formContainer: {
-    gap: 16,
-    paddingBottom: 32,
-  },
-  formHorizonList: {
-    flexDirection: 'row',
-    marginVertical: 4,
-  },
-  formInput: {
-    borderRadius: 12,
-    borderWidth: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    height: 48,
-    paddingHorizontal: 14,
-  },
-  formInputLarge: {
-    borderRadius: 12,
-    borderWidth: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    height: 80,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    textAlignVertical: 'top',
-  },
-  formDropdownTrigger: {
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: 'row',
-    height: 48,
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  formToggle: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  glassModal: {
-    borderRadius: 24,
-    borderWidth: 1,
-    maxHeight: '60%',
-    padding: 20,
-    width: SCREEN_WIDTH * 0.85,
-  },
-  glassModalLarge: {
-    borderRadius: 28,
-    borderWidth: 1,
-    maxHeight: '90%',
-    padding: 22,
-    width: SCREEN_WIDTH * 0.9,
-  },
-  horizonChip: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    marginRight: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  horizonChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
   lastDateGroupFooter: {
     height: 20,
   },

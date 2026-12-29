@@ -1,7 +1,7 @@
 // Fase 4.2A1, fallo 4 (D-U11, docs/fase-4/PLAN.md §2.2): la regla automática viene desactivada, no toca movimientos ya
 // guardados y solo propone categoría al registrar. Pantalla real sobre SQLite real en Node, datos sintéticos.
 import React from 'react';
-import { Alert, Switch, Text, TextInput } from 'react-native';
+import { Alert, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { TransactionsScreenWithAdd } from './helpers/TransactionsScreenWithAdd';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
@@ -10,6 +10,7 @@ import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsS
 import { proposeMerchantCategory } from '../src/modules/transactions/useCases/proposeMerchantCategory';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
+import { MovementSwitch } from '../src/modules/transactions/ui/components/MovementSwitch';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 
 jest.mock('../src/modules/transactions/useCases/proposeMerchantCategory', () => {
@@ -50,6 +51,7 @@ async function setup(
   });
   const form = () => view.root.findByType(AddTransactionModal);
   const categorization = () => view.root.findByType(CategorizationModal);
+  const ruleSwitch = () => categorization().findByType(MovementSwitch);
   const pressText = async (label: string) => {
     let node = view.root.findAllByType(Text).find(text => text.props.children === label)!;
     while (!node.props.onPress) node = node.parent!;
@@ -58,8 +60,8 @@ async function setup(
   const categorize = async (amount: number) => {
     const card = view.root.findAllByType(TransactionCard).find(node => node.props.tx.amount === amount)!;
     await act(async () => card.props.onPress(card.props.tx));
-    // The person picks «Mercado» in «Otros».
-    await pressText('Otros');
+    // The person picks «Mercado» in «Más».
+    await pressText('Más');
     await pressText('Mercado');
   };
   const merchant = async (text: string) => act(async () => form().findAllByType(TextInput)
@@ -68,7 +70,7 @@ async function setup(
   const movements = () => f.native.prepare('SELECT amount, category_id AS category FROM transactions ORDER BY amount').all();
   const rows = () => f.native.prepare('SELECT raw_merchant_text AS merchant, category_id AS category FROM merchant_mappings').all();
   const close = async () => { await act(async () => view.unmount()); f.native.close(); };
-  return { ...f, view, form, categorization, pressText, categorize, merchant, movements, rows, close };
+  return { ...f, view, form, categorization, ruleSwitch, pressText, categorize, merchant, movements, rows, close };
 }
 
 test('the rule is off by default: only the chosen movement changes and no rule is saved', async () => {
@@ -76,8 +78,8 @@ test('the rule is off by default: only the chosen movement changes and no rule i
   try {
     const before = await s.snapshot();
     await s.categorize(1000);
-    expect(s.categorization().findByType(Switch).props.value).toBe(false);
-    await s.pressText('Confirmar Mercado');
+    expect(s.ruleSwitch().props.checked).toBe(false);
+    await s.pressText('Guardar categoría');
     expect(s.movements()).toEqual([{ amount: 1000, category: 'food' }, { amount: 2000, category: 'rent' }]);
     expect(s.rows()).toEqual([]);
     expect(await s.snapshot()).toEqual(before);
@@ -88,8 +90,8 @@ test('saving a rule keeps every other movement of that merchant and proposes the
   const s = await setup();
   try {
     await s.categorize(1000);
-    await act(async () => s.categorization().findByType(Switch).props.onValueChange(true));
-    await s.pressText('Confirmar Mercado');
+    await act(async () => s.ruleSwitch().props.onChange(true));
+    await s.pressText('Guardar categoría');
     expect(s.movements()).toEqual([{ amount: 1000, category: 'food' }, { amount: 2000, category: 'rent' }]);
     expect(s.rows()).toEqual([{ merchant: 'La Esquina', category: 'food' }]);
 
@@ -163,10 +165,10 @@ test('the switch is off again each time the sheet opens', async () => {
   const s = await setup();
   try {
     await s.categorize(1000);
-    await act(async () => s.categorization().findByType(Switch).props.onValueChange(true));
+    await act(async () => s.ruleSwitch().props.onChange(true));
     await act(async () => s.categorization().props.onClose());
     await s.categorize(2000);
-    expect(s.categorization().findByType(Switch).props.value).toBe(false);
+    expect(s.ruleSwitch().props.checked).toBe(false);
   } finally { await s.close(); }
 });
 
@@ -178,8 +180,8 @@ test('if the rule cannot be saved, the movement stays categorized, the list refr
   try {
     s.native.exec("CREATE TRIGGER no_rules BEFORE INSERT ON merchant_mappings BEGIN SELECT RAISE(ABORT, 'synthetic'); END;");
     await s.categorize(1000);
-    await act(async () => s.categorization().findByType(Switch).props.onValueChange(true));
-    await s.pressText('Confirmar Mercado');
+    await act(async () => s.ruleSwitch().props.onChange(true));
+    await s.pressText('Guardar categoría');
     expect(s.movements()).toEqual([{ amount: 1000, category: 'food' }, { amount: 2000, category: 'rent' }]);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(alert.mock.calls.at(-1)?.[1]).toBe('La categoría se guardó, pero la regla no. Inténtalo de nuevo.');
