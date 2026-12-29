@@ -47,16 +47,16 @@ export function DebitCardQuickActions({
 }
 
 type DebitCardManageActionsProps = {
-  accountName: string;
   colorScheme: ColorScheme;
   onDelete: () => void;
   onEdit: () => void;
 };
 
-export function DebitCardManageActions({ accountName, colorScheme, onDelete, onEdit }: DebitCardManageActionsProps) {
+export function DebitCardManageActions({ colorScheme, onDelete, onEdit }: DebitCardManageActionsProps) {
   return (
     <View style={styles.manageActions}>
-      <Button colorScheme={colorScheme} icon="edit" label={`Editar ${accountName}`} onPress={onEdit} variant="text" />
+      {/* Without the name of the account: a long one would send «Eliminar» to another line, and the screen would jump between accounts. */}
+      <Button colorScheme={colorScheme} icon="edit" label="Editar" onPress={onEdit} variant="text" />
       <Button colorScheme={colorScheme} icon="delete" label="Eliminar" onPress={onDelete} variant="text" />
     </View>
   );

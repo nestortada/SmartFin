@@ -73,7 +73,7 @@ test('the account form saves what is typed and tapped, also a negative balance, 
   expect(saved).toMatchObject({ balance: { amount: -50000.25 }, institutionName: 'Banco Norte' });
   expect(parseDebitCardMetadata(saved).recurringIncome).toEqual({ amount: 1200000, dayOfMonth: 20, frequency: 'specificDay', incomeType: 'allowance' });
   // The new account is the selected one, and the screen shows what was saved.
-  expect(buttons('Editar Nómina')).toHaveLength(1);
+  expect(buttons('Editar')).toHaveLength(1);
   expect(spoken()).toEqual(expect.arrayContaining(['Mesada · Día 20, 1.200.000 pesos', expect.stringMatching(/^Nómina, Banco Norte, saldo menos 50\.000,25 pesos, cuenta \d de \d$/)]));
 });
 
@@ -121,6 +121,8 @@ test('two taps on save write one account, and until it ends the sheet stays open
   await act(async () => { await new Promise<void>(resolve => { setTimeout(resolve, 100); }); });
   expect(form()).toMatchObject({ saving: false, visible: false });
   expect([await accounts() - before, alert.mock.calls]).toEqual([1, []]);
+  // Saved without a bank: the name is not said twice.
+  expect(spoken()).toContainEqual(expect.stringMatching(/^Nómina, saldo 0 pesos, cuenta/));
   alert.mockRestore();
 });
 
@@ -175,7 +177,7 @@ test.each(['light', 'dark'] as const)('%s: with accounts and with the form open,
     return { label: textOf(text), ratio: contrastRatio(color as string, background as string) };
   });
   expect(measured.map(item => item.label)).toEqual(expect.arrayContaining(['Tarjetas', 'Saldo total disponible', 'Banco', 'Destino', 'Transferir',
-    'Editar Banco', 'Eliminar', 'Ingreso programado', 'Análisis mensual', 'Tendencia semanal', 'Últimos movimientos', 'Mercado',
+    'Editar', 'Eliminar', 'Ingreso programado', 'Análisis mensual', 'Tendencia semanal', 'Últimos movimientos', 'Mercado',
     'Nueva cuenta', 'Día fijo', 'Salario', 'Monto esperado', 'Un día del 1 al 31.', 'Guardar cuenta']));
   expect(measured.filter(item => !(item.ratio >= 4.5))).toEqual([]);
   expect(view!.root.findByType(StatusBar).props.barStyle).toBe(theme === 'dark' ? 'light-content' : 'dark-content');

@@ -23,11 +23,13 @@ type DebitCardPreviewProps = {
 export function DebitCardPreview({ card, colorScheme, onPress, position, selected }: DebitCardPreviewProps) {
   const theme = colors[colorScheme];
   const { account } = card;
+  // An account saved without a bank keeps its own name as the bank.
+  const bank = account.institutionName === account.name ? undefined : account.institutionName;
   const balance = spokenMoney(formatCurrency(account.balance.amount, account.currency), account.currency);
   return (
     <Pressable
       accessibilityHint={selected ? undefined : 'Muestra esta cuenta'}
-      accessibilityLabel={[account.name, account.institutionName, `saldo ${balance}`, position].filter(Boolean).join(', ')}
+      accessibilityLabel={[account.name, bank, `saldo ${balance}`, position].filter(Boolean).join(', ')}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
@@ -42,9 +44,9 @@ export function DebitCardPreview({ card, colorScheme, onPress, position, selecte
           <Text style={[styles.name, { color: selected ? theme.onPrimaryContainer : theme.onSurface }]}>{account.name}</Text>
           {selected ? <Icon color="onPrimaryContainer" colorScheme={colorScheme} name="check-circle" size="small" /> : null}
         </View>
-        {account.institutionName ? (
+        {bank ? (
           <Text style={[typography.bodyMedium, { color: selected ? theme.onPrimaryContainerVariant : theme.onSurfaceVariant }]}>
-            {account.institutionName}
+            {bank}
           </Text>
         ) : null}
       </View>

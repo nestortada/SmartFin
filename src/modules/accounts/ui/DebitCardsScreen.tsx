@@ -303,7 +303,6 @@ export function DebitCardsScreen({
         {selectedCard ? (
           <>
             <DebitCardManageActions
-              accountName={selectedCard.account.name}
               colorScheme={activeTheme}
               onDelete={handleDeleteDebitCard}
               onEdit={openEditForm}
