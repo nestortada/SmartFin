@@ -272,6 +272,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Reembolso de tarjeta que pasa a «Gasto»:** empieza sin cuenta y con una cuota. Ninguna deuda cambia sin elegir una tarjeta (SQLite real en Node).
 - **Limpieza:** desaparece «Adjuntar Recibo». «Venta», «Intereses» y «Regalo» solo aparecen en ingresos, debajo de la descripción.
 - **Pruebas:** nueva, `movementDateTransferEdit`. Ninguna existente cambia; la lista de colores literales baja en tres.
+- **Comprobado en el emulador** (API 35, 360 dp, datos sintéticos): letra 1,0 y 2,0 en claro y oscuro, en gasto, ingreso, transferencia y edición. Con letra 2,0 se cortan los textos de ejemplo de la descripción (ingreso) y de la nota; lo escrito y las etiquetas, no. Falta TalkBack y el teléfono.
 
 **Sonda `reassignment` (`scripts/phase1a4b/probes.ts`).** Se deja igual: su huella está fijada en `phaseC3AFixtureR10` y en las evidencias de campañas anteriores. Se adapta en la próxima campaña Android que incluya 1a.4B; hasta entonces ese caso falla en un APK con D-U17.
 
