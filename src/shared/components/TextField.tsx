@@ -1,19 +1,25 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
 
 export function TextField({
   colorScheme,
+  disabled = false,
   hint,
+  keyboardType,
   label,
+  maxLength,
   onChangeText,
   placeholder,
   value,
 }: {
   colorScheme: ColorScheme;
+  disabled?: boolean;
   /** What is accepted, under the field. */
   hint?: string;
+  keyboardType?: TextInputProps['keyboardType'];
   label: string;
+  maxLength?: number;
   onChangeText: (value: string) => void;
   placeholder?: string;
   value: string;
@@ -28,12 +34,20 @@ export function TextField({
       <TextInput
         accessibilityHint={hint}
         accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        editable={!disabled}
+        keyboardType={keyboardType}
+        maxLength={maxLength}
         onBlur={() => setFocused(false)}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         placeholder={placeholder}
         placeholderTextColor={theme.onSurfaceVariant}
-        style={[styles.textInput, { borderColor: theme[focused ? 'primary' : 'outline'], color: theme.onSurface }]}
+        style={[styles.textInput, {
+          backgroundColor: disabled ? theme.surfaceContainerHigh : undefined,
+          borderColor: theme[focused ? 'primary' : 'outline'],
+          color: theme[disabled ? 'onSurfaceVariant' : 'onSurface'],
+        }]}
         value={value}
       />
       {hint ? (

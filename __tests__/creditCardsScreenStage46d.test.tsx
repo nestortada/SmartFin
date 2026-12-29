@@ -1,4 +1,4 @@
-// Fase 4.6D, PR 2 and 3: the credit screen and its payment sheet on the design system. The real screen over real SQLite in Node, with synthetic data;
+// Fase 4.6D, PR 2 to 4: the credit screen, its payment sheet and its card form on the design system. The real screen over real SQLite in Node, with synthetic data;
 // only native modules are mocked. The colours are the ones the tree receives: it proves no pixels, sizes or spoken voice.
 import React from 'react';
 import { Dimensions, Modal, StatusBar, StyleSheet, Text, TextInput } from 'react-native';
@@ -6,10 +6,11 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 import { contrastRatio } from './helpers/contrast';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
-import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
+import { CreditCardFormModal, STORED_AMOUNT_NOTICES } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
-import { registerCreditCardPayment, serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases';
+import { EMPTY_FORM_STATE } from '../src/modules/creditCards/ui/creditCardUiTypes';
+import { parseCreditCardVisualMetadata, registerCreditCardPayment, serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases';
 import { colors } from '../src/shared/theme';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -132,6 +133,55 @@ test.each([[1, 'row'], [2, 'column']])('payment sheet: with text ×%d the mark a
   } finally {
     Dimensions.set({ window });
   }
+});
+
+test('card form: what is typed in each field is what is saved, and the fields keep only what they accept', async () => {
+  await open();
+  await press('Editar Visa');
+  await type('Nombre de la Tarjeta', 'Visa Oro');
+  await type('Banco', 'Banco Norte');
+  await type('Últimos 4 números', '12a345');
+  await type('Cupo Total', '4.500.000,5');
+  await type('Cuota de manejo', '25990');
+  await type('Día de corte', '1x5');
+  await type('Día de pago', '3');
+  await type('Tasa E.A.', '34.405');
+  await press('Guardar tarjeta');
+  expect(view!.root.findByType(CreditCardFormModal).props.visible).toBe(false);
+  const [saved] = f.native.prepare("SELECT name, institution_name, credit_limit_amount, debt_balance_amount, description FROM accounts WHERE id = 'card'").all() as Array<Record<string, unknown>>;
+  expect(saved).toMatchObject({ name: 'Visa Oro', institution_name: 'Banco Norte', credit_limit_amount: 4500000.5, debt_balance_amount: 0 });
+  expect(parseCreditCardVisualMetadata(String(saved!.description))).toMatchObject({ closingDay: 15, lastFourDigits: '1234', managementFee: 25990, paymentDay: 3 });
+  await press('Editar Visa Oro');
+  expect(view!.root.findByType(CreditCardFormModal).props.form.annualEffectiveInterestRate).toBe('34,40');
+});
+
+test.each(['create', 'edit'] as const)('card form (%s): while it saves nothing can change or close it, and only an existing card can be deleted', async mode => {
+  const changes = { onChange: jest.fn(), onClose: jest.fn(), onDelete: jest.fn(), onSave: jest.fn() };
+  await act(async () => { view = create(<CreditCardFormModal {...changes} colorScheme="light" form={EMPTY_FORM_STATE} mode={mode} saving visible />); });
+  expect(view!.root.findAllByType(TextInput).map(input => input.props.editable)).toEqual(Array(8).fill(false));
+  for (const label of ['Cerrar', 'Guardar tarjeta', ...(mode === 'edit' ? ['Eliminar tarjeta'] : [])]) {
+    expect([label, button(label)?.props.accessibilityState?.disabled]).toEqual([label, true]);
+    await press(label);
+  }
+  // Deleting also passes `saving`: «Guardar tarjeta» must not look as if it were saving.
+  expect(button('Guardar tarjeta')!.props.accessibilityState.busy).toBe(false);
+  if (mode === 'create') expect(button('Eliminar tarjeta')).toBeUndefined();
+  await act(async () => view!.root.findByType(Modal).props.onRequestClose());
+  for (const change of Object.values(changes)) expect(change).not.toHaveBeenCalled();
+});
+
+test('card form: «Eliminar tarjeta» asks to delete, and the notice of a stored amount goes in the field it is about', async () => {
+  const changes = { onChange: jest.fn(), onClose: jest.fn(), onDelete: jest.fn(), onSave: jest.fn() };
+  const form = (values: object) => <CreditCardFormModal {...changes} colorScheme="light" form={{ ...EMPTY_FORM_STATE, ...values }} mode="edit" saving={false} visible />;
+  const hints = () => ['Cupo Total', 'Cuota de manejo'].map(label =>
+    view!.root.findAllByType(TextInput).find(input => input.props.accessibilityLabel === label)!.props.accessibilityHint);
+  await act(async () => { view = create(form({ invalidStoredLimit: true, invalidStoredManagementFee: true })); });
+  expect(hints()).toEqual([STORED_AMOUNT_NOTICES.both, undefined]);
+  await act(async () => view!.update(form({ creditLimit: '1.000', invalidStoredLimit: true, invalidStoredManagementFee: true })));
+  expect(hints()).toEqual([undefined, STORED_AMOUNT_NOTICES.fee]);
+  await press('Eliminar tarjeta');
+  expect(changes.onDelete).toHaveBeenCalledTimes(1);
+  expect(changes.onSave).not.toHaveBeenCalled();
 });
 
 test('without debt the payment button is there, blocked and with no debt colour', async () => {

@@ -57,7 +57,6 @@ import {
   type CreditCardFormMode,
   type CreditCardFormState,
 } from './creditCardUiTypes';
-import { creditCardsPalettes } from './creditCardsPalette';
 import {
   formatCreditLimitInput,
   formStateFromCard,
@@ -85,8 +84,6 @@ export function CreditCardsScreen({
 }: CreditCardsScreenProps) {
   const insets = useSafeAreaInsets();
   const theme = colors[activeTheme];
-  // Only for the two forms, which are not migrated yet (4.6D, PR 3 and 4).
-  const palette = creditCardsPalettes[activeTheme];
   const [localRefreshKey, setLocalRefreshKey] = useState(0);
   const { error, loading: reading, overview } = useCreditCardsOverview(database, refreshKey + localRefreshKey);
   const loading = reading || (!database && !databaseFailed);
@@ -499,13 +496,13 @@ export function CreditCardsScreen({
       </ScrollView>
 
       <CreditCardFormModal
+        colorScheme={activeTheme}
         form={formState}
         mode={formMode}
         onChange={setFormState}
         onClose={closeForm}
         onDelete={handleDeleteCard}
         onSave={handleSaveCard}
-        palette={palette}
         saving={savingCard}
         visible={isFormVisible}
       />

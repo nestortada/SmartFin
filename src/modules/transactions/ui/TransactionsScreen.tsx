@@ -72,7 +72,6 @@ import {
   type TransactionDateGroup,
 } from './transactionsScreenFormatters';
 import {
-  getCreditCardPaletteForTransactions,
   getTransactionsThemeColors,
 } from './transactionsTheme';
 
@@ -294,7 +293,6 @@ export function TransactionsScreen({
 
   const theme = colors[activeTheme];
   const themeColors = getTransactionsThemeColors(activeTheme);
-  const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
 
 
   // These quick actions show no message on failure, but a blocked or uncertain write must be explained.
@@ -1174,13 +1172,13 @@ export function TransactionsScreen({
       />
 
       <CreditCardFormModal
+        colorScheme={activeTheme}
         form={creditCardFormState}
         mode="create"
         onChange={setCreditCardFormState}
         onClose={closeCreateCreditCardForm}
         onDelete={() => undefined}
         onSave={handleSaveCreditCardFromTransactionModal}
-        palette={creditCardPalette}
         saving={savingCreditCard}
         visible={creditCardFormVisible}
       />
