@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { CreditCardSummary } from '../../types';
 import { parseCreditCardVisualMetadata } from '../../useCases';
-import { writtenLastDigits } from '../creditCardFormatters';
+import { writtenLastDigits } from '../../useCases';
 import { parseCopAmountText } from '../../../../shared/utils/copAmountInput';
 import type {
   CreditCardFormState,

@@ -1,8 +1,7 @@
 import type { CreditCardFormInput, CreditCardSummary } from '../types';
 import { formatExactCopAmountInput, parseCopAmountText } from '../../../shared/utils/copAmountInput';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
-import type { Account } from '../../accounts';
-import { parseCreditCardVisualMetadata } from '../useCases';
+import { isCardDay, parseCreditCardVisualMetadata, writtenLastDigits } from '../useCases';
 import {
   EMPTY_FORM_STATE,
   type CreditCardFormState,
@@ -26,32 +25,6 @@ export function formatShortDate(value?: string): string {
 
 export function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`;
-}
-
-/** The digits that the app used to make up from the id of the card, and store when the card was edited. */
-function inventedLastDigits(cardId: string): string {
-  if (cardId.includes('visa') || cardId.includes('nu')) {
-    return '4582';
-  }
-  if (cardId.includes('amex')) {
-    return '9012';
-  }
-
-  let sum = 0;
-  for (let i = 0; i < cardId.length; i++) {
-    sum += cardId.charCodeAt(i);
-  }
-
-  return String(1000 + (sum % 9000));
-}
-
-/**
- * The digits that the person wrote, if any.
- * shortcut: real digits equal to the invented ones (about 1 card in 9,000) stay hidden; to tell them apart, store who wrote them.
- */
-export function writtenLastDigits({ description, id }: Pick<Account, 'description' | 'id'>): string | undefined {
-  const digits = parseCreditCardVisualMetadata(description).lastFourDigits;
-  return digits && digits !== inventedLastDigits(id) ? digits : undefined;
 }
 
 export function getBillingDayText(day?: number): string {
@@ -149,11 +122,9 @@ export function formStateFromCard(card?: CreditCardSummary): CreditCardFormState
   };
 }
 
-export const INVALID_CARD_DAY_MESSAGE = 'Los días de corte y de pago van del 1 al 31. Déjalos vacíos si no los sabes.';
-
 /** Check it before `toFormInput`: the days are saved as typed, never moved to the nearest valid one. */
 export function hasInvalidCardDay({ closingDay, paymentDay }: CreditCardFormState): boolean {
-  return [closingDay, paymentDay].some(day => day.trim() !== '' && !(Number(day) >= 1 && Number(day) <= 31));
+  return [closingDay, paymentDay].some(day => day.trim() !== '' && !isCardDay(Number(day)));
 }
 
 function parseOptionalDay(value: string): number | undefined {

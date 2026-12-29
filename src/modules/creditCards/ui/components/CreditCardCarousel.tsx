@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CreditCardSummary } from '../../types';
-import { writtenLastDigits } from '../creditCardFormatters';
+import { writtenLastDigits } from '../../useCases';
 import type { CreditCardsPalette } from '../creditCardUiTypes';
 import {
   CREDIT_CARD_PREVIEW_DIMENSIONS,

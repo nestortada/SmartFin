@@ -28,6 +28,7 @@ import { createSqliteAccountRepository } from '../../accounts/repositories/sqlit
 import { createSqliteTransactionRepository } from '../../transactions/repositories/sqliteTransactionRepository';
 import type { CreditCardSummary } from '../types';
 import {
+  INVALID_CARD_DAY_MESSAGE,
   closeCreditCardWithReconciliation,
   isPaymentSourceAccount,
   readPendingPurchasesForCard,
@@ -64,7 +65,6 @@ import {
   formatCreditLimitInput,
   formStateFromCard,
   hasInvalidCardDay,
-  INVALID_CARD_DAY_MESSAGE,
   toFormInput,
 } from './creditCardFormatters';
 

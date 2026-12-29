@@ -14,12 +14,14 @@ import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/Cre
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { MinimumPaymentCard } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
-import { INVALID_CARD_DAY_MESSAGE } from '../src/modules/creditCards/ui/creditCardFormatters';
 import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 import {
-  ensureUnclassifiedCreditCardAccount, parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata,
+  INVALID_CARD_DAY_MESSAGE, ensureUnclassifiedCreditCardAccount, parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata,
 } from '../src/modules/creditCards/useCases';
+import type { AiCommandPlan } from '../src/modules/transactions/types';
+import { applyClarificationAnswer, buildClarificationQuestions } from '../src/modules/transactions/useCases/aiCommandPlanner';
+import { executeAiCommandPlan } from '../src/modules/transactions/useCases/executeAiCommandPlan';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
 
@@ -140,6 +142,53 @@ test('Movements: its card form rejects the day too, and creates no card', async 
   await act(async () => creditForm().onChange({ ...creditForm().form, closingDay: '31' }));
   await act(async () => creditForm().onSave());
   expect(cards()).toBe(before + 1);
+});
+
+describe('the AI assistant keeps the same rules', () => {
+  const plan = (operation: 'create' | 'update', fields: Record<string, unknown>) => ({ version: 1, answeredFields: [], summary: 'Tarjeta sintética',
+    actions: [{ id: 'one', entity: 'creditCard', operation, ...(operation === 'update' ? { targetId: 'card' } : {}), fields }] }) as unknown as AiCommandPlan;
+  const run = (id: string, value: AiCommandPlan) => executeAiCommandPlan(f.database, id, value);
+  const context = async () => ({ accounts: await f.accountRepository.getAccounts(), categories: [], subcategories: [], transactions: [] });
+
+  test.each([['closingDay', 0], ['closingDay', 45], ['paymentDay', 15.5]] as const)('a %s of %s is asked again and never written', async (field, day) => {
+    setMetadata({ closingDay: 20, paymentDay: 5 });
+    const cards = () => f.native.prepare("SELECT * FROM accounts WHERE type = 'creditCard' ORDER BY id;").all();
+    const before = cards();
+    for (const wrong of [plan('update', { [field]: day }), plan('create', { name: 'Oro', creditLimit: 1000000, [field]: day })]) {
+      const asked = buildClarificationQuestions(wrong, await context()).filter(question => question.field === field);
+      expect(asked).toHaveLength(1);
+      expect(asked[0]!.prompt).toContain(`«${day}» no es un día del 1 al 31`);
+      expect(() => applyClarificationAnswer(wrong, asked[0]!, '32', { accounts: [], categories: [], subcategories: [], transactions: [] })).toThrow(INVALID_CARD_DAY_MESSAGE);
+      await expect(run('wrong', wrong)).rejects.toThrow(INVALID_CARD_DAY_MESSAGE);
+    }
+    expect(cards()).toEqual(before);
+
+    const wrong = plan('update', { [field]: day });
+    const [question] = buildClarificationQuestions(wrong, await context());
+    const answered = applyClarificationAnswer(wrong, question!, '31', await context());
+    expect(buildClarificationQuestions(answered, await context())).toEqual([]);
+    await run('right', answered);
+    expect(storedMetadata()).toEqual({ closingDay: 20, paymentDay: 5, [field]: 31 });
+  });
+
+  test('«No aplica» keeps the stored day', async () => {
+    setMetadata({ closingDay: 20 });
+    const wrong = plan('update', { closingDay: 45 });
+    const [question] = buildClarificationQuestions(wrong, await context());
+    const answered = applyClarificationAnswer(wrong, question!, '__none__', await context());
+    expect(buildClarificationQuestions(answered, await context())).toEqual([]);
+    await run('none', answered);
+    expect(storedMetadata()).toEqual({ closingDay: 20 });
+  });
+
+  test('an edit drops the digits that the app had made up and keeps the written ones', async () => {
+    setMetadata({ closingDay: 20, lastFourDigits: INVENTED });
+    await run('invented', plan('update', { name: 'Visa Oro' }));
+    expect(storedMetadata()).toEqual({ closingDay: 20 });
+    setMetadata({ lastFourDigits: '7788' });
+    await run('written', plan('update', { name: 'Visa Plata' }));
+    expect(storedMetadata().lastFourDigits).toBe('7788');
+  });
 });
 
 test('credit: the carousel says which card is selected, and its «+» has a name', async () => {

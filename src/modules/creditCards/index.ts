@@ -7,6 +7,7 @@ export {
   type MissingCreditCardAlert,
 } from './repositories';
 export {
+  INVALID_CARD_DAY_MESSAGE,
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_ID,
   UNCLASSIFIED_CREDIT_CARD_ACCOUNT_NAME,
   associatePendingTransactionsForCreditCard,
@@ -16,6 +17,7 @@ export {
   findMatchingCreditCardAccount,
   getCardDebtStatements,
   getCreditCardsOverview,
+  isCardDay,
   parseCreditCardVisualMetadata,
   reconcileCreditCardTransactions,
   registerCreditCardPayment,
@@ -24,6 +26,7 @@ export {
   saveCreditCardWithAssociations,
   closeCreditCardWithReconciliation,
   serializeCreditCardVisualMetadata,
+  writtenLastDigits,
   type CardDebtStatement,
   type RegisterCreditCardPaymentResult,
   type ResolveCreditCardTransactionTargetResult,

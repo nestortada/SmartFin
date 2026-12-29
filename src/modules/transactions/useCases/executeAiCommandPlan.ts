@@ -30,8 +30,11 @@ import {
   closeCreditCardWithReconciliation,
   createSqliteCreditCardRepository,
   findCreditCardByName,
+  INVALID_CARD_DAY_MESSAGE,
+  isCardDay,
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
+  writtenLastDigits,
 } from '../../creditCards';
 import { createSqliteTransactionRepository } from '../repositories';
 import type { AiCommandAction, AiCommandPlan, Transaction } from '../types';
@@ -212,6 +215,7 @@ async function executeAction(
     if (!existing || action.fields.creditLimit != null)
       requireValidCopAmountCents(action.fields.creditLimit ?? 0, INVALID_CREDIT_LIMIT_MESSAGE);
     if ((action.fields.annualEffectiveInterestRate ?? 0) < 0) throw new Error(NEGATIVE_RATE_MESSAGE);
+    if ([action.fields.closingDay, action.fields.paymentDay].some(day => day != null && !isCardDay(day))) throw new Error(INVALID_CARD_DAY_MESSAGE);
     const saved = await saveCreditCardFromForm(creditCardRepository, {
       accountId: existing?.id,
       annualEffectiveInterestRate: action.fields.annualEffectiveInterestRate ?? undefined,
@@ -219,7 +223,7 @@ async function executeAction(
       closingDay: action.fields.closingDay ?? metadata.closingDay,
       // F3: the use case keeps the stored limit only when no new one is given (a new card always gives one, above).
       creditLimit: action.fields.creditLimit ?? undefined,
-      lastFourDigits: action.fields.lastFourDigits ?? metadata.lastFourDigits,
+      lastFourDigits: action.fields.lastFourDigits ?? (existing && writtenLastDigits(existing)),
       managementFee: action.fields.managementFee ?? metadata.managementFee,
       name: requiredString(action.fields.name ?? existing?.name, 'Falta el nombre de la tarjeta.'),
       paymentDay: action.fields.paymentDay ?? metadata.paymentDay,

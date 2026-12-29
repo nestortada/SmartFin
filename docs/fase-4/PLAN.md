@@ -346,7 +346,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 7. Cerrar avisa, sin bloquear, de las compras por clasificar parecidas y del saldo que deja de contar.
 
 **4.6D, PR 1, defectos de Tarjetas (2026-12-29).** Sin rediseño. Ningún saldo, deuda ni extracto cambia; el único dato financiero que se guarda distinto es la tasa, que ya no se reescribe (decisión 2).
-- **Los días** se validan también en el formulario que abre Movimientos.
+- **Los días** se validan también en el formulario que abre Movimientos y en el asistente de IA (propietario, 2026-12-29), que vuelve a preguntar y nunca guarda uno inválido. El asistente tampoco conserva los dígitos inventados.
 - **Estados:** las dos pantallas distinguen cargando, error con «Reintentar» y base que no abre. Débito ya no muestra un saldo de $ 0 mientras carga.
 - **Accesibilidad:** el carrusel de crédito dice nombre, banco, últimos dígitos, posición y si está elegida. «Agregar cuenta» de Inicio abre el formulario.
 - **Límites:** unos dígitos reales que coincidan con los inventados también se ocultan. `getDebitCardsOverview` conserva `maskedNumber`, que ya no se muestra, porque la evidencia congelada de la fase 5E.5 compara esa forma.
@@ -439,7 +439,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **Barra de estado en las demás pantallas (previo):** Inicio fija la suya mientras está en pantalla, como Suscripciones. Las otras siguen con la de `App.tsx`, que usa el tema del sistema y no el de la app: en oscuro, los iconos casi no se ven. Falta en cada pantalla que se migre (4.6B a 4.6E), junto con sacar el margen superior fuera del desplazamiento.
 - ~~**Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.~~ Resuelto en el PR 1 de la 4.6D.
-- **Tarjetas por el asistente de IA** (previo, por lectura; `financial-reviewer`, 2026-12-29): un día de corte o de pago fuera de 1 a 31 se guarda ajustado sin avisar, y editar una tarjeta conserva los últimos dígitos inventados.
+- ~~**Tarjetas por el asistente de IA:** un día fuera de 1 a 31 se guardaba ajustado y editar conservaba los últimos dígitos inventados.~~ Resuelto en el PR 1 de la 4.6D. Queda (previo): el asistente no puede borrar un día guardado; «No aplica» conserva el anterior.
 - **Arneses Android antiguos (4.6A):** `scripts/phase6*/androidHarness.js` y `scripts/androidDashboardPhase2/prepare.js` leen componentes de Inicio que ya no existen; para repetir esas campañas hay que usar su revisión. Desde B3 ocurre lo mismo con `scripts/androidPost3BPerformance/prepare.js`, que busca una línea del cierre anterior.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 

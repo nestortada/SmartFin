@@ -6,6 +6,7 @@ export { getCardDebtStatements, type CardDebtStatement } from './getCardDebtStat
 export {
   assignPendingPurchases, closeCreditCardWithReconciliation, closeSettledCardNotices, saveCreditCardWithAssociations,
 } from './creditCardManagementCommands';
+export { INVALID_CARD_DAY_MESSAGE, isCardDay, writtenLastDigits } from './creditCardVisualMetadata';
 export {
   parseCreditCardVisualMetadata,
   saveCreditCardFromForm,
