@@ -2,188 +2,83 @@ import React from 'react';
 import {
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import type { Account } from '../../../accounts';
+import type { Category } from '../../../categories';
+import { BottomSheet, Icon } from '../../../../shared/components';
+import { colors, minTouchTarget, shape, spacing, typography } from '../../../../shared/theme';
 import type { Transaction } from '../../types';
 
-// ==========================================
-// 1. MonthPickerModal
-// ==========================================
-type MonthPickerModalProps = {
-  visible: boolean;
-  onClose: () => void;
-  isDark: boolean;
-  themeColors: any;
-  months: string[];
-  selectedMonth: string;
-  onSelectMonth: (m: string) => void;
-  formatYearMonth: (m: string) => string;
-};
+type FilterOption = { id: string; label: string; detail?: string };
 
-export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
-  visible,
-  onClose,
-  isDark,
-  themeColors,
-  months,
-  selectedMonth,
-  onSelectMonth,
-  formatYearMonth,
-}) => {
+/** One choice, and it closes: «all» is one more option. */
+function FilterSheet({ visible, onClose, isDark, title, options, selected, onSelect }: {
+  visible: boolean; onClose: () => void; isDark: boolean; title: string; options: FilterOption[]; selected: string; onSelect: (id: string) => void;
+}) {
+  const colorScheme = isDark ? 'dark' : 'light';
+  const theme = colors[colorScheme];
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <View style={[styles.glassModal, { backgroundColor: isDark ? '#1a1824' : '#fff', borderColor: themeColors.border }]}>
-          <Text style={[styles.modalTitle, { color: themeColors.text }]}>Selecciona un Mes</Text>
-          <ScrollView style={styles.modalScroll}>
+    <BottomSheet colorScheme={colorScheme} onClose={onClose} title={title} visible={visible}>
+      <View style={styles.filterOptions}>
+        {options.map(({ id, label, detail }) => {
+          const active = id === selected;
+          return (
             <Pressable
-              onPress={() => {
-                onSelectMonth('all');
-                onClose();
-              }}
-              style={styles.modalOption}>
-              <Text style={[styles.modalOptionText, selectedMonth === 'all' && styles.modalOptionActive, { color: themeColors.text }]}>
-                Todos los Meses
-              </Text>
+              key={id}
+              accessibilityLabel={detail ? `${label}, ${detail}` : label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => { onSelect(id); onClose(); }}
+              style={[styles.filterOption, active ? { backgroundColor: theme.primaryContainer } : null]}>
+              <View style={styles.filterOptionText}>
+                <Text style={[typography.titleMedium, { color: active ? theme.onPrimaryContainer : theme.onSurface }]}>{label}</Text>
+                {detail ? (
+                  <Text style={[typography.bodyMedium, { color: active ? theme.onPrimaryContainerVariant : theme.onSurfaceVariant }]}>{detail}</Text>
+                ) : null}
+              </View>
+              {active ? <Icon color="onPrimaryContainer" colorScheme={colorScheme} name="check" /> : null}
             </Pressable>
-            {months.map(m => (
-              <Pressable
-                key={m}
-                onPress={() => {
-                  onSelectMonth(m);
-                  onClose();
-                }}
-                style={styles.modalOption}>
-                <Text style={[styles.modalOptionText, selectedMonth === m && styles.modalOptionActive, { color: themeColors.text }]}>
-                  {formatYearMonth(m)}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      </Pressable>
-    </Modal>
+          );
+        })}
+      </View>
+    </BottomSheet>
   );
-};
+}
 
-// ==========================================
-// 2. AccountPickerModal
-// ==========================================
-type AccountPickerModalProps = {
-  visible: boolean;
-  onClose: () => void;
-  isDark: boolean;
-  themeColors: any;
-  accounts: any[];
-  selectedAccount: string;
-  onSelectAccount: (accId: string) => void;
-};
+type FilterPickerProps = { visible: boolean; onClose: () => void; isDark: boolean };
 
-export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
-  visible,
-  onClose,
-  isDark,
-  themeColors,
-  accounts,
-  selectedAccount,
-  onSelectAccount,
-}) => {
+export function MonthPickerModal({ months, selectedMonth, onSelectMonth, formatYearMonth, ...sheet }: FilterPickerProps & {
+  months: string[]; selectedMonth: string; onSelectMonth: (month: string) => void; formatYearMonth: (month: string) => string;
+}) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <View style={[styles.glassModal, { backgroundColor: isDark ? '#1a1824' : '#fff', borderColor: themeColors.border }]}>
-          <Text style={[styles.modalTitle, { color: themeColors.text }]}>Selecciona un Banco / Cuenta</Text>
-          <ScrollView style={styles.modalScroll}>
-            <Pressable
-              onPress={() => {
-                onSelectAccount('all');
-                onClose();
-              }}
-              style={styles.modalOption}>
-              <Text style={[styles.modalOptionText, selectedAccount === 'all' && styles.modalOptionActive, { color: themeColors.text }]}>
-                Todos los Bancos
-              </Text>
-            </Pressable>
-            {accounts.map(a => (
-              <Pressable
-                key={a.id}
-                onPress={() => {
-                  onSelectAccount(a.id);
-                  onClose();
-                }}
-                style={styles.modalOption}>
-                <Text style={[styles.modalOptionText, selectedAccount === a.id && styles.modalOptionActive, { color: themeColors.text }]}>
-                  {a.name} ({a.institutionName || 'Banco'})
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      </Pressable>
-    </Modal>
+    <FilterSheet {...sheet} onSelect={onSelectMonth} selected={selectedMonth} title="Mes"
+      options={[{ id: 'all', label: 'Todos los meses' }, ...months.map(month => ({ id: month, label: formatYearMonth(month) }))]} />
   );
-};
+}
 
-// ==========================================
-// 3. CategoryPickerModal
-// ==========================================
-type CategoryPickerModalProps = {
-  visible: boolean;
-  onClose: () => void;
-  isDark: boolean;
-  themeColors: any;
-  categories: any[];
-  selectedCategory: string;
-  onSelectCategory: (catId: string) => void;
-};
-
-export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
-  visible,
-  onClose,
-  isDark,
-  themeColors,
-  categories,
-  selectedCategory,
-  onSelectCategory,
-}) => {
+export function AccountPickerModal({ accounts, selectedAccount, onSelectAccount, ...sheet }: FilterPickerProps & {
+  accounts: Account[]; selectedAccount: string; onSelectAccount: (accountId: string) => void;
+}) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <View style={[styles.glassModal, { backgroundColor: isDark ? '#1a1824' : '#fff', borderColor: themeColors.border }]}>
-          <Text style={[styles.modalTitle, { color: themeColors.text }]}>Selecciona una Categoría</Text>
-          <ScrollView style={styles.modalScroll}>
-            <Pressable
-              onPress={() => {
-                onSelectCategory('all');
-                onClose();
-              }}
-              style={styles.modalOption}>
-              <Text style={[styles.modalOptionText, selectedCategory === 'all' && styles.modalOptionActive, { color: themeColors.text }]}>
-                Todas las Categorías
-              </Text>
-            </Pressable>
-            {categories.map(c => (
-              <Pressable
-                key={c.id}
-                onPress={() => {
-                  onSelectCategory(c.id);
-                  onClose();
-                }}
-                style={styles.modalOption}>
-                <Text style={[styles.modalOptionText, selectedCategory === c.id && styles.modalOptionActive, { color: themeColors.text }]}>
-                  {c.name}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      </Pressable>
-    </Modal>
+    <FilterSheet {...sheet} onSelect={onSelectAccount} selected={selectedAccount} title="Cuenta"
+      options={[{ id: 'all', label: 'Todas las cuentas' }, ...accounts.map(({ id, name, institutionName, status }) => ({
+        id, label: name,
+        detail: [institutionName !== name && institutionName, status !== 'active' && 'Cerrada'].filter(Boolean).join(' · '),
+      }))]} />
   );
-};
+}
+
+export function CategoryPickerModal({ categories, selectedCategory, onSelectCategory, ...sheet }: FilterPickerProps & {
+  categories: Category[]; selectedCategory: string; onSelectCategory: (categoryId: string) => void;
+}) {
+  return (
+    <FilterSheet {...sheet} onSelect={onSelectCategory} selected={selectedCategory} title="Categoría"
+      options={[{ id: 'all', label: 'Todas las categorías' }, ...categories.map(({ id, name }) => ({ id, label: name }))]} />
+  );
+}
 
 // ==========================================
 // 4. OpTypePickerModal
@@ -448,6 +343,12 @@ export const InstallmentPickerModal: React.FC<InstallmentPickerModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  filterOption: {
+    alignItems: 'center', borderRadius: shape.medium, flexDirection: 'row', gap: spacing.md,
+    minHeight: minTouchTarget, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
+  },
+  filterOptionText: { flex: 1 },
+  filterOptions: { gap: spacing.xs },
   modalOverlay: {
     alignItems: 'center',
     backgroundColor: 'rgba(5, 4, 8, 0.72)',
@@ -474,9 +375,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginBottom: 16,
     textAlign: 'center',
-  },
-  modalScroll: {
-    maxHeight: 250,
   },
   modalOption: {
     borderRadius: 12,

@@ -2,10 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SectionList,
   Pressable,
-  ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
   Alert,
   Dimensions,
@@ -22,6 +21,7 @@ import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransacti
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { EmptyState, ErrorState } from '../../../shared/components';
+import { colors } from '../../../shared/theme';
 import { UncertainWriteError, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
 import { CopAmountValidationError, TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -54,6 +54,7 @@ import type { Category } from '../../categories';
 
 import { TransactionCard } from './components/TransactionCard';
 import { AddTransactionModal, parseAmountInput } from './components/AddTransactionModal';
+import { MovementsHeader } from './components/MovementsHeader';
 import { CategorizationModal } from './components/CategorizationModal';
 import {
   MonthPickerModal,
@@ -65,7 +66,6 @@ import {
 } from './components/FilterModals';
 import {
   formatAmountInputForForm,
-  formatCOP,
   formatTransactionDateHeader,
   getOperationType,
   groupTransactionsByDate,
@@ -286,6 +286,7 @@ export function TransactionsScreen({
     if (only && !another) setNewCategory(only.id);
   }, [addTxModalVisible, categories, editingTransaction, newCategory, newType]);
 
+  const theme = colors[activeTheme];
   const themeColors = getTransactionsThemeColors(activeTheme);
   const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
 
@@ -955,134 +956,50 @@ export function TransactionsScreen({
     }
   };
 
-  return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      {/* Dynamic Background Glowing Circles (Apple Liquid Glass blurs) */}
-      {isDark && (
-        <View style={styles.glowContainer} pointerEvents="none">
-          <View style={styles.purpleGlow} />
-          <View style={styles.greenGlow} />
-        </View>
-      )}
-
-      {/* Header bar */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerLeft}>
-          <View style={[styles.avatarContainer, { borderColor: themeColors.glassBorder }]}>
-            <Text style={styles.avatarText}>SF</Text>
-          </View>
-          <Text style={[styles.headerTitle, { color: themeColors.text }]}>SmartFin</Text>
-        </View>
-        <Pressable
-          onPress={openNotifications}
-          style={[styles.bellButton, { borderColor: themeColors.glassBorder }]}
-          android_ripple={{ color: 'rgba(255,255,255,0.1)' }}>
-          <Text style={styles.bellIcon}>🔔</Text>
-          {missingCardAlerts.length > 0 ? <View style={styles.bellIndicator} /> : null}
-        </Pressable>
-      </View>
-
-      {/* Balance and active route summary */}
-      <View style={styles.activitySummary}>
-        <View>
-          <Text style={[styles.activityLabel, { color: themeColors.muted }]}>Actividad Reciente</Text>
-          <Text style={[styles.sectionTitle, { color: themeColors.text }]}>Movimientos</Text>
-        </View>
-        <View style={styles.balanceContainer}>
-          <Text style={styles.balanceValue}>{formatCOP(totalBalance)}</Text>
-          <Text style={[styles.balanceLabel, { color: themeColors.tertiary }]}>SALDO DISPONIBLE</Text>
-        </View>
-      </View>
-
-      {/* Filter Horizontal Scroll */}
-      <View style={styles.filtersContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersScrollContent}>
-          
-          {/* Month selector */}
-          <Pressable
-            onPress={() => setMonthModalVisible(true)}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>📅</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {selectedMonth === 'all' ? 'Todos los Meses' : formatYearMonth(selectedMonth)}
-            </Text>
-            <Text style={[styles.chevronDown, { color: themeColors.muted }]}>▾</Text>
-          </Pressable>
-
-          {/* Account selector */}
-          <Pressable
-            onPress={() => setAccountModalVisible(true)}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>🏦</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {selectedAccount === 'all'
-                ? 'Todos los Bancos'
-                : accounts.find(a => a.id === selectedAccount)?.name || 'Banco'}
-            </Text>
-            <Text style={[styles.chevronDown, { color: themeColors.muted }]}>▾</Text>
-          </Pressable>
-
-          {/* Category selector */}
-          <Pressable
-            onPress={() => setCategoryModalVisible(true)}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>🏷️</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {selectedCategory === 'all'
-                ? 'Todas las Categorías'
-                : categories.find(c => c.id === selectedCategory)?.name || 'Categoría'}
-            </Text>
-            <Text style={[styles.chevronDown, { color: themeColors.muted }]}>▾</Text>
-          </Pressable>
-
-          {/* Sort order switcher */}
-          <Pressable
-            onPress={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
-            style={[styles.filterChip, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-            <Text style={styles.filterChipIcon}>⇅</Text>
-            <Text style={[styles.filterChipText, { color: themeColors.text }]}>
-              {sortOrder === 'newest' ? 'Recientes Primero' : 'Antiguos Primero'}
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </View>
-
-      {/* Frosted Glass Search Bar */}
-      <View style={styles.searchContainer}>
-        <View style={[styles.searchBar, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-          <Text style={styles.searchIcon}>🔍</Text>
-          <TextInput
-            placeholder="Buscar por comercio, notas..."
-            placeholderTextColor={themeColors.muted}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            style={[styles.searchInput, { color: themeColors.text }]}
-          />
-          {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery('')}>
-              <Text style={[styles.clearIcon, { color: themeColors.muted }]}>✕</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-
+  // After the rows when there are some: at the end of the list nobody sees what the header says.
+  const failure = error ? <ErrorState colorScheme={activeTheme} message={error} onRetry={retry} /> : null;
+  const header = (
+    <>
+      <MovementsHeader
+        // Neither a zero before reading the accounts nor the money of all of them above a filtered list.
+        availableBalance={catalogLoaded && !hasFilters && !error ? totalBalance : undefined}
+        colorScheme={activeTheme}
+        filters={[
+          { name: 'Mes', value: selectedMonth === 'all' ? undefined : formatYearMonth(selectedMonth), onPress: () => setMonthModalVisible(true) },
+          { name: 'Cuenta', value: selectedAccount === 'all' ? undefined : accounts.find(a => a.id === selectedAccount)?.name ?? 'Cuenta',
+            onPress: () => setAccountModalVisible(true) },
+          { name: 'Categoría', value: selectedCategory === 'all' ? undefined : categories.find(c => c.id === selectedCategory)?.name ?? 'Categoría',
+            onPress: () => setCategoryModalVisible(true) },
+        ]}
+        onOpenNotices={openNotifications}
+        onSearch={setSearchQuery}
+        onSortOrder={setSortOrder}
+        pendingNotices={missingCardAlerts.length}
+        search={searchQuery}
+        sortOrder={sortOrder}
+      />
       {loading || (!database && !databaseFailed) ? (
-        <Text style={[styles.statusText, { color: themeColors.muted }]}>Cargando movimientos...</Text>
+        <Text style={[styles.statusText, { color: theme.onSurfaceVariant }]}>Cargando movimientos...</Text>
       ) : null}
-      {error ? (
-        <ErrorState colorScheme={activeTheme} message={error} onRetry={retry} />
-      ) : null}
+      {filteredTransactions.length === 0 ? failure : null}
       {databaseFailed ? (
         <ErrorState
           colorScheme={activeTheme}
           message="No se pudo abrir la base de datos de este teléfono. Cierra la app y vuelve a abrirla."
         />
       ) : null}
+    </>
+  );
+
+  return (
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      {/* As in Home: from Android 15 on, the background is the one of the screen. */}
+      <StatusBar backgroundColor={theme.surface} barStyle={isDark ? 'light-content' : 'dark-content'} />
       {/* Main Transactions List grouped by dates */}
       <SectionList<Transaction, TransactionDateGroup>
+        ListFooterComponent={filteredTransactions.length > 0 ? failure : null}
+        ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
@@ -1141,7 +1058,6 @@ export function TransactionsScreen({
         visible={monthModalVisible}
         onClose={() => setMonthModalVisible(false)}
         isDark={isDark}
-        themeColors={themeColors}
         months={months}
         selectedMonth={selectedMonth}
         onSelectMonth={setSelectedMonth}
@@ -1152,7 +1068,6 @@ export function TransactionsScreen({
         visible={accountModalVisible}
         onClose={() => setAccountModalVisible(false)}
         isDark={isDark}
-        themeColors={themeColors}
         accounts={accounts}
         selectedAccount={selectedAccount}
         onSelectAccount={setSelectedAccount}
@@ -1162,7 +1077,6 @@ export function TransactionsScreen({
         visible={categoryModalVisible}
         onClose={() => setCategoryModalVisible(false)}
         isDark={isDark}
-        themeColors={themeColors}
         categories={categories}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
@@ -1351,67 +1265,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
   },
-  activityLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  activitySummary: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-  },
-  avatarContainer: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  avatarText: {
-    color: '#bbc3ff',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  balanceContainer: {
-    alignItems: 'flex-end',
-  },
-  balanceLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  balanceValue: {
-    color: '#00e475',
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  bellButton: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
-  },
-  bellIcon: {
-    fontSize: 16,
-  },
-  bellIndicator: {
-    backgroundColor: '#00e475',
-    borderRadius: 4,
-    height: 8,
-    position: 'absolute',
-    right: 9,
-    top: 9,
-    width: 8,
-  },
   notificationCard: {
     alignItems: 'center',
     borderRadius: 16,
@@ -1508,14 +1361,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 38,
   },
-  chevronDown: {
-    fontSize: 11,
-    marginLeft: 3,
-  },
-  clearIcon: {
-    fontSize: 14,
-    padding: 6,
-  },
   dateGroupFooter: {
     // Preserve the previous 20px group margin plus the 18px list gap.
     height: 38,
@@ -1526,31 +1371,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     marginBottom: 12,
     paddingHorizontal: 6,
-  },
-  filterChip: {
-    alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 4,
-    height: 36,
-    paddingHorizontal: 12,
-  },
-  filterChipIcon: {
-    fontSize: 13,
-  },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  filtersContainer: {
-    height: 46,
-    paddingHorizontal: 14,
-  },
-  filtersScrollContent: {
-    alignItems: 'center',
-    gap: 8,
-    paddingRight: 24,
   },
   formContainer: {
     gap: 16,
@@ -1610,37 +1430,6 @@ const styles = StyleSheet.create({
     padding: 22,
     width: SCREEN_WIDTH * 0.9,
   },
-  glowContainer: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  greenGlow: {
-    backgroundColor: 'rgba(0, 228, 117, 0.10)',
-    borderRadius: 180,
-    height: 360,
-    position: 'absolute',
-    right: -100,
-    top: 250,
-    width: 360,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-  headerLeft: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
   horizonChip: {
     borderRadius: 12,
     borderWidth: 1,
@@ -1663,45 +1452,8 @@ const styles = StyleSheet.create({
   transactionSeparator: {
     height: 12,
   },
-  purpleGlow: {
-    backgroundColor: 'rgba(205, 189, 255, 0.12)',
-    borderRadius: 200,
-    height: 400,
-    left: -120,
-    position: 'absolute',
-    top: -50,
-    width: 400,
-  },
   screen: {
     flex: 1,
-  },
-  searchBar: {
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: 'row',
-    height: 44,
-    paddingHorizontal: 12,
-  },
-  searchContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  searchIcon: {
-    fontSize: 14,
-    marginRight: 6,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    height: '100%',
-    padding: 0,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    lineHeight: 28,
   },
   statusText: {
     fontSize: 12,

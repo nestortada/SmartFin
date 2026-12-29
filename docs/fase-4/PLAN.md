@@ -293,6 +293,14 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Si ya estaba en una tarjeta:** editar o eliminar la transferencia recalcula la deuda y borra su plan de cuotas. Al editar, vuelve como débito a la cuenta de origen; también se puede devolver a mano.
 - **Pruebas:** nueva, `transferTaxStage46c`, sobre SQLite real en Node. Ninguna existente cambia.
 
+**4.6C, PR 2, cabecera y filtros (2026-12-28).** Ninguna regla, consulta ni importe cambia.
+- **Cabecera:** se desplaza con la lista, para que con letra máxima no le quite el sitio. El margen superior queda fuera del desplazamiento y la barra de estado sigue el tema, como en Inicio.
+- **Saldo:** «Disponible en tus cuentas», la misma suma de antes, con `MoneyText`. No aparece mientras se leen las cuentas, si la lectura falla, ni con búsqueda o filtros. El orden no cuenta como filtro.
+- **Filtros:** mes, cuenta y categoría abren una hoja con la opción elegida marcada. Una cuenta cerrada lo dice. El botón muestra el valor elegido.
+- **Error al cargar más:** aparece al final de la lista, con «Reintentar»; sin filas, en la cabecera.
+- **La campana conserva su «🔔»:** `accountFormsPhase1b3` y `pendingPurchasesConfirmation` la buscan por ese texto y no están autorizadas. TalkBack lee «Notificaciones» y, después de abrirla o de guardar un movimiento que deja un aviso, cuántas hay sin resolver. **Previo, pendiente:** al entrar en Movimientos no se leen los avisos, así que la campana no los marca hasta entonces.
+- **Pruebas:** casos nuevos en `movementsStage46c`; la lista de colores literales baja. Ninguna otra existente cambia. Sin comprobar en un dispositivo.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -321,7 +329,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - **Hallazgos de la 4.2A2, sin corregir:**
   - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
   - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
-  - En los filtros de Movimientos y en «Tipo de Pago» rápido, la opción elegida no se distingue a la vista: `themeColors.text` pisa `modalOptionActive`. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
+  - En «Tipo de Pago» rápido (los filtros de Movimientos, corregidos en el PR 2 de la 4.6C), la opción elegida no se distingue a la vista: `themeColors.text` pisa `modalOptionActive`. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
   - Riesgos por comprobar (`design-reviewer`): en oscuro, el aro del color elegido casi no contrasta con la muestra pastel (≈1,2–1,5), aunque sí con el fondo; «Guardar cuotas» puede salirse con 36 cuotas sin intereses (`InstallmentPickerModal` sin scroll); la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima.
   - **(4.2B, hecho)** El asistente aceptaba una tasa negativa; ahora la pregunta, no deja escribirla y la rechaza al confirmar. El formulario la muestra vacía y, al guardar, la borra como «sin tasa».
   - Letra y pantalla al máximo (API 35), igual que en la línea base: patrimonio y saldo disponible se parten en dos líneas y la fila «Pago de tarjeta» deja un bloque vacío enorme (el saldo de Movimientos, en «Pendientes visuales»). Con centavos, el texto partido es más largo.
@@ -345,7 +353,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - **Bajo.** Una subcategoría guardada pero inactiva se ve como «Sin subcategoría» en la revisión, aunque se conserva.
   - **Bajo.** El cambio rápido busca el plan por la cuenta del movimiento: si no coincidiera con la del plan, lo quitaría. No se encontró ningún escritor que las deje distintas.
 - **Pendientes visuales, en este orden** (4.6, sin corregir):
-  1. El saldo de Movimientos se corta con letra máxima (propietario, 2026-12-23: es el primero).
+  1. El saldo de Movimientos se corta con letra máxima (propietario, 2026-12-23: es el primero). Cambiado en el PR 2 de la 4.6C; falta comprobarlo en un dispositivo.
 - Del plan original: tarjetas estáticas de Inicio, etiquetas y roles para TalkBack.
 - **Escrituras y avisos encontrados antes de la 4.6, previos** (2026-12-26, sin corregir):
   - `saveSettings` guarda sus tres claves una por una, sin transacción: si falla a mitad, unas quedan nuevas y otras no. Riesgo latente: hoy cada acción cambia una sola clave.
@@ -538,6 +546,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
-| 4.6C Movimientos | En curso. PR 1 y 1b en borrador | PR #53, `fase-4-6c1-defectos`, hacia `fase-4-6c-integracion`; PR 1b, `fase-4-6c1b-4x1000`, apilado sobre él | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Falta autorizar la medición en el Honor |
+| 4.6C Movimientos | En curso. PR 1 (#53) y 1b (#54) fusionados en `fase-4-6c-integracion`; PR 2 en borrador | `fase-4-6c2-cabecera`, hacia `fase-4-6c-integracion` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Falta autorizar la medición en el Honor |
 | 4.6D y 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |
