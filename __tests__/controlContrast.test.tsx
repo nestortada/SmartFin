@@ -130,16 +130,17 @@ describe.each(THEMES)('%s theme', theme => {
     ...values,
   }) as unknown as React.ComponentProps<typeof AddTransactionModal>;
   const openPickers = (root: ReactTestInstance) => {
-    for (const label of ['Categoria', 'Numero de cuotas', 'Cuenta de origen', 'Cuenta de Destino'])
-      root.findAll(node => node.props.label === label && typeof node.props.onPress === 'function')[0]?.props.onPress();
+    for (const label of ['Más', 'Pagas con', 'Cuenta de origen', 'Cuenta de destino'])
+      root.findAll(node => typeof node.props.onPress === 'function' && node.props.accessibilityState && !node.props.accessibilityState.disabled
+        && `${node.props.accessibilityLabel},`.startsWith(`${label},`))[0]?.props.onPress();
   }; // the names each case requires prove that its pickers opened
 
   test.each([
-    ['debit expense', { newType: 'expense' }, ['Gasto', 'Débito', 'Crédito', 'Crear categoria', 'Crear banco', 'Guardar gasto']],
+    ['debit expense', { newType: 'expense' }, ['Gasto', 'Comida', 'Crear categoría', 'bank', 'Cuenta débito', 'card', 'Tarjeta de crédito', 'Otra tarjeta', 'Crear tarjeta', 'Crear banco', 'Guardar gasto']],
     ['card purchase with interest-free installments', { newType: 'expense', newOperationType: 'Crédito', newAccount: 'card', hasInterestFreeInstallments: true, interestFreeInstallmentCount: '2' },
-      ['Crédito', '36', '3', '2', 'Crear tarjeta', 'Guardar gasto']],
-    ['income', { newType: 'income' }, ['Ingreso', 'Crear categoria', 'Crear banco', 'Venta', 'Guardar ingreso']],
-    ['transfer', { newType: 'internalTransfer' }, ['Transferir', 'Crear banco', 'Guardar transferencia']],
+      ['card', 'Tarjeta de crédito', '36', '3', '2', 'Cuotas sin intereses', 'Crear tarjeta', 'Guardar gasto']],
+    ['income', { newType: 'income' }, ['Ingreso', 'Crear categoría', 'bank', 'Crear banco', 'Venta', 'Guardar ingreso']],
+    ['transfer', { newType: 'internalTransfer' }, ['Transferir', 'bank', 'Crear banco', 'Guardar transferencia']],
   ])('movement form: %s', async (_name, values, required) => {
     const form = <AddTransactionModal {...addProps(values)} />;
     expect(check(form, colors.background, required, undefined, openPickers, await renderSheet(form))).toEqual([]);

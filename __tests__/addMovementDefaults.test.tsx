@@ -132,12 +132,13 @@ test('typing the name of another card leaves the proposed one: the expense waits
     expect([before.debt, ...s.shown()]).toEqual([1000, 'card', 'Crédito']);
     await s.fill();
     await act(async () => s.form().setNewCategory('food'));
-    await s.press('Cuenta de origen');
+    await s.press('Pagas con');
+    await s.press('Otra tarjeta');
     const field = () => s.view.root.findAllByType(TextInput).find(input => input.props.placeholder === 'Tarjeta no creada')!;
     await act(async () => field().props.onChangeText('Nequi Oro'));
-    // Without «Usar pendiente»: the form already shows that name as the account.
+    // Without «Usar esta tarjeta»: the form already shows that name as the account.
     expect(s.shown()).toEqual(['', 'Crédito']);
-    await s.press('Cuenta de origen');
+    await s.press('Pagas con');
     expect(s.view.root.findByType(AddTransactionModal).findAllByType(Text).some(text => text.props.children === 'Nequi Oro')).toBe(true);
     await act(async () => s.form().onSave());
     expect(s.saved()).toEqual([expect.objectContaining({ account: 'account-credit-card-unclassified', method: 'credit' })]);

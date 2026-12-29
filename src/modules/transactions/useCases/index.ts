@@ -9,6 +9,7 @@ export {
 } from './saveManualTransaction';
 export { updateTransactionQuickly } from './updateTransactionQuickly';
 export { proposeLastAccount } from './proposeLastAccount';
+export { recentCategories } from './recentCategories';
 export { categoryFitsMovement } from './categoryFitsMovement';
 export { proposeMerchantCategory } from './proposeMerchantCategory';
 export { getManualTransactionFormOptions } from './getManualTransactionFormOptions';

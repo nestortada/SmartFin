@@ -38,8 +38,8 @@ import type {
   TransactionDayCount,
 } from '../types/TransactionQuery';
 
-/** An account used by the movements of one type. */
-export type AccountUse = { type: TransactionType; accountId: string };
+/** An account used by the movements of one type, with one of their categories. */
+export type AccountUse = { type: TransactionType; accountId: string; categoryId?: string };
 
 export type SqliteTransactionRepository = {
   getTransactionPage: (query: TransactionHistoryQuery, cursor?: TransactionHistoryCursor,
@@ -59,7 +59,7 @@ export type SqliteTransactionRepository = {
   updateTransactionsCategoryByDescription: (description: string, categoryId: string | null) => Promise<void>;
   saveMerchantMapping: (rawMerchantText: string, categoryId: string) => Promise<void>;
   getMerchantMapping: (rawMerchantText: string) => Promise<string | null>;
-  /** Source accounts of expenses, incomes and transfers, the last one registered first. */
+  /** Source accounts and categories of expenses, incomes and transfers, the last ones registered first. */
   getAccountUses: () => Promise<AccountUse[]>;
 };
 
@@ -318,14 +318,15 @@ export function createSqliteTransactionRepository(
     getAccountUses: async () => {
       const [resultSet] = await database.executeSql(
         // The 4x1000 is an expense that the app adds to a transfer: nobody chose its account.
-        `SELECT type, account_id FROM transactions
+        `SELECT type, account_id, category_id FROM transactions
           WHERE status <> 'cancelled' AND id NOT LIKE '%-4x1000'
             AND ((type IN ('expense', 'internalTransfer') AND direction = 'outflow') OR (type = 'income' AND direction = 'inflow'))
-          GROUP BY type, account_id
+          GROUP BY type, account_id, category_id
           ORDER BY MAX(created_at) DESC, MAX(rowid) DESC;`,
       );
       return resultSetToRows(resultSet).map(row => ({
         type: readString(row, 'type') as TransactionType, accountId: readString(row, 'account_id'),
+        categoryId: readNullableString(row, 'category_id'),
       }));
     },
   });

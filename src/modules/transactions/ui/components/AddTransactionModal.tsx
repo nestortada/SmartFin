@@ -1,19 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import type { Account } from '../../../accounts';
-import { isSelectableDebitAccount } from '../../../accounts/useCases/systemAccounts';
+import { isSelectableDebitAccount, isSystemAccount } from '../../../accounts/useCases/systemAccounts';
 import type { Category } from '../../../categories';
+import { findCreditCardByName } from '../../../creditCards/useCases';
 import type { Transaction, TransactionType } from '../../types';
+import { categoryFitsMovement } from '../../useCases';
 import { BottomSheet, Button, MoneyField, SegmentedControl } from '../../../../shared/components';
-import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
+import { spacing } from '../../../../shared/theme';
 import { formatCopAmountInput, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
+import { MovementAccountPicker } from './MovementAccountPicker';
+import { MovementCategoryPicker } from './MovementCategoryPicker';
+import { MovementInstallments } from './MovementInstallments';
+import { MovementTextField } from './MovementTextField';
 
 const MOVEMENT_TYPES = [
   { id: 'expense', label: 'Gasto' },
@@ -39,6 +44,8 @@ type AddTransactionModalProps = {
   isDark: boolean;
   themeColors: ThemeColors;
   categories: Category[];
+  /** Categories in sight without opening «Más»; undefined until the last ones used are read. */
+  quickCategoryIds?: string[];
   accounts: Account[];
   newAmount: string;
   setNewAmount: (val: string) => void;
@@ -79,6 +86,10 @@ type AddTransactionModalProps = {
   onCreateCreditCard: () => void;
   mode?: 'create' | 'edit';
   editingDirection?: Transaction['direction'];
+  /** Name written in the edited purchase while it waits on «Tarjeta por clasificar». */
+  pendingCardName?: string;
+  /** The edited purchase is on a closed card: the save only takes it to a card or account of the list. */
+  onClosedCard?: boolean;
   /** Its promise keeps «Guardar» blocked until the save ends. */
   onSave: () => void | Promise<void>;
 };
@@ -89,6 +100,7 @@ export function AddTransactionModal({
   isDark,
   themeColors,
   categories,
+  quickCategoryIds = [],
   accounts,
   newAmount,
   setNewAmount,
@@ -127,17 +139,11 @@ export function AddTransactionModal({
   onCreateCreditCard,
   mode = 'create',
   editingDirection,
+  pendingCardName,
+  onClosedCard = false,
   onSave,
 }: AddTransactionModalProps) {
   const colorScheme = isDark ? 'dark' : 'light';
-  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
-  const [accountPickerOpen, setAccountPickerOpen] = useState(false);
-  const [installmentPickerOpen, setInstallmentPickerOpen] = useState(false);
-  const [customCategoryName, setCustomCategoryName] = useState('');
-  const [customAccountName, setCustomAccountName] = useState('');
-  const [creatingCategory, setCreatingCategory] = useState(false);
-  const [creatingAccount, setCreatingAccount] = useState(false);
-
   const isIncome = newType === 'income' || (newType === 'refund' && editingDirection === 'inflow');
   const isTransfer = newType === 'internalTransfer';
   const isCardPayment = newType === 'creditCardPayment';
@@ -145,30 +151,18 @@ export function AddTransactionModal({
     : isCardPayment ? 'pago de tarjeta' : isTransfer ? 'transferencia' : isIncome ? 'ingreso' : 'gasto';
   const title = `${mode === 'edit' ? 'Modificar' : 'Agregar'} ${movementName}`;
   const selectedCategory = categories.find(category => category.id === newCategory);
+  const isCreditPayment = !isCardPayment && !isIncome && !isTransfer && isCreditOperation(newOperationType);
   const visibleCategories = useMemo(
-    () =>
-      categories.filter(category =>
-        isIncome || isTransfer
-          ? category.type === 'income'
-          : category.type === 'expense' || category.type === 'debt',
-      ),
-    [categories, isIncome, isTransfer],
+    () => categories.filter(category => categoryFitsMovement(category, isIncome ? 'income' : 'expense')),
+    [categories, isIncome],
   );
-  const visibleAccounts = useMemo(
-    () =>
-      accounts
-        .filter(account => account.status === 'active')
-        .filter(account => {
-          if (isIncome || isTransfer) {
-            return isSelectableDebitAccount(account);
-          }
-
-          return isCreditOperation(newOperationType)
-            ? account.type === 'creditCard'
-            : isSelectableDebitAccount(account);
-        }),
-    [accounts, isIncome, isTransfer, newOperationType],
-  );
+  // Only an expense adds debt to a card: a refund moved to one would raise the balance and no debt.
+  const offersCards = newType === 'expense';
+  const visibleAccounts = useMemo(() => {
+    const active = accounts.filter(account => account.status === 'active');
+    return [...active.filter(isSelectableDebitAccount),
+      ...(offersCards ? active.filter(account => account.type === 'creditCard') : [])];
+  }, [accounts, offersCards]);
   const targetAccounts = useMemo(
     () =>
       accounts
@@ -177,90 +171,63 @@ export function AddTransactionModal({
         .filter(account => account.id !== newAccount),
     [accounts, newAccount],
   );
-  const selectedAccount = visibleAccounts.find(account => account.id === newAccount);
+  const selectedAccount = accounts.find(account => account.id === newAccount);
   const selectedTargetAccount = targetAccounts.find(account => account.id === newTargetAccount);
-  const isCreditPayment = !isCardPayment && !isIncome && !isTransfer && isCreditOperation(newOperationType);
+  // What the save does with a credit purchase that has no card: the only one with the written name, or «Tarjeta por
+  // clasificar», where an edit that keeps the name leaves the purchase even if a card has it.
+  const staysPending = pendingCardName !== undefined && newCreditCardHint.trim() === pendingCardName.trim()
+    && (!selectedAccount || isSystemAccount(selectedAccount));
+  const otherCard = isCreditPayment && selectedAccount?.type !== 'creditCard'
+    ? { name: newCreditCardHint, match: staysPending ? undefined : findCreditCardByName(accounts, newCreditCardHint) } : undefined;
+
+  const clearInstallments = () => {
+    setCreditInstallmentCount('1');
+    setHasInterestFreeInstallments(false);
+    setInterestFreeInstallmentCount('');
+  };
 
   const selectType = (type: TransactionType) => {
     // Only an expense can be credit.
-    if (type !== 'expense') setNewOperationType('Débito');
+    if (type !== 'expense') {
+      setNewOperationType('Débito');
+      clearInstallments();
+    }
     setNewCategory('');
     setNewAccount('');
     setNewTargetAccount('');
     setNewCreditCardHint('');
     // Last: with the type, the screen forgets what was chosen for the previous one and proposes again.
     setNewType(type);
-    setCategoryPickerOpen(false);
-    setAccountPickerOpen(false);
   };
 
-  const createCategory = async () => {
-    const name = customCategoryName.trim();
-    if (!name) {
-      return;
-    }
-
-    setCreatingCategory(true);
-    try {
-      const category = await onCreateCategory(name, isIncome ? 'income' : 'expense');
-      if (category) {
-        setNewCategory(category.id);
-        setCustomCategoryName('');
-        setCategoryPickerOpen(false);
-      }
-    } finally {
-      setCreatingCategory(false);
-    }
+  const createCategory = async (name: string) => {
+    const category = await onCreateCategory(name, isIncome ? 'income' : 'expense');
+    if (category) setNewCategory(category.id);
+    return category !== null;
   };
 
-  const createAccount = async () => {
-    if (!isIncome && isCreditOperation(newOperationType)) {
-      openCreditCardForm();
-      setAccountPickerOpen(false);
-      return;
-    }
-
-    const name = customAccountName.trim();
-    if (!name) {
-      return;
-    }
-
-    setCreatingAccount(true);
-    try {
-      const account = await onCreateAccount(
-        name,
-        !isIncome && isCreditOperation(newOperationType) ? 'creditCard' : 'bankAccount',
-      );
-      if (account) {
-        setNewAccount(account.id);
-        setCustomAccountName('');
-        setAccountPickerOpen(false);
-      }
-    } finally {
-      setCreatingAccount(false);
-    }
+  /** Account and kind of operation change together: the account decides whether it is credit. */
+  const selectAccount = (account: Account) => {
+    const isCard = account.type === 'creditCard';
+    setNewAccount(account.id);
+    // The marked one is confirmed: what was saved with it (kind of operation, card name, installments) stays.
+    if (account.id === newAccount && !otherCard) return;
+    setNewOperationType(isCard ? 'Crédito' : 'Débito');
+    setNewCreditCardHint(isCard ? account.name : '');
+    if (!isCard) clearInstallments();
   };
 
-  const openCreditCardForm = () => {
-    onCreateCreditCard();
-    setAccountPickerOpen(false);
+  const writeOtherCard = (name: string) => {
+    // The card chosen before no longer pays.
+    setNewAccount('');
+    setNewOperationType('Crédito');
+    setNewCreditCardHint(name);
   };
 
-  const selectInstallmentCount = (value: string) => {
-    setCreditInstallmentCount(value);
-    const count = Number(value);
-    if (count <= 1) {
-      setHasInterestFreeInstallments(false);
-      setInterestFreeInstallmentCount('');
-      return;
-    }
-
-    if (hasInterestFreeInstallments) {
-      const currentInterestFreeCount = Number(interestFreeInstallmentCount) || 0;
-      if (currentInterestFreeCount > count) {
-        setInterestFreeInstallmentCount(value);
-      }
-    }
+  const createBank = async (name: string) => {
+    const account = await onCreateAccount(name, 'bankAccount');
+    if (account) selectAccount(account);
+    return account !== null;
   };
 
   return (
@@ -302,269 +269,40 @@ export function AddTransactionModal({
       />
 
       {!isTransfer ? (
-        <PickerField
-          icon={isIncome ? '$' : 'CT'}
-          label="Categoria"
-          onPress={() => setCategoryPickerOpen(current => !current)}
-          palette={themeColors}
-          subtitle={visibleCategories.length === 0 ? 'Crea una categoria local' : undefined}
-          title={selectedCategory?.name ?? (mode === 'edit' || isCardPayment ? 'Otro' : 'Elige una categoría')}
+        <MovementCategoryPicker
+          key={`category-${newType}`}
+          categories={visibleCategories}
+          colorScheme={colorScheme}
+          onCreate={createCategory}
+          onSelect={setNewCategory}
+          quickIds={quickCategoryIds}
+          selected={selectedCategory}
         />
       ) : null}
-      {!isTransfer && categoryPickerOpen ? (
-        <PickerPanel palette={themeColors}>
-          {visibleCategories.map(category => (
-            <PickerOption
-              key={category.id}
-              active={category.id === newCategory}
-              label={category.name}
-              onPress={() => {
-                setNewCategory(category.id);
-                setCategoryPickerOpen(false);
-              }}
-              palette={themeColors}
-              tone={category.color}
-            />
-          ))}
-          <CreateInline
-            buttonLabel={creatingCategory ? 'Creando...' : 'Crear categoria'}
-            onChangeText={setCustomCategoryName}
-            onSubmit={createCategory}
-            palette={themeColors}
-            placeholder="Nueva categoria"
-            value={customCategoryName}
-          />
-        </PickerPanel>
-      ) : null}
 
-      {!isIncome && !isTransfer && !isCardPayment ? (
-        <GlassCard palette={themeColors}>
-          <View style={styles.rowHeader}>
-            <IconBubble label="$" palette={themeColors} />
-            <View style={styles.fieldContent}>
-              <Text style={[styles.fieldLabel, { color: themeColors.muted }]}>Tipo de Pago</Text>
-              <View style={[styles.paymentSwitch, { backgroundColor: 'rgba(255,255,255,0.05)' }]}>
-                {(['Débito', 'Crédito'] as const).map(option => (
-                  <Pressable
-                    key={option}
-                    onPress={() => {
-                      setNewOperationType(option);
-                      setNewAccount('');
-                      setNewCreditCardHint('');
-                      if (!isCreditOperation(option)) {
-                        setCreditInstallmentCount('1');
-                        setHasInterestFreeInstallments(false);
-                        setInterestFreeInstallmentCount('');
-                      }
-                      setInstallmentPickerOpen(false);
-                      setAccountPickerOpen(false);
-                    }}
-                    style={[
-                      styles.paymentOption,
-                      newOperationType === option && { backgroundColor: themeColors.primary },
-                    ]}>
-                    <Text style={[
-                      styles.paymentText,
-                      { color: newOperationType === option ? themeColors.background : themeColors.muted },
-                    ]}>
-                      {option}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          </View>
-        </GlassCard>
-      ) : null}
-
-      {isCreditPayment && !isTransfer ? (
-        <>
-          <PickerField
-            icon="CQ"
-            label="Numero de cuotas"
-            onPress={() => setInstallmentPickerOpen(current => !current)}
-            palette={themeColors}
-            subtitle={
-              hasInterestFreeInstallments && interestFreeInstallmentCount
-                ? `${interestFreeInstallmentCount} sin intereses`
-                : 'Compra financiada con tarjeta'
-            }
-            title={`${creditInstallmentCount || '1'} cuota${creditInstallmentCount === '1' ? '' : 's'}`}
-          />
-          {installmentPickerOpen ? (
-            <PickerPanel palette={themeColors}>
-              <View style={styles.installmentGrid}>
-                {['1', '3', '6', '12', '18', '24', '36'].map(option => (
-                  <Pressable
-                    key={option}
-                    onPress={() => selectInstallmentCount(option)}
-                    style={[
-                      styles.installmentChip,
-                      {
-                        backgroundColor:
-                          creditInstallmentCount === option
-                            ? themeColors.primary
-                            : 'rgba(255,255,255,0.04)',
-                        borderColor:
-                          creditInstallmentCount === option
-                            ? themeColors.primary
-                            : themeColors.border,
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.installmentChipText,
-                        {
-                          color:
-                            creditInstallmentCount === option
-                              ? themeColors.background
-                              : themeColors.text,
-                        },
-                      ]}>
-                      {option}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              {Number(creditInstallmentCount) > 1 ? (
-                <View style={[styles.interestFreeCard, { borderColor: themeColors.border }]}>
-                  <Pressable
-                    onPress={() => {
-                      const nextValue = !hasInterestFreeInstallments;
-                      setHasInterestFreeInstallments(nextValue);
-                      setInterestFreeInstallmentCount(nextValue ? creditInstallmentCount : '');
-                    }}
-                    style={styles.interestFreeHeader}>
-                    <View style={styles.fieldContent}>
-                      <Text style={[styles.fieldLabel, { color: themeColors.muted }]}>
-                        Cuotas sin intereses
-                      </Text>
-                      <Text style={[styles.fieldSubtitle, { color: themeColors.text }]}>
-                        Activa si una parte del plan no genera intereses
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.switchPill,
-                        {
-                          backgroundColor: hasInterestFreeInstallments
-                            ? themeColors.primary
-                            : themeColors.border,
-                        },
-                      ]}>
-                      <View
-                        style={[
-                          styles.switchKnob,
-                          { backgroundColor: hasInterestFreeInstallments ? themeColors.background : themeColors.muted },
-                          hasInterestFreeInstallments && styles.switchKnobOn,
-                        ]}
-                      />
-                    </View>
-                  </Pressable>
-
-                  {hasInterestFreeInstallments ? (
-                    <View style={styles.installmentGrid}>
-                      {Array.from(
-                        { length: Math.max(Number(creditInstallmentCount) || 1, 1) },
-                        (_, index) => String(index + 1),
-                      ).map(option => (
-                        <Pressable
-                          key={option}
-                          onPress={() => setInterestFreeInstallmentCount(option)}
-                          style={[
-                            styles.installmentChip,
-                            {
-                              backgroundColor:
-                                interestFreeInstallmentCount === option
-                                  ? themeColors.primary
-                                  : 'rgba(255,255,255,0.04)',
-                              borderColor:
-                                interestFreeInstallmentCount === option
-                                  ? themeColors.primary
-                                  : themeColors.border,
-                            },
-                          ]}>
-                          <Text
-                            style={[
-                              styles.installmentChipText,
-                              {
-                                color:
-                                  interestFreeInstallmentCount === option
-                                    ? themeColors.background
-                                    : themeColors.text,
-                              },
-                            ]}>
-                            {option}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-            </PickerPanel>
-          ) : null}
-        </>
-      ) : null}
-
-      <PickerField
-        icon="BK"
-        label={isIncome ? 'Cuenta de Destino' : 'Cuenta de origen'}
-        onPress={() => setAccountPickerOpen(current => !current)}
-        palette={themeColors}
-        subtitle={
-          selectedAccount?.institutionName ??
-          (!isIncome && !isTransfer && isCreditOperation(newOperationType) ? 'Tarjetas de credito' : 'Cuentas debito')
-        }
-        title={selectedAccount?.name ?? (isCreditPayment && newCreditCardHint ? newCreditCardHint : 'Otro')}
+      <MovementAccountPicker
+        key={`account-${newType}`}
+        accounts={visibleAccounts}
+        colorScheme={colorScheme}
+        label={isIncome ? 'Cuenta de destino' : isTransfer || isCardPayment ? 'Cuenta de origen' : 'Pagas con'}
+        onCreateBank={createBank}
+        onCreateCreditCard={offersCards ? onCreateCreditCard : undefined}
+        onOtherCard={offersCards && !onClosedCard ? writeOtherCard : undefined}
+        onSelect={selectAccount}
+        otherCard={otherCard}
+        selected={selectedAccount}
       />
-      {accountPickerOpen ? (
-        <PickerPanel palette={themeColors}>
-          {visibleAccounts.map(account => (
-              <PickerOption
-                key={account.id}
-                active={account.id === newAccount}
-                label={account.name}
-                onPress={() => {
-                  setNewAccount(account.id);
-                  setNewCreditCardHint(account.name);
-                  setAccountPickerOpen(false);
-                }}
-                palette={themeColors}
-                subtitle={account.institutionName}
-              />
-            ))}
-          {!isIncome && !isTransfer && isCreditOperation(newOperationType) ? (
-            <>
-              <CreateCreditCardButton onPress={openCreditCardForm} palette={themeColors} />
-              <CreateInline
-                buttonLabel="Usar pendiente"
-                onChangeText={name => {
-                  // Another card: the chosen one no longer pays, also without «Usar pendiente».
-                  setNewAccount('');
-                  setNewCreditCardHint(name);
-                }}
-                onSubmit={() => {
-                  setNewAccount('');
-                  setAccountPickerOpen(false);
-                }}
-                palette={themeColors}
-                placeholder="Tarjeta no creada"
-                value={newCreditCardHint}
-              />
-            </>
-          ) : (
-            <CreateInline
-              buttonLabel={creatingAccount ? 'Creando...' : 'Crear banco'}
-              onChangeText={setCustomAccountName}
-              onSubmit={createAccount}
-              palette={themeColors}
-              placeholder="Nuevo banco o cuenta"
-              value={customAccountName}
-            />
-          )}
-        </PickerPanel>
+
+      {isCreditPayment ? (
+        <MovementInstallments
+          colorScheme={colorScheme}
+          count={creditInstallmentCount}
+          hasInterestFree={hasInterestFreeInstallments}
+          interestFreeCount={interestFreeInstallmentCount}
+          setCount={setCreditInstallmentCount}
+          setHasInterestFree={setHasInterestFreeInstallments}
+          setInterestFreeCount={setInterestFreeInstallmentCount}
+        />
       ) : null}
 
       {isTransfer ? (
@@ -615,35 +353,6 @@ export function AddTransactionModal({
         </>
       ) : null}
 
-      {false ? (
-        <GlassCard palette={themeColors}>
-          <View style={styles.rowHeader}>
-            <IconBubble label="$" palette={themeColors} />
-            <View style={styles.fieldContent}>
-              <Text style={[styles.fieldLabel, { color: themeColors.muted }]}>Tipo de Pago</Text>
-              <View style={[styles.paymentSwitch, { backgroundColor: 'rgba(255,255,255,0.05)' }]}>
-                {(['Débito', 'Crédito'] as const).map(option => (
-                  <Pressable
-                    key={option}
-                    onPress={() => setNewOperationType(option)}
-                    style={[
-                      styles.paymentOption,
-                      newOperationType === option && { backgroundColor: themeColors.primary },
-                    ]}>
-                    <Text style={[
-                      styles.paymentText,
-                      { color: newOperationType === option ? themeColors.background : themeColors.muted },
-                    ]}>
-                      {option}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          </View>
-        </GlassCard>
-      ) : null}
-
       <MovementTextField
         colorScheme={colorScheme}
         label="Fecha"
@@ -686,40 +395,6 @@ export function AddTransactionModal({
         </View>
       )}
     </BottomSheet>
-  );
-}
-
-function MovementTextField({
-  colorScheme,
-  label,
-  onChangeText,
-  placeholder,
-  value,
-}: {
-  colorScheme: ColorScheme;
-  label: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-  value: string;
-}) {
-  const theme = colors[colorScheme];
-  const [focused, setFocused] = useState(false);
-  return (
-    <View style={styles.textField}>
-      <Text accessible={false} importantForAccessibility="no" style={[typography.labelLarge, { color: theme.onSurfaceVariant }]}>
-        {label}
-      </Text>
-      <TextInput
-        accessibilityLabel={label}
-        onBlur={() => setFocused(false)}
-        onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        placeholder={placeholder}
-        placeholderTextColor={theme.onSurfaceVariant}
-        style={[styles.textInput, { borderColor: theme[focused ? 'primary' : 'outline'], color: theme.onSurface }]}
-        value={value}
-      />
-    </View>
   );
 }
 
@@ -826,53 +501,6 @@ function PickerOption({
   );
 }
 
-function CreateInline({
-  buttonLabel,
-  onChangeText,
-  onSubmit,
-  palette,
-  placeholder,
-  value,
-}: {
-  buttonLabel: string;
-  onChangeText: (value: string) => void;
-  onSubmit: () => void;
-  palette: ThemeColors;
-  placeholder: string;
-  value: string;
-}) {
-  return (
-    <View style={[styles.createInline, { borderColor: palette.border }]}>
-      <TextInput
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={palette.muted}
-        style={[styles.createInput, { color: palette.text }]}
-        value={value}
-      />
-      <Pressable onPress={onSubmit} style={[styles.createButton, { backgroundColor: palette.primary }]}>
-        <Text style={[styles.createButtonText, { color: palette.background }]}>{buttonLabel}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function CreateCreditCardButton({
-  onPress,
-  palette,
-}: {
-  onPress: () => void;
-  palette: ThemeColors;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.createCreditCardButton, { backgroundColor: palette.primary }]}>
-      <Text style={[styles.createButtonText, { color: palette.background }]}>Crear tarjeta</Text>
-    </Pressable>
-  );
-}
-
 function isCreditOperation(operationType: AddTransactionModalProps['newOperationType']): boolean {
   return operationType.toLowerCase().includes('cr');
 }
@@ -882,37 +510,6 @@ export function parseAmountInput(value: string): number {
 }
 
 const styles = StyleSheet.create({
-  createButton: {
-    alignItems: 'center',
-    borderRadius: 12,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  createButtonText: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  createInline: {
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-    paddingTop: 10,
-  },
-  createInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    minHeight: 42,
-    padding: 0,
-  },
-  createCreditCardButton: {
-    alignItems: 'center',
-    borderRadius: 14,
-    justifyContent: 'center',
-    marginTop: 6,
-    minHeight: 46,
-  },
   fieldContent: {
     flex: 1,
     minWidth: 0,
@@ -949,37 +546,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
   },
-  installmentChip: {
-    alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    flexGrow: 1,
-    minHeight: 44,
-    minWidth: 58,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  installmentChipText: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  installmentGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  interestFreeCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 12,
-    marginTop: 8,
-    padding: 12,
-  },
-  interestFreeHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-  },
   optionDot: {
     borderRadius: 8,
     height: 16,
@@ -996,22 +562,6 @@ const styles = StyleSheet.create({
   },
   optionTextBlock: {
     flex: 1,
-  },
-  paymentOption: {
-    alignItems: 'center',
-    borderRadius: 16,
-    flex: 1,
-    paddingVertical: 9,
-  },
-  paymentSwitch: {
-    borderRadius: 20,
-    flexDirection: 'row',
-    marginTop: 8,
-    padding: 4,
-  },
-  paymentText: {
-    fontSize: 14,
-    fontWeight: '900',
   },
   pickerArrow: {
     fontSize: 24,
@@ -1090,18 +640,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     padding: 16,
-  },
-  textField: {
-    gap: spacing.xs,
-  },
-  // No line height: on Android it would clip the enlarged text of a TextInput.
-  textInput: {
-    borderRadius: shape.medium,
-    borderWidth: 1,
-    fontFamily: typography.bodyLarge.fontFamily,
-    fontSize: typography.bodyLarge.fontSize,
-    minHeight: minTouchTarget,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
   },
 });
