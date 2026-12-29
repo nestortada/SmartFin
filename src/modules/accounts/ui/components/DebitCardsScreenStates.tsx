@@ -8,7 +8,8 @@ import type { DebitCardsPalette } from '../debitCardsPalette';
 type DebitCardsHeaderProps = {
   onOpenSettings: () => void;
   palette: DebitCardsPalette;
-  totalAvailable: number;
+  /** Undefined while the accounts load or if they cannot be read: 0 would be a false balance. */
+  totalAvailable?: number;
 };
 
 export function DebitCardsHeader({
@@ -21,10 +22,11 @@ export function DebitCardsHeader({
       <View>
         <Text style={[styles.eyebrow, { color: palette.muted }]}>Saldo total disponible</Text>
         <Text
+          accessibilityLabel={totalAvailable === undefined ? 'Saldo sin calcular' : undefined}
           adjustsFontSizeToFit
           numberOfLines={1}
           style={[styles.totalBalance, { color: palette.text }]}>
-          {formatCurrency(totalAvailable, 'COP')}
+          {totalAvailable === undefined ? '--' : formatCurrency(totalAvailable, 'COP')}
         </Text>
       </View>
       <Pressable
@@ -46,22 +48,12 @@ export function DebitCardsLoadingState({ palette }: { palette: DebitCardsPalette
   );
 }
 
-export function DebitCardsErrorState({
-  error,
-  palette,
-}: {
-  error: string;
-  palette: DebitCardsPalette;
-}) {
-  return <Text style={[styles.statusText, { color: palette.danger }]}>{error}</Text>;
-}
-
 export function DebitCardsEmptyState({ palette }: { palette: DebitCardsPalette }) {
   return (
     <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <Text style={[styles.emptyTitle, { color: palette.text }]}>No hay tarjetas debito</Text>
+      <Text style={[styles.emptyTitle, { color: palette.text }]}>No hay tarjetas débito</Text>
       <Text style={[styles.emptyText, { color: palette.muted }]}>
-        Crea una cuenta bancaria o de ahorro para verla aqui.
+        Crea una cuenta bancaria o de ahorro para verla aquí.
       </Text>
     </View>
   );

@@ -323,3 +323,13 @@ test('Back closes each filter modal of Movements', async () => {
     await act(async () => modal.unmount());
   }
 });
+
+test('«Agregar cuenta» of Home opens Débito with its form, and only that visit', async () => {
+  const props = (name: string) => view.root.find(node => (node.type as unknown) === name).props;
+  await act(async () => props('Dashboard').onAddAccount());
+  expect(props('DebitCards').startWithForm).toBe(true);
+  expect(await pressBack()).toBe(true);
+  await press('Tarjetas');
+  await act(async () => props('CreditCards').onOpenDebitCards());
+  expect(props('DebitCards').startWithForm).toBe(false);
+});

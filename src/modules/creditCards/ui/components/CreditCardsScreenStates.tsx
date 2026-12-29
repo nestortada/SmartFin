@@ -13,7 +13,7 @@ export function CreditCardsHeader({ palette }: { palette: CreditCardsPalette }) 
         </View>
         <View>
           <Text style={[styles.appName, { color: palette.primary }]}>SmartFin</Text>
-          <Text style={[styles.screenLabel, { color: palette.muted }]}>Tarjetas de credito</Text>
+          <Text style={[styles.screenLabel, { color: palette.muted }]}>Tarjetas de crédito</Text>
         </View>
       </View>
       <View style={[styles.headerIcon, { borderColor: palette.border }]}>
@@ -42,24 +42,6 @@ export function CreditCardsLoadingState({
   );
 }
 
-export function CreditCardsErrorState({
-  error,
-  palette,
-}: {
-  error?: string;
-  palette: CreditCardsPalette;
-}) {
-  if (!error) {
-    return null;
-  }
-
-  return (
-    <View style={[styles.statusCard, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
-      <Text style={[styles.statusText, { color: palette.danger }]}>{error}</Text>
-    </View>
-  );
-}
-
 export function CreditCardsEmptyState({
   loading,
   palette,
@@ -77,7 +59,7 @@ export function CreditCardsEmptyState({
     <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <Text style={[styles.emptyTitle, { color: palette.text }]}>No hay tarjetas activas</Text>
       <Text style={[styles.emptyBody, { color: palette.muted }]}>
-        Agrega una cuenta de tipo tarjeta de credito para ver cupo, cuotas y pagos.
+        Agrega una cuenta de tipo tarjeta de crédito para ver cupo, cuotas y pagos.
       </Text>
     </View>
   );
@@ -156,15 +138,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginTop: 1,
     textTransform: 'uppercase',
-  },
-  statusCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 14,
-  },
-  statusText: {
-    fontSize: 13,
-    fontWeight: '800',
-    lineHeight: 19,
   },
 });

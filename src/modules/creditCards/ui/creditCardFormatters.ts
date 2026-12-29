@@ -1,7 +1,7 @@
 import type { CreditCardFormInput, CreditCardSummary } from '../types';
 import { formatExactCopAmountInput, parseCopAmountText } from '../../../shared/utils/copAmountInput';
 import { validCopAmountCents } from '../../../shared/utils/copAmountValidation';
-import { parseCreditCardVisualMetadata } from '../useCases';
+import { isCardDay, parseCreditCardVisualMetadata, writtenLastDigits } from '../useCases';
 import {
   EMPTY_FORM_STATE,
   type CreditCardFormState,
@@ -27,28 +27,8 @@ export function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-export function getCardLastDigits(cardId: string): string {
-  if (cardId.includes('visa') || cardId.includes('nu')) {
-    return '4582';
-  }
-  if (cardId.includes('amex')) {
-    return '9012';
-  }
-
-  let sum = 0;
-  for (let i = 0; i < cardId.length; i++) {
-    sum += cardId.charCodeAt(i);
-  }
-
-  return String(1000 + (sum % 9000));
-}
-
-export function getDisplayLastDigits(card: CreditCardSummary): string {
-  return parseCreditCardVisualMetadata(card.account.description).lastFourDigits || getCardLastDigits(card.account.id);
-}
-
 export function getBillingDayText(day?: number): string {
-  return day ? `Dia ${day}` : '--';
+  return day ? `Día ${day}` : '--';
 }
 
 export function formatCreditLimitInput(value: string): string {
@@ -135,32 +115,28 @@ export function formStateFromCard(card?: CreditCardSummary): CreditCardFormState
     creditLimit: limitText,
     invalidStoredLimit: !limitText,
     invalidStoredManagementFee: feeText === undefined,
-    lastFourDigits: metadata.lastFourDigits ?? getCardLastDigits(card.account.id),
+    lastFourDigits: writtenLastDigits(card.account) ?? '',
     managementFee: feeText ?? '',
     name: card.account.name,
     paymentDay: formatDay(metadata.paymentDay),
   };
 }
 
-export function parseOptionalDay(value: string): number | undefined {
-  if (!value.trim()) {
-    return undefined;
-  }
-
-  const day = Number(value);
-  if (!Number.isFinite(day)) {
-    return undefined;
-  }
-
-  return Math.min(Math.max(Math.trunc(day), 1), 31);
+/** Check it before `toFormInput`: the days are saved as typed, never moved to the nearest valid one. */
+export function hasInvalidCardDay({ closingDay, paymentDay }: CreditCardFormState): boolean {
+  return [closingDay, paymentDay].some(day => day.trim() !== '' && !isCardDay(Number(day)));
 }
 
-export function toFormInput(form: CreditCardFormState, accountId?: string): CreditCardFormInput {
+function parseOptionalDay(value: string): number | undefined {
+  return value.trim() ? Number(value) : undefined;
+}
+
+/** `shownRate`: the text of the stored rate. It has two decimals, so an untouched field keeps the stored rate instead. */
+export function toFormInput(form: CreditCardFormState, accountId?: string, shownRate?: string): CreditCardFormInput {
+  const rate = form.annualEffectiveInterestRate.trim();
   return {
     accountId,
-    annualEffectiveInterestRate: form.annualEffectiveInterestRate.trim()
-      ? parsePercentageInput(form.annualEffectiveInterestRate)
-      : null,
+    annualEffectiveInterestRate: !rate ? null : rate === shownRate ? undefined : parsePercentageInput(rate),
     bankName: form.bankName.trim() || undefined,
     closingDay: parseOptionalDay(form.closingDay),
     // F1: the text is converted without dropping characters; anything that is not an amount becomes NaN, which the

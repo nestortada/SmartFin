@@ -2,9 +2,27 @@ import React from 'react';
 import { Text, View } from 'react-native';
 
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
-import type { DebitCardMovement, DebitCardSummary } from '../../useCases';
+import { transactionDateKey } from '../../../../shared/utils/transactionDate';
+import { formatShortDate } from '../../../creditCards/ui/creditCardFormatters';
+import { countMonthlyMovements, type DebitCardMovement, type DebitCardSummary } from '../../useCases';
 import { debitCardsStyles as styles } from '../debitCardsStyles';
 import type { DebitCardsPalette } from '../debitCardsPalette';
+
+const KIND_LABELS: Record<DebitCardMovement['kind'], string> = {
+  income: 'Ingreso',
+  other: 'Otro movimiento',
+  payment: 'Pago',
+  reimbursement: 'Reembolso',
+  thirdPartyReturn: 'Devolución',
+  topUp: 'Transferencia recibida',
+  transferOut: 'Transferencia enviada',
+};
+
+/** With the year: the list is not only of this month. */
+function formatMovementDate({ transaction }: DebitCardMovement): string {
+  const date = transactionDateKey(transaction);
+  return `${formatShortDate(date).toLowerCase()} ${date.slice(0, 4)}`;
+}
 
 export function RecurringIncomeCard({
   card,
@@ -15,11 +33,11 @@ export function RecurringIncomeCard({
 }) {
   const recurringIncome = card.recurringIncome;
   const frequencyLabel = recurringIncome?.frequency === 'biweekly'
-    ? 'Cada 15 dias'
+    ? 'Cada 15 días'
     : recurringIncome?.frequency === 'monthly'
       ? 'Cada mes'
       : recurringIncome?.frequency === 'specificDay'
-        ? `Dia ${recurringIncome.dayOfMonth ?? 1}`
+        ? `Día ${recurringIncome.dayOfMonth ?? 1}`
         : 'Sin ingreso programado';
   const incomeTypeLabel = recurringIncome?.incomeType === 'allowance'
     ? 'Mesada'
@@ -58,7 +76,7 @@ export function MonthlyAnalysis({
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.text }]}>Analisis mensual</Text>
+      <Text style={[styles.sectionTitle, { color: palette.text }]}>Análisis mensual</Text>
       <View style={[styles.metricWide, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View>
           <Text style={[styles.metricLabel, { color: palette.muted }]}>Flujo de caja</Text>
@@ -82,10 +100,11 @@ export function MonthlyAnalysis({
         </View>
       </View>
       <View style={styles.metricsGrid}>
-        <MetricCard label="Ingresos" palette={palette} value={income + topUps} tone="positive" />
+        <MetricCard label="Ingresos" palette={palette} value={income} tone="positive" />
+        <MetricCard label="Recibido de tus cuentas" palette={palette} value={topUps} tone="positive" />
         <MetricCard label="Pagos" palette={palette} value={payments} tone="primary" />
         <MetricCard label="Transferido" palette={palette} value={transfersOut} tone="secondary" />
-        <MetricCard label="Movimientos" palette={palette} value={card.movements.length} tone="primary" compact />
+        <MetricCard label="Movimientos" palette={palette} value={countMonthlyMovements(card.movements)} tone="primary" compact />
       </View>
     </View>
   );
@@ -176,7 +195,7 @@ export function MovementList({
         />
       ))}
       {card.movements.length === 0 ? (
-        <Text style={[styles.statusText, { color: palette.muted }]}>Aun no hay movimientos para esta tarjeta.</Text>
+        <Text style={[styles.statusText, { color: palette.muted }]}>Aún no hay movimientos para esta tarjeta.</Text>
       ) : null}
     </View>
   );
@@ -203,7 +222,7 @@ function MovementRow({
           {movement.transaction.merchantName || movement.transaction.description}
         </Text>
         <Text style={[styles.movementSubtitle, { color: palette.muted }]}>
-          {movement.kind} - {movement.transaction.civilDate ?? movement.transaction.date.slice(0, 10)}
+          {KIND_LABELS[movement.kind]} · {formatMovementDate(movement)}
         </Text>
       </View>
       <Text style={[styles.movementAmount, { color: isPositive ? palette.tertiary : palette.primary }]}>

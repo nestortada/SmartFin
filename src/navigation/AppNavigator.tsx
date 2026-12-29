@@ -114,6 +114,8 @@ export function AppNavigator() {
   const [subscriptionPaymentReturn, setSubscriptionPaymentReturn] = useState<SubscriptionCharge>();
   /** Card that Home asks to pay; Tarjetas opens with it selected. */
   const [cardToPay, setCardToPay] = useState<string>();
+  /** Home asked for a new account; Débito opens with its form. */
+  const [addingAccount, setAddingAccount] = useState(false);
   /**
    * Incrementing this key forces useHomeOverview to re-fetch from SQLite.
    * We bump it after any operation that mutates financial data:
@@ -509,6 +511,7 @@ export function AppNavigator() {
 
   // Only the visit that Home started opens with its card.
   useEffect(() => { if (route !== 'creditCards') setCardToPay(undefined); }, [route]);
+  useEffect(() => { if (route !== 'debitCards') setAddingAccount(false); }, [route]);
 
   const activeTab: BottomNavigationTab = route === 'dashboard' ? 'home'
     : route === 'transactions' ? 'transactions'
@@ -609,6 +612,7 @@ export function AppNavigator() {
           <CreditCardsScreen
             activeTheme={settings.theme}
             database={database}
+            databaseFailed={databaseFailed}
             initialCardId={cardToPay}
             refreshKey={dashboardRefreshKey}
             onOpenDebitCards={() => leave(() => open('debitCards'))}
@@ -619,7 +623,9 @@ export function AppNavigator() {
           <DebitCardsScreen
             activeTheme={settings.theme}
             database={database}
+            databaseFailed={databaseFailed}
             refreshKey={dashboardRefreshKey}
+            startWithForm={addingAccount}
             onOpenCreditCards={() => leave(() => open('creditCards'))}
             onOpenSettings={() => open('settings')}
             onOpenTransactionsDraft={draft => {
@@ -635,7 +641,7 @@ export function AppNavigator() {
             database={database}
             databaseFailed={databaseFailed}
             refreshKey={dashboardRefreshKey}
-            onAddAccount={() => open('debitCards')}
+            onAddAccount={() => { setAddingAccount(true); open('debitCards'); }}
             onOpenAiAssistant={() => open('aiAssistant')}
             onOpenCards={cardId => { setCardToPay(cardId); open('creditCards'); }}
           />

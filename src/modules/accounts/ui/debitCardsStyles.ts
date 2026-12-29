@@ -55,11 +55,6 @@ export const debitCardsStyles = StyleSheet.create({
     maxWidth: 170,
     textTransform: 'uppercase',
   },
-  cardNumber: {
-    fontSize: 17,
-    fontWeight: '900',
-    letterSpacing: 4,
-  },
   cardRail: {
     gap: CARD_GAP,
     paddingRight: 20,
@@ -198,7 +193,8 @@ export const debitCardsStyles = StyleSheet.create({
   metricCard: {
     borderRadius: 20,
     borderWidth: 1,
-    flex: 1,
+    flexBasis: 130,
+    flexGrow: 1,
     minHeight: 92,
     padding: 14,
   },

@@ -105,7 +105,7 @@ export function CreditCardDatesCard({
       </View>
       <View style={[styles.glassCard, styles.datesCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={styles.dateBlock}>
-          <Text style={[styles.metaLabel, { color: palette.muted }]}>Proximo Corte</Text>
+          <Text style={[styles.metaLabel, { color: palette.muted }]}>Próximo Corte</Text>
           <Text style={[styles.dateValue, { color: palette.text }]}>
             {metadata.closingDay ? getBillingDayText(metadata.closingDay) : formatShortDate(closingDate)}
           </Text>
@@ -129,7 +129,6 @@ export function MinimumPaymentCard({
   palette: CreditCardsPalette;
 }) {
   const simulation = card.minimumPaymentSimulation;
-  const monthsText = simulation?.monthsToPayOff ?? 36;
   const { statement } = card;
   const isDerived = statement !== undefined && statement !== 'unavailable';
 
@@ -140,7 +139,7 @@ export function MinimumPaymentCard({
           <Text style={[styles.warningIcon, { color: palette.danger }]}>!</Text>
         </View>
         <View style={styles.simulationTextContainer}>
-          <Text style={[styles.simulationTitle, { color: palette.danger }]}>Simulacion de Pago</Text>
+          <Text style={[styles.simulationTitle, { color: palette.danger }]}>Simulación de Pago</Text>
           {isDerived && statement.overdue ? (
             <Text style={[styles.simulationBody, { color: palette.muted }]}>
               Tienes pagos vencidos. SmartFin no calcula la mora: consulta el valor con tu banco.
@@ -153,9 +152,13 @@ export function MinimumPaymentCard({
             <Text style={[styles.simulationBody, { color: palette.muted }]}>
               No hay un extracto por pagar con fecha para simular.
             </Text>
+          ) : simulation && !simulation.amortizable ? (
+            <Text style={[styles.simulationBody, { color: palette.muted }]}>
+              El <Text style={styles.boldText}>mínimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text> es muy poco. Con ese pago la deuda no baja.
+            </Text>
           ) : simulation ? (
             <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              Si pagas solo el <Text style={styles.boldText}>minimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text>, el tiempo de deuda aumentara a <Text style={styles.boldText}>{monthsText} meses</Text> y pagaras <Text style={[styles.boldText, { color: palette.danger }]}>{formatWholeCurrency(simulation.additionalInterest, card.account.currency)} adicionales</Text> en intereses.
+              Si pagas solo el <Text style={styles.boldText}>mínimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text>, el tiempo de deuda aumentará a <Text style={styles.boldText}>{simulation.monthsToPayOff} meses</Text> y pagarás <Text style={[styles.boldText, { color: palette.danger }]}>{formatWholeCurrency(simulation.additionalInterest, card.account.currency)} adicionales</Text> en intereses.
             </Text>
           ) : (
             <Text style={[styles.simulationBody, { color: palette.muted }]}>

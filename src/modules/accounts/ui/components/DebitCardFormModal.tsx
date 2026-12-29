@@ -47,7 +47,7 @@ export function DebitCardFormModal({
         <View style={[styles.formSheet, { backgroundColor: palette.background, borderColor: palette.border }]}>
           <View style={styles.formHeader}>
             <Text style={[styles.formTitle, { color: palette.text }]}>
-              {input.accountId ? 'Modificar tarjeta debito' : 'Agregar tarjeta debito'}
+              {input.accountId ? 'Modificar tarjeta débito' : 'Agregar tarjeta debito'}
             </Text>
             <Pressable accessibilityLabel="Cerrar" accessibilityRole="button" onPress={onClose}>
               <Text style={[styles.formClose, { color: palette.muted }]}>x</Text>
@@ -58,7 +58,7 @@ export function DebitCardFormModal({
               label="Nombre"
               onChangeText={name => onChange({ ...input, name })}
               palette={palette}
-              placeholder="Ej: Debito principal"
+              placeholder="Ej: Débito principal"
               value={input.name}
             />
             <FormField
@@ -96,9 +96,9 @@ export function DebitCardFormModal({
             <SegmentedOptions
               options={[
                 { label: 'No', value: 'none' },
-                { label: '15 dias', value: 'biweekly' },
+                { label: '15 días', value: 'biweekly' },
                 { label: 'Mensual', value: 'monthly' },
-                { label: 'Dia fijo', value: 'specificDay' },
+                { label: 'Día fijo', value: 'specificDay' },
               ]}
               onSelect={value => onChange({ ...input, incomeFrequency: value as DebitCardIncomeFrequency })}
               palette={palette}
@@ -133,7 +133,7 @@ export function DebitCardFormModal({
                 {input.incomeFrequency === 'specificDay' ? (
                   <FormField
                     keyboardType="number-pad"
-                    label="Dia del mes"
+                    label="Día del mes"
                     onChangeText={value => onChange({ ...input, incomeDayOfMonth: clampDay(Number(value) || 1) })}
                     palette={palette}
                     placeholder="1"

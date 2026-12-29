@@ -336,6 +336,22 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
   - Con letra 2,0 y densidad 540, el importe de la fila se parte (`-$ 14.356.789,` / `50`) y el título «Movimientos» también. En el detalle el importe sale entero.
   - Un gasto que pasaba de Crédito a Débito quedaba en la primera cuenta débito activa. Resuelto en D-U18.
 
+**4.6D, decisiones del propietario (2026-12-29).** Cinco PRs: defectos, pantalla de crédito, hoja de pago, formulario de crédito y débito.
+1. Los últimos dígitos que la app inventaba no se muestran y se limpian al guardar la tarjeta.
+2. Editar una tarjeta conserva la tasa guardada si no se toca su campo.
+3. Los días de corte y de pago fuera de 1 a 31 se rechazan.
+4. En Débito, «Ingresos» suma solo ingresos, «Recibido de tus cuentas» va aparte y «Movimientos» cuenta los del mes.
+5. Si la deuda no baja con el mínimo, la simulación lo dice, sin meses ni intereses.
+6. Crédito tiene un botón «Editar»; el segundo toque en la tarjeta sigue como atajo.
+7. Cerrar avisa, sin bloquear, de las compras por clasificar parecidas y del saldo que deja de contar.
+
+**4.6D, PR 1, defectos de Tarjetas (2026-12-29).** Sin rediseño. Ningún saldo, deuda ni extracto cambia; el único dato financiero que se guarda distinto es la tasa, que ya no se reescribe (decisión 2).
+- **Los días** se validan también en el formulario que abre Movimientos y en el asistente de IA (propietario, 2026-12-29), que vuelve a preguntar y nunca guarda uno inválido. El asistente tampoco conserva los dígitos inventados.
+- **Estados:** las dos pantallas distinguen cargando, error con «Reintentar» y base que no abre. Débito ya no muestra un saldo de $ 0 mientras carga.
+- **Accesibilidad:** el carrusel de crédito dice nombre, banco, últimos dígitos, posición y si está elegida. «Agregar cuenta» de Inicio abre el formulario.
+- **Límites:** unos dígitos reales que coincidan con los inventados también se ocultan. `getDebitCardsOverview` conserva `maskedNumber`, que ya no se muestra, porque la evidencia congelada de la fase 5E.5 compara esa forma.
+- **Pruebas:** nueva, `cardsDefectsPhase46D`, con las pantallas reales sobre SQLite real en Node. En `creditCardRate`, `creditCardStatementCard`, `moneyCents` y `creditCardSettlementPhase6B3` cambian tildes y la tasa pasa a exigirse exacta, con autorización del propietario. Sin comprobar en un dispositivo.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -362,7 +378,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - La regla automática no iguala las mayúsculas acentuadas: «Éxito» y «éxito» cuentan como comercios distintos (`COLLATE NOCASE` solo cubre ASCII).
 - **(4.2B, hecho)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`. **Decisión (propietario, 2026-12-23):** vacío cuenta como débito, salvo que la cuenta sea una tarjeta; no se reescribe ningún dato. Pasan de verse «Crédito» a «Débito» los movimientos en cuentas bancarias guardados antes de existir `paymentMethod` (17 a 20 de mayo de 2026) y los ingresos guardados con «Crédito» elegido. Su dinero ya se movió como débito.
 - **Hallazgos de la 4.2A2, sin corregir:**
-  - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
+  - ~~Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005).~~ Resuelto en el PR 1 de la 4.6D. Una tasa muy pequeña se ve como «0,00».
   - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
   - ~~En «Tipo de Pago» rápido, la opción elegida no se distingue a la vista.~~ Resuelto en el PR 4 de la 4.6C. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
   - Riesgos por comprobar (`design-reviewer`): la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima. Resueltos en el PR 4 de la 4.6C: el anillo del color elegido y «Guardar cuotas» fuera de la vista con 36 cuotas.
@@ -400,7 +416,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - Una instalación cuya siembra de categorías base se cortó a mitad con una versión anterior sigue incompleta: al abrir solo se añade «Otros» si falta. No se repara, porque no se distingue de una en la que la persona borró categorías.
 - **Próximo pago de Inicio (4.6A, previo):** corregido en el PR de B4 (2026-12-27): Inicio usa el extracto derivado ([DISENO_EXTRACTOS.md](DISENO_EXTRACTOS.md) §2.5). Antes: un pago hecho después del corte no actualiza el extracto anterior, que sigue «pendiente» con su importe completo (reproducido con SQLite real, 2026-12-26). Por eso Inicio muestra la fecha límite del extracto y no su importe: la fecha puede seguir saliendo después de pagar mientras quede deuda. Además, si la cuota del ciclo ya se pagó, no hay fecha hasta que se registre algo en el ciclo siguiente. Un extracto vencido tampoco se señala: pasada la fecha, Inicio muestra «Ver tarjetas» o, si el ciclo siguiente ya tiene cargos, la fecha de ese ciclo, como si no hubiera nada atrasado (esto último, por lectura). Y un ciclo guardado sin cargos puede tapar hasta su fecha límite el extracto siguiente, que sí los tiene: Inicio no da fecha (por lectura, sin reproducir).
 - **Cierre de tarjeta (B3), pendientes en este orden** (propietario, 2026-12-27):
-  1. **Compras en «Tarjeta por clasificar».** Avisar al cerrar una tarjeta si alguna puede ser suya: no cuentan en su deuda. Clasificar una compra en una tarjeta ya cerrada se rechaza sin escribir nada y la compra sigue por clasificar; una compra nueva para esa tarjeta también queda ahí. Crear otra tarjeta con el mismo nombre escrito sí la recoge si es la única activa con él; las parecidas piden confirmación (D-U17; SQLite real en Node, 2026-12-27).
+  1. **Compras en «Tarjeta por clasificar».** El aviso al cerrar se añadió en el PR 1 de la 4.6D. Avisar al cerrar una tarjeta si alguna puede ser suya: no cuentan en su deuda. Clasificar una compra en una tarjeta ya cerrada se rechaza sin escribir nada y la compra sigue por clasificar; una compra nueva para esa tarjeta también queda ahí. Crear otra tarjeta con el mismo nombre escrito sí la recoge si es la única activa con él; las parecidas piden confirmación (D-U17; SQLite real en Node, 2026-12-27).
   2. **Pagar una tarjeta con otra.** `saveManualTransaction` lo acepta y resta deuda a las dos; debería rechazarlo. Ni «Pagar tarjeta», ni el formulario de Movimientos ni el asistente llegan ahí.
   3. **Saldo a favor.** Avisar antes de cerrar: el banco podría deber ese dinero y la tarjeta deja de verse.
   4. **Error genérico en Movimientos** (previo). Si un gasto compartido rechaza el importe, la pantalla solo dice «Error guardando la transacción.», no que se cambia desde gastos compartidos.
@@ -422,7 +438,8 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   7. **Cuenta cerrada.** Eliminar la transferencia, o cambiarle la cuenta, mueve el saldo de la cerrada, como ya pasa con un gasto. El detalle y la confirmación dicen cuál está cerrada; no se bloquea.
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **Barra de estado en las demás pantallas (previo):** Inicio fija la suya mientras está en pantalla, como Suscripciones. Las otras siguen con la de `App.tsx`, que usa el tema del sistema y no el de la app: en oscuro, los iconos casi no se ven. Falta en cada pantalla que se migre (4.6B a 4.6E), junto con sacar el margen superior fuera del desplazamiento.
-- **Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.
+- ~~**Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.~~ Resuelto en el PR 1 de la 4.6D.
+- ~~**Tarjetas por el asistente de IA:** un día fuera de 1 a 31 se guardaba ajustado y editar conservaba los últimos dígitos inventados.~~ Resuelto en el PR 1 de la 4.6D. Queda (previo): el asistente no puede borrar un día guardado; «No aplica» conserva el anterior.
 - **Arneses Android antiguos (4.6A):** `scripts/phase6*/androidHarness.js` y `scripts/androidDashboardPhase2/prepare.js` leen componentes de Inicio que ya no existen; para repetir esas campañas hay que usar su revisión. Desde B3 ocurre lo mismo con `scripts/androidPost3BPerformance/prepare.js`, que busca una línea del cierre anterior.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
@@ -582,5 +599,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
-| 4.6D y 4.6E Pantallas | Pendiente | | |
+| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 en `fase-4-6d1-defectos` | PR 1, defectos: sin comprobar en un dispositivo |
+| 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |
