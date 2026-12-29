@@ -6,7 +6,6 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { creditCardFixture, CYCLE_DATES, installFixedClock } from './reproductions/creditCardFixture';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
 import { InstallmentsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 
 installFixedClock();
 
@@ -20,7 +19,7 @@ async function sectionTexts(payments: Array<[number, number]>, viewedCycle: numb
     }
     const overview = await getCreditCardsOverview(f.creditCardRepository, f.transactionRepository, CYCLE_DATES[viewedCycle]!);
     let view!: ReactTestRenderer;
-    await act(async () => { view = create(<InstallmentsSection card={overview.cards[0]!} palette={creditCardsPalettes.dark} />); });
+    await act(async () => { view = create(<InstallmentsSection card={overview.cards[0]!} colorScheme="dark" />); });
     const texts = view.root.findAll(node => typeof node.type === 'string' && String(node.type) === 'Text')
       .map(node => [node.props.children].flat().join(''));
     await act(async () => view.unmount());

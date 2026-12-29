@@ -345,12 +345,23 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 6. Crédito tiene un botón «Editar»; el segundo toque en la tarjeta sigue como atajo.
 7. Cerrar avisa, sin bloquear, de las compras por clasificar parecidas y del saldo que deja de contar.
 
-**4.6D, PR 1, defectos de Tarjetas (2026-12-29).** Sin rediseño. Ningún saldo, deuda ni extracto cambia; el único dato financiero que se guarda distinto es la tasa, que ya no se reescribe (decisión 2).
+**4.6D, PR 1, defectos de Tarjetas (2026-12-29; PR #60, `d77eeed0`).** Sin rediseño. Ningún saldo, deuda ni extracto cambia; el único dato financiero que se guarda distinto es la tasa, que ya no se reescribe (decisión 2).
 - **Los días** se validan también en el formulario que abre Movimientos y en el asistente de IA (propietario, 2026-12-29), que vuelve a preguntar y nunca guarda uno inválido. El asistente tampoco conserva los dígitos inventados.
 - **Estados:** las dos pantallas distinguen cargando, error con «Reintentar» y base que no abre. Débito ya no muestra un saldo de $ 0 mientras carga.
 - **Accesibilidad:** el carrusel de crédito dice nombre, banco, últimos dígitos, posición y si está elegida. «Agregar cuenta» de Inicio abre el formulario.
 - **Límites:** unos dígitos reales que coincidan con los inventados también se ocultan. `getDebitCardsOverview` conserva `maskedNumber`, que ya no se muestra, porque la evidencia congelada de la fase 5E.5 compara esa forma.
 - **Pruebas:** nueva, `cardsDefectsPhase46D`, con las pantallas reales sobre SQLite real en Node. En `creditCardRate`, `creditCardStatementCard`, `moneyCents` y `creditCardSettlementPhase6B3` cambian tildes y la tasa pasa a exigirse exacta, con autorización del propietario. Sin comprobar en un dispositivo.
+
+**4.6D, PR 2, pantalla de crédito (2026-12-29).** Ninguna regla, consulta ni importe cambia.
+- **Pantalla:** título «Tarjetas», margen superior fuera del desplazamiento y barra de estado según el tema, como en Inicio. El «!» de la cabecera, que no hacía nada, desaparece.
+- **Carrusel:** la tarjeta elegida se distingue por el color y una marca. El nombre ya no se corta y la altura crece con la letra.
+- **Cupo:** una sola barra, con «N% del cupo usado» en texto. Se retira el anillo, que solo se pintaba por cuartos.
+- **Pago:** «Pagar {tarjeta}» es la acción principal, junto al saldo pendiente. Sin deuda queda bloqueada.
+- **Listas:** las iniciales del comercio («HG», «TX») se retiran: se adivinaban por el nombre y fallaban («farmacia» salía como estudio).
+- **Vacío:** ofrece «Agregar tarjeta de crédito».
+- **Sin migrar:** la hoja de pago y el formulario conservan su paleta hasta los PR 3 y 4; el «+» flotante sigue hasta el PR 5.
+- **El «!» de la simulación** sigue siendo un carácter: `creditCardStatementCard` lo fija y solo está autorizado cambiarle el tema.
+- **Pruebas:** nueva, `creditCardsScreenStage46d`. Cambian las autorizadas: cómo se pasa el tema, el texto del botón, «Saldo pendiente» y las iniciales, cuyo contraste se mide ahora en los textos de la fila. Sin comprobar en un dispositivo.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -599,6 +610,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
-| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 en `fase-4-6d1-defectos` | PR 1, defectos: sin comprobar en un dispositivo |
+| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 fusionado (PR #60, `d77eeed0`); PR 2 en `fase-4-6d2-pantalla-credito` | PR 1, defectos, y PR 2, pantalla de crédito: sin comprobar en un dispositivo |
 | 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

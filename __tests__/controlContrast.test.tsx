@@ -195,7 +195,7 @@ describe.each(THEMES)('%s theme', theme => {
     date="2026-10-11" fullDebtSelected={false} onAmountChange={noop} onClose={noop} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop} palette={card}
     saving={false} selectedAccountId="bank" visible />;
   test('card payment', () => {
-    expect(check(<CreditCardPaymentAction card={summary} onPress={noop} palette={card} saving={false} />, card.background, ['Pago de tarjeta de credito'])).toEqual([]);
+    expect(check(<CreditCardPaymentAction card={summary} colorScheme={theme} onPress={noop} saving={false} />, themeColors[theme].surface, ['Pagar card'])).toEqual([]);
     expect(check(payment, card.background, ['Registrar pago', 'bank', 'target'])).toEqual([]);
   });
   test('card payment: chosen and other options are both visible', () => {

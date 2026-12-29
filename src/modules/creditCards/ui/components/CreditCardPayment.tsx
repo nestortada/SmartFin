@@ -9,7 +9,8 @@ import {
   View,
 } from 'react-native';
 
-import { minTouchTarget } from '../../../../shared/theme';
+import { Button, Card, MoneyText } from '../../../../shared/components';
+import { minTouchTarget, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { Account } from '../../../accounts';
 import type { CreditCardSummary } from '../../types';
@@ -17,41 +18,29 @@ import type { CreditCardsPalette } from '../creditCardUiTypes';
 
 export function CreditCardPaymentAction({
   card,
+  colorScheme,
   onPress,
-  palette,
   saving,
 }: {
   card: CreditCardSummary;
-  onPress: () => void;
-  palette: CreditCardsPalette;
+  colorScheme: ColorScheme;
+  onPress: () => void | Promise<void>;
   saving: boolean;
 }) {
-  const disabled = saving || card.usedCredit <= 0;
+  const hasDebt = card.usedCredit > 0;
+  const tone = hasDebt ? 'debt' : 'neutral';
 
   return (
-    <View style={[styles.paymentActionCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View>
-        <Text style={[styles.overline, { color: palette.muted }]}>Pago de tarjeta</Text>
-        <Text style={[styles.paymentActionBody, { color: palette.text }]}>
-          Saldo pendiente: {formatCurrency(card.usedCredit, card.account.currency)}
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        disabled={disabled}
-        onPress={onPress}
-        style={[
-          styles.paymentActionButton,
-          {
-            backgroundColor: disabled ? palette.cardStrong : palette.primary,
-            opacity: disabled ? 0.62 : 1,
-          },
-        ]}>
-        <Text style={[styles.paymentActionButtonText, { color: disabled ? palette.muted : palette.inverseText }]}>
-          Pago de tarjeta de credito
-        </Text>
-      </Pressable>
-    </View>
+    <Card colorScheme={colorScheme} tone={tone}>
+      <MoneyText
+        colorScheme={colorScheme}
+        kind="debt"
+        label="Saldo pendiente"
+        money={{ amount: card.usedCredit, currency: card.account.currency }}
+        tone={tone}
+      />
+      <Button busy={saving} colorScheme={colorScheme} disabled={!hasDebt} label={`Pagar ${card.account.name}`} onPress={onPress} />
+    </Card>
   );
 }
 
@@ -302,32 +291,6 @@ const styles = StyleSheet.create({
   },
   paymentAccountsBlock: {
     gap: 10,
-  },
-  paymentActionBody: {
-    fontSize: 15,
-    fontWeight: '800',
-    lineHeight: 21,
-    marginTop: 4,
-  },
-  paymentActionButton: {
-    alignItems: 'center',
-    borderRadius: 16,
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  paymentActionButtonText: {
-    fontSize: 14,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  // Stacked: next to the button, the text was left without width with a large font.
-  paymentActionCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    gap: 14,
-    padding: 16,
   },
   paymentInput: {
     flex: 1,

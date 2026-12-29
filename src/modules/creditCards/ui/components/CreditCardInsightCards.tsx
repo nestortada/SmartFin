@@ -1,238 +1,155 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Card, MoneyText, spokenMoney } from '../../../../shared/components';
+import { colors, shape, spacing, tabularFigures, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency, formatWholeCurrency } from '../../../../shared/utils/formatCurrency';
 import { transactionDateKey } from '../../../../shared/utils/transactionDate';
-import type {
-  CreditCardInstallmentSummary,
-  CreditCardSummary,
-} from '../../types';
+import type { CreditCardInstallmentSummary, CreditCardSummary } from '../../types';
 import { parseCreditCardVisualMetadata } from '../../useCases';
-import {
-  formatPercent,
-  formatShortDate,
-  getBillingDayText,
-} from '../creditCardFormatters';
-import type { CreditCardsPalette } from '../creditCardUiTypes';
+import { formatPercent, formatShortDate, getBillingDayText } from '../creditCardFormatters';
 import { CardRowsSection } from './CardRowsSection';
 
-export function CreditCardLimitCard({
-  card,
-  palette,
-}: {
-  card: CreditCardSummary;
-  palette: CreditCardsPalette;
-}) {
+type CardSectionProps = { card: CreditCardSummary; colorScheme: ColorScheme };
+
+/** Decorative: the text next to it says the same. */
+function ProgressBar({ colorScheme, ratio }: { colorScheme: ColorScheme; ratio: number }) {
+  const theme = colors[colorScheme];
   return (
-    <View style={[styles.glassCard, styles.limitCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View style={styles.limitIconBackground}>
-        <View style={[styles.limitWatermark, { borderColor: palette.muted }]} />
-      </View>
-      <Text style={[styles.overline, { color: palette.muted }]}>Cupo disponible</Text>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[styles.limitValue, { color: palette.text }]}>
-        {formatCurrency(card.availableCredit, card.account.currency)}
-      </Text>
-      <View style={styles.limitMetaRow}>
-        <View>
-          <Text style={[styles.metaLabel, { color: palette.muted }]}>Cupo Total</Text>
-          <Text style={[styles.metaValue, { color: palette.text }]}>
-            {formatCurrency(card.totalLimit, card.account.currency)}
-          </Text>
-        </View>
-        <View style={styles.metaRight}>
-          <Text style={[styles.metaLabel, { color: palette.muted }]}>Utilizado</Text>
-          <Text style={[styles.metaValue, { color: palette.primary }]}>
-            {formatPercent(card.utilizationRatio)}
-          </Text>
-        </View>
-      </View>
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            {
-              backgroundColor: palette.primary,
-              width: `${Math.round(card.utilizationRatio * 100)}%`,
-            },
-          ]}
-        />
-      </View>
+    <View style={[styles.track, { backgroundColor: theme.surfaceContainerHigh }]}>
+      <View style={[styles.fill, { backgroundColor: theme.primary, width: `${Math.round(ratio * 100)}%` }]} />
     </View>
   );
 }
 
-export function CreditCardDatesCard({
-  card,
-  palette,
-}: {
-  card: CreditCardSummary;
-  palette: CreditCardsPalette;
-}) {
+export function CreditCardLimitCard({ card, colorScheme }: CardSectionProps) {
+  const theme = colors[colorScheme];
+  const { currency } = card.account;
+  return (
+    <Card colorScheme={colorScheme}>
+      <View>
+        <Text importantForAccessibility="no" style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>Cupo disponible</Text>
+        <MoneyText
+          colorScheme={colorScheme}
+          label="Cupo disponible"
+          labelHidden
+          money={{ amount: card.availableCredit, currency }}
+          variant="headlineMedium"
+        />
+      </View>
+      <ProgressBar colorScheme={colorScheme} ratio={card.utilizationRatio} />
+      <Text style={[typography.bodyMedium, { color: theme.onSurface }]}>
+        {formatPercent(card.utilizationRatio)} del cupo usado
+      </Text>
+      <MoneyText colorScheme={colorScheme} label="Cupo total" money={{ amount: card.totalLimit, currency }} variant="titleMedium" />
+    </Card>
+  );
+}
+
+export function CreditCardDatesCard({ card, colorScheme }: CardSectionProps) {
+  const theme = colors[colorScheme];
   const metadata = parseCreditCardVisualMetadata(card.account.description);
   // Without a payment day, the date of the statement card; without a closing day there is no date to show.
   const { statement } = card;
   const isDerived = statement !== undefined && statement !== 'unavailable';
   const closingDate = isDerived ? undefined : card.currentStatement?.statementEndDate;
   const dueDate = isDerived ? statement.nextPayment?.dueDate : card.currentStatement?.paymentDueDate;
-  const pct = card.utilizationRatio;
-  const borderTopColor = pct > 0 ? palette.primary : 'rgba(255,255,255,0.1)';
-  const borderRightColor = pct > 0.25 ? palette.primary : 'rgba(255,255,255,0.1)';
-  const borderBottomColor = pct > 0.5 ? palette.primary : 'rgba(255,255,255,0.1)';
-  const borderLeftColor = pct > 0.75 ? palette.primary : 'rgba(255,255,255,0.1)';
+  const row = (label: string, value: string) => (
+    <View accessibilityLabel={`${label}, ${value === '--' ? 'sin fecha' : value}`} accessible style={styles.dateRow}>
+      <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>{label}</Text>
+      <Text style={[typography.titleMedium, { color: theme.onSurface }]}>{value}</Text>
+    </View>
+  );
 
   return (
-    <View style={styles.twoColumnGrid}>
-      <View style={[styles.glassCard, styles.usageCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <View
-          style={[
-            styles.circleProgressRing,
-            {
-              borderColor: 'rgba(255,255,255,0.06)',
-              borderTopColor,
-              borderRightColor,
-              borderBottomColor,
-              borderLeftColor,
-            },
-          ]}>
-          <Text style={[styles.usagePercent, { color: palette.text }]}>
-            {formatPercent(card.utilizationRatio)}
-          </Text>
-        </View>
-        <Text style={[styles.metaLabel, styles.usageLabel, { color: palette.muted }]}>Uso de Cupo</Text>
-      </View>
-      <View style={[styles.glassCard, styles.datesCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <View style={styles.dateBlock}>
-          <Text style={[styles.metaLabel, { color: palette.muted }]}>Próximo Corte</Text>
-          <Text style={[styles.dateValue, { color: palette.text }]}>
-            {metadata.closingDay ? getBillingDayText(metadata.closingDay) : formatShortDate(closingDate)}
-          </Text>
-        </View>
-        <View style={styles.dateBlock}>
-          <Text style={[styles.metaLabel, { color: palette.muted }]}>Fecha de Pago</Text>
-          <Text style={[styles.dateValue, { color: palette.tertiary }]}>
-            {metadata.paymentDay ? getBillingDayText(metadata.paymentDay) : formatShortDate(dueDate)}
-          </Text>
-        </View>
-      </View>
-    </View>
+    <Card colorScheme={colorScheme}>
+      {row('Próximo Corte', metadata.closingDay ? getBillingDayText(metadata.closingDay) : formatShortDate(closingDate))}
+      {row('Fecha de Pago', metadata.paymentDay ? getBillingDayText(metadata.paymentDay) : formatShortDate(dueDate))}
+    </Card>
   );
 }
 
-export function MinimumPaymentCard({
-  card,
-  palette,
-}: {
-  card: CreditCardSummary;
-  palette: CreditCardsPalette;
-}) {
+export function MinimumPaymentCard({ card, colorScheme }: CardSectionProps) {
+  const theme = colors[colorScheme];
   const simulation = card.minimumPaymentSimulation;
   const { statement } = card;
   const isDerived = statement !== undefined && statement !== 'unavailable';
+  const whole = (amount: number) => formatWholeCurrency(amount, card.account.currency);
+
+  const renderResult = () => {
+    if (isDerived && statement.overdue) return 'Tienes pagos vencidos. SmartFin no calcula la mora: consulta el valor con tu banco.';
+    if (!simulation) return 'Agrega la tasa de tu tarjeta para simular';
+    if (statement === 'unavailable') return 'Sin el extracto no se puede simular: puede haber pagos vencidos.';
+    if (isDerived && !statement.nextPayment) return 'No hay un extracto por pagar con fecha para simular.';
+    const minimum = <Text style={styles.strong}>mínimo ({whole(simulation.minimumPayment)})</Text>;
+    if (!simulation.amortizable) return <>El {minimum} es muy poco. Con ese pago la deuda no baja.</>;
+    return (
+      <>
+        Si pagas solo el {minimum}, el tiempo de deuda aumentará a <Text style={styles.strong}>{simulation.monthsToPayOff} meses</Text> y pagarás <Text style={[styles.strong, { color: theme.error }]}>{whole(simulation.additionalInterest)} adicionales</Text> en intereses.
+      </>
+    );
+  };
 
   return (
-    <View style={[styles.simulationCard, { backgroundColor: palette.card, borderColor: palette.border, borderLeftColor: palette.danger }]}>
-      <View style={styles.simulationContentRow}>
-        <View style={styles.warningIconContainer}>
-          <Text style={[styles.warningIcon, { color: palette.danger }]}>!</Text>
-        </View>
-        <View style={styles.simulationTextContainer}>
-          <Text style={[styles.simulationTitle, { color: palette.danger }]}>Simulación de Pago</Text>
-          {isDerived && statement.overdue ? (
-            <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              Tienes pagos vencidos. SmartFin no calcula la mora: consulta el valor con tu banco.
-            </Text>
-          ) : simulation && statement === 'unavailable' ? (
-            <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              Sin el extracto no se puede simular: puede haber pagos vencidos.
-            </Text>
-          ) : simulation && isDerived && !statement.nextPayment ? (
-            <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              No hay un extracto por pagar con fecha para simular.
-            </Text>
-          ) : simulation && !simulation.amortizable ? (
-            <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              El <Text style={styles.boldText}>mínimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text> es muy poco. Con ese pago la deuda no baja.
-            </Text>
-          ) : simulation ? (
-            <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              Si pagas solo el <Text style={styles.boldText}>mínimo ({formatWholeCurrency(simulation.minimumPayment, card.account.currency)})</Text>, el tiempo de deuda aumentará a <Text style={styles.boldText}>{simulation.monthsToPayOff} meses</Text> y pagarás <Text style={[styles.boldText, { color: palette.danger }]}>{formatWholeCurrency(simulation.additionalInterest, card.account.currency)} adicionales</Text> en intereses.
-            </Text>
-          ) : (
-            <Text style={[styles.simulationBody, { color: palette.muted }]}>
-              Agrega la tasa de tu tarjeta para simular
-            </Text>
-          )}
-        </View>
+    <Card colorScheme={colorScheme}>
+      <View style={styles.simulationTitle}>
+        <Text importantForAccessibility="no" style={[typography.titleLarge, { color: theme.error }]}>!</Text>
+        <Text accessibilityRole="header" style={[styles.simulationName, { color: theme.onSurface }]}>Simulación de Pago</Text>
       </View>
-    </View>
+      <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>{renderResult()}</Text>
+    </Card>
   );
 }
 
-export function InstallmentsSection({
-  card,
-  palette,
-}: {
-  card: CreditCardSummary;
-  palette: CreditCardsPalette;
-}) {
+export function InstallmentsSection({ card, colorScheme }: CardSectionProps) {
   return (
     <CardRowsSection
+      colorScheme={colorScheme}
       emptyText="No hay compras a cuotas registradas."
       items={card.installments}
-      palette={palette}
-      renderRow={(installment, index) => (
-        <InstallmentRow
-          key={installment.id}
-          installment={installment}
-          palette={palette}
-          tone={index % 2 === 0 ? palette.secondary : palette.tertiary}
-        />
-      )}
+      renderRow={installment => <InstallmentRow colorScheme={colorScheme} installment={installment} key={installment.id} />}
       title="Compras a cuotas"
     />
   );
 }
 
-export function StatementTransactionsSection({
-  card,
-  palette,
-}: {
-  card: CreditCardSummary;
-  palette: CreditCardsPalette;
-}) {
+export function StatementTransactionsSection({ card, colorScheme }: CardSectionProps) {
+  const theme = colors[colorScheme];
   const start = formatShortDate(card.period.start).toLowerCase();
   const end = formatShortDate(card.period.end).toLowerCase();
 
   return (
     <CardRowsSection
+      colorScheme={colorScheme}
       emptyText={`No hay movimientos entre el ${start} y el ${end}.`}
       items={card.recentTransactions}
-      palette={palette}
       renderRow={(transaction, index) => {
         const { installment } = transaction;
         const isPayment = transaction.type === 'creditCardPayment';
+        const name = transaction.merchantName ?? transaction.description;
+        const date = formatShortDate(transactionDateKey(transaction));
+        const detail = installment
+          ? `Cuota ${installment.number} de ${installment.count} · compra del ${date.toLowerCase()}`
+          : date;
+        const amount = `${isPayment ? '- ' : ''}${formatCurrency(transaction.chargedAmount ?? transaction.amount, transaction.currency)}`;
 
         return (
           <View
+            accessibilityLabel={[name, detail, spokenMoney(amount, transaction.currency)].join(', ')}
+            accessible
             // Two cycles with the same due date bill two installments of one purchase.
             key={`${transaction.id}-${index}`}
-            style={[styles.statementTransactionRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
-            <View style={styles.statementTransactionText}>
-              <Text numberOfLines={1} style={[styles.installmentName, { color: palette.text }]}>
-                {transaction.merchantName ?? transaction.description}
+            style={[styles.row, styles.movement, { backgroundColor: theme.surfaceContainer }]}>
+            <View style={styles.movementText}>
+              <Text style={[typography.titleMedium, { color: theme.onSurface }]}>
+                {name}
               </Text>
-              <Text style={[styles.statementTransactionDate, { color: palette.muted }]}>
-                {installment
-                  ? `Cuota ${installment.number} de ${installment.count} · compra del ${formatShortDate(transactionDateKey(transaction)).toLowerCase()}`
-                  : formatShortDate(transactionDateKey(transaction))}
+              <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+                {detail}
               </Text>
             </View>
-            <Text style={[styles.statementTransactionAmount, { color: isPayment ? palette.tertiary : palette.primary }]}>
-              {isPayment ? '- ' : ''}
-              {formatCurrency(transaction.chargedAmount ?? transaction.amount, transaction.currency)}
+            <Text style={[styles.movementAmount, { color: isPayment ? theme.tertiary : theme.onSurface }]}>
+              {amount}
             </Text>
           </View>
         );
@@ -243,303 +160,53 @@ export function StatementTransactionsSection({
   );
 }
 
-function InstallmentRow({
-  installment,
-  palette,
-  tone,
-}: {
-  installment: CreditCardInstallmentSummary;
-  palette: CreditCardsPalette;
-  tone: string;
-}) {
+function InstallmentRow({ colorScheme, installment }: { colorScheme: ColorScheme; installment: CreditCardInstallmentSummary }) {
+  const theme = colors[colorScheme];
   return (
-    <View style={[styles.installmentRow, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <View style={[styles.installmentIconCircle, { backgroundColor: 'rgba(255,255,255,0.04)' }]}>
-        <Text style={[styles.installmentEmoji, { color: palette.text }]}>{getMerchantSymbol(installment.merchantName)}</Text>
+    <View accessible style={[styles.row, { backgroundColor: theme.surfaceContainer }]}>
+      <View style={styles.installmentTexts}>
+        <Text style={[styles.installmentName, { color: theme.onSurface }]}>
+          {installment.merchantName ?? 'Compra a cuotas'}
+        </Text>
+        <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+          {installment.settlement?.early
+            ? 'Pagada anticipadamente'
+            : installment.progressSource === 'billedCycles'
+              ? `${installment.paidInstallments} de ${installment.installmentCount} cuotas facturadas`
+              : `${installment.paidInstallments} / ${installment.installmentCount} cuotas`}
+        </Text>
       </View>
-      <View style={styles.installmentContent}>
-        <View style={styles.installmentTopRow}>
-          <Text numberOfLines={1} style={[styles.installmentName, styles.installmentMerchant, { color: palette.text }]}>
-            {installment.merchantName ?? 'Compra a cuotas'}
-          </Text>
-          <Text style={[styles.installmentCount, { color: palette.muted }]}>
-            {installment.settlement?.early
-              ? 'Pagada anticipadamente'
-              : installment.progressSource === 'billedCycles'
-                ? `${installment.paidInstallments} de ${installment.installmentCount} cuotas facturadas`
-                : `${installment.paidInstallments} / ${installment.installmentCount} cuotas`}
-          </Text>
-        </View>
-        <View style={styles.progressTrackSmall}>
-          <View
-            style={[
-              styles.progressFillSmall,
-              {
-                backgroundColor: tone,
-                width: `${Math.round(installment.progressRatio * 100)}%`,
-              },
-            ]}
-          />
-        </View>
-      </View>
+      <ProgressBar colorScheme={colorScheme} ratio={installment.progressRatio} />
     </View>
   );
 }
 
-function getMerchantSymbol(merchantName?: string): string {
-  const m = (merchantName ?? '').toLowerCase();
-  if (m.includes('macbook') || m.includes('laptop') || m.includes('computador') || m.includes('pc')) {
-    return 'PC';
-  }
-  if (m.includes('vuelo') || m.includes('madrid') || m.includes('flight') || m.includes('avion') || m.includes('viaje')) {
-    return 'AV';
-  }
-  if (m.includes('curso') || m.includes('online') || m.includes('estudio') || m.includes('clase') || m.includes('ia')) {
-    return 'ED';
-  }
-  if (m.includes('nevera') || m.includes('samsung') || m.includes('electro') || m.includes('hogar')) {
-    return 'HG';
-  }
-  if (m.includes('restaurante') || m.includes('comida') || m.includes('cena')) {
-    return 'FD';
-  }
-  if (m.includes('supermercado') || m.includes('exito') || m.includes('d1') || m.includes('mercado')) {
-    return 'MK';
-  }
-  return 'TX';
-}
-
 const styles = StyleSheet.create({
-  boldText: {
-    fontWeight: '700',
+  // Wraps instead of cutting the date with a large font.
+  dateRow: {
+    alignItems: 'baseline',
+    columnGap: spacing.md,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
-  circleProgressRing: {
-    alignItems: 'center',
-    borderRadius: 40,
-    borderWidth: 6,
-    height: 80,
-    justifyContent: 'center',
-    width: 80,
-  },
-  dateBlock: {
-    justifyContent: 'center',
-  },
-  dateValue: {
-    fontSize: 20,
-    fontWeight: '800',
-    lineHeight: 26,
-    marginTop: 2,
-  },
-  datesCard: {
-    flex: 1,
-    gap: 18,
-    justifyContent: 'center',
-    minHeight: 140,
-    padding: 16,
-  },
-  glassCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    elevation: 8,
-    padding: 18,
-    shadowColor: '#000000',
-    shadowOffset: {
-      height: 6,
-      width: 0,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-  },
-  installmentContent: {
-    flex: 1,
-    minWidth: 0,
-  },
-  installmentCount: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  installmentEmoji: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  installmentIconCircle: {
-    alignItems: 'center',
-    borderRadius: 24,
-    height: 48,
-    justifyContent: 'center',
-    width: 48,
-  },
+  fill: { borderRadius: shape.full, height: '100%' },
   // Room for the name: when the counter leaves less, as with a large font, the counter goes to its own line.
-  installmentMerchant: {
-    flexBasis: 120,
-  },
-  installmentName: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '700',
-    paddingRight: 8,
-  },
-  installmentRow: {
+  installmentName: { ...typography.titleMedium, flex: 1, flexBasis: 120 },
+  installmentTexts: {
     alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 14,
-    padding: 14,
-  },
-  installmentTopRow: {
-    alignItems: 'center',
+    columnGap: spacing.sm,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
-  limitCard: {
-    overflow: 'hidden',
-  },
-  limitIconBackground: {
-    opacity: 0.05,
-    position: 'absolute',
-    right: -10,
-    top: -10,
-  },
-  limitMetaRow: {
-    alignItems: 'flex-end',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 20,
-  },
-  limitValue: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    lineHeight: 38,
-    marginTop: 4,
-  },
-  limitWatermark: {
-    borderRadius: 12,
-    borderWidth: 8,
-    height: 96,
-    width: 144,
-  },
-  metaLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  metaRight: {
-    alignItems: 'flex-end',
-  },
-  metaValue: {
-    fontSize: 18,
-    fontWeight: '800',
-    lineHeight: 24,
-    marginTop: 2,
-  },
-  overline: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  progressFill: {
-    borderRadius: 4,
-    height: '100%',
-  },
-  progressFillSmall: {
-    borderRadius: 3,
-    height: '100%',
-  },
-  progressTrack: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 4,
-    height: 8,
-    marginTop: 16,
-    overflow: 'hidden',
-    width: '100%',
-  },
-  progressTrackSmall: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 3,
-    height: 6,
-    marginTop: 8,
-    overflow: 'hidden',
-    width: '100%',
-  },
-  simulationBody: {
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 18,
-  },
-  simulationCard: {
-    borderLeftWidth: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-  },
-  simulationContentRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  simulationTextContainer: {
-    flex: 1,
-  },
-  simulationTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  statementTransactionAmount: {
-    marginLeft: 'auto',
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  statementTransactionDate: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  statementTransactionRow: {
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    justifyContent: 'space-between',
-    padding: 14,
-  },
-  // As in installmentMerchant: with a large font the amount goes to its own line.
-  statementTransactionText: {
-    flex: 1,
-    flexBasis: 160,
-    minWidth: 0,
-  },
-  twoColumnGrid: {
-    flexDirection: 'row',
-    gap: 14,
-  },
-  usageCard: {
-    alignItems: 'center',
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 140,
-    padding: 16,
-  },
-  usageLabel: {
-    marginTop: 12,
-  },
-  usagePercent: {
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  warningIcon: {
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  warningIconContainer: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: 2,
-  },
+  movement: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap' },
+  movementAmount: { ...typography.titleMedium, ...tabularFigures, marginLeft: 'auto', maxWidth: '100%', textAlign: 'right' },
+  // As in installmentName: with a large font the amount goes to its own line.
+  movementText: { flex: 1, flexBasis: 160, minWidth: 0 },
+  row: { borderRadius: shape.large, gap: spacing.md, padding: spacing.lg },
+  simulationName: { ...typography.titleLarge, flexShrink: 1 },
+  simulationTitle: { flexDirection: 'row', gap: spacing.sm },
+  strong: { fontFamily: typography.titleMedium.fontFamily },
+  track: { borderRadius: shape.full, height: 8, overflow: 'hidden' },
 });

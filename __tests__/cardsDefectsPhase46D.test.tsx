@@ -14,7 +14,6 @@ import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/Cre
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { MinimumPaymentCard } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 import {
   INVALID_CARD_DAY_MESSAGE, ensureUnclassifiedCreditCardAccount, parseCreditCardVisualMetadata, serializeCreditCardVisualMetadata,
@@ -221,10 +220,10 @@ test('credit: a failed read is not «No hay tarjetas activas», and «Reintentar
 test('credit: a debt that the minimum does not reduce has no months nor interest', async () => {
   const card = (amortizable: boolean) => ({ account: { currency: 'COP' }, minimumPaymentSimulation: { additionalInterest: 12000, amortizable, balance: 100000,
     minimumPayment: 10000, monthlyInterestRate: 0.12, monthsToPayOff: amortizable ? 9 : undefined } }) as CreditCardSummary;
-  await act(async () => { view = create(<MinimumPaymentCard card={card(false)} palette={creditCardsPalettes.light} />); });
+  await act(async () => { view = create(<MinimumPaymentCard card={card(false)} colorScheme="light" />); });
   expect(shown()).toContain('Con ese pago la deuda no baja');
   expect(shown()).not.toMatch(/meses|12\.000|36/);
-  await act(async () => view!.update(<MinimumPaymentCard card={card(true)} palette={creditCardsPalettes.light} />));
+  await act(async () => view!.update(<MinimumPaymentCard card={card(true)} colorScheme="light" />));
   expect(shown()).toContain('9 meses');
 });
 

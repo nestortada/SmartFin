@@ -12,20 +12,15 @@ import type {
 
 type CreditCardPreviewProps = {
   card: CreditCardSummary;
-  isPrimary?: boolean;
   palette: CreditCardsPalette;
-  variant?: 'compact' | 'form';
 };
 
 export function CreditCardPreview({
   card,
-  isPrimary = false,
   palette,
-  variant = 'compact',
 }: CreditCardPreviewProps) {
   const metadata = parseCreditCardVisualMetadata(card.account.description);
   const lastDigits = writtenLastDigits(card.account);
-  const isForm = variant === 'form';
 
   return (
     <>
@@ -35,11 +30,11 @@ export function CreditCardPreview({
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text style={[styles.overline, { color: palette.muted }]}>
-            {isPrimary ? 'SMARTFIN PLATINUM' : 'SMARTFIN CARD'}
+            SMARTFIN PLATINUM
           </Text>
           <Text
             numberOfLines={1}
-            style={[styles.name, isForm ? styles.nameForm : undefined, { color: palette.text }]}>
+            style={[styles.name, { color: palette.text }]}>
             {card.account.name}
           </Text>
           <Text numberOfLines={1} style={[styles.bank, { color: palette.muted }]}>
@@ -104,11 +99,7 @@ export function buildPreviewCardFromForm(form: CreditCardFormState): CreditCardS
   };
 }
 
-export const CREDIT_CARD_PREVIEW_DIMENSIONS = {
-  compactHeight: 136,
-  compactWidth: 264,
-  formHeight: 164,
-};
+export const FORM_PREVIEW_HEIGHT = 164;
 
 const styles = StyleSheet.create({
   bank: {
@@ -176,14 +167,10 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   name: {
-    fontSize: 20,
-    fontWeight: '900',
-    lineHeight: 24,
-    marginTop: 4,
-  },
-  nameForm: {
     fontSize: 23,
+    fontWeight: '900',
     lineHeight: 29,
+    marginTop: 4,
   },
   number: {
     fontSize: 13,
