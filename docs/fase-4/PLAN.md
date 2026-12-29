@@ -359,9 +359,12 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Pago:** «Pagar {tarjeta}» es la acción principal, junto al saldo pendiente. Sin deuda queda bloqueada.
 - **Listas:** las iniciales del comercio («HG», «TX») se retiran: se adivinaban por el nombre y fallaban («farmacia» salía como estudio).
 - **Vacío:** ofrece «Agregar tarjeta de crédito».
-- **Sin migrar:** la hoja de pago y el formulario conservan su paleta hasta los PR 3 y 4; el «+» flotante sigue hasta el PR 5.
+- **Sin migrar:** la hoja de pago y el formulario conservan su paleta hasta los PR 3 y 4.
+- **«+» flotante retirado (adelantado del PR 5):** en el Honor tapaba parte de «Pagar». Queda el «+» al final del carrusel. Si falla la lectura y no hay tarjetas en pantalla, solo se ofrece «Reintentar»: no se agrega una tarjeta sin poder ver las que ya existen. «Editar» pasa a botón de texto para no pesar más que «Pagar».
 - **El «!» de la simulación** sigue siendo un carácter: `creditCardStatementCard` lo fija y solo está autorizado cambiarle el tema.
-- **Pruebas:** nueva, `creditCardsScreenStage46d`. Cambian las autorizadas: cómo se pasa el tema, el texto del botón, «Saldo pendiente» y las iniciales, cuyo contraste se mide ahora en los textos de la fila. Sin comprobar en un dispositivo.
+- **Pruebas:** nueva, `creditCardsScreenStage46d`. Cambian las autorizadas: cómo se pasa el tema, el texto del botón, «Saldo pendiente» y las iniciales, cuyo contraste se mide ahora en los textos de la fila.
+- **Comprobado en el Honor (API 35, build `prueba`, 2026-12-29):** claro y oscuro, letra 0,85 y letra 2,0 con densidad 540. Ningún importe se parte. El nombre de la tarjeta baja a `titleMedium` para no partir «Internacional». Sin comprobar: TalkBack, el estado de error y los frames.
+- **Pendiente del sistema:** con letra 2,0 Android recorta los trazos bajos («g», «j», «p») de la última línea de los títulos `headlineMedium` y `titleLarge`. Viene de `typography.ts` y afecta a todas las pantallas; añadir `paddingBottom` no lo arregla.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.

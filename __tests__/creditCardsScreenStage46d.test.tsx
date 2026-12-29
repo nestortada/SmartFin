@@ -9,7 +9,6 @@ import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScre
 import { CreditCardFormModal } from '../src/modules/creditCards/ui/components/CreditCardFormModal';
 import { CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
 import { registerCreditCardPayment, serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases';
-import { EmptyState } from '../src/shared/components';
 import { colors } from '../src/shared/theme';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -69,6 +68,13 @@ test('without debt the payment button is there, blocked and with no debt colour'
   expect(hosts(node => styleOf(node).backgroundColor === colors.light.debtContainer)).toHaveLength(0);
 });
 
+test('with cards, the «+» of the carousel is the only way to add one, and it opens the form', async () => {
+  await open();
+  expect(hosts(node => node.props.accessibilityLabel === 'Agregar tarjeta de crédito')).toHaveLength(1);
+  await press('Agregar tarjeta de crédito');
+  expect(view!.root.findByType(CreditCardFormModal).props).toMatchObject({ mode: 'create', visible: true });
+});
+
 test('no cards: it says so and its own button opens the form; before the database arrives, it does not', async () => {
   f.native.exec("UPDATE accounts SET status = 'closed' WHERE id = 'card';");
   await act(async () => { view = create(<CreditCardsScreen activeTheme="light" />); });
@@ -77,9 +83,9 @@ test('no cards: it says so and its own button opens the form; before the databas
   await act(async () => view!.unmount());
   await open();
   expect(texts()).toContain('No hay tarjetas activas');
-  // Not the floating «+», which has the same name.
-  await act(async () => view!.root.findByType(EmptyState).props.onAction());
-  expect(texts()).toContain('Agregar tarjeta de crédito');
+  // The only control with that name: no floating «+» covers the content.
+  expect(hosts(node => node.props.accessibilityLabel === 'Agregar tarjeta de crédito')).toHaveLength(1);
+  await press('Agregar tarjeta de crédito');
   expect(view!.root.findByType(CreditCardFormModal).props).toMatchObject({ mode: 'create', visible: true });
 });
 

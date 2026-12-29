@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -13,8 +12,8 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
-import { bottomNavigationTop, Button, EmptyState, ErrorState, Icon, SegmentedControl } from '../../../shared/components';
-import { colors, shape, spacing, typography } from '../../../shared/theme';
+import { bottomNavigationTop, Button, EmptyState, ErrorState, SegmentedControl } from '../../../shared/components';
+import { colors, spacing, typography } from '../../../shared/theme';
 import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -426,7 +425,7 @@ export function CreditCardsScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: bottomNavigationTop(insets.bottom) + 88 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl },
         ]}
         style={styles.scrollView}>
         <Text accessibilityRole="header" style={[typography.headlineMedium, { color: theme.onSurface }]}>Tarjetas</Text>
@@ -479,7 +478,7 @@ export function CreditCardsScreen({
               icon="edit"
               label={`Editar ${selectedCard.account.name}`}
               onPress={() => openEditForm(selectedCard)}
-              variant="secondary"
+              variant="text"
             />
             <CreditCardLimitCard card={selectedCard} colorScheme={activeTheme} />
             <CreditCardPaymentAction
@@ -499,20 +498,6 @@ export function CreditCardsScreen({
           </>
         ) : null}
       </ScrollView>
-
-      <Pressable
-        accessibilityLabel="Agregar tarjeta de crédito"
-        accessibilityRole="button"
-        onPress={openCreateForm}
-        style={[
-          styles.fab,
-          {
-            bottom: bottomNavigationTop(insets.bottom) + spacing.lg,
-            backgroundColor: theme.primary,
-          },
-        ]}>
-        <Icon color="onPrimary" colorScheme={activeTheme} name="add" />
-      </Pressable>
 
       <CreditCardFormModal
         form={formState}
@@ -562,17 +547,6 @@ export function CreditCardsScreen({
 
 const styles = StyleSheet.create({
   content: { alignSelf: 'center', gap: spacing.lg, maxWidth: 520, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, width: '100%' },
-  fab: {
-    alignItems: 'center',
-    borderRadius: shape.large,
-    elevation: 6,
-    height: 56,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: spacing.lg,
-    width: 56,
-    zIndex: 40,
-  },
   screen: { flex: 1 },
   scrollView: { flex: 1 },
 });

@@ -108,6 +108,6 @@ const styles = StyleSheet.create({
   // Reaches the edges of the screen, over the padding of the content.
   carousel: { flexGrow: 0, marginHorizontal: -spacing.lg },
   content: { gap: CARD_GAP, paddingHorizontal: spacing.lg },
-  name: { ...typography.titleLarge, flex: 1 },
+  name: { ...typography.titleMedium, flex: 1 },
   titleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
 });
