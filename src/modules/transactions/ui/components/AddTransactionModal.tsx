@@ -7,16 +7,14 @@ import type { Category } from '../../../categories';
 import { findCreditCardByName } from '../../../creditCards/useCases';
 import type { Transaction, TransactionType } from '../../types';
 import { categoryFitsMovement } from '../../useCases';
-import { BottomSheet, Button, MoneyField, SegmentedControl } from '../../../../shared/components';
+import { BottomSheet, Button, DateField, MoneyField, SegmentedControl, TextField } from '../../../../shared/components';
 import { colors, spacing, typography } from '../../../../shared/theme';
 import { formatCopAmountInput, parseCopAmountDraft } from '../../../../shared/utils/copAmountInput';
 import { MovementAccountPicker } from './MovementAccountPicker';
 import { MovementCategoryPicker } from './MovementCategoryPicker';
-import { MovementDateField } from './MovementDateField';
 import { MovementDetails } from './MovementDetails';
 import { MovementInstallments } from './MovementInstallments';
 import { MovementSwitch } from './MovementSwitch';
-import { MovementTextField } from './MovementTextField';
 import { formatCOP, movementTypeName } from '../transactionsScreenFormatters';
 
 const MOVEMENT_TYPES = [
@@ -253,7 +251,7 @@ export function AddTransactionModal({
         value={formatCopAmountInput(newAmount)}
       />
 
-      <MovementTextField
+      <TextField
         colorScheme={colorScheme}
         label="Descripción"
         onChangeText={setNewMerchant}
@@ -331,7 +329,7 @@ export function AddTransactionModal({
         </>
       ) : null}
 
-      <MovementDateField colorScheme={colorScheme} onChange={setNewDate} value={newDate} />
+      <DateField colorScheme={colorScheme} label="¿Cuándo fue?" onChange={setNewDate} value={newDate} />
       <MovementDetails
         colorScheme={colorScheme}
         hasTime={hasTime}

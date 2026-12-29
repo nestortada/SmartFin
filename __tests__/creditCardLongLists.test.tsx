@@ -10,7 +10,6 @@ import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/Cre
 import { CardRowsSection } from '../src/modules/creditCards/ui/components/CardRowsSection';
 import { InstallmentsSection, StatementTransactionsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
 import { colors as themeColors } from '../src/shared/theme';
 import type { Account } from '../src/modules/accounts';
@@ -30,7 +29,6 @@ jest.setTimeout(30000);
 
 const INSTALLMENTS = 'Compras a cuotas';
 const PERIOD = 'Movimientos del periodo';
-const palette = creditCardsPalettes.light;
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
 const textsOf = (node: ReactTestInstance) => node.findAllByType(Text).map(item => textOf(item).replace(/\s/g, ' '));
 const buttonOf = (node: ReactTestInstance) => node.findAll(item => item.props.accessibilityRole === 'button' && typeof item.props.onPress === 'function')[0];
@@ -214,16 +212,16 @@ test('payment sheet: the close button is named and 48 dp, the amount field is na
   const onClose = jest.fn();
   const view = await render(<CreditCardPaymentModal accounts={[source('Banco'), source('Ahorros')]} amount="" card={card} date="2026-12-01"
     fullDebtSelected={false} onAmountChange={noop} onClose={onClose} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop}
-    palette={palette} saving={false} selectedAccountId="Ahorros" visible />);
+    colorScheme="light" saving={false} selectedAccountId="Ahorros" visible />);
   const buttons = view.root.findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function');
   const close = buttons.find(node => node.props.accessibilityLabel === 'Cerrar')!;
-  expect(StyleSheet.flatten(close.props.style)).toMatchObject({ height: 48, width: 48 });
+  expect(StyleSheet.flatten(close.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
   close.props.onPress();
   expect(onClose).toHaveBeenCalledTimes(1);
   const amountField = view.root.findAll(node => node.props.accessibilityLabel === 'Monto del pago' && typeof node.props.onChangeText === 'function');
   expect(amountField.length).toBeGreaterThan(0);
   const chosen = (name: string) => buttons.find(node => textOf(node).startsWith(name))!.props.accessibilityState;
-  expect([chosen('Banco'), chosen('Ahorros')]).toEqual([{ selected: false }, { selected: true }]);
+  expect([chosen('Banco'), chosen('Ahorros')]).toEqual([{ disabled: false, selected: false }, { disabled: false, selected: true }]);
   await act(async () => view.unmount());
 });
 
