@@ -301,6 +301,23 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **La campana conserva su «🔔»:** `accountFormsPhase1b3` y `pendingPurchasesConfirmation` la buscan por ese texto y no están autorizadas. TalkBack lee «Notificaciones» y, después de abrirla o de guardar un movimiento que deja un aviso, cuántas hay sin resolver. **Previo, pendiente:** al entrar en Movimientos no se leen los avisos, así que la campana no los marca hasta entonces.
 - **Pruebas:** casos nuevos en `movementsStage46c`; la lista de colores literales baja. Ninguna otra existente cambia. Sin comprobar en un dispositivo.
 
+**4.6C, PR 3, fila (2026-12-28).** Ninguna regla, consulta ni importe cambia.
+- **Fila:** icono, título, importe con signo, y debajo categoría, cuenta y hora. Nada se trunca: si el importe no cabe junto al título, baja de línea. Con letra 2,0 en el Honor, `-$ 14.356.789,50` baja entero a su línea y casi la llena: uno más largo podría partirse. El borde del icono es el color de la categoría. Una transferencia y un pago de tarjeta lo dicen en lugar de «Otros».
+- **Medición de la fila (2026-12-28).** Honor CRT-NX3, API 35, build release, tema oscuro, letra 0,85, 1.000 movimientos en 6 meses, 10 repeticiones por variante alternadas en 5 rondas. Mediana [mínimo–máximo]:
+
+  | | Texto normal | `MoneyText` |
+  |---|---|---|
+  | p95 (ms) | 18 [18–18] | 18 [18–18] |
+  | Janky (%) | 0,09 [0,09–0,18] | 0,09 [0,09–0,18] |
+
+  - `MoneyText` cumple el límite. `main` dio 21 ms y 1,73 %, pero no es comparable: su cabecera fija recibe el gesto de vuelta y la lista casi no se mueve.
+  - Con letra 2,0, la disposición probada (título e importe a partes iguales) parte el título y la cifra. `MoneyText` necesitaría el importe en su propia línea.
+- **Importe en texto normal (propietario, 2026-12-28):** rinde igual y se lee mejor con letra máxima.
+- **«Débito/Crédito» y cuotas:** siguen en la fila, con 48 dp, hasta que el PR 4 los lleve al detalle; por eso la fila es más alta mientras tanto. Un pago de tarjeta ya no los muestra: ahí no hacían nada útil.
+- **Fechas:** mes completo («30 DE SEPTIEMBRE DE 2026») y encabezado para TalkBack. «HOY» y «AYER» siguen en mayúsculas: `transactionDates` los fija y no está autorizada.
+- **Error al cargar más:** si falla una página de movimientos, solo «Reintentar» vuelve a leer; si solo fallan cuentas, categorías o cuotas, se puede seguir bajando y el aviso continúa arriba. Antes, el cambio de altura que causaba el propio error podía repetir la lectura sin fin (visto en el código de `VirtualizedList`, sin reproducir en un dispositivo).
+- **Pruebas:** casos nuevos en `movementsStage46c`; en `transactionsScreen` cambian dos textos autorizados. Sin comprobar en un dispositivo.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -546,6 +563,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
-| 4.6C Movimientos | En curso. PR 1 (#53) y 1b (#54) fusionados en `fase-4-6c-integracion`; PR 2 en borrador | `fase-4-6c2-cabecera`, hacia `fase-4-6c-integracion` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Falta autorizar la medición en el Honor |
+| 4.6C Movimientos | En curso. PR 1 (#53), 1b (#54) y 2 (#55) fusionados en `fase-4-6c-integracion`; PR 3 en borrador | `fase-4-6c3-fila`, hacia `fase-4-6c-integracion` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Falta autorizar la medición en el Honor |
 | 4.6D y 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

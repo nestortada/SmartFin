@@ -1,27 +1,17 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon, signedMoney, spokenMoney } from '../../../../shared/components';
+import { colors, shape, spacing, tabularFigures, typography } from '../../../../shared/theme';
+import type { Category } from '../../../categories';
 import type { Transaction } from '../../types';
-import { formatCOP, getOperationType } from '../transactionsScreenFormatters';
-
-type ThemeColors = {
-  border: string;
-  card: string;
-  muted: string;
-  tertiary: string;
-  text: string;
-};
+import { getOperationType } from '../transactionsScreenFormatters';
+import { ChoiceChip } from './ChoiceChip';
 
 type TransactionCardProps = {
   tx: Transaction;
   isDark: boolean;
-  themeColors: ThemeColors;
-  categories: Array<{
-    color?: string;
-    id: string;
-    macroCategory: string;
-    name: string;
-  }>;
+  categories: Category[];
   accounts: Array<{
     id: string;
     name: string;
@@ -34,10 +24,29 @@ type TransactionCardProps = {
   onPress?: (tx: Transaction) => void;
 };
 
+const categoryIcons: Record<Category['macroCategory'], string> = {
+  income: 'payments',
+  food: 'restaurant',
+  transport: 'directions-bus',
+  housing: 'home',
+  entertainment: 'movie',
+  health: 'favorite',
+  utilities: 'receipt',
+  debts: 'account-balance',
+  investments: 'trending-up',
+  other: 'category',
+};
+
+/** What it is: these two have no category of their own. */
+function describe(tx: Transaction, category?: Category): { icon: string; name: string } {
+  if (tx.type === 'internalTransfer') return { icon: 'swap-horiz', name: 'Transferencia' };
+  if (tx.type === 'creditCardPayment') return { icon: 'credit-card', name: 'Pago de tarjeta' };
+  return { icon: categoryIcons[category?.macroCategory ?? 'other'] ?? categoryIcons.other, name: category?.name ?? 'Otros' };
+}
+
 export const TransactionCard: React.FC<TransactionCardProps> = ({
   tx,
   isDark,
-  themeColors,
   categories,
   accounts,
   installmentCount,
@@ -45,225 +54,74 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   onShowOpTypeDropdown,
   onPress,
 }) => {
-  const getCategoryIcon = (macro: string): string => {
-    switch (macro) {
-      case 'income':
-        return '$';
-      case 'food':
-        return 'FO';
-      case 'transport':
-        return 'TR';
-      case 'housing':
-        return 'HO';
-      case 'entertainment':
-        return 'EN';
-      case 'health':
-        return 'SA';
-      case 'utilities':
-        return 'SE';
-      case 'debts':
-        return 'DE';
-      case 'investments':
-        return 'IN';
-      default:
-        return 'OT';
-    }
-  };
-
-  const getCategoryInfo = (categoryId?: string) => {
-    const cat = categories.find(c => c.id === categoryId);
-    if (cat) {
-      return {
-        color: cat.color || '#cdbdff',
-        icon: getCategoryIcon(cat.macroCategory),
-        name: cat.name,
-      };
-    }
-
-    return {
-      color: '#c5c5d9',
-      icon: 'OT',
-      name: 'Otros',
-    };
-  };
-
-  const getAccountInfo = (accountId: string) => {
-    const acc = accounts.find(a => a.id === accountId);
-    return acc ? acc.name : 'Cuenta';
-  };
-
-  const catInfo = getCategoryInfo(tx.categoryId);
+  const colorScheme = isDark ? 'dark' : 'light';
+  const theme = colors[colorScheme];
+  const category = categories.find(({ id }) => id === tx.categoryId);
+  const { icon, name } = describe(tx, category);
+  const title = tx.merchantName || tx.description;
   const isIncome = tx.direction === 'inflow';
+  const amount = signedMoney({ amount: tx.amount, currency: tx.currency }, isIncome ? 'income' : 'expense');
+  const details = [name, accounts.find(({ id }) => id === tx.accountId)?.name ?? 'Cuenta'];
+  if (tx.datePrecision === 'dateTime' && tx.localTime) details.push(`${tx.localTime} en Colombia`);
   const operationType = getOperationType(tx, accounts);
 
   return (
-    <Pressable
-      onPress={() => onPress?.(tx)}
-      style={({ pressed }) => [
-        styles.txCard,
-        { backgroundColor: themeColors.card, borderColor: themeColors.border },
-        pressed && { opacity: 0.82, transform: [{ scale: 0.985 }] },
-      ]}>
-      <View style={[styles.catIconContainer, { backgroundColor: `${catInfo.color}22`, borderColor: catInfo.color }]}>
-        <Text style={[styles.catEmoji, { color: catInfo.color }]}>{catInfo.icon}</Text>
-      </View>
-
-      <View style={styles.txDetails}>
-        <Text numberOfLines={1} style={[styles.txTitle, { color: themeColors.text }]}>
-          {tx.merchantName || tx.description}
-        </Text>
-        <View style={styles.subrow}>
-          <View style={[styles.catBadge, { backgroundColor: `${catInfo.color}33` }]}>
-            <Text style={[styles.catBadgeText, { color: catInfo.color }]}>
-              {catInfo.name.toUpperCase()}
-            </Text>
-          </View>
-          <Text numberOfLines={1} style={[styles.accText, { color: themeColors.muted }]}>
-            {getAccountInfo(tx.accountId)}
-          </Text>
+    <View style={[styles.card, { backgroundColor: theme.surfaceContainer }]}>
+      <Pressable
+        accessibilityHint="Abre el detalle"
+        accessibilityLabel={[title, spokenMoney(amount, tx.currency), ...details].join(', ')}
+        accessibilityRole="button"
+        onPress={() => onPress?.(tx)}
+        style={({ pressed }) => [styles.movement, pressed && { backgroundColor: theme.surfaceContainerHigh }]}>
+        {/* The border is the colour that the person gave to the category; its name is next to it. */}
+        <View style={[styles.icon, { backgroundColor: theme.surfaceContainerHigh, borderColor: category?.color || theme.outlineVariant }]}>
+          <Icon color="onSurfaceVariant" colorScheme={colorScheme} name={icon} size="small" />
         </View>
-        {tx.datePrecision === 'dateTime' && tx.localTime ? (
-          <Text style={[styles.accText, { color: themeColors.muted }]}>{tx.localTime} · Colombia</Text>
-        ) : null}
-      </View>
-
-      <View style={styles.txRight}>
-        <View style={styles.paymentChipRow}>
-          <Pressable
-            disabled={tx.type === 'creditCardPayment'}
+        <View style={styles.texts}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { color: theme.onSurface }]}>{title}</Text>
+            {/* When it does not fit next to the title it goes below. It is never truncated, but a long one may wrap. */}
+            <Text style={[styles.amount, { color: isIncome ? theme.tertiary : theme.onSurface }]}>{amount}</Text>
+          </View>
+          <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>{details.join(' · ')}</Text>
+        </View>
+      </Pressable>
+      {tx.type === 'creditCardPayment' ? null : (
+        <View style={styles.controls}>
+          <ChoiceChip
+            accessibilityLabel={`Tipo de pago: ${operationType}. ${title}`}
+            colorScheme={colorScheme}
+            label={operationType}
             onPress={() => onShowOpTypeDropdown(tx)}
-            style={[
-              styles.cardOpDropdown,
-              {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                borderColor: themeColors.border,
-              },
-            ]}>
-            <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-              {`💳 ${operationType}`}
-            </Text>
-          </Pressable>
-
+            trailingIcon="expand-more"
+          />
           {operationType === 'Crédito' ? (
-            <Pressable
+            <ChoiceChip
+              accessibilityLabel={`Cuotas${installmentCount === undefined ? '' : `: ${installmentCount}`}. ${title}`}
+              colorScheme={colorScheme}
+              label={installmentCount === undefined ? 'Cuotas' : `${installmentCount}x`}
               onPress={() => onEditInstallments(tx)}
-              style={[
-                styles.installmentDropdown,
-                {
-                  backgroundColor: isDark ? 'rgba(187, 195, 255, 0.12)' : 'rgba(40, 72, 238, 0.08)',
-                  borderColor: themeColors.border,
-                },
-              ]}>
-              <Text style={[styles.cardOpDropdownText, { color: themeColors.text }]}>
-                {installmentCount === undefined ? 'Cuotas' : `${installmentCount}x`}
-              </Text>
-              <Text style={[styles.cardOpDropdownArrow, { color: themeColors.muted }]}>▾</Text>
-            </Pressable>
+              trailingIcon="expand-more"
+            />
           ) : null}
         </View>
-
-        <Text
-          style={[
-            styles.txValue,
-            { color: isIncome ? themeColors.tertiary : themeColors.text },
-          ]}>
-          {isIncome ? '+' : '-'} {formatCOP(tx.amount)}
-        </Text>
-      </View>
-    </Pressable>
+      )}
+    </View>
   );
 };
 
+const ICON_TILE = 40;
+
 const styles = StyleSheet.create({
-  accText: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: '500',
+  amount: { ...typography.titleMedium, ...tabularFigures, marginLeft: 'auto', maxWidth: '100%', textAlign: 'right' },
+  card: { borderRadius: shape.large, overflow: 'hidden' },
+  controls: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.md,
+    paddingLeft: spacing.md + ICON_TILE + spacing.md, paddingRight: spacing.md,
   },
-  cardOpDropdown: {
-    alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: 'row',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-  },
-  cardOpDropdownArrow: {
-    fontSize: 9,
-  },
-  cardOpDropdownText: {
-    fontSize: 9,
-    fontWeight: '800',
-  },
-  catBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  catBadgeText: {
-    fontSize: 8,
-    fontWeight: '800',
-  },
-  catEmoji: {
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  catIconContainer: {
-    alignItems: 'center',
-    borderRadius: 15,
-    borderWidth: 1,
-    height: 30,
-    justifyContent: 'center',
-    marginTop: 4,
-    width: 30,
-  },
-  installmentDropdown: {
-    alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-  },
-  paymentChipRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4,
-    justifyContent: 'flex-end',
-    marginBottom: 4,
-  },
-  subrow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-  },
-  txCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    padding: 12,
-  },
-  txDetails: {
-    flex: 1,
-    justifyContent: 'center',
-    marginLeft: 12,
-    minWidth: 0,
-    paddingRight: 8,
-  },
-  txRight: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    maxWidth: 150,
-  },
-  txTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  txValue: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
+  icon: { alignItems: 'center', borderRadius: shape.full, borderWidth: 2, height: ICON_TILE, justifyContent: 'center', width: ICON_TILE },
+  movement: { flexDirection: 'row', gap: spacing.md, padding: spacing.md },
+  texts: { flex: 1, gap: spacing.xs },
+  title: { ...typography.titleMedium, flexShrink: 1, maxWidth: '100%' },
+  titleRow: { columnGap: spacing.md, flexDirection: 'row', flexWrap: 'wrap' },
 });
