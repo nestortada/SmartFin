@@ -10,7 +10,6 @@ import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getC
 import { serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases/creditCardVisualMetadata';
 import { CreditCardStatementCard } from '../src/modules/creditCards/ui/components/CreditCardStatementCard';
 import { CreditCardDatesCard, MinimumPaymentCard, StatementTransactionsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import * as hooks from '../src/modules/creditCards/hooks';
 import type { Account } from '../src/modules/accounts';
@@ -49,10 +48,9 @@ async function render(element: React.ReactElement) {
   await act(async () => view.unmount());
   return text;
 }
-const palette = creditCardsPalettes.light;
-const statementText = (card: CreditCardSummary) => render(<CreditCardStatementCard card={card} palette={palette} />);
-const simulationText = (card: CreditCardSummary) => render(<MinimumPaymentCard card={card} palette={palette} />);
-const periodText = (card: CreditCardSummary) => render(<StatementTransactionsSection card={card} palette={palette} />);
+const statementText = (card: CreditCardSummary) => render(<CreditCardStatementCard card={card} colorScheme="light" />);
+const simulationText = (card: CreditCardSummary) => render(<MinimumPaymentCard card={card} colorScheme="light" />);
+const periodText = (card: CreditCardSummary) => render(<StatementTransactionsSection card={card} colorScheme="light" />);
 
 /** «Vencido» with its oldest date, the other amounts by due date («*»: open cycle), minimum and without a date, in pesos. */
 function figures({ statement }: CreditCardSummary) {
@@ -261,9 +259,9 @@ test('without the payment day, the dates card shows the date of the statement ca
   await buy(f, 300000, '2026-10-11');
   const card = await viewOn(f, '2026-10-22');
   expect(await statementText(card)).toContain('Fecha límite: 25 oct 2026.');
-  expect(await render(<CreditCardDatesCard card={card} palette={palette} />)).toContain('Fecha de Pago25 Oct');
+  expect(await render(<CreditCardDatesCard card={card} colorScheme="light" />)).toContain('Fecha de Pago25 Oct');
   days(f, undefined, 5);
-  expect(await render(<CreditCardDatesCard card={await viewOn(f, '2026-11-02')} palette={palette} />)).toContain('Próximo Corte--');
+  expect(await render(<CreditCardDatesCard card={await viewOn(f, '2026-11-02')} colorScheme="light" />)).toContain('Próximo Corte--');
 }));
 
 test('the screen shows the statement card', () => withCard(async f => {

@@ -11,7 +11,6 @@ import { subscriptionMoney } from '../src/modules/subscriptions/useCases/subscri
 import { MinimumPaymentCard } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { BalanceCard } from '../src/modules/dashboard/ui/components/BalanceCard';
 import type { DashboardSummary } from '../src/modules/dashboard';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 
 jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
@@ -53,7 +52,7 @@ test('the dashboard shows the cents of the balances', async () => {
 test('the minimum payment simulation stays rounded to whole pesos', async () => {
   const card = { account: { currency: 'COP' }, minimumPaymentSimulation: { additionalInterest: 66583.61, amortizable: true, balance: 1000,
     minimumPayment: 1500.5, monthlyInterestRate: 0.028, monthsToPayOff: 12 } } as CreditCardSummary;
-  const text = await render(<MinimumPaymentCard card={card} palette={creditCardsPalettes.light} />);
+  const text = await render(<MinimumPaymentCard card={card} colorScheme="light" />);
   expect(text).toContain('mínimo ($ 1.501)');
   expect(text).toContain('$ 66.584 adicionales');
 });

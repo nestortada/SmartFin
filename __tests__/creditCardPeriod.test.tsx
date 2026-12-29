@@ -5,7 +5,6 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 import { buildCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
 import { serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases/creditCardVisualMetadata';
 import { StatementTransactionsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { Account } from '../src/modules/accounts';
 import type { CreditCardStatement } from '../src/modules/creditCards/types';
 import type { Transaction } from '../src/modules/transactions/types';
@@ -33,7 +32,7 @@ const textOf = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(textOf).join('');
 async function sectionText(summary: ReturnType<typeof overviewOn>) {
   let view!: ReactTestRenderer;
-  await act(async () => { view = create(<StatementTransactionsSection card={summary} palette={creditCardsPalettes.light} />); });
+  await act(async () => { view = create(<StatementTransactionsSection card={summary} colorScheme="light" />); });
   const text = textOf(view.root);
   await act(async () => view.unmount());
   return text;

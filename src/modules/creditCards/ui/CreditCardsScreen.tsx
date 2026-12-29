@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -12,7 +12,8 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
-import { bottomNavigationTop, Button, ErrorState, SegmentedControl } from '../../../shared/components';
+import { bottomNavigationTop, Button, EmptyState, ErrorState, SegmentedControl } from '../../../shared/components';
+import { colors, spacing, typography } from '../../../shared/theme';
 import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
@@ -50,11 +51,7 @@ import {
 } from './components/CreditCardPayment';
 import { CreditCardStatementCard } from './components/CreditCardStatementCard';
 import { PendingPurchasesSheet, type PendingPurchasesRequest } from './components/PendingPurchasesSheet';
-import {
-  CreditCardsEmptyState,
-  CreditCardsHeader,
-  CreditCardsLoadingState,
-} from './components/CreditCardsScreenStates';
+import { CreditCardsLoadingState } from './components/CreditCardsScreenStates';
 import {
   EMPTY_FORM_STATE,
   type CreditCardFormMode,
@@ -87,6 +84,8 @@ export function CreditCardsScreen({
   refreshKey = 0,
 }: CreditCardsScreenProps) {
   const insets = useSafeAreaInsets();
+  const theme = colors[activeTheme];
+  // Only for the two forms, which are not migrated yet (4.6D, PR 3 and 4).
   const palette = creditCardsPalettes[activeTheme];
   const [localRefreshKey, setLocalRefreshKey] = useState(0);
   const { error, loading: reading, overview } = useCreditCardsOverview(database, refreshKey + localRefreshKey);
@@ -420,14 +419,16 @@ export function CreditCardsScreen({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      <StatusBar backgroundColor={theme.surface} barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl },
         ]}
         style={styles.scrollView}>
-        <CreditCardsHeader palette={palette} />
+        <Text accessibilityRole="header" style={[typography.headlineMedium, { color: theme.onSurface }]}>Tarjetas</Text>
         {onOpenDebitCards ? (
           <SegmentedControl
             colorScheme={activeTheme}
@@ -436,7 +437,8 @@ export function CreditCardsScreen({
             selected="credit"
           />
         ) : null}
-        <CreditCardsLoadingState loading={loading} palette={palette} />
+        {/* A reload after saving keeps what is shown, so nothing jumps. */}
+        {loading && !selectedCard ? <CreditCardsLoadingState colorScheme={activeTheme} /> : null}
         {databaseFailed ? (
           <ErrorState
             colorScheme={activeTheme}
@@ -448,16 +450,23 @@ export function CreditCardsScreen({
             message="No se pudieron leer tus tarjetas. Tus datos no cambiaron."
             onRetry={refreshCards}
           />
-        ) : (
-          <CreditCardsEmptyState loading={loading} palette={palette} selectedCard={selectedCard} />
-        )}
+        ) : !loading && !selectedCard ? (
+          <EmptyState
+            actionLabel="Agregar tarjeta de crédito"
+            colorScheme={activeTheme}
+            icon="credit-card"
+            message="Agrega una tarjeta para ver su cupo, sus cuotas y sus pagos."
+            onAction={openCreateForm}
+            title="No hay tarjetas activas"
+          />
+        ) : null}
 
         {overview.cards.length > 0 ? (
           <CreditCardCarousel
             cards={overview.cards}
+            colorScheme={activeTheme}
             onAddCard={openCreateForm}
             onCardPress={handleCardPress}
-            palette={palette}
             selectedCardId={selectedCard?.account.id}
           />
         ) : null}
@@ -469,45 +478,26 @@ export function CreditCardsScreen({
               icon="edit"
               label={`Editar ${selectedCard.account.name}`}
               onPress={() => openEditForm(selectedCard)}
-              variant="secondary"
+              variant="text"
             />
-            <CreditCardLimitCard card={selectedCard} palette={palette} />
+            <CreditCardLimitCard card={selectedCard} colorScheme={activeTheme} />
             <CreditCardPaymentAction
               card={selectedCard}
+              colorScheme={activeTheme}
               onPress={openPaymentModal}
-              palette={palette}
               saving={payingCard}
             />
-            <CreditCardDatesCard card={selectedCard} palette={palette} />
-            <CreditCardStatementCard card={selectedCard} palette={palette} />
-            <MinimumPaymentCard card={selectedCard} palette={palette} />
+            <CreditCardDatesCard card={selectedCard} colorScheme={activeTheme} />
+            <CreditCardStatementCard card={selectedCard} colorScheme={activeTheme} />
+            <MinimumPaymentCard card={selectedCard} colorScheme={activeTheme} />
             {/* The key returns both lists to their first rows when the card changes. */}
             <React.Fragment key={selectedCard.account.id}>
-              <InstallmentsSection card={selectedCard} palette={palette} />
-              <StatementTransactionsSection card={selectedCard} palette={palette} />
+              <InstallmentsSection card={selectedCard} colorScheme={activeTheme} />
+              <StatementTransactionsSection card={selectedCard} colorScheme={activeTheme} />
             </React.Fragment>
           </>
         ) : null}
       </ScrollView>
-
-      <Pressable
-        accessibilityLabel="Agregar tarjeta de crédito"
-        accessibilityRole="button"
-        onPress={openCreateForm}
-        style={[
-          styles.fab,
-          {
-            bottom: bottomNavigationTop(insets.bottom) + 16,
-            backgroundColor: palette.primary,
-            shadowColor: palette.primary,
-            shadowOpacity: 0.4,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 6 },
-            elevation: 8,
-          },
-        ]}>
-        <Text style={[styles.fabIcon, { color: palette.inverseText }]}>+</Text>
-      </Pressable>
 
       <CreditCardFormModal
         form={formState}
@@ -556,33 +546,7 @@ export function CreditCardsScreen({
 }
 
 const styles = StyleSheet.create({
-  content: {
-    alignSelf: 'center',
-    gap: 24,
-    maxWidth: 520,
-    paddingHorizontal: 20,
-    width: '100%',
-  },
-  fab: {
-    alignItems: 'center',
-    borderRadius: 28,
-    height: 56,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 20,
-    width: 56,
-    zIndex: 40,
-  },
-  fabIcon: {
-    fontSize: 28,
-    fontWeight: '300',
-    lineHeight: 28,
-    textAlign: 'center',
-  },
-  screen: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
+  content: { alignSelf: 'center', gap: spacing.lg, maxWidth: 520, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, width: '100%' },
+  screen: { flex: 1 },
+  scrollView: { flex: 1 },
 });

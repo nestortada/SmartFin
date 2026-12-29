@@ -21,7 +21,7 @@ import type {
 import {
   buildPreviewCardFromForm,
   CreditCardPreview,
-  CREDIT_CARD_PREVIEW_DIMENSIONS,
+  FORM_PREVIEW_HEIGHT,
 } from './CreditCardPreview';
 
 type CreditCardFormModalProps = {
@@ -81,9 +81,7 @@ export function CreditCardFormModal({
             <View style={[styles.formPreviewCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
               <CreditCardPreview
                 card={buildPreviewCardFromForm(form)}
-                isPrimary
                 palette={palette}
-                variant="form"
               />
             </View>
 
@@ -309,7 +307,7 @@ const styles = StyleSheet.create({
   formPreviewCard: {
     borderRadius: 22,
     borderWidth: 1,
-    height: CREDIT_CARD_PREVIEW_DIMENSIONS.formHeight,
+    height: FORM_PREVIEW_HEIGHT,
     justifyContent: 'space-between',
     marginBottom: 24,
     overflow: 'hidden',
