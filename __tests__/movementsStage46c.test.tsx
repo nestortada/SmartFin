@@ -5,7 +5,7 @@ import { Alert, SectionList, Text, TextInput, ToastAndroid } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { AddTransactionModal } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { CategorizationModal } from '../src/modules/transactions/ui/components/CategorizationModal';
-import { AccountPickerModal, CategoryPickerModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
+import { AccountPickerModal, CategoryPickerModal, InlineOpTypeModal, MonthPickerModal } from '../src/modules/transactions/ui/components/FilterModals';
 import { TransactionCard } from '../src/modules/transactions/ui/components/TransactionCard';
 import { TransactionsScreen } from '../src/modules/transactions/ui/TransactionsScreen';
 import { createWriteGuard, WriteGuardContext } from '../src/shared/hooks';
@@ -163,6 +163,22 @@ test('the detail and the question before deleting say which account of the trans
     expect(s.said()).toContain('Banco → Destino (cerrada)');
     await s.press('Eliminar Transaccion', s.sheet());
     expect(alert.mock.calls[0]![1]).toContain('Destino (cerrada)');
+  } finally { await s.close(); }
+});
+
+test('moving the 4x1000 apart from its transfer says why it cannot be, from the quick change and from the form', async () => {
+  const s = await open(transfer);
+  try {
+    const before = [s.balances(), s.all('SELECT * FROM transactions ORDER BY id')];
+    const tax = s.view.root.findAllByType(TransactionCard).find(node => node.props.tx.id === 't-4x1000')!.props.tx;
+    await act(async () => s.view.root.findByType(InlineOpTypeModal).props.onSelectOpType(tax, 'Crédito'));
+    await s.tapRow('t-4x1000');
+    await s.press('Editar Detalles', s.sheet());
+    await act(async () => s.form().props.setNewAccount('target'));
+    await act(async () => s.form().props.onSave());
+    const why = ['Error', expect.stringMatching(/4x1000 sale de la misma cuenta que su transferencia/)];
+    expect(alert.mock.calls).toEqual([why, why]);
+    expect([s.form().props.visible, s.balances(), s.all('SELECT * FROM transactions ORDER BY id')]).toEqual([true, ...before]);
   } finally { await s.close(); }
 });
 

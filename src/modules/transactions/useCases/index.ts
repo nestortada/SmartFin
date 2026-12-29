@@ -1,8 +1,8 @@
 export {
-  ClosedTransferAccountError,
   deleteManualTransactionSafely,
   getNextMonthDueDate,
   saveManualTransaction,
+  TransferEditError,
   type DeleteManualTransactionParams,
   type ManualTransactionOperationType,
   type SaveManualTransactionParams,

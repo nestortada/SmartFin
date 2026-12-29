@@ -18,7 +18,7 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { ClosedTransferAccountError, deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, readTransferOrigin, saveManualTransaction, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, readTransferOrigin, saveManualTransaction, TransferEditError, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { EmptyState, ErrorState } from '../../../shared/components';
@@ -324,6 +324,7 @@ export function TransactionsScreen({
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
+              || err instanceof TransferEditError
           ? err.message : 'No se pudo actualizar el movimiento.');
     }
   };
@@ -947,7 +948,7 @@ export function TransactionsScreen({
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
-            || err instanceof FutureDateError || err instanceof ClosedTransferAccountError
+            || err instanceof FutureDateError || err instanceof TransferEditError
           ? err.message : 'Error guardando la transacción.');
     } finally {
       savingTransaction.current = false;
