@@ -179,6 +179,8 @@ test('card form: «Eliminar tarjeta» asks to delete, and the notice of a stored
   expect(hints()).toEqual([STORED_AMOUNT_NOTICES.both, undefined]);
   await act(async () => view!.update(form({ creditLimit: '1.000', invalidStoredLimit: true, invalidStoredManagementFee: true })));
   expect(hints()).toEqual([undefined, STORED_AMOUNT_NOTICES.fee]);
+  await act(async () => view!.update(form({ invalidStoredLimit: true })));
+  expect(hints()).toEqual([STORED_AMOUNT_NOTICES.limit, undefined]);
   await press('Eliminar tarjeta');
   expect(changes.onDelete).toHaveBeenCalledTimes(1);
   expect(changes.onSave).not.toHaveBeenCalled();
