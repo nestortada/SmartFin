@@ -253,7 +253,7 @@ describe('an amount with three decimals is never saved', () => {
 
   test.each(['Saldo actual', 'Monto esperado'])('debit account form: %s', label => withScreen(debitCards, async (f, view) => {
     const root: Find = () => view.root;
-    await press(view.root, 'Agregar tarjeta debito');
+    await press(view.root, 'Agregar cuenta');
     await act(async () => byLabel(root, 'Nombre')().props.onChangeText('Cuenta nueva'));
     await press(view.root, 'Mensual');
     await act(async () => byLabel(root, 'Monto esperado')().props.onChangeText('1000'));

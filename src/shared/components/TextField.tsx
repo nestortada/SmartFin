@@ -11,6 +11,7 @@ export function TextField({
   maxLength,
   onChangeText,
   placeholder,
+  selectTextOnFocus,
   value,
 }: {
   colorScheme: ColorScheme;
@@ -20,8 +21,10 @@ export function TextField({
   keyboardType?: TextInputProps['keyboardType'];
   label: string;
   maxLength?: number;
-  onChangeText: (value: string) => void;
+  onChangeText?: (value: string) => void;
   placeholder?: string;
+  /** For a field that is never empty: typing replaces its value. */
+  selectTextOnFocus?: boolean;
   value: string;
 }) {
   const theme = colors[colorScheme];
@@ -43,6 +46,7 @@ export function TextField({
         onFocus={() => setFocused(true)}
         placeholder={placeholder}
         placeholderTextColor={theme.onSurfaceVariant}
+        selectTextOnFocus={selectTextOnFocus}
         style={[styles.textInput, {
           backgroundColor: disabled ? theme.surfaceContainerHigh : undefined,
           borderColor: theme[focused ? 'primary' : 'outline'],

@@ -7,6 +7,7 @@ export {
 } from './BottomNavigation';
 export { Button } from './Button';
 export { Card, type CardTone } from './Card';
+export { ChoiceChip } from './ChoiceChip';
 export { Icon } from './Icon';
 export { EmptyState, ErrorState } from './StateMessage';
 export { MoneyField } from './MoneyField';
