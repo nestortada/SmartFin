@@ -12,8 +12,12 @@ import type { Transaction } from '../types';
 type Dependencies = Pick<SaveManualTransactionParams, 'accountRepository' | 'transactionRepository' | 'creditCardRepository'>;
 /** Earlier edits repeated this text; the whole tail is replaced. */
 const INSTALLMENT_NOTE = /(?:\s*\|\s*Cuotas:\s*\d+(?:\s*\|\s*Sin intereses:\s*\d+)?)+/i;
-type QuickChange = { kind: 'paymentMethod'; operationType: ManualTransactionOperationType }
+/** `debitAccountId`: the account that paid, when the movement goes from credit to debit. Without it, the first active one. */
+type QuickChange = { kind: 'paymentMethod'; operationType: ManualTransactionOperationType; debitAccountId?: string }
   | { kind: 'installments'; installmentCount: number; interestFreeCount: number };
+
+/** No account can pay the movement: its message is for the person. */
+export class DebitAccountError extends Error {}
 
 /** What the detail offers. The 4x1000 never moves apart from its transfer; one left without it is changed in its form. */
 export function quickChangesOf({ id, type, paymentMethod }: Pick<Transaction, 'id' | 'type' | 'paymentMethod'>) {
@@ -71,8 +75,12 @@ async function updateTransactionQuicklyInScope(
   const isCredit = change.operationType === 'Crédito';
   const currentAccount = accounts.find(account => account.id === transaction.accountId);
   const debitAccount = currentAccount && isSelectableDebitAccount(currentAccount) ? currentAccount
-    : accounts.find(account => account.status === 'active' && isSelectableDebitAccount(account));
-  if (!isCredit && !debitAccount) throw new Error('Crea una cuenta débito para mover esta transacción.');
+    : accounts.find(account => account.status === 'active' && isSelectableDebitAccount(account)
+      && (!change.debitAccountId || account.id === change.debitAccountId));
+  if (!isCredit && !debitAccount) {
+    throw new DebitAccountError(change.debitAccountId ? 'La cuenta elegida ya no está disponible. Elige otra.'
+      : 'Crea una cuenta débito para mover esta transacción.');
+  }
   const purchase = (await creditCardRepository.getInstallmentPurchases([transaction.accountId]))
     .find(value => value.transactionId === transaction.id);
   // Risk 31 (stage 4.2B): only the saved plan has installments; the text of a note never creates one.

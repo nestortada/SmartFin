@@ -54,15 +54,17 @@ export function MonthPickerModal({ months, selectedMonth, onSelectMonth, formatY
   );
 }
 
+const accountOption = ({ id, name, institutionName, status }: Account): FilterOption => ({
+  id, label: name,
+  detail: [institutionName !== name && institutionName, status !== 'active' && 'Cerrada'].filter(Boolean).join(' · '),
+});
+
 export function AccountPickerModal({ accounts, selectedAccount, onSelectAccount, ...sheet }: FilterPickerProps & {
   accounts: Account[]; selectedAccount: string; onSelectAccount: (accountId: string) => void;
 }) {
   return (
     <FilterSheet {...sheet} onSelect={onSelectAccount} selected={selectedAccount} title="Cuenta"
-      options={[{ id: 'all', label: 'Todas las cuentas' }, ...accounts.map(({ id, name, institutionName, status }) => ({
-        id, label: name,
-        detail: [institutionName !== name && institutionName, status !== 'active' && 'Cerrada'].filter(Boolean).join(' · '),
-      }))]} />
+      options={[{ id: 'all', label: 'Todas las cuentas' }, ...accounts.map(accountOption)]} />
   );
 }
 
@@ -84,6 +86,17 @@ export function InlineOpTypeModal({ tx, operationType = '', onSelectOpType, ...s
   return (
     <FilterSheet {...sheet} onSelect={id => onSelectOpType(tx, id as OperationType)} selected={operationType} title="Tipo de pago" visible
       options={[{ id: 'Débito', label: 'Débito' }, { id: 'Crédito', label: 'Crédito' }]} />
+  );
+}
+
+/** A purchase that goes to debit: nothing says which account paid it, so the person does. */
+export function DebitAccountModal({ tx, accounts, onSelectAccount, ...sheet }: Omit<FilterPickerProps, 'visible'> & {
+  tx: Transaction | null; accounts: Account[]; onSelectAccount: (tx: Transaction, accountId: string) => void;
+}) {
+  if (!tx) return null;
+  return (
+    <FilterSheet {...sheet} onSelect={id => onSelectAccount(tx, id)} selected="" title="¿Con qué cuenta pagaste?" visible
+      options={accounts.map(accountOption)} />
   );
 }
 

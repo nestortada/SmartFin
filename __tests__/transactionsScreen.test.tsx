@@ -17,6 +17,7 @@ import { CategorizationModal } from '../src/modules/transactions/ui/components/C
 import {
   AccountPickerModal,
   CategoryPickerModal,
+  DebitAccountModal,
   InlineOpTypeModal,
   InstallmentPickerModal,
   MonthPickerModal,
@@ -266,6 +267,7 @@ test.each(['Débito', 'Crédito'] as const)('quick expense change from %s revers
     await act(async () => card.props.onPress(card.props.tx));
     await pressInDetail(f.view.root, `Tipo de pago: ${originalMethod}`);
     await act(async () => f.view.root.findByType(InlineOpTypeModal).props.onSelectOpType(card.props.tx, isCredit ? 'Débito' : 'Crédito'));
+    if (isCredit) await act(async () => f.view.root.findByType(DebitAccountModal).props.onSelectAccount(card.props.tx, 'bank-a'));
     const after = await getDashboardSummaryFromDb(f.props.database, new Date('2026-10-11T12:00:00Z'));
     expect(after).toMatchObject({ availableBalance: isCredit ? 750000 : 1000000, totalDebt: isCredit ? 0 : 250000, netWorth: before.netWorth, monthlyIncome: 0, monthlyExpenses: before.monthlyExpenses });
     expect(f.sqlite.query('PRAGMA foreign_key_check').rows.raw()).toEqual([]);

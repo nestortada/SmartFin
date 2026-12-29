@@ -16,7 +16,7 @@ import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import type { AppTheme } from '../../settings';
 import { useQuickCategories } from '../hooks/useQuickCategories';
 import { useTransactionsList, formatYearMonth } from '../hooks/useTransactionsList';
-import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, quickChangesOf, readTransferOrigin, saveManualTransaction, TransferEditError, updateTransactionQuickly } from '../useCases';
+import { deleteManualTransactionSafely, categoryFitsMovement, getManualTransactionFormOptions, previewTransferTax, proposeLastAccount, proposeMerchantCategory, quickChangesOf, readTransferOrigin, saveManualTransaction, TransferEditError, DebitAccountError, updateTransactionQuickly } from '../useCases';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
 import { ManualTransactionConflict } from '../useCases/manualTransactionScope';
 import { EmptyState, ErrorState } from '../../../shared/components';
@@ -59,6 +59,7 @@ import {
   MonthPickerModal,
   AccountPickerModal,
   CategoryPickerModal,
+  DebitAccountModal,
   InlineOpTypeModal,
   InstallmentPickerModal,
 } from './components/FilterModals';
@@ -157,6 +158,7 @@ export function TransactionsScreen({
   const [savingCreditCard, setSavingCreditCard] = useState(false);
   const creditCardSubmission = useRef<'idle' | 'running' | 'confirmed' | 'unknown'>('idle');
   const [selectedTxForOpType, setSelectedTxForOpType] = useState<Transaction | null>(null);
+  const [debitAccountQuestion, setDebitAccountQuestion] = useState<{ tx: Transaction; accounts: Account[] } | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   // Creating a card hides the movement form for a while; the movement is still being written.
   const movementOpen = addTxModalVisible || (creditCardFormVisible && creditCardFormReturnsToTransaction)
@@ -299,7 +301,26 @@ export function TransactionsScreen({
     if (error instanceof SQLiteCommandFailure) Alert.alert('Error', error.message);
   };
 
-  const handleUpdateTransactionOpType = async (tx: Transaction, opType: 'Débito' | 'Crédito') => {
+  const handleSelectOpType = async (tx: Transaction, opType: 'Débito' | 'Crédito') => {
+    if (!database) return;
+    if (opType === 'Crédito') return handleUpdateTransactionOpType(tx, opType);
+    // Read now: the screen may have none, or old ones, and the movement would go to an account nobody chose.
+    // In the guard, so that nothing of the detail answers meanwhile and an uncertain write is explained.
+    const saved = await guard.write(() => createSqliteAccountRepository(database).getAccounts(), database).catch(readError => {
+      console.error('Error reading the debit accounts:', readError);
+      Alert.alert('Error', readError instanceof SQLiteCommandFailure ? readError.message : 'No se pudieron leer tus cuentas. Inténtalo de nuevo.');
+      return undefined;
+    });
+    if (!saved) return;
+    const debitAccounts = saved.filter(account => account.status === 'active' && isSelectableDebitAccount(account));
+    // One already on a debit account stays there.
+    const account = saved.find(value => value.id === tx.accountId);
+    if (account && isSelectableDebitAccount(account)) return handleUpdateTransactionOpType(tx, opType, account.id);
+    if (debitAccounts.length > 1) return setDebitAccountQuestion({ tx, accounts: debitAccounts });
+    return handleUpdateTransactionOpType(tx, opType, debitAccounts[0]?.id);
+  };
+
+  const handleUpdateTransactionOpType = async (tx: Transaction, opType: 'Débito' | 'Crédito', debitAccountId?: string) => {
     if (!database) return;
     let confirmed = false;
     try {
@@ -309,7 +330,7 @@ export function TransactionsScreen({
       const { transaction: updatedTx, creditCardTarget } = await guard.write(async () => {
         const result = await updateTransactionQuickly({
           accountRepository, creditCardRepository, transactionRepository: txRepo,
-        }, tx.id, { kind: 'paymentMethod', operationType: opType });
+        }, tx.id, { kind: 'paymentMethod', operationType: opType, debitAccountId });
         await refreshDetail(tx.id);
         return result;
       }, database);
@@ -329,7 +350,7 @@ export function TransactionsScreen({
       Alert.alert(confirmed ? 'Movimiento guardado' : 'Error', confirmed
         ? 'El movimiento se guardó; no se pudo actualizar el aviso de tarjeta.'
         : err instanceof SQLiteCommandFailure || err instanceof ManualTransactionConflict || err instanceof CopAmountValidationError
-              || err instanceof TransferEditError
+              || err instanceof TransferEditError || err instanceof DebitAccountError
           ? err.message : 'No se pudo actualizar el movimiento.');
     }
   };
@@ -1246,7 +1267,15 @@ export function TransactionsScreen({
         operationType={selectedTxForOpType ? getOperationType(selectedTxForOpType, accounts) : undefined}
         onClose={() => setSelectedTxForOpType(null)}
         isDark={isDark}
-        onSelectOpType={handleUpdateTransactionOpType}
+        onSelectOpType={handleSelectOpType}
+      />
+
+      <DebitAccountModal
+        tx={debitAccountQuestion?.tx ?? null}
+        accounts={debitAccountQuestion?.accounts ?? []}
+        onClose={() => setDebitAccountQuestion(null)}
+        isDark={isDark}
+        onSelectAccount={(tx, accountId) => handleUpdateTransactionOpType(tx, 'Débito', accountId)}
       />
 
       <InstallmentPickerModal
