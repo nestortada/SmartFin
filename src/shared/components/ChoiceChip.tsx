@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
 import { Icon } from './Icon';
+import { Text } from './Text';
 
 type ChoiceChipProps = {
   colorScheme: ColorScheme;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import type { SmartFinSQLiteDatabase } from '../../../../database/sqliteDatabase';
-import { BottomSheet, Button, Icon, MoneyText } from '../../../../shared/components';
+import { BottomSheet, Button, Icon, MoneyText, Text } from '../../../../shared/components';
 import { useWriteGuard } from '../../../../shared/hooks';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Account } from '../../../accounts';
 import { isSystemAccount } from '../../../accounts/useCases/systemAccounts';
-import { Button, Icon, TextField } from '../../../../shared/components';
+import { Button, Icon, Text, TextField } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 
 /** A credit purchase without a chosen card: it goes to the card with exactly this name, if any, or waits to be classified. */

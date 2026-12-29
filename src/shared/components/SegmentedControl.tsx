@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
+import { Text } from './Text';
 
 type SegmentedControlProps<T extends string> = {
   colorScheme: ColorScheme;

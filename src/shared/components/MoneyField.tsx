@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, TextInput, View } from 'react-native';
 import { useCopAmountEdit } from '../hooks';
 import { useMoneyFit } from '../hooks/useMoneyFit';
 import { colors, minTouchTarget, shape, spacing, tabularFigures, typography, type ColorScheme } from '../theme';
 import { hasTooManyCopDecimals } from '../utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../utils/copAmountValidation';
+import { Text } from './Text';
 
 const type = typography.headlineSmall;
 

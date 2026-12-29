@@ -226,6 +226,19 @@ test('a reload keeps the cards on screen with no loading notice, and a payment r
   expect(texts()).not.toContain('Cargando tus tarjetas…');
 });
 
+test('with large text no text keeps a fixed line height, which would cut the bottom of its letters', async () => {
+  const window = Dimensions.get('window');
+  Dimensions.set({ window: { ...window, fontScale: 2 } });
+  try {
+    await f.save({ accountId: 'card', amount: 750000, installmentCountInput: '3', merchantName: 'Nevera', operationType: 'Crédito' });
+    await open();
+    await press('Pagar Visa');
+    await press('Editar Visa');
+    expect(texts()).toEqual(expect.arrayContaining(['Simulación de Pago', 'Movimientos del periodo', 'Nevera', 'Monto del pago', 'Editar tarjeta de crédito']));
+    expect(view!.root.findAllByType(Text).filter(text => styleOf(text).lineHeight !== undefined).map(textOf)).toEqual([]);
+  } finally { Dimensions.set({ window }); }
+});
+
 test.each(['light', 'dark'] as const)('%s: every text reaches 4.5:1 on what is behind it, and the bar and margin follow the theme', async theme => {
   await f.save({ accountId: 'card', amount: 750000, installmentCountInput: '3', merchantName: 'Nevera', operationType: 'Crédito' });
   f.native.exec(`INSERT INTO accounts (id,name,type,status,currency,balance_amount,debt_balance_amount,institution_name,created_at,updated_at)

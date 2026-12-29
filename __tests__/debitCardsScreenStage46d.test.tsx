@@ -1,7 +1,7 @@
 // Fase 4.6D, PR 5: the debit screen and its account form on the design system. The real screen over real SQLite in Node, with synthetic data;
 // only native modules are mocked. The colours are the ones the tree receives: it proves no pixels, sizes or spoken voice.
 import React from 'react';
-import { Alert, Modal, StatusBar, StyleSheet, Text, TextInput } from 'react-native';
+import { Alert, Dimensions, Modal, StatusBar, StyleSheet, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { contrastRatio } from './helpers/contrast';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
@@ -159,6 +159,19 @@ test('what goes out is told apart from what comes in without colour: sign in the
   expect(sides).toEqual(['up', 'down']);
   expect(spoken()).toEqual(expect.arrayContaining([expect.stringMatching(/^Sueldo, Ingreso · .*, más 700\.000 pesos$/),
     expect.stringMatching(/^Mercado, Pago · .*, menos 40\.000 pesos$/), expect.stringMatching(/, 730\.000 pesos; .*, menos 45\.000 pesos$/)]));
+});
+
+test('with large text no text keeps a fixed line height, which would cut the bottom of its letters', async () => {
+  const window = Dimensions.get('window');
+  Dimensions.set({ window: { ...window, fontScale: 2 } });
+  try {
+    addMovements();
+    await open();
+    await press('Agregar cuenta');
+    await press('Día fijo');
+    expect(texts()).toEqual(expect.arrayContaining(['Ingreso programado', 'Mercado', 'Nueva cuenta', 'Un día del 1 al 31.']));
+    expect(view!.root.findAllByType(Text).filter(text => styleOf(text).lineHeight !== undefined).map(textOf)).toEqual([]);
+  } finally { Dimensions.set({ window }); }
 });
 
 test.each(['light', 'dark'] as const)('%s: with accounts and with the form open, texts reach 4.5:1 on what is behind them and controls 48 dp', async theme => {

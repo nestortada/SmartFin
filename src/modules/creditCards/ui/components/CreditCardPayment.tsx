@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { BottomSheet, Button, Card, DateField, Icon, MoneyField, MoneyText, spokenMoney } from '../../../../shared/components';
+import { BottomSheet, Button, Card, DateField, Icon, MoneyField, MoneyText, spokenMoney, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { Account } from '../../../accounts';

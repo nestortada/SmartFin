@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { ChoiceChip } from './ChoiceChip';
 import { MovementSwitch } from './MovementSwitch';

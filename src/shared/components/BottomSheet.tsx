@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useReduceMotion } from '../hooks';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
 import { Icon } from './Icon';
+import { Text } from './Text';
 
 type BottomSheetProps = {
   colorScheme: ColorScheme;

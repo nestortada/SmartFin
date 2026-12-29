@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Card, MoneyText, spokenMoney } from '../../../../shared/components';
+import { Card, MoneyText, spokenMoney, Text } from '../../../../shared/components';
 import { colors, shape, spacing, tabularFigures, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency, formatWholeCurrency } from '../../../../shared/utils/formatCurrency';
 import { transactionDateKey } from '../../../../shared/utils/transactionDate';

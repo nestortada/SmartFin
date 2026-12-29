@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Icon } from '../../../../shared/components';
+import { Icon, Text } from '../../../../shared/components';
 import { colors, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import type { CreditCardSummary } from '../../types';
 import { parseCreditCardVisualMetadata, writtenLastDigits } from '../../useCases';

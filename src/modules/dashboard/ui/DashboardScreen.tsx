@@ -1,9 +1,9 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
-import { bottomNavigationTop, Button, EmptyState, ErrorState } from '../../../shared/components';
+import { bottomNavigationTop, Button, EmptyState, ErrorState, Text } from '../../../shared/components';
 import { colors, spacing, typography } from '../../../shared/theme';
 import type { AppTheme } from '../../settings';
 import { useHomeOverview } from '../hooks/useHomeOverview';

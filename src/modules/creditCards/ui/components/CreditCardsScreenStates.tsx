@@ -1,6 +1,7 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Text } from '../../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 
 export function CreditCardsLoadingState({ colorScheme }: { colorScheme: ColorScheme }) {

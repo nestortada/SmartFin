@@ -1,7 +1,7 @@
 import React, { useState, type ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Card } from '../../../../shared/components';
+import { Card, Text } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 
 const FIRST_ROWS = 10;

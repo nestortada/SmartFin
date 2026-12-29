@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, MoneyText, spokenMoney } from '../../../../shared/components';
+import { Icon, MoneyText, spokenMoney, Text } from '../../../../shared/components';
 import { colors, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type { DebitCardSummary } from '../../useCases';

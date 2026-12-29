@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { BottomSheet, Button, MoneyText } from '../../../../shared/components';
+import { BottomSheet, Button, MoneyText, Text } from '../../../../shared/components';
 import { useWriteGuard } from '../../../../shared/hooks';
 import { colors, minTouchTarget, shape, spacing, typography } from '../../../../shared/theme';
 import { transactionDateKey } from '../../../../shared/utils/transactionDate';

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../theme';
+import { Text } from './Text';
 
 export function TextField({
   colorScheme,

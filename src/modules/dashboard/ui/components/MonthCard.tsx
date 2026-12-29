@@ -1,7 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native';
 
-import { Card, MoneyText } from '../../../../shared/components';
+import { Card, MoneyText, Text } from '../../../../shared/components';
 import { colors, typography, type ColorScheme } from '../../../../shared/theme';
 import type { DashboardSummary } from '../../types/DashboardSummary';
 import { monthName } from '../homeDates';

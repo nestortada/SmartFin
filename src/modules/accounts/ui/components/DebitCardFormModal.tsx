@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { BottomSheet, Button, ChoiceChip, MoneyField, TextField } from '../../../../shared/components';
+import { BottomSheet, Button, ChoiceChip, MoneyField, Text, TextField } from '../../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import { formatStoredCopBalance } from '../../../../shared/utils/copAmountInput';
 import type { DebitCardIncomeFrequency, DebitCardIncomeType } from '../../useCases';

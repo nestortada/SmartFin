@@ -396,6 +396,8 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **«Día del mes», previo, sin corregir:** borrarlo lo devuelve a 1, y más de 31 se guarda como 31 sin aviso. El campo selecciona su valor al tocarlo.
 - **En el Honor (build `prueba`, datos sintéticos):** claro y oscuro, letra 2,0 con densidad 540, teclado, alta con saldo negativo, saldo bloqueado al editar, avisos de borrador y de eliminar. Saldos, deudas y movimientos previos, sin cambios. Sin comprobar: TalkBack y frames.
 
+**4.6D, textos con letra grande (2026-12-29).** `main` trae el `Text` compartido (PR #62). Lo usan las pantallas de Tarjetas y también `BottomSheet`, `TextField`, `DateField` y `ChoiceChip`, así que cubre los títulos de todas las hojas. Con letra normal no cambia nada.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -643,6 +645,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
-| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 fusionado (PR #60, `d77eeed0`); PR 2 fusionado (PR #61, `1e56b52e`); PR 3 fusionado (PR #63, `f0dce0d0`); PR 4 fusionado (PR #64, `b214650c`); PR 5 en `fase-4-6d5-debito` (PR #65) | PR 2 a PR 5 comprobados en el Honor, sin TalkBack; PR 1, sin comprobar en un dispositivo |
+| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 fusionado (PR #60, `d77eeed0`); PR 2 fusionado (PR #61, `1e56b52e`); PR 3 fusionado (PR #63, `f0dce0d0`); PR 4 fusionado (PR #64, `b214650c`); PR 5 fusionado (PR #65, `e535e576`); PR final a `main` (PR #66) | PR 2 a PR 5 comprobados en el Honor, sin TalkBack; PR 1, sin comprobar en un dispositivo |
 | 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

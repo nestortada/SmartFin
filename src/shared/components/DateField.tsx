@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors, spacing, typography, type ColorScheme } from '../theme';
 import { bogotaToday } from '../utils/transactionDate';
 import { SegmentedControl } from './SegmentedControl';
 import { TextField } from './TextField';
+import { Text } from './Text';
 
 const DAYS = [{ id: 'today', label: 'Hoy' }, { id: 'yesterday', label: 'Ayer' }, { id: 'other', label: 'Otra fecha' }] as const;
 const DAY_MS = 86400000;

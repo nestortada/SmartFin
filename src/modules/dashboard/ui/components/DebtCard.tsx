@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, MoneyText } from '../../../../shared/components';
+import { Button, Card, MoneyText, Text } from '../../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import type { HomeCardsState } from '../../hooks/useHomeOverview';
 import type { HomeOverview } from '../../useCases/getHomeOverview';
