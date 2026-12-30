@@ -410,7 +410,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 9. **PIN (PR 9):** uno nuevo o cambiado solo admite números, con teclado numérico. El actual sigue valiendo.
 10. **Ajustes (PR 9):** el tema y las dos formas de acceso se guardan en una sola transacción. El PIN está en el almacén nativo y queda fuera; el consentimiento de IA no cambia.
 11. **«Reducir transparencia» (PR 9):** se guarda en `app_settings`, sin migración y apagado por defecto. Hace opacos la barra inferior y el menú «Más».
-12. **Aviso de un cobro (PR 5):** «se cobra en 1 día», en singular. Los recordatorios de un día pendientes se reprograman una sola vez; los entregados no cambian.
+12. **Aviso de un cobro (PR 5):** «se cobra en 1 día», en singular. Los recordatorios de un día pendientes solo cambian de título, sin reprogramarse (precisado el 2026-12-30); los entregados no cambian.
 
 **4.6E, PR 1, defectos (2026-12-29).** Sin rediseño. Ninguna regla ni dato guardado cambia.
 - **Suscripciones:** cada error sale una vez, donde ocurrió, y no pasa a la pantalla o la hoja siguiente. «Reintentar» solo aparece si falló la carga, que es lo que repite. Ya no se ven identificadores internos. Sin suscripciones no se dice que los recordatorios están desactivados. El detalle dice «1 día antes».
@@ -467,6 +467,16 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Pruebas:** nueva, `subscriptionAccountMove46e`: todas las tablas antes y después, fallo antes y después de cada escritura, doble toque y el gimnasio con la cuenta cerrada. En `subscriptionFormSaved46e` cambia lo previsto: el cobro de hoy pasa a la cuenta nueva.
 - **Límite:** un cobro ya pagado conserva su cuenta. Si después se borra su gasto, vuelve a quedar sin pagar con la cuenta anterior. También quedan así los vencidos de una cuenta cambiada antes de este PR. La hoja lo explica: solo se mueven al guardar «Sin cuenta asignada» y después otra vez la cuenta.
 - **Sin comprobar en un dispositivo.** En `SubscriptionInterfaceTest.kt`, la tarjeta del gasto propuesto queda encima de la lista donde la prueba toca «Seleccionar…»; puede necesitar un desplazamiento.
+
+**4.6E, PR 5b, recordatorios, fechas y hojas (2026-12-30).** Decisiones 3 y 12, y tres defectos. Sale de la rama del PR 5a. Sin migración ni cambios nativos.
+- **Aviso de un cobro:** «se cobra en 1 día». Al abrir la app, los avisos de un día sin entregar solo cambian de título, una vez; conservan su revisión y la alarma ya puesta, y Android lee el título al entregar. Los entregados no cambian. Los vencidos que no llegaron a programarse se cancelan, como antes. **Propietario, 2026-12-30:** sustituye a «se reprograman una sola vez», porque reprogramar podía perder un aviso si la app se cerraba antes de poner la alarma nueva.
+- **Día de cobro:** la fecha lo propone solo cuando está completa y existe. No cambia uno escrito a mano ni, al editar, el guardado. Si se vacía el campo, la fecha vuelve a proponerlo.
+- **30 movimientos justos:** «Más movimientos» solo aparece si hay otra página. Se pide uno más de los que se muestran.
+- **Periodo personalizado:** el error de una fecha a medio escribir sale dentro del calendario, se anuncia una vez y no lanza búsquedas. Al cerrarlo queda bajo el campo; los cobros visibles son los del último periodo válido, con sus fechas.
+- **Nueva categoría con letra grande:** por encima de 1,3 el botón se desplaza con el contenido, así que no le quita sitio al campo. Con letra normal sigue fijo.
+- **Pruebas:** nueva, `subscriptionReminderTitle46e`; casos nuevos en `subscriptionFormStage46e` y `subscriptionDetailStage46e`. Cambia lo previsto: dos títulos del snapshot de `subscriptionFormSaved46e`, y dos dobles de `subscriptionDetailStage46e` devuelven 31 movimientos para que haya otra página.
+- **Sin comprobar en un dispositivo:** la hoja de categoría con letra máxima y teclado, TalkBack y la entrega real de los avisos.
+- **Previo, sin corregir:** «Más vencidos», en Próximos cobros, también lleva a una página vacía con 50 vencidos justos.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -716,5 +726,5 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
 | 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
-| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71, `11fcaad4`; PR 5a, en borrador en `fase-4-6e5a-cuenta-cobros` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
+| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71, `11fcaad4`; PR #72 (5a) y PR 5b, en borrador | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
 | 4.7 Cierre | Pendiente | | |

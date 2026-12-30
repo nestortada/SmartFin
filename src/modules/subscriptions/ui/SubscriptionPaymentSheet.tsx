@@ -19,6 +19,7 @@ import { ChargeSummary, SheetAction } from './SubscriptionSheets';
 const NO_MOVEMENTS =
   'No hay movimientos compatibles en esta búsqueda. Registra el gasto en Movimientos cuando se haya realizado y vuelve a vincularlo aquí.';
 
+const PAGE_SIZE = 30;
 const JUST_SAVED = 'Gasto recién guardado';
 const NOT_LINKABLE = 'Este movimiento no se puede vincular con el cobro.';
 
@@ -70,8 +71,8 @@ export function SubscriptionPaymentSheet({
       occurrenceId: charge.id,
       query: queryText,
       suggestedOnly: suggested,
-      limit: 30,
-      offset: page * 30,
+      limit: PAGE_SIZE + 1, // the extra one only says that there is another page
+      offset: page * PAGE_SIZE,
     });
   }, [acquireApi, charge.id, queryText, suggested, page]);
   const result = useSubscriptionQuery(query, revision);
@@ -90,8 +91,9 @@ export function SubscriptionPaymentSheet({
     proposed && (proposed.mismatch ? `${NOT_LINKABLE} ${proposed.mismatch}` : `${JUST_SAVED}: ${proposed.transaction.description}`),
     proposal.loading || busy, // once linked, it is read again before the sheet closes
   );
+  const candidates = result.data?.slice(0, PAGE_SIZE);
   // Only a movement on screen can be linked: its difference with the charge is shown right under it.
-  const current = result.data?.find(item => item.transaction.id === selected?.transaction.id);
+  const current = candidates?.find(item => item.transaction.id === selected?.transaction.id);
   const accountName = (id: string) => options.accounts.find(item => item.id === id)?.name ?? 'Cuenta no disponible';
   const showSuggested = (value: boolean) => {
     setSuggested(value);
@@ -184,7 +186,7 @@ export function SubscriptionPaymentSheet({
       {result.loading ? <SubscriptionLoading colorScheme={colorScheme} />
         : result.error ? <ErrorState colorScheme={colorScheme} message={result.error} onRetry={result.reload} />
           : result.data?.length === 0 ? <SubscriptionNotice colorScheme={colorScheme} text={NO_MOVEMENTS} />
-            : result.data?.map(candidate => (
+            : candidates?.map(candidate => (
               <View key={candidate.transaction.id} style={styles.block}>
                 <Candidate
                   account={accountName(candidate.transaction.accountId)}
@@ -203,7 +205,7 @@ export function SubscriptionPaymentSheet({
         {page > 0 ? (
           <Button colorScheme={colorScheme} disabled={busy} label="Anteriores" onPress={() => setPage(value => value - 1)} variant="secondary" />
         ) : null}
-        {result.data?.length === 30 ? (
+        {(result.data?.length ?? 0) > PAGE_SIZE ? (
           <Button colorScheme={colorScheme} disabled={busy} label="Más movimientos" onPress={() => setPage(value => value + 1)} variant="secondary" />
         ) : null}
       </View>

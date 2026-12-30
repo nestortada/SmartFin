@@ -2,7 +2,7 @@
 // subscriptionFormSaved46e; here, what the person sees and hears, the draft notice and that two taps write once.
 // Real SubscriptionsScreen on real SQLite in Node with synthetic data; never Android, so TalkBack itself is not tested.
 import React from 'react';
-import { AccessibilityInfo, Alert, AppState, Modal, Text, TextInput } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, Dimensions, Modal, ScrollView, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { createSqliteCategoryRepository, createSqliteSubcategoryRepository } from '../src/modules/categories/repositories';
@@ -248,4 +248,57 @@ test.each(['Desde', 'Hasta (incluido)'])('typing a date of the custom range in �
     await s.enter('Fecha YYYY-MM-DD', typed);
     expect([s.shown(invalid), s.shown(label === 'Desde' ? `${subscriptionDate(typed)} a ` : ` a ${subscriptionDate(typed)}`)]).toEqual([0, 1]);
   } finally { await s.close(); }
+});
+
+test('the date proposes the billing day only when it is complete, and never changes one chosen by hand or saved', async () => {
+  const s = await open();
+  const label = 'Fecha contractual de anclaje';
+  const day = () => s.field('Día contractual (1–31)')!.props.value;
+  const type = async (date: string) => { await s.tap(label); await s.enter('Fecha YYYY-MM-DD', date); await s.tap('Usar fecha'); return day(); };
+  try {
+    await s.tap('Añadir suscripción');
+    expect([day(), await type('2026-1'), await type('2026-02-30'), await type('2026-12-05')]).toEqual(['11', '11', '11', '5']);
+    await s.enter('Día contractual (1–31)', '28');
+    expect(await type('2026-12-07')).toBe('28');
+    await s.enter('Día contractual (1–31)', '');
+    expect(await type('2026-12-08')).toBe('8'); // emptied, there is none chosen
+    await s.tap('Volver');
+    await act(async () => s.alert.mock.lastCall![2]![1]!.onPress!());
+    await s.tap('Ver Netflix', 'Editar suscripción');
+    expect(await type('2026-10-20')).toBe('11');
+    await s.tap('Guardar cambios');
+    expect((await s.api.getSubscriptions())[0]).toMatchObject({ anchorDate: '2026-10-20', billingDay: 11 });
+  } finally { await s.close(); }
+});
+
+test('an unfinished date of the custom range is explained in its sheet, said once and not searched', async () => {
+  const s = await open();
+  const invalid = 'Fecha civil inválida. Usa YYYY-MM-DD.';
+  try {
+    await s.tap('Próximos cobros', 'Personalizado', 'Desde');
+    const asked = jest.spyOn(s.api, 'getUpcomingSubscriptionCharges');
+    for (const typed of ['2026-10-1', '2026-10-', '2026-10']) await s.enter('Fecha YYYY-MM-DD', typed);
+    const sheet = s.view.root.findByType(Modal);
+    expect(sheet.findAllByType(Text).filter(node => textOf(node) === invalid)).toHaveLength(1);
+    expect([s.shown(invalid), s.said(invalid), asked.mock.calls.length]).toEqual([1, 1, 0]);
+    await s.tap('Usar fecha');
+    expect([s.shown(invalid), s.hint('Desde')]).toEqual([1, `2026-10. ${invalid}`]); // now under the field
+    await s.tap('Próximos 30 días', 'Personalizado');
+    expect([s.shown(invalid), s.hint('Desde')]).toEqual([0, '11 de octubre de 2026']);
+  } finally { await s.close(); }
+});
+
+test.each([[1, false], [2, true]])('with text at %s, the button of a new category scrolls with its field: %s', async (fontScale, scrolls) => {
+  const window = Dimensions.get('window');
+  Dimensions.set({ window: { ...window, fontScale } });
+  const s = await open();
+  try {
+    await s.tap('Añadir suscripción', 'Categoría de gasto (opcional)', 'Crear categoría');
+    const label = 'Guardar categoría o subcategoría';
+    const scroll = s.view.root.findByType(Modal).findByType(ScrollView);
+    expect(scroll.findAll(node => node.props.accessibilityLabel === label).length > 0).toBe(scrolls);
+    await s.enter('Nombre de la categoría o subcategoría', 'Hogar');
+    await s.tap(label);
+    expect(s.hint('Categoría de gasto (opcional)')).toBe('Hogar');
+  } finally { await s.close(); Dimensions.set({ window }); }
 });

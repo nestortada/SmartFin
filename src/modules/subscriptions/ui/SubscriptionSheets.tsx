@@ -22,7 +22,7 @@ export function SheetAction({ busy, colorScheme, disabled, error, label, onPress
   return (
     <View style={styles.footer}>
       {error ? (
-        <ScrollView style={styles.error}><SubscriptionNotice colorScheme={colorScheme} error text={error} /></ScrollView>
+        <ScrollView nestedScrollEnabled style={styles.error}><SubscriptionNotice colorScheme={colorScheme} error text={error} /></ScrollView>
       ) : null}
       <Button busy={busy} colorScheme={colorScheme} disabled={disabled} label={label} onPress={onPress} />
     </View>

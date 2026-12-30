@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Switch, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { BottomSheet, Button, Card, ChoiceChip, MoneyField, Text, TextField } from '../../../shared/components';
 import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { colors, minTouchTarget, spacing, typography, type ColorScheme } from '../../../shared/theme';
@@ -13,6 +13,7 @@ import type {
 import { useSubscriptionQuery } from '../hooks/useSubscriptionQuery';
 import {
   accountMoveText,
+  draftWithAnchorDate,
   previewSubscriptionDate,
   formatSubscriptionAmountInput,
   RECURRENCE_LABELS,
@@ -67,6 +68,8 @@ export function SubscriptionForm({
   const secondary = [typography.bodyMedium, { color: theme.onSurfaceVariant }];
   const [draft, setDraft] = useState(() => subscriptionDraft(subscription));
   const hasDraft = useHasDraft(true, draft);
+  // The saved day counts as chosen; an emptied field does not.
+  const [dayChosen, setDayChosen] = useState(!!subscription);
   useEffect(() => onDraftChange?.(hasDraft), [hasDraft, onDraftChange]);
   const [error, setError] = useState<string>();
   const [creating, setCreating] = useState<'category' | 'subcategory'>();
@@ -152,6 +155,11 @@ export function SubscriptionForm({
       ? `Está ${account.status === 'closed' ? 'cerrada' : 'inactiva'}. Se conserva mientras no elijas otra.`
       : 'Ya no se puede elegir para una suscripción.';
   const field = { colorScheme, disabled: busy };
+  // With large text and the keyboard open, a fixed button leaves no room for the field: there it scrolls with it.
+  const largeText = useWindowDimensions().fontScale > 1.3;
+  const saveReference = (
+    <SheetAction busy={busy} colorScheme={colorScheme} error={sheetError} label="Guardar categoría o subcategoría" onPress={createReference} />
+  );
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[styles.heading, { color: theme.onSurface }]}>{text}</Text>
   );
@@ -236,13 +244,7 @@ export function SubscriptionForm({
         <CivilDateField
           {...field}
           label="Fecha contractual de anclaje"
-          onChange={value =>
-            setDraft(current => ({
-              ...current,
-              anchorDate: value,
-              billingDay: value.slice(-2),
-            }))
-          }
+          onChange={value => setDraft(current => draftWithAnchorDate(current, value, dayChosen))}
           value={draft.anchorDate}
         />
         <SelectField
@@ -280,7 +282,10 @@ export function SubscriptionForm({
             hint="En meses más cortos se utiliza el último día disponible y se conserva el día contractual."
             keyboardType="number-pad"
             label="Día contractual (1–31)"
-            onChangeText={value => update('billingDay', value)}
+            onChangeText={value => {
+              setDayChosen(value.trim() !== '');
+              update('billingDay', value);
+            }}
             value={draft.billingDay}
           />
         ) : null}
@@ -358,13 +363,12 @@ export function SubscriptionForm({
         <BottomSheet
           busy={busy}
           colorScheme={colorScheme}
-          footer={
-            <SheetAction busy={busy} colorScheme={colorScheme} error={sheetError} label="Guardar categoría o subcategoría" onPress={createReference} />
-          }
+          footer={largeText ? undefined : saveReference}
           onClose={() => guard.leave(referenceName.trim() !== '', () => setCreating(undefined))}
           title={creating === 'category' ? 'Nueva categoría de gasto' : 'Nueva subcategoría'}
           visible>
           <TextField {...field} label="Nombre de la categoría o subcategoría" onChangeText={setReferenceName} value={referenceName} />
+          {largeText ? saveReference : null}
         </BottomSheet>
       ) : null}
     </>

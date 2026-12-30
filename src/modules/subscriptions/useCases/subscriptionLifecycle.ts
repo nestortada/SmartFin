@@ -805,7 +805,13 @@ export function synchronizeSubscriptionState(
       const title =
         offsetDays === 0
           ? `${subscription.name} se cobra hoy`
-          : `${subscription.name} se cobra en ${offsetDays} días`;
+          : `${subscription.name} se cobra en ${offsetDays} ${offsetDays === 1 ? 'día' : 'días'}`;
+      // Android reads the title when it delivers, so the old plural is corrected without a new revision, which would void the alarm already set.
+      if (
+        offsetDays === 1 &&
+        existing?.title === `${subscription.name} se cobra en 1 días`
+      )
+        Object.assign(existing, { title, updatedAt: now });
       const message = noticeAmount(occurrence.expectedAmount);
       if (
         existing &&
