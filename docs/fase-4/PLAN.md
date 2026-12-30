@@ -398,6 +398,32 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 
 **4.6D, textos con letra grande (2026-12-29).** `main` trae el `Text` compartido (PR #62). Lo usan las pantallas de Tarjetas y también `BottomSheet`, `TextField`, `DateField` y `ChoiceChip`, así que cubre los títulos de todas las hojas. Con letra normal no cambia nada.
 
+**4.6E, decisiones del propietario (2026-12-29).** Suscripciones, Categorías, Asistente, Ajustes, acceso a la app y restos de Movimientos. Doce PRs; estas reglas se aplican en el suyo, no en el PR 1:
+1. **Cuenta de una suscripción (PR 5):** al cambiarla, también pasan a ella sus cobros vencidos y de hoy sin pagar. Los pagados y saltados, los importes y los saldos no cambian.
+2. **«Registrar nuevo gasto» (PR 5):** al volver, la hoja propone el gasto recién guardado, con un botón para vincularlo. Nunca se vincula solo; si no es compatible, lo explica.
+3. **Día de cobro (PR 5):** la fecha solo lo propone cuando está completa y es válida, y no cambia uno elegido a mano. Al editar, el guardado cuenta como elegido.
+4. **Reglas automáticas (PR 8):** borrar una categoría borra las suyas en la misma transacción, y el aviso lo dice. Las que ya apuntan a «Otros» no se tocan.
+5. **Borrar una categoría de ingreso (PR 8):** lo que la usa pasa a la base «Ingresos» (`category-income`), que tampoco se puede borrar y se recrea si falta. Las de gasto siguen yendo a «Otros». Lo ya movido no se toca.
+6. **Tipo de una categoría (PR 8):** no se puede cambiar si está en uso, ni nunca en «Otros» e «Ingresos». El formulario explica por qué; nombre y color siguen editables.
+7. **Color de una categoría (PR 8):** solo `#` y seis cifras hexadecimales. Los guardados no cambian hasta editarlos.
+8. **«Cancelar borrador» del asistente (PR 11):** pide confirmación.
+9. **PIN (PR 9):** uno nuevo o cambiado solo admite números, con teclado numérico. El actual sigue valiendo.
+10. **Ajustes (PR 9):** el tema y las dos formas de acceso se guardan en una sola transacción. El PIN está en el almacén nativo y queda fuera; el consentimiento de IA no cambia.
+11. **«Reducir transparencia» (PR 9):** se guarda en `app_settings`, sin migración y apagado por defecto. Hace opacos la barra inferior y el menú «Más».
+12. **Aviso de un cobro (PR 5):** «se cobra en 1 día», en singular. Los recordatorios de un día pendientes se reprograman una sola vez; los entregados no cambian.
+
+**4.6E, PR 1, defectos (2026-12-29).** Sin rediseño. Ninguna regla ni dato guardado cambia.
+- **Suscripciones:** cada error sale una vez, donde ocurrió, y no pasa a la pantalla o la hoja siguiente. «Reintentar» solo aparece si falló la carga, que es lo que repite. Ya no se ven identificadores internos. Sin suscripciones no se dice que los recordatorios están desactivados. El detalle dice «1 día antes».
+- **Categorías:** el error al guardar sale dentro del formulario, que antes lo tapaba. Un segundo toque inmediato ya no intenta guardar otra vez.
+- **Asistente:** dos toques en el mismo instante envían una sola solicitud a Gemini, al pedir y al corregir.
+- **Ajustes:** el editor del PIN no se cierra ni borra lo escrito si el guardado no terminó, y vuelve a ocultarlo. El progreso, el error y el aviso salen una vez, fijos bajo la cabecera, también los del respaldo. Se quita la campana, que no hacía nada, y el pie muestra la versión de la app (1.0).
+- **Pruebas:** nueva, `defectsStage46e`, con once casos vistos antes en rojo; SQLite real en Node, red y almacén de claves falsos. Sin comprobar en un dispositivo.
+- **Previo, sin corregir, para el PR 9 (por lectura):**
+  1. Desactivar el PIN borra primero la clave y después guarda el ajuste. Si falla lo segundo, la app pide un PIN que ya no existe y, sin biometría, no deja entrar. El orden debe ser el contrario.
+  2. Si al cambiar el PIN falla solo el ajuste, el nuevo ya vale aunque se vea un error; el mensaje debe decirlo.
+  3. Sin repositorio de ajustes, guardar un PIN se da por hecho sin guardarlo.
+  4. El campo del PIN no desactiva el autocompletado, y el módulo nativo usa `apply()`, que responde antes de escribir en disco.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -642,9 +668,9 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.4A Tokens | Fusionada (2026-12-25) | PR #25, `55ba029a`. `fase-4-4a-tokens` | Paleta, tipografía, forma, espaciado y movimiento, con D-U3 aprobada. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.4B Componentes | Fusionada (2026-12-25) | PR #26, `8589e646` (`fase-4-4b1-base`), PR #27, `ce06368c` (`fase-4-4b2-dinero`) y PR #28, `c4638937` (`fase-4-4b3-superficies`) | Tres PRs apilados. Sin comprobar en dispositivo: ninguna pantalla los usa |
 | 4.5 Navegación | Fusionada (2026-12-25) | PR #30, `b9d23656` (`fase-4-5a-pila`), PR #31, `5efa5d1b` (`fase-4-5b-borradores`), PR #32, `c4b5f6c5` (`fase-4-5c-barra`) y PR #33, `71b8415a` (`fase-4-5d-agregar`) | Cuatro PRs apilados. Un COMMIT cuya respuesta se pierde permitía duplicar una suscripción: confirmado en API 35 y corregido con un bloqueo común a toda la app. Recorrido con build release en API 24 (letra 1,3), 35 (letra 2,0) y 36 (letra 2,0, gesto y tres botones), en oscuro y claro (en API 36 solo oscuro). Frames en API 35, mediana de tres rondas, main frente a la pila: p50 32 y 32 ms, p90 38 y 40 ms, p95 42 y 42 ms, saltos 11,6 % y 11,6 %. Defecto previo anotado, sin corregir: en API 24 el teclado no siempre se abre al tocar el importe (main 7 de 24, pila 5 de 24). El otro, borrar una categoría con varias sentencias sin transacción, se corrigió antes de la 4.6 (PR #34, `9cec14af`), igual que la siembra de categorías base, también por partes (PR #35, `11c6a122`). Sin comprobar: TalkBack y teléfono |
-| 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
+| 4.6A Inicio | Fusionada (2026-12-26) | PR #36, `69b522c6` (`fase-4-6a-inicio`) | API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
-| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 fusionado (PR #60, `d77eeed0`); PR 2 fusionado (PR #61, `1e56b52e`); PR 3 fusionado (PR #63, `f0dce0d0`); PR 4 fusionado (PR #64, `b214650c`); PR 5 fusionado (PR #65, `e535e576`); PR final a `main` (PR #66) | PR 2 a PR 5 comprobados en el Honor, sin TalkBack; PR 1, sin comprobar en un dispositivo |
-| 4.6E Pantallas | Pendiente | | |
+| 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
+| 4.6E Pantallas | En curso | `fase-4-6e-integracion`; PR 1 en `fase-4-6e1-defectos` | Doce PRs hacia una rama de integración. PR 1, defectos, sin comprobar en un dispositivo |
 | 4.7 Cierre | Pendiente | | |

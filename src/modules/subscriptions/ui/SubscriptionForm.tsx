@@ -129,7 +129,9 @@ export function SubscriptionForm({
   subscription,
   options,
   busy,
-  externalError,
+  sheetError,
+  onClearError,
+  onSheetChange,
   onSave,
   onCreateReference,
   onDraftChange,
@@ -137,7 +139,10 @@ export function SubscriptionForm({
   subscription?: Subscription;
   options: SubscriptionFormOptions;
   busy: boolean;
-  externalError?: string;
+  /** Shown in the sheet of a new category; the screen shows the one of the form. */
+  sheetError?: string;
+  onClearError?: () => void;
+  onSheetChange?: (open: boolean) => void;
   onSave: (input: SubscriptionInput) => Promise<boolean>;
   onCreateReference?: (
     name: string,
@@ -152,6 +157,11 @@ export function SubscriptionForm({
   const editAmount = useCopAmountEdit(formatSubscriptionAmountInput(draft.amount));
   const [error, setError] = useState<string>();
   const [creating, setCreating] = useState<'category' | 'subcategory'>();
+  const sheetOpen = creating !== undefined;
+  useEffect(() => {
+    onSheetChange?.(sheetOpen);
+    return () => onSheetChange?.(false);
+  }, [onSheetChange, sheetOpen]);
   const [referenceName, setReferenceName] = useState('');
   const guard = useWriteGuard();
   const startCreate = (kind: 'category' | 'subcategory') => {
@@ -189,6 +199,7 @@ export function SubscriptionForm({
     (draft.periodicity !== 'custom' || draft.unit === 'months');
   const save = async () => {
     try {
+      onClearError?.();
       const input = subscriptionInputFromDraft(draft);
       setError(undefined);
       await onSave(input);
@@ -396,9 +407,7 @@ export function SubscriptionForm({
       {subscription ? (
         <Message text="Los pagos anteriores conservarán sus importes. Precio y programación nuevos afectan únicamente pendientes posteriores a hoy." />
       ) : null}
-      {error || externalError ? (
-        <Message text={error ?? externalError!} error />
-      ) : null}
+      {error ? <Message text={error} error /> : null}
       <SButton
         label={
           busy
@@ -429,7 +438,7 @@ export function SubscriptionForm({
             value={referenceName}
             onChange={setReferenceName}
           />
-          {externalError ? <Message text={externalError} error /> : null}
+          {sheetError ? <Message text={sheetError} error /> : null}
           <SButton
             label="Guardar categoría o subcategoría"
             disabled={busy}

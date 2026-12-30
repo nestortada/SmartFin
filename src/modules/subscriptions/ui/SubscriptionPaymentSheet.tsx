@@ -167,7 +167,7 @@ export function SubscriptionPaymentSheet({
                   {subscriptionTransactionDate(transactionDateKey(candidate.transaction))} ·{' '}
                   {options.accounts.find(
                     item => item.id === candidate.transaction.accountId,
-                  )?.name ?? candidate.transaction.accountId}
+                  )?.name ?? 'Cuenta no disponible'}
                 </SText>
                 <SText style={s.amount}>
                   {subscriptionMoney(candidate.transaction.amount)}

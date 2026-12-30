@@ -13,8 +13,6 @@ import {
 
 type DriveBackupSectionProps = {
   busy?: boolean;
-  progressMessage?: string;
-  errorMessage?: string;
   backupStatus?: DriveBackupStatus;
   onChooseDirectory: () => Promise<void>;
   onExport: () => Promise<void>;
@@ -32,8 +30,6 @@ function formatBackupDate(value?: string): string {
 
 export function DriveBackupSection({
   busy = false,
-  progressMessage,
-  errorMessage,
   backupStatus,
   onChooseDirectory,
   onExport,
@@ -58,8 +54,6 @@ export function DriveBackupSection({
 
   return (
     <SettingsSection palette={palette} title="Respaldo en Google Drive">
-      {progressMessage ? <Text accessibilityLiveRegion="polite" style={{ color: palette.primary, paddingHorizontal: 16 }}>{progressMessage}</Text> : null}
-      {errorMessage ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: palette.danger, paddingHorizontal: 16 }}>{errorMessage}</Text> : null}
       <SettingsRow
         icon={<Icon color={backupStatus?.outdated ? palette.danger : palette.primary} name="cloud-upload" />}
         label="Base completa y CSV por año"

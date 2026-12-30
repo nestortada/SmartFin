@@ -119,7 +119,7 @@ export function SubscriptionDetail({
               value.reminders.enabled
                 ? `${value.reminders.offsets
                     .map(offset =>
-                      offset === 0 ? 'Mismo día' : `${offset} días antes`,
+                      offset === 0 ? 'Mismo día' : offset === 1 ? '1 día antes' : `${offset} días antes`,
                     )
                     .join(' · ')} a las ${String(value.reminders.hour).padStart(
                     2,

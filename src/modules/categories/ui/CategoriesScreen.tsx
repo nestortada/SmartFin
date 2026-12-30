@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -143,6 +143,7 @@ export function CategoriesScreen({
   const [categories, setCategories] = useState<Category[]>([]);
   const [editingCategory, setEditingCategory] = useState<Category>();
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [formError, setFormError] = useState<string>();
   const [formState, setFormState] = useState<CategoryFormState>(emptyExpenseForm);
   const [formVisible, setFormVisible] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -180,25 +181,31 @@ export function CategoriesScreen({
     void loadCategories();
   }, [loadCategories]);
 
-  const runCategoryTask = async (message: string, task: () => Promise<void>) => {
+  // The ref blocks a second tap that arrives before the render.
+  const taskRunning = useRef(false);
+  const runCategoryTask = async (message: string, task: () => Promise<void>, showError = setErrorMessage) => {
+    if (taskRunning.current) return;
     if (!repository) {
-      setErrorMessage('La base de datos local aun no esta lista.');
+      showError('La base de datos local aun no esta lista.');
       return;
     }
 
+    taskRunning.current = true;
     setBusyMessage(message);
     setErrorMessage(undefined);
+    showError(undefined);
 
     try {
       await guard.write(task, database);
       await loadCategories();
     } catch (error) {
-      setErrorMessage(
+      showError(
         error instanceof Error
           ? error.message
           : 'No se pudo completar la accion.',
       );
     } finally {
+      taskRunning.current = false;
       setBusyMessage(undefined);
     }
   };
@@ -210,6 +217,7 @@ export function CategoriesScreen({
       color: activeType === 'income' ? '#00e475' : '#bbc3ff',
       type: activeType,
     });
+    setFormError(undefined);
     setFormVisible(true);
   };
 
@@ -220,6 +228,7 @@ export function CategoriesScreen({
       name: category.name,
       type: category.type as ManageableCategoryType,
     });
+    setFormError(undefined);
     setFormVisible(true);
   };
 
@@ -239,6 +248,7 @@ export function CategoriesScreen({
 
         setFormVisible(false);
       },
+      setFormError,
     );
   };
 
@@ -368,6 +378,7 @@ export function CategoriesScreen({
 
       <CategoryFormModal
         editing={Boolean(editingCategory)}
+        errorMessage={formError}
         formState={formState}
         onChange={setFormState}
         onClose={() => guard.leave(formHasDraft, () => setFormVisible(false))}
@@ -458,6 +469,7 @@ function CategoryRow({
 
 function CategoryFormModal({
   editing,
+  errorMessage,
   formState,
   onChange,
   onClose,
@@ -466,6 +478,7 @@ function CategoryFormModal({
   visible,
 }: {
   editing: boolean;
+  errorMessage?: string;
   formState: CategoryFormState;
   onChange: (state: CategoryFormState) => void;
   onClose: () => void;
@@ -475,7 +488,7 @@ function CategoryFormModal({
 }) {
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
-      <View style={styles.modalOverlay}>
+      <ScrollView contentContainerStyle={styles.modalOverlay} keyboardShouldPersistTaps="handled" style={styles.modalScrim}>
         <View style={[styles.modalCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.modalTitle, { color: palette.text }]}>
             {editing ? 'Modificar categoria' : 'Nueva categoria'}
@@ -525,6 +538,7 @@ function CategoryFormModal({
             style={[styles.input, { borderColor: palette.border, color: palette.text }]}
             value={formState.color}
           />
+          {errorMessage ? <StatusMessage palette={palette} text={errorMessage} tone="danger" /> : null}
           <View style={styles.modalActions}>
             <Pressable onPress={onClose} style={[styles.modalButton, { borderColor: palette.border }]}>
               <Text style={[styles.modalButtonText, { color: palette.muted }]}>Cancelar</Text>
@@ -534,7 +548,7 @@ function CategoryFormModal({
             </Pressable>
           </View>
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
@@ -559,7 +573,7 @@ function StatusMessage({
           borderColor: color,
         },
       ]}>
-      <Text style={[styles.statusText, { color }]}>{text}</Text>
+      <Text accessibilityLiveRegion="polite" accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={[styles.statusText, { color }]}>{text}</Text>
     </View>
   );
 }
@@ -721,10 +735,13 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.66)',
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
+    paddingVertical: 20,
+  },
+  modalScrim: {
+    backgroundColor: 'rgba(0, 0, 0, 0.66)',
   },
   modalTitle: {
     fontSize: 20,
