@@ -10,12 +10,13 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('pending one-day reminders are rescheduled once, however often the app opens; delivered and due ones stay as they were', async () => {
+test('pending one-day reminders only change their title, once, and keep the alarm already set; delivered ones stay as they were', async () => {
   const f = await financialIntegrityFixture({ managed: true });
   try {
     const schedule = jest.fn(async (_reminder: { id: string; revision: number; title: string }) => undefined);
+    const repository = createSqliteSubscriptionRepository(f.database);
     const api = createSubscriptionApi({
-      repository: createSqliteSubscriptionRepository(f.database),
+      repository,
       reminderService: {
         getStatus: async () => ({ available: true, permission: 'granted' }),
         requestPermission: async () => ({ available: true, permission: 'granted' }),
@@ -35,14 +36,19 @@ test('pending one-day reminders are rescheduled once, however often the app open
     const before = rows();
     const now = new Date('2026-10-12T15:00:00.000Z'); // the alarms of 09:00 are due: one was delivered, the other not yet
     jest.setSystemTime(now);
-    const kept = (row: Row) => row.offset_days !== 1 || row.fire_at <= now.toISOString();
-    expect(before.filter(row => row.offset_days === 1 && kept(row)).map(row => row.delivery_status).sort()).toEqual(['delivered', 'scheduled']);
+    const kept = (row: Row) => row.offset_days !== 1 || row.delivery_status === 'delivered';
+    expect(before.filter(row => row.offset_days === 1 && row.fire_at <= now.toISOString()).map(row => row.delivery_status).sort()).toEqual(['delivered', 'scheduled']);
+    // The app dies after the COMMIT and before any alarm: the ones already set are still valid, as their revision is the same.
+    jest.spyOn(repository, 'getReminders').mockRejectedValueOnce(new Error('synthetic'));
+    schedule.mockClear();
+    await api.syncSubscriptions();
+    expect(schedule).not.toHaveBeenCalled();
+    const titled = before.map(row => (kept(row) ? row : { ...row, title: row.title.replace('1 días', '1 día'), updated_at: now.toISOString() }));
+    expect(rows()).toEqual(titled);
+    // The next time it opens, only the failed one is tried again, as before.
     await api.syncSubscriptions();
     const after = rows();
-    expect(after).toEqual(before.map(row => (kept(row) ? row : {
-      ...row, title: row.title.replace('1 días', '1 día'), revision: row.revision + 1, applied_revision: row.revision + 1,
-      delivery_status: 'scheduled', error: null, updated_at: now.toISOString(),
-    })));
+    expect(after).toEqual(titled.map(row => (row.delivery_status === 'failed' ? { ...row, delivery_status: 'scheduled', error: null } : row)));
     expect(after.filter(row => !kept(row)).length).toBeGreaterThan(3);
     schedule.mockClear();
     for (const opened of ['2026-10-12T15:01:00.000Z', '2026-10-12T18:00:00.000Z', '2026-10-12T23:00:00.000Z']) {
@@ -56,5 +62,13 @@ test('pending one-day reminders are rescheduled once, however often the app open
     expect(schedule.mock.calls.every(([reminder]) => revisions.get(reminder.id) === reminder.revision)).toBe(true);
     const delivered = after.filter(row => row.delivery_status === 'delivered').map(row => row.id);
     expect(schedule.mock.calls.some(([reminder]) => delivered.includes(reminder.id))).toBe(false);
+    // An old title together with a real change is still rescheduled.
+    f.native.exec("UPDATE subscription_reminders SET title = 'Pendiente se cobra en 1 días' WHERE title = 'Pendiente se cobra en 1 día'");
+    const { id } = (await api.getSubscriptions()).find(value => value.name === 'Pendiente')!;
+    const old = rows().filter(row => row.title === 'Pendiente se cobra en 1 días');
+    await api.updateSubscription(id, { amount: 2000 });
+    const changed = rows().filter(row => old.some(value => value.id === row.id));
+    expect(changed.length).toBeGreaterThan(0);
+    expect(changed.map(row => [row.title, row.revision])).toEqual(old.map(row => ['Pendiente se cobra en 1 día', row.revision + 1]));
   } finally { f.native.close(); }
 });

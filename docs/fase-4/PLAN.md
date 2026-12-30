@@ -410,7 +410,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 9. **PIN (PR 9):** uno nuevo o cambiado solo admite números, con teclado numérico. El actual sigue valiendo.
 10. **Ajustes (PR 9):** el tema y las dos formas de acceso se guardan en una sola transacción. El PIN está en el almacén nativo y queda fuera; el consentimiento de IA no cambia.
 11. **«Reducir transparencia» (PR 9):** se guarda en `app_settings`, sin migración y apagado por defecto. Hace opacos la barra inferior y el menú «Más».
-12. **Aviso de un cobro (PR 5):** «se cobra en 1 día», en singular. Los recordatorios de un día pendientes se reprograman una sola vez; los entregados no cambian.
+12. **Aviso de un cobro (PR 5):** «se cobra en 1 día», en singular. Los recordatorios de un día pendientes solo cambian de título, sin reprogramarse (precisado el 2026-12-30); los entregados no cambian.
 
 **4.6E, PR 1, defectos (2026-12-29).** Sin rediseño. Ninguna regla ni dato guardado cambia.
 - **Suscripciones:** cada error sale una vez, donde ocurrió, y no pasa a la pantalla o la hoja siguiente. «Reintentar» solo aparece si falló la carga, que es lo que repite. Ya no se ven identificadores internos. Sin suscripciones no se dice que los recordatorios están desactivados. El detalle dice «1 día antes».
@@ -469,8 +469,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Sin comprobar en un dispositivo.** En `SubscriptionInterfaceTest.kt`, la tarjeta del gasto propuesto queda encima de la lista donde la prueba toca «Seleccionar…»; puede necesitar un desplazamiento.
 
 **4.6E, PR 5b, recordatorios, fechas y hojas (2026-12-30).** Decisiones 3 y 12, y tres defectos. Sale de la rama del PR 5a. Sin migración ni cambios nativos.
-- **Aviso de un cobro:** «se cobra en 1 día». Al abrir la app, los avisos de un día pendientes cambian de título y se reprograman una vez; abrirla más veces no los vuelve a cambiar. Los entregados no cambian. Los que ya vencieron y Android aún no entregó conservan el título anterior, porque reprogramarlos en ese momento podría perderlos.
-- **Riesgo anotado, pendiente del propietario:** reprogramar deja sin efecto la alarma ya puesta. Si la app se cierra o Android falla entre guardar el título y poner la alarma nueva, y nada la repone antes de la hora, ese aviso se pierde. Corregir solo el título, sin reprogramar, lo evita: al entregar, Android lee el título de la base.
+- **Aviso de un cobro:** «se cobra en 1 día». Al abrir la app, los avisos de un día sin entregar solo cambian de título, una vez; conservan su revisión y la alarma ya puesta, y Android lee el título al entregar. Los entregados no cambian. Los vencidos que no llegaron a programarse se cancelan, como antes. **Propietario, 2026-12-30:** sustituye a «se reprograman una sola vez», porque reprogramar podía perder un aviso si la app se cerraba antes de poner la alarma nueva.
 - **Día de cobro:** la fecha lo propone solo cuando está completa y existe. No cambia uno escrito a mano ni, al editar, el guardado. Si se vacía el campo, la fecha vuelve a proponerlo.
 - **30 movimientos justos:** «Más movimientos» solo aparece si hay otra página. Se pide uno más de los que se muestran.
 - **Periodo personalizado:** el error de una fecha a medio escribir sale dentro del calendario, se anuncia una vez y no lanza búsquedas. Al cerrarlo queda bajo el campo; los cobros visibles son los del último periodo válido, con sus fechas.

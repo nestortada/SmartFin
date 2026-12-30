@@ -806,16 +806,17 @@ export function synchronizeSubscriptionState(
         offsetDays === 0
           ? `${subscription.name} se cobra hoy`
           : `${subscription.name} se cobra en ${offsetDays} ${offsetDays === 1 ? 'día' : 'días'}`;
-      // One already due keeps the title it had before the singular: rescheduling it now could lose or repeat it.
-      const dueTitle =
-        offsetDays === 1 && fireAt <= now
-          ? `${subscription.name} se cobra en 1 días`
-          : title;
+      // Android reads the title when it delivers, so the old plural is corrected without a new revision, which would void the alarm already set.
+      if (
+        offsetDays === 1 &&
+        existing?.title === `${subscription.name} se cobra en 1 días`
+      )
+        Object.assign(existing, { title, updatedAt: now });
       const message = noticeAmount(occurrence.expectedAmount);
       if (
         existing &&
         existing.fireAt === fireAt &&
-        [title, dueTitle].includes(existing.title) &&
+        existing.title === title &&
         existing.message === message &&
         existing.desired === 'scheduled'
       )
