@@ -23,12 +23,16 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SubscriptionReminderTest {
   private val target = InstrumentationRegistry.getInstrumentation().targetContext
+  /** Two cases start the maintenance of the installed app: never in com.smartfin, which has the real data. */
+  @Before fun onlyOnTheSyntheticApp() = assertEquals("com.smartfin.prueba", target.packageName)
+
   private fun isolatedContext(): Context {
     val file = File(target.cacheDir,"subscription-test-${System.nanoTime()}.db")
     return object : ContextWrapper(target) {

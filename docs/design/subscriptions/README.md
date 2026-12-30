@@ -27,19 +27,8 @@ La comparación mantiene superficies oscuras, lavanda/verde, tarjetas redondeada
 
 ## Reproducir
 
-Con Metro en 8081 y un emulador conectado:
-
-```powershell
-adb -s emulator-5554 reverse tcp:8081 tcp:8081
-.\android\gradlew.bat -p android :app:assembleDebug :app:assembleDebugAndroidTest '-PreactNativeArchitectures=x86_64'
-adb -s emulator-5554 install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb -s emulator-5554 install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb -s emulator-5554 shell am instrument -w -e class 'com.smartfin.SubscriptionInterfaceTest#netflixFlowPreservesMoneyAndSupportsThemesWidthsAndPermissions' com.smartfin.test/androidx.test.runner.AndroidJUnitRunner
-adb -s emulator-5554 shell pm revoke com.smartfin android.permission.POST_NOTIFICATIONS
-adb -s emulator-5554 shell am instrument -w -e permissionDenied true -e class 'com.smartfin.SubscriptionReminderTest#deniedPermissionRetainsReminderAndDoesNotPublish,com.smartfin.SubscriptionInterfaceTest#deniedPermissionKeepsUiOperational' com.smartfin.test/androidx.test.runner.AndroidJUnitRunner
-adb -s emulator-5554 shell pm grant com.smartfin android.permission.POST_NOTIFICATIONS
-adb -s emulator-5554 shell am instrument -w -e class com.smartfin.SubscriptionReminderTest com.smartfin.test/androidx.test.runner.AndroidJUnitRunner
-```
+Sigue [Pruebas de Suscripciones](../../SUSCRIPCIONES.md): solo en un emulador, con `com.smartfin.prueba`. Los
+comandos que había aquí instalaban sobre `com.smartfin`, la app con los datos reales (retirados el 2026-12-30).
 
 El test de permiso denegado se ejecuta aparte porque revocar un permiso mata el proceso Android. Las cinco pruebas nativas de recordatorios validan alarmas, revisión del receptor, privacidad, recuperación y worker Headless JS. Las pruebas Jest usan SQLite real y servicios de plataforma simulados.
 

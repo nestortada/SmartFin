@@ -193,16 +193,42 @@ npx tsc --noEmit
 npm run lint
 ```
 
-Las pruebas Android instrumentadas usan una base aislada para alarmas/receptor y
-el worker real para mantenimiento Headless JS. Para debug debe existir Metro
-accesible y un dispositivo/emulador conectado:
+Las pruebas Android instrumentadas de recordatorios usan una base aislada para
+alarmas/receptor y el worker real para mantenimiento Headless JS. Las de interfaz
+escriben en la base de la app instalada y borran al final lo que crearon.
 
-```sh
-npm start
-adb reverse tcp:8081 tcp:8081
-cd android
-./gradlew connectedDebugAndroidTest
+**No uses `connectedDebugAndroidTest` ni otra tarea `connected…`**: apuntan a
+`com.smartfin`, la app con los datos reales, y Gradle puede reemplazarla o
+desinstalarla. Las pruebas solo
+arrancan en `com.smartfin.prueba`, en un emulador y con datos sintéticos.
+Compilar e instalar necesita la aprobación del propietario.
+
+Gradle compila las pruebas para `debug`; para la variante `prueba`, crea fuera
+del repositorio un archivo `prueba-tests.gradle` con:
+
+```groovy
+allprojects {
+  pluginManager.withPlugin('com.android.application') { android.testBuildType = 'prueba' }
+}
 ```
+
+Luego, desde `android`, sin Metro (la variante lleva el JavaScript dentro).
+Tras instalar la app por primera vez, ábrela y espera a que cargue Inicio antes
+de lanzar las pruebas:
+
+```powershell
+.\gradlew.bat --init-script <ruta>\prueba-tests.gradle :app:assemblePrueba :app:assemblePruebaAndroidTest
+adb -s <emulador> install -r app\build\outputs\apk\prueba\app-prueba.apk
+adb -s <emulador> install -r app\build\outputs\apk\androidTest\prueba\app-prueba-androidTest.apk
+adb -s <emulador> shell am instrument -w -e class com.smartfin.SubscriptionInterfaceTest com.smartfin.prueba.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+El caso del permiso denegado va aparte: revoca antes `POST_NOTIFICATIONS` con
+`adb shell pm revoke com.smartfin.prueba android.permission.POST_NOTIFICATIONS` y
+añade `-e permissionDenied true` a la orden `am instrument`.
+
+Pendiente: `SubscriptionReminderTest.kt` no compila con la firma actual de
+`schedule` y `cancel`, así que hoy hay que apartarla en una copia para compilar.
 
 ## Compatibilidad y verificación de entrega
 

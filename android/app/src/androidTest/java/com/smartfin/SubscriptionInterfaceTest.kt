@@ -11,6 +11,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -20,6 +21,10 @@ class SubscriptionInterfaceTest {
   private val instrumentation = InstrumentationRegistry.getInstrumentation()
   private val context = instrumentation.targetContext
   private val automation get() = instrumentation.uiAutomation
+
+  /** These tests write in the database and change its rows: never in com.smartfin, which has the real data. */
+  @Before fun onlyOnTheSyntheticApp() = assertEquals("com.smartfin.prueba", context.packageName)
+
   private fun find(label: String, editableOnly: Boolean = false, clickableOnly: Boolean = false): AccessibilityNodeInfo? {
     fun visit(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
       if (node == null) return null
@@ -76,6 +81,12 @@ class SubscriptionInterfaceTest {
     Thread.sleep(700)
   }
   private fun textValue(db: SQLiteDatabase, sql: String): String = db.rawQuery(sql,null).use { cursor -> check(cursor.moveToFirst());cursor.getString(0) }
+  private fun revision(db: SQLiteDatabase): Long = textValue(db,"SELECT revision FROM financial_data_revision WHERE id=1").toLong()
+  /** Opening the app starts the subscription maintenance, which can still write. */
+  private fun waitForStableRevision(db: SQLiteDatabase) {
+    repeat(10) { val before=revision(db);Thread.sleep(1500);if (revision(db)==before) return }
+    throw IllegalStateException("The financial revision keeps changing")
+  }
 
   @Test fun deniedPermissionKeepsUiOperational() {
     org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("permissionDenied") == "true")
@@ -90,7 +101,7 @@ class SubscriptionInterfaceTest {
   }
 
   @Test fun netflixFlowPreservesMoneyAndSupportsThemesWidthsAndPermissions() {
-    shell("pm grant com.smartfin android.permission.POST_NOTIFICATIONS")
+    shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
     context.startActivity(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     waitFor("Más",60000)
     click("Más");click("Ajustes");scrollTo("Oscuro");click("Oscuro")
@@ -139,7 +150,7 @@ class SubscriptionInterfaceTest {
       database().use { db -> assertEquals("cancelled",textValue(db,"SELECT status FROM recurring_subscriptions WHERE name='Netflix Estándar · prueba'")) }
     } catch (error: Throwable) { screenshot("failure");throw error
     } finally {
-      shell("wm size reset");shell("settings put system font_scale 1.0");shell("appops set com.smartfin POST_NOTIFICATION default")
+      shell("wm size reset");shell("settings put system font_scale 1.0");shell("appops set ${context.packageName} POST_NOTIFICATION default")
       shell("settings put secure show_ime_with_hard_keyboard 0")
       database().use { db ->
         db.execSQL("DELETE FROM subscription_reminders WHERE occurrence_id IN (SELECT o.id FROM subscription_occurrences o JOIN recurring_subscriptions s ON s.id=o.subscription_id WHERE s.name='Netflix Estándar · prueba')")
@@ -174,7 +185,7 @@ class SubscriptionInterfaceTest {
         assertEquals("1",textValue(db,"SELECT COUNT(*) FROM subscription_occurrences o JOIN recurring_subscriptions s ON s.id=o.subscription_id WHERE s.name='$name' AND expected_amount=47200"))
       }
       click("Volver");click("Próximos cobros");scrollTo("Vincular");click("Vincular");scrollTo("Registrar nuevo gasto");click("Registrar nuevo gasto")
-      waitFor("Guardar Gasto",60000);Thread.sleep(500);screenshot("enhancements-new-expense");click("Guardar Gasto")
+      waitFor("Guardar gasto",60000);Thread.sleep(500);screenshot("enhancements-new-expense");click("Guardar gasto")
       waitFor("Vincular cobro esperado",60000);waitFor("Seleccionar $name")
       database().use { db ->
         assertEquals("1",textValue(db,"SELECT COUNT(*) FROM transactions WHERE merchant_name='$name'"))
@@ -213,7 +224,7 @@ class SubscriptionInterfaceTest {
     val subscriptionId="ai-subscription:__subscription_ui_ai_draft:netflix"
     val today=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
     context.startActivity(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    waitFor("Hablar con IA",60000)
+    waitFor("Asistente",60000)
     val fields=org.json.JSONObject().apply {
       put("name",name);put("merchantName","Netflix");put("amount",44900)
       put("accountId","__subscription_ui_ai_bank");put("categoryId",org.json.JSONObject.NULL);put("subcategoryId",org.json.JSONObject.NULL)
@@ -226,18 +237,25 @@ class SubscriptionInterfaceTest {
       put("answeredFields",org.json.JSONArray(listOf("netflix.categoryId","netflix.subcategoryId")))
       put("actions",org.json.JSONArray().put(action))
     }
-    database().use { db ->
-      db.execSQL("INSERT OR IGNORE INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('__subscription_ui_ai_bank','Banco IA prueba','bankAccount','active','COP',1000000,?,?)",arrayOf(today,today))
-      db.execSQL("INSERT INTO ai_command_drafts (id,raw_input,plan_json,messages_json,clarification_history_json,phase,created_at,updated_at) VALUES ('__subscription_ui_ai_draft','Crea Netflix mensual por 44900',?,'[]','[]','review',?,?)",arrayOf(plan.toString(),today,today))
-    }
     try {
+      database().use { db ->
+        db.execSQL("INSERT OR IGNORE INTO accounts (id,name,type,status,currency,balance_amount,created_at,updated_at) VALUES ('__subscription_ui_ai_bank','Banco IA prueba','bankAccount','active','COP',1000000,?,?)",arrayOf(today,today))
+        waitForStableRevision(db)
+        // The app rejects a draft that does not carry the revision it was reviewed with.
+        db.beginTransaction()
+        try {
+          plan.put("_localReviewRevision",revision(db))
+          db.execSQL("INSERT INTO ai_command_drafts (id,raw_input,plan_json,messages_json,clarification_history_json,phase,created_at,updated_at) VALUES ('__subscription_ui_ai_draft','Crea Netflix mensual por 44900',?,'[]','[]','review',?,?)",arrayOf(plan.toString(),today,today))
+          db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+      }
       Thread.sleep(1200)
       val openBounds=android.graphics.Rect()
-      waitFor("Hablar con IA").getBoundsInScreen(openBounds)
+      waitFor("Asistente").getBoundsInScreen(openBounds)
       shell("input tap ${openBounds.centerX()} ${openBounds.centerY()}")
       Thread.sleep(1000)
-      if (find("Crear suscripción de Netflix") == null && find("Hablar con IA") != null) {
-        find("Hablar con IA",clickableOnly=true)?.getBoundsInScreen(openBounds)
+      if (find("Crear suscripción de Netflix") == null && find("Asistente") != null) {
+        find("Asistente",clickableOnly=true)?.getBoundsInScreen(openBounds)
         shell("input tap ${openBounds.centerX()} ${openBounds.centerY()}")
       }
       waitFor("Crear suscripción de Netflix");scrollTo("Confirmar todo");screenshot("ai-subscription-review")
