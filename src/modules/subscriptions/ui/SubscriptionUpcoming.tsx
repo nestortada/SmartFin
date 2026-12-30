@@ -43,6 +43,7 @@ export function SubscriptionUpcoming({
   const query = useCallback(async () => {
     const api = await acquireApi();
     return {
+      range, // the dates of these charges: the ones being typed may be unfinished
       charges: await api.getUpcomingSubscriptionCharges(range),
       overdue: await api.getOverdueSubscriptionCharges({
         limit: 50,
@@ -89,8 +90,13 @@ export function SubscriptionUpcoming({
       </View>
       {days === 'custom' ? (
         <Card colorScheme={colorScheme}>
-          <CivilDateField label="Desde" onChange={from => setRange(current => ({ ...current, from }))} value={range.from} />
-          <CivilDateField label="Hasta (incluido)" onChange={to => setRange(current => ({ ...current, to }))} value={range.to} />
+          <CivilDateField colorScheme={colorScheme} label="Desde" onChange={from => setRange(current => ({ ...current, from }))} value={range.from} />
+          <CivilDateField
+            colorScheme={colorScheme}
+            label="Hasta (incluido)"
+            onChange={to => setRange(current => ({ ...current, to }))}
+            value={range.to}
+          />
         </Card>
       ) : null}
       {result.loading ? (
@@ -113,7 +119,7 @@ export function SubscriptionUpcoming({
                 variant="headlineMedium"
               />
               <Text style={[typography.bodyMedium, { color: theme.onPrimaryContainerVariant }]}>
-                {result.data.charges.length} próximos · {subscriptionDate(range.from)} a {subscriptionDate(range.to)}
+                {result.data.charges.length} próximos · {subscriptionDate(result.data.range.from)} a {subscriptionDate(result.data.range.to)}
               </Text>
             </View>
           </Card>

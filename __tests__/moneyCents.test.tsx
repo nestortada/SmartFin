@@ -7,7 +7,6 @@ import { formatAmountInputForForm, formatCOP } from '../src/modules/transactions
 import { parseAmountInput } from '../src/modules/transactions/ui/components/AddTransactionModal';
 import { describeAiAction } from '../src/modules/transactions/useCases/aiCommandPlanner';
 import { synchronizeSubscriptionState, buildSubscription, updateOccurrenceAmount } from '../src/modules/subscriptions/useCases/subscriptionLifecycle';
-import { subscriptionMoney } from '../src/modules/subscriptions/useCases/subscriptionPresentation';
 import { MinimumPaymentCard } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { BalanceCard } from '../src/modules/dashboard/ui/components/BalanceCard';
 import type { DashboardSummary } from '../src/modules/dashboard';
@@ -30,16 +29,12 @@ async function render(element: React.ReactElement) {
 
 test.each([
   [154320.5, '$ 154.320,50'], [-154320.5, '-$ 154.320,50'], [14421650, '$ 14.421.650'], [1.05, '$ 1,05'], [1234567.89, '$ 1.234.567,89'],
-  [0, '$ 0'], [0.4, '$ 0,40'],
+  [0, '$ 0'], [0.4, '$ 0,40'], [1500.5, '$ 1.500,50'], [29900, '$ 29.900'],
   // Binary sums leave residues below a cent: they are not cents.
   [301.00000000000006, '$ 301'], [97599.49999999999, '$ 97.599,50'], [10000.001, '$ 10.000'],
 ])('%p is shown as «%s» by every amount formatter', (amount, expected) => {
   expect(plain(formatCurrency(amount, 'COP'))).toBe(expected);
   expect(plain(formatCOP(amount))).toBe(expected);
-});
-
-test('subscriptions already followed the rule', () => {
-  expect([1500.5, 29900].map(subscriptionMoney).map(plain)).toEqual(['$ 1.500,50 COP', '$ 29.900 COP']);
 });
 
 test('the dashboard shows the cents of the balances', async () => {

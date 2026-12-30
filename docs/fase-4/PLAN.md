@@ -444,6 +444,19 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Sin migrar:** formulario, sus hojas y selector de fecha (PR 4). Entonces se retiran también `subscriptionMoney` y los estilos antiguos sin uso.
 - **Pruebas:** nueva, `subscriptionDetailStage46e`, con trece casos. Ninguna existente cambia. Sin comprobar en un dispositivo: letra máxima, teclado, TalkBack, contraste en pantalla y frames.
 
+**4.6E, PR 4, formulario de Suscripciones, sus hojas y selector de fecha (2026-12-29).** Solo diseño: lo que se guarda es igual campo a campo. Las reglas aprobadas para el PR 5 siguen ahí.
+- **Prueba de lo guardado:** `subscriptionFormSaved46e` se escribió y pasó primero contra el formulario anterior (`72fa6332`) y pasa sin cambios contra el nuevo. Compara las filas de suscripción, cobros, recordatorios, flujo de caja, avisos y cuentas al crear y al editar: día 31, periodicidad personalizada, centavos, subcategoría y recordatorios. Abrir y guardar sin tocar nada no escribe ninguna fila y pide al teléfono las mismas alarmas.
+- **Formulario (`SubscriptionForm`):** mismos campos, textos y orden, con los componentes y tokens de `src/shared`. Mientras guarda no se puede cambiar nada. Cada error se dice en cada intento; «Selecciona primero una categoría» sale junto a la subcategoría, y no al final.
+- **Cuenta cerrada:** al editar se ve su nombre y «Está cerrada. Se conserva mientras no elijas otra.», donde antes decía «Referencia no disponible». No se elige otra ni se ofrece la cerrada.
+- **Hojas (`PickerField`):** las opciones son una lista con marca de elegida. El valor de cada campo va en la indicación accesible; TalkBack lo dice en el Honor.
+- **Fecha (`CivilDateField`), también en «Personalizado» de «Próximos cobros»:** el mes y los días se dicen con palabras. Con una fecha a medio escribir, el calendario abre en el mes actual; antes ofrecía días que no existían y el guardado rechazaba.
+- **«Editar importe de este cobro»:** la indicación añade la suscripción y la fecha, como «Saltar» y «Vincular».
+- **Retirado:** `subscriptionDesign.tsx` (paleta, estilos y piezas del módulo) y `subscriptionMoney`. `controlContrast` mide el formulario con los colores compartidos, y los dos importes de la prueba de `subscriptionMoney` pasan a la de `formatCurrency`.
+- **Defecto previo, corregido (propietario, 2026-12-30):** en «Próximos cobros» → «Personalizado», escribir una fecha a medias (`2026-10-1`) cerraba la pantalla. El resumen usa ahora las fechas de la consulta que trajo los cobros, y la fecha a medias muestra «Fecha civil inválida. Usa YYYY-MM-DD.».
+- **Defecto previo, corregido (propietario, 2026-12-30):** al abrir la hoja «Vincular», el temporizador de la búsqueda (250 ms) devolvía la lista a la primera página aunque nadie hubiera buscado: pulsar «Más movimientos» antes no servía, y una prueba fallaba a veces. Ahora solo se vuelve a la primera página al cambiar el texto. Caso nuevo en `subscriptionDetailStage46e` (14).
+- **Sin corregir, leve:** con el calendario abierto, el error de una fecha a medias queda detrás de la hoja, y TalkBack podría repetirlo en cada tecla; sin comprobar en el dispositivo.
+- **Pruebas:** nuevas, `subscriptionFormSaved46e` (11 casos) y `subscriptionFormStage46e` (13). PR 1 a 4 comprobados en el Honor (2026-12-29), con cuatro defectos menores anotados: `SESION_HONOR_4_6E.md`. Sin comprobar: TalkBack con gestos reales, contraste medido y frames.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -692,5 +705,5 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
 | 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
-| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR 3 en `fase-4-6e3-suscripciones` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 3, sin comprobar en un dispositivo |
+| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71 (PR 4), abierto en `fase-4-6e4-suscripciones` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
 | 4.7 Cierre | Pendiente | | |

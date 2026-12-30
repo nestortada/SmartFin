@@ -24,7 +24,6 @@ import type {
 import { useHasDraft, useScreenNavigation, useWriteGuard } from '../../../shared/hooks';
 import { useSubscriptionsController } from '../hooks/useSubscriptionsController';
 import { parseSubscriptionAmount } from '../useCases/subscriptionPresentation';
-import { SubscriptionDesign, s, useSubscriptionPalette } from './subscriptionDesign';
 import { SubscriptionLoading, SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
 import { SubscriptionForm } from './SubscriptionForm';
 import { SubscriptionList } from './SubscriptionList';
@@ -67,14 +66,6 @@ type Overlay =
 const UNAVAILABLE = 'Esta suscripción ya no está disponible. Vuelve al listado para consultar los datos actuales.';
 
 export function SubscriptionsScreen(props: Props) {
-  return (
-    <SubscriptionDesign theme={props.activeTheme}>
-      <SubscriptionContent {...props} />
-    </SubscriptionDesign>
-  );
-}
-function SubscriptionContent(props: Props) {
-  const p = useSubscriptionPalette();
   const insets = useSafeAreaInsets();
   const controller = useSubscriptionsController(props.onChanged);
   const [route, setRoute] = useState<Route>({ type: 'list' });
@@ -156,8 +147,6 @@ function SubscriptionContent(props: Props) {
   };
   const sheet = { busy: controller.busy, colorScheme: props.activeTheme, error: controller.error, onClose: closeOverlay };
   const theme = colors[props.activeTheme];
-  // The form keeps the old palette until its own PR.
-  const migrated = route.type !== 'form';
   const title =
     route.type === 'list'
       ? 'Suscripciones'
@@ -171,10 +160,7 @@ function SubscriptionContent(props: Props) {
   const notices = controller.sync?.reminderErrors.length;
   return (
     <KeyboardAvoidingView
-      style={[
-        s.root,
-        { backgroundColor: migrated ? theme.surface : p.background, paddingTop: insets.top },
-      ]}
+      style={[styles.flex, { backgroundColor: theme.surface, paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StatusBar
@@ -195,7 +181,7 @@ function SubscriptionContent(props: Props) {
             <Icon colorScheme={props.activeTheme} name="arrow-back" />
           </Pressable>
         )}
-        <Text accessibilityRole="header" style={[route.type === 'list' ? typography.headlineMedium : typography.titleLarge, s.flex, { color: theme.onSurface }]}>{title}</Text>
+        <Text accessibilityRole="header" style={[route.type === 'list' ? typography.headlineMedium : typography.titleLarge, styles.flex, { color: theme.onSurface }]}>{title}</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Estado de recordatorios"
@@ -207,7 +193,7 @@ function SubscriptionContent(props: Props) {
       </View>
       {/* Outside the list: after a save, Android scrolls back to the focused field and would hide it. */}
       {(controller.error && !overlay && !formSheetOpen) || (controller.loadError && controller.summary) ? (
-        <ScrollView style={s.fixedMessage} contentContainerStyle={s.fixedMessageContent} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.fixedMessage} contentContainerStyle={styles.fixedMessageContent} keyboardShouldPersistTaps="handled">
           {controller.error && !overlay && !formSheetOpen ? <SubscriptionNotice colorScheme={props.activeTheme} text={controller.error} error /> : null}
           {controller.loadError && controller.summary ? (
             <SubscriptionNotice
@@ -226,7 +212,7 @@ function SubscriptionContent(props: Props) {
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
-          s.content,
+          styles.content,
           {
             paddingBottom:
               route.type === 'list' ? bottomNavigationTop(insets.bottom) + spacing.xl : 40 + insets.bottom,
@@ -314,6 +300,7 @@ function SubscriptionContent(props: Props) {
         {route.type === 'form' && (!route.id || selected) ? (
           <SubscriptionForm
             key={route.id ?? 'new'}
+            colorScheme={props.activeTheme}
             subscription={selected}
             options={controller.options}
             busy={controller.busy}
@@ -431,6 +418,11 @@ function SubscriptionContent(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  content: { alignSelf: 'center', gap: spacing.lg, maxWidth: 520, paddingHorizontal: 20, width: '100%' },
+  // With large text and the keyboard open, the form keeps most of the height and the message scrolls.
+  fixedMessage: { flexGrow: 0, flexShrink: 0, maxHeight: '40%' },
+  fixedMessageContent: { alignSelf: 'center', gap: spacing.sm, maxWidth: 520, paddingBottom: spacing.sm, paddingHorizontal: 20, width: '100%' },
+  flex: { flex: 1 },
   header: {
     alignItems: 'center',
     alignSelf: 'center',

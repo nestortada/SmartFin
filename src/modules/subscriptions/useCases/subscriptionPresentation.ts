@@ -51,14 +51,6 @@ export const SKIP_LABELS: Record<SkipReason, string> = {
   cancellation: 'Saltado por cancelación',
   rescheduled: 'Programación modificada',
 };
-export function subscriptionMoney(value: number): string {
-  return `${new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(value)} COP`;
-}
 export function subscriptionDate(value: string, long = false): string {
   return new Intl.DateTimeFormat('es-CO', {
     day: 'numeric',

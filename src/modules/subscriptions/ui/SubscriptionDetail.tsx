@@ -11,7 +11,7 @@ import type {
 } from '../types';
 import { useSubscriptionQuery } from '../hooks/useSubscriptionQuery';
 import { recurrenceLabel, SKIP_LABELS, subscriptionDate } from '../useCases/subscriptionPresentation';
-import { ChargeActions, ChargeAmounts, StatusTag } from './components/SubscriptionCards';
+import { ChargeActions, ChargeAmounts, chargeHint, StatusTag } from './components/SubscriptionCards';
 import { SubscriptionLoading, SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
 
 const EMPTY_HISTORY = 'Todavía no hay cobros en esta página.';
@@ -136,6 +136,7 @@ export function SubscriptionDetail({
                   </View>
                   {item.status !== 'skipped' ? (
                     <Button
+                      accessibilityHint={chargeHint(charge)}
                       colorScheme={colorScheme}
                       disabled={busy}
                       icon="edit"

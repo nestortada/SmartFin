@@ -51,12 +51,13 @@ export function SubscriptionPaymentSheet({
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<SubscriptionPaymentCandidate>();
   useEffect(() => {
+    if (search === queryText) return; // opening the sheet is not a search
     const timeout = setTimeout(() => {
       setQueryText(search);
       setPage(0);
     }, 250);
     return () => clearTimeout(timeout);
-  }, [search]);
+  }, [search, queryText]);
   const query = useCallback(async () => {
     const api = await acquireApi();
     return api.getSubscriptionPaymentCandidates({
@@ -118,6 +119,7 @@ export function SubscriptionPaymentSheet({
         onChangeText={text => {
           setSearch(text);
           setSuggested(false);
+          setPage(0);
           setSelected(undefined);
         }}
         placeholder="Comercio, importe o referencia"
