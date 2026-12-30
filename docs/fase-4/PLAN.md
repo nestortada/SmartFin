@@ -336,6 +336,68 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
   - Con letra 2,0 y densidad 540, el importe de la fila se parte (`-$ 14.356.789,` / `50`) y el título «Movimientos» también. En el detalle el importe sale entero.
   - Un gasto que pasaba de Crédito a Débito quedaba en la primera cuenta débito activa. Resuelto en D-U18.
 
+**4.6D, decisiones del propietario (2026-12-29).** Cinco PRs: defectos, pantalla de crédito, hoja de pago, formulario de crédito y débito.
+1. Los últimos dígitos que la app inventaba no se muestran y se limpian al guardar la tarjeta.
+2. Editar una tarjeta conserva la tasa guardada si no se toca su campo.
+3. Los días de corte y de pago fuera de 1 a 31 se rechazan.
+4. En Débito, «Ingresos» suma solo ingresos, «Recibido de tus cuentas» va aparte y «Movimientos» cuenta los del mes.
+5. Si la deuda no baja con el mínimo, la simulación lo dice, sin meses ni intereses.
+6. Crédito tiene un botón «Editar»; el segundo toque en la tarjeta sigue como atajo.
+7. Cerrar avisa, sin bloquear, de las compras por clasificar parecidas y del saldo que deja de contar.
+
+**4.6D, PR 1, defectos de Tarjetas (2026-12-29; PR #60, `d77eeed0`).** Sin rediseño. Ningún saldo, deuda ni extracto cambia; el único dato financiero que se guarda distinto es la tasa, que ya no se reescribe (decisión 2).
+- **Los días** se validan también en el formulario que abre Movimientos y en el asistente de IA (propietario, 2026-12-29), que vuelve a preguntar y nunca guarda uno inválido. El asistente tampoco conserva los dígitos inventados.
+- **Estados:** las dos pantallas distinguen cargando, error con «Reintentar» y base que no abre. Débito ya no muestra un saldo de $ 0 mientras carga.
+- **Accesibilidad:** el carrusel de crédito dice nombre, banco, últimos dígitos, posición y si está elegida. «Agregar cuenta» de Inicio abre el formulario.
+- **Límites:** unos dígitos reales que coincidan con los inventados también se ocultan. `getDebitCardsOverview` conserva `maskedNumber`, que ya no se muestra, porque la evidencia congelada de la fase 5E.5 compara esa forma.
+- **Pruebas:** nueva, `cardsDefectsPhase46D`, con las pantallas reales sobre SQLite real en Node. En `creditCardRate`, `creditCardStatementCard`, `moneyCents` y `creditCardSettlementPhase6B3` cambian tildes y la tasa pasa a exigirse exacta, con autorización del propietario. Sin comprobar en un dispositivo.
+
+**4.6D, PR 2, pantalla de crédito (2026-12-29).** Ninguna regla, consulta ni importe cambia.
+- **Pantalla:** título «Tarjetas», margen superior fuera del desplazamiento y barra de estado según el tema, como en Inicio. El «!» de la cabecera, que no hacía nada, desaparece.
+- **Carrusel:** la tarjeta elegida se distingue por el color y una marca. El nombre ya no se corta y la altura crece con la letra.
+- **Cupo:** una sola barra, con «N% del cupo usado» en texto. Se retira el anillo, que solo se pintaba por cuartos.
+- **Pago:** «Pagar {tarjeta}» es la acción principal, junto al saldo pendiente. Sin deuda queda bloqueada.
+- **Listas:** las iniciales del comercio («HG», «TX») se retiran: se adivinaban por el nombre y fallaban («farmacia» salía como estudio).
+- **Vacío:** ofrece «Agregar tarjeta de crédito».
+- **«+» flotante retirado (adelantado del PR 5):** en el Honor tapaba parte de «Pagar». Queda el «+» al final del carrusel. Si falla la lectura y no hay tarjetas en pantalla, solo se ofrece «Reintentar»: no se agrega una tarjeta sin poder ver las que ya existen. «Editar» pasa a botón de texto para no pesar más que «Pagar».
+- **El «!» de la simulación** sigue siendo un carácter: `creditCardStatementCard` lo fija y solo está autorizado cambiarle el tema.
+- **Pruebas:** nueva, `creditCardsScreenStage46d`. Cambian las autorizadas: cómo se pasa el tema, el texto del botón, «Saldo pendiente» y las iniciales, cuyo contraste se mide ahora en los textos de la fila.
+- **Comprobado en el Honor (API 35, build `prueba`, 2026-12-29):** claro y oscuro, letra 0,85 y letra 2,0 con densidad 540. Ningún importe se parte. El nombre de la tarjeta baja a `titleMedium` para no partir «Internacional». Sin comprobar: TalkBack, el estado de error y los frames.
+- **Pendiente del sistema:** con letra 2,0 Android recorta los trazos bajos («g», «j», «p») de la última línea de los títulos `headlineMedium` y `titleLarge`. Viene de `typography.ts` y afecta a todas las pantallas; añadir `paddingBottom` no lo arregla.
+
+**4.6D, PR 3, hoja de pago (2026-12-29).** Ningún importe, consulta ni regla cambia: la pantalla llama al mismo caso de uso con los mismos datos.
+
+- **Hoja:** usa `BottomSheet`. «Registrar pago» queda fija abajo y la hoja no se cierra mientras guarda.
+- **Importe:** `MoneyField`. Al guardar se bloquean el importe, la cuenta y la fecha. La corrección al teclear queda solo en el campo.
+- **Opciones:** la deuda total y las cuentas se marcan con un círculo de la fuente de iconos. El contorno anterior de las no elegidas no llegaba a 3:1.
+- **Fecha:** Hoy, Ayer u Otra fecha, como en Movimientos. `DateField` y `TextField` pasan a `src/shared/components/`; Movimientos los usa igual que antes.
+- **Pruebas:** cuatro nuevas en `creditCardsScreenStage46d`: dos pulsan los controles, una cubre el bloqueo al guardar y otra la letra ampliada. Adaptadas, las cuatro autorizadas.
+- **En el Honor** (CRT-NX3, build `prueba`, datos sintéticos): claro y oscuro, letra 0,85 y 2,0 con densidad 540, y teclado abierto. Un pago de $ 1.000 con fecha de ayer bajó la cuenta y la deuda en $ 1.000, sin cambiar gastos ni patrimonio. Con letra 2,0 el importe de la deuda total se partía en dos líneas; desde letra 1,3 el círculo va encima del texto. Sin comprobar: TalkBack y frames.
+
+**4.6D, PR 4, formulario de crédito (2026-12-29).** Ninguna validación, importe ni escritura cambia: la pantalla recibe los mismos textos.
+
+- **Formulario:** `BottomSheet` con un campo por línea, también cuando lo abre Movimientos. «Guardar tarjeta» queda fija abajo y al guardar se bloquean todos los campos.
+- **Rótulos:** «Fecha de Corte» y «Fecha de Pago» pasan a «Día de corte» y «Día de pago», con «Un día del 1 al 31.».
+- **Vista previa retirada:** repetía lo escrito con una marca inventada («SMARTFIN PLATINUM») y ocupaba sitio fijo sobre el teclado.
+- **Avisos** de un cupo o una cuota guardados no válidos: salen en su propio campo.
+- **Paletas:** desaparecen `creditCardsPalette.ts` y la copia que tenía Movimientos. `TextField` admite teclado, longitud máxima y bloqueo.
+- **Pruebas:** nuevas en `creditCardsScreenStage46d`: guardado campo a campo, bloqueo al guardar, eliminar y avisos. Adaptada, `controlContrast`.
+- **En el Honor (build `prueba`, datos sintéticos):** claro y oscuro, letra 2,0 con densidad 540, teclado abierto, día 32 rechazado, aviso de borrador, guardado de día y tasa, y apertura desde Movimientos. Sin comprobar: TalkBack y frames.
+- **Límite de React Native:** si el texto de un campo no cabe, deslizar desde ese campo no mueve la hoja; desde el margen o desde otro campo, sí. Ocurre en cualquier `TextInput`, no se corrige aquí.
+
+**4.6D, PR 5, Débito (2026-12-29).** Ningún saldo, consulta, validación ni escritura cambia: la pantalla y el formulario llaman a los mismos casos de uso con los mismos datos.
+
+- **Se habla de «cuenta»:** «Agregar cuenta», «Guardar cuenta» y sus errores; el aviso de eliminar nombra la cuenta. Dos mensajes de `manageDebitCards.ts` cambian solo de texto.
+- **«+» flotante retirado:** queda el «+» al final del carrusel y, sin cuentas, el botón del estado vacío. Sin cuentas o si falla la lectura no se muestra un total de $ 0.
+- **Carrusel:** nombre, banco (si no repite el nombre) y saldo; la elegida lleva marca además de color. Se quitan el chip y el logotipo de adorno.
+- **Tendencia semanal:** lo que entra sube desde la línea y lo que sale baja, para no depender del color.
+- **Formulario:** `BottomSheet` con «Guardar cuenta» siempre a la vista; mientras guarda no se puede cambiar ni cerrar. El saldo inicial admite negativos, con un teclado que tiene el signo menos.
+- **Compartido:** `ChoiceChip` pasa a `src/shared/components`; `MoneyField` gana `allowNegative` y `TextField`, `selectTextOnFocus`. Se borran `debitCardsPalette.ts` y `debitCardsStyles.ts`.
+- **«Día del mes», previo, sin corregir:** borrarlo lo devuelve a 1, y más de 31 se guarda como 31 sin aviso. El campo selecciona su valor al tocarlo.
+- **En el Honor (build `prueba`, datos sintéticos):** claro y oscuro, letra 2,0 con densidad 540, teclado, alta con saldo negativo, saldo bloqueado al editar, avisos de borrador y de eliminar. Saldos, deudas y movimientos previos, sin cambios. Sin comprobar: TalkBack y frames.
+
+**4.6D, textos con letra grande (2026-12-29).** `main` trae el `Text` compartido (PR #62). Lo usan las pantallas de Tarjetas y también `BottomSheet`, `TextField`, `DateField` y `ChoiceChip`, así que cubre los títulos de todas las hojas. Con letra normal no cambia nada.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -362,7 +424,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
 - La regla automática no iguala las mayúsculas acentuadas: «Éxito» y «éxito» cuentan como comercios distintos (`COLLATE NOCASE` solo cubre ASCII).
 - **(4.2B, hecho)** `TransactionCard` y filtros: usar `paymentMethod` y no el prefijo de `notes`. **Decisión (propietario, 2026-12-23):** vacío cuenta como débito, salvo que la cuenta sea una tarjeta; no se reescribe ningún dato. Pasan de verse «Crédito» a «Débito» los movimientos en cuentas bancarias guardados antes de existir `paymentMethod` (17 a 20 de mayo de 2026) y los ingresos guardados con «Crédito» elegido. Su dinero ya se movió como débito.
 - **Hallazgos de la 4.2A2, sin corregir:**
-  - Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005); una tasa muy pequeña se ve como «0,00».
+  - ~~Editar una tarjeta con tasa la reescribe desde el texto E.A. de dos decimales (0,028 mensual pasa a ≈0,0280005).~~ Resuelto en el PR 1 de la 4.6D. Una tasa muy pequeña se ve como «0,00».
   - La simulación de una deuda que el pago mínimo no amortiza muestra «36 meses», un plazo inventado (`monthsToPayOff ?? 36` en `MinimumPaymentCard`).
   - ~~En «Tipo de Pago» rápido, la opción elegida no se distingue a la vista.~~ Resuelto en el PR 4 de la 4.6C. La comparación con «CrÃ©d» se corrigió en la 4.2B, que además anuncia la opción elegida a TalkBack.
   - Riesgos por comprobar (`design-reviewer`): la fila «Pago de tarjeta» y el saldo de Movimientos, con letra máxima. Resueltos en el PR 4 de la 4.6C: el anillo del color elegido y «Guardar cuotas» fuera de la vista con 36 cuotas.
@@ -400,7 +462,7 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   - Una instalación cuya siembra de categorías base se cortó a mitad con una versión anterior sigue incompleta: al abrir solo se añade «Otros» si falta. No se repara, porque no se distingue de una en la que la persona borró categorías.
 - **Próximo pago de Inicio (4.6A, previo):** corregido en el PR de B4 (2026-12-27): Inicio usa el extracto derivado ([DISENO_EXTRACTOS.md](DISENO_EXTRACTOS.md) §2.5). Antes: un pago hecho después del corte no actualiza el extracto anterior, que sigue «pendiente» con su importe completo (reproducido con SQLite real, 2026-12-26). Por eso Inicio muestra la fecha límite del extracto y no su importe: la fecha puede seguir saliendo después de pagar mientras quede deuda. Además, si la cuota del ciclo ya se pagó, no hay fecha hasta que se registre algo en el ciclo siguiente. Un extracto vencido tampoco se señala: pasada la fecha, Inicio muestra «Ver tarjetas» o, si el ciclo siguiente ya tiene cargos, la fecha de ese ciclo, como si no hubiera nada atrasado (esto último, por lectura). Y un ciclo guardado sin cargos puede tapar hasta su fecha límite el extracto siguiente, que sí los tiene: Inicio no da fecha (por lectura, sin reproducir).
 - **Cierre de tarjeta (B3), pendientes en este orden** (propietario, 2026-12-27):
-  1. **Compras en «Tarjeta por clasificar».** Avisar al cerrar una tarjeta si alguna puede ser suya: no cuentan en su deuda. Clasificar una compra en una tarjeta ya cerrada se rechaza sin escribir nada y la compra sigue por clasificar; una compra nueva para esa tarjeta también queda ahí. Crear otra tarjeta con el mismo nombre escrito sí la recoge si es la única activa con él; las parecidas piden confirmación (D-U17; SQLite real en Node, 2026-12-27).
+  1. **Compras en «Tarjeta por clasificar».** El aviso al cerrar se añadió en el PR 1 de la 4.6D. Avisar al cerrar una tarjeta si alguna puede ser suya: no cuentan en su deuda. Clasificar una compra en una tarjeta ya cerrada se rechaza sin escribir nada y la compra sigue por clasificar; una compra nueva para esa tarjeta también queda ahí. Crear otra tarjeta con el mismo nombre escrito sí la recoge si es la única activa con él; las parecidas piden confirmación (D-U17; SQLite real en Node, 2026-12-27).
   2. **Pagar una tarjeta con otra.** `saveManualTransaction` lo acepta y resta deuda a las dos; debería rechazarlo. Ni «Pagar tarjeta», ni el formulario de Movimientos ni el asistente llegan ahí.
   3. **Saldo a favor.** Avisar antes de cerrar: el banco podría deber ese dinero y la tarjeta deja de verse.
   4. **Error genérico en Movimientos** (previo). Si un gasto compartido rechaza el importe, la pantalla solo dice «Error guardando la transacción.», no que se cambia desde gastos compartidos.
@@ -422,7 +484,8 @@ Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md`
   7. **Cuenta cerrada.** Eliminar la transferencia, o cambiarle la cuenta, mueve el saldo de la cerrada, como ya pasa con un gasto. El detalle y la confirmación dicen cuál está cerrada; no se bloquea.
 - **Inicio no puede reintentar la apertura de la base (4.6A):** si `openSmartFinDatabase` falla, pide cerrar y abrir la app. El reintento va en el arranque (`AppNavigator`).
 - **Barra de estado en las demás pantallas (previo):** Inicio fija la suya mientras está en pantalla, como Suscripciones. Las otras siguen con la de `App.tsx`, que usa el tema del sistema y no el de la app: en oscuro, los iconos casi no se ven. Falta en cada pantalla que se migre (4.6B a 4.6E), junto con sacar el margen superior fuera del desplazamiento.
-- **Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.
+- ~~**Para la 4.6D (Tarjetas):** «Agregar cuenta» de Inicio abre Débito sin el formulario, y el carrusel de crédito no anuncia a TalkBack cuál tarjeta está seleccionada.~~ Resuelto en el PR 1 de la 4.6D.
+- ~~**Tarjetas por el asistente de IA:** un día fuera de 1 a 31 se guardaba ajustado y editar conservaba los últimos dígitos inventados.~~ Resuelto en el PR 1 de la 4.6D. Queda (previo): el asistente no puede borrar un día guardado; «No aplica» conserva el anterior.
 - **Arneses Android antiguos (4.6A):** `scripts/phase6*/androidHarness.js` y `scripts/androidDashboardPhase2/prepare.js` leen componentes de Inicio que ya no existen; para repetir esas campañas hay que usar su revisión. Desde B3 ocurre lo mismo con `scripts/androidPost3BPerformance/prepare.js`, que busca una línea del cierre anterior.
 - **(Tarea aparte)** Tooling: `smartfin-development` no lista los hallazgos si alcanza el tope en una re-revisión.
 
@@ -582,5 +645,6 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6A Inicio | En revisión (2026-12-26) | `fase-4-6a-inicio` | PR abierto. API 24 y 35, claro y oscuro, letra normal y máxima. Sin hacer: TalkBack y teléfono |
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
-| 4.6D y 4.6E Pantallas | Pendiente | | |
+| 4.6D Tarjetas | En curso | `fase-4-6d-integracion`; PR 1 fusionado (PR #60, `d77eeed0`); PR 2 fusionado (PR #61, `1e56b52e`); PR 3 fusionado (PR #63, `f0dce0d0`); PR 4 fusionado (PR #64, `b214650c`); PR 5 fusionado (PR #65, `e535e576`); PR final a `main` (PR #66) | PR 2 a PR 5 comprobados en el Honor, sin TalkBack; PR 1, sin comprobar en un dispositivo |
+| 4.6E Pantallas | Pendiente | | |
 | 4.7 Cierre | Pendiente | | |

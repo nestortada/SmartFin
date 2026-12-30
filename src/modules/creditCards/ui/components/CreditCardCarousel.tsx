@@ -1,114 +1,113 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Icon, Text } from '../../../../shared/components';
+import { colors, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 import type { CreditCardSummary } from '../../types';
-import type { CreditCardsPalette } from '../creditCardUiTypes';
-import {
-  CREDIT_CARD_PREVIEW_DIMENSIONS,
-  CreditCardPreview,
-} from './CreditCardPreview';
+import { parseCreditCardVisualMetadata, writtenLastDigits } from '../../useCases';
 
-const CARD_GAP = 12;
+const CARD_GAP = spacing.md;
+const CARD_WIDTH = 264;
 
 type CreditCardCarouselProps = {
   cards: CreditCardSummary[];
+  colorScheme: ColorScheme;
   onAddCard: () => void;
   onCardPress: (card: CreditCardSummary) => void;
-  palette: CreditCardsPalette;
   selectedCardId?: string;
 };
 
 export function CreditCardCarousel({
   cards,
+  colorScheme,
   onAddCard,
   onCardPress,
-  palette,
   selectedCardId,
 }: CreditCardCarouselProps) {
+  const theme = colors[colorScheme];
   // Only where it starts: the selected card is in view on opening, and a later tap does not move the row.
   const [initialOffset] = useState(() => {
     const index = cards.findIndex(card => card.account.id === selectedCardId);
-    return { x: Math.max(index, 0) * (CREDIT_CARD_PREVIEW_DIMENSIONS.compactWidth + CARD_GAP), y: 0 };
+    return { x: Math.max(index, 0) * (CARD_WIDTH + CARD_GAP), y: 0 };
   });
 
   return (
-    <View style={styles.carouselContainer}>
-      <ScrollView
-        horizontal
-        contentOffset={initialOffset}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.cardSelector}>
-        {cards.map((card, index) => {
-          const isSelected = card.account.id === selectedCardId;
+    <ScrollView
+      horizontal
+      contentContainerStyle={styles.content}
+      contentOffset={initialOffset}
+      showsHorizontalScrollIndicator={false}
+      style={styles.carousel}>
+      {cards.map((card, index) => {
+        const isSelected = card.account.id === selectedCardId;
+        const digits = writtenLastDigits(card.account);
+        const { closingDay, paymentDay } = parseCreditCardVisualMetadata(card.account.description);
+        const days = [closingDay && `Corte: día ${closingDay}`, paymentDay && `Pago: día ${paymentDay}`].filter(Boolean).join(' · ');
+        const text = { color: isSelected ? theme.onPrimaryContainer : theme.onSurface };
+        const detail = [typography.bodyMedium, { color: isSelected ? theme.onPrimaryContainerVariant : theme.onSurfaceVariant }];
 
-          return (
-            <Pressable
-              key={card.account.id}
-              onPress={() => onCardPress(card)}
-              style={[
-                styles.creditCardPreview,
-                {
-                  backgroundColor: isSelected ? palette.cardStrong : palette.card,
-                  borderColor: isSelected ? palette.primary : palette.border,
-                  borderWidth: isSelected ? 2 : 1,
-                  opacity: isSelected ? 1 : 0.78,
-                  shadowColor: isSelected ? palette.primary : '#000000',
-                  shadowOpacity: isSelected ? 0.26 : 0.12,
-                  shadowRadius: isSelected ? 16 : 8,
-                  shadowOffset: { width: 0, height: isSelected ? 10 : 4 },
-                  elevation: isSelected ? 10 : 3,
-                },
-              ]}>
-              <CreditCardPreview card={card} isPrimary={index === 0} palette={palette} />
-            </Pressable>
-          );
-        })}
+        return (
+          <Pressable
+            accessibilityHint={isSelected ? 'Abre su edición' : 'Muestra esta tarjeta'}
+            accessibilityLabel={[card.account.name, card.account.institutionName, digits && `terminada en ${digits}`, days, `tarjeta ${index + 1} de ${cards.length}`].filter(Boolean).join(', ')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            key={card.account.id}
+            onPress={() => onCardPress(card)}
+            style={[
+              styles.card,
+              isSelected
+                ? { backgroundColor: theme.primaryContainer, borderColor: theme.primary }
+                : { backgroundColor: theme.surfaceContainer, borderColor: theme.outlineVariant },
+            ]}>
+            <View>
+              <View style={styles.titleRow}>
+                <Text style={[styles.name, text]}>{card.account.name}</Text>
+                {isSelected ? <Icon color="onPrimaryContainer" colorScheme={colorScheme} name="check-circle" size="small" /> : null}
+              </View>
+              {card.account.institutionName ? <Text style={detail}>{card.account.institutionName}</Text> : null}
+            </View>
+            <View>
+              {digits ? <Text style={[typography.titleSmall, text]}>**** **** **** {digits}</Text> : null}
+              {days ? <Text style={detail}>{days}</Text> : null}
+            </View>
+          </Pressable>
+        );
+      })}
 
-        <Pressable
-          onPress={onAddCard}
-          style={[
-            styles.addCardBtn,
-            {
-              borderColor: palette.border,
-              backgroundColor: 'rgba(255,255,255,0.02)',
-            },
-          ]}>
-          <Text style={[styles.addCardIcon, { color: palette.muted }]}>+</Text>
-        </Pressable>
-      </ScrollView>
-    </View>
+      <Pressable
+        accessibilityLabel="Agregar tarjeta de crédito"
+        accessibilityRole="button"
+        onPress={onAddCard}
+        style={[styles.addCard, { borderColor: theme.outline }]}>
+        <Icon color="primary" colorScheme={colorScheme} name="add" />
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  addCardBtn: {
+  addCard: {
     alignItems: 'center',
-    borderRadius: 22,
+    borderRadius: shape.largeIncreased,
     borderStyle: 'dashed',
     borderWidth: 2,
-    height: CREDIT_CARD_PREVIEW_DIMENSIONS.compactHeight,
     justifyContent: 'center',
     width: 64,
   },
-  addCardIcon: {
-    fontSize: 24,
-    fontWeight: '300',
-  },
-  cardSelector: {
-    gap: CARD_GAP,
-    paddingBottom: 8,
-    paddingHorizontal: 20,
-  },
-  carouselContainer: {
-    marginHorizontal: -20,
-  },
-  creditCardPreview: {
-    borderRadius: 22,
-    borderWidth: 1,
-    height: CREDIT_CARD_PREVIEW_DIMENSIONS.compactHeight,
+  // A minimum and not a height: large text makes the row taller, and every card takes the height of the tallest one.
+  card: {
+    borderRadius: shape.largeIncreased,
+    borderWidth: 2,
+    gap: spacing.lg,
     justifyContent: 'space-between',
-    overflow: 'hidden',
-    padding: 16,
-    width: CREDIT_CARD_PREVIEW_DIMENSIONS.compactWidth,
+    minHeight: 136,
+    padding: spacing.lg,
+    width: CARD_WIDTH,
   },
+  // Reaches the edges of the screen, over the padding of the content.
+  carousel: { flexGrow: 0, marginHorizontal: -spacing.lg },
+  content: { gap: CARD_GAP, paddingHorizontal: spacing.lg },
+  name: { ...typography.titleMedium, flex: 1 },
+  titleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
 });

@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Account } from '../../../accounts';
 import { isSystemAccount } from '../../../accounts/useCases/systemAccounts';
-import { Button, Icon, Text } from '../../../../shared/components';
+import { Button, Icon, Text, TextField } from '../../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
-import { MovementTextField } from './MovementTextField';
 
 /** A credit purchase without a chosen card: it goes to the card with exactly this name, if any, or waits to be classified. */
 export type OtherCard = { name: string; match?: Account };
@@ -103,7 +102,7 @@ export function MovementAccountPicker({
               />
               {otherCard ? (
                 <View style={styles.block}>
-                  <MovementTextField colorScheme={colorScheme} label="Nombre de la tarjeta" onChangeText={onOtherCard}
+                  <TextField colorScheme={colorScheme} label="Nombre de la tarjeta" onChangeText={onOtherCard}
                     placeholder="Tarjeta no creada" value={otherCard.name} />
                   <Text accessibilityLiveRegion="polite" style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
                     {otherCard.match ? `Ya tienes «${otherCard.match.name}»: la compra irá a esa tarjeta.`
@@ -117,7 +116,7 @@ export function MovementAccountPicker({
           {onCreateCreditCard ? (
             <Button colorScheme={colorScheme} icon="add-card" label="Crear tarjeta" onPress={onCreateCreditCard} variant="text" />
           ) : null}
-          <MovementTextField colorScheme={colorScheme} label={isDestination ? 'Nuevo banco o cuenta de destino' : 'Nuevo banco o cuenta'} onChangeText={setBankName} value={bankName} />
+          <TextField colorScheme={colorScheme} label={isDestination ? 'Nuevo banco o cuenta de destino' : 'Nuevo banco o cuenta'} onChangeText={setBankName} value={bankName} />
           <Button colorScheme={colorScheme} label={isDestination ? 'Crear banco de destino' : 'Crear banco'} onPress={createBank} variant="secondary" />
         </View>
       ) : null}

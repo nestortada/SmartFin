@@ -17,10 +17,12 @@ type MoneyFieldProps = {
   onChangeText: (text: string) => void;
   error?: string;
   disabled?: boolean;
+  /** Shows a keyboard with the minus sign. */
+  allowNegative?: boolean;
 };
 
 /** COP amount field. A long amount shrinks down to 12 sp and only then scrolls sideways (exception approved in PLAN.md). */
-export function MoneyField({ colorScheme, label, value, onChangeText, error, disabled = false }: MoneyFieldProps) {
+export function MoneyField({ colorScheme, label, value, onChangeText, error, disabled = false, allowNegative = false }: MoneyFieldProps) {
   const theme = colors[colorScheme];
   const edit = useCopAmountEdit(value);
   const [focused, setFocused] = useState(false);
@@ -63,7 +65,7 @@ export function MoneyField({ colorScheme, label, value, onChangeText, error, dis
             accessibilityLabel={label}
             accessibilityState={{ disabled }}
             editable={!disabled}
-            keyboardType="decimal-pad"
+            keyboardType={allowNegative ? 'numeric' : 'decimal-pad'}
             onBlur={() => setFocused(false)}
             onChangeText={text => onChangeText(edit(text))}
             onFocus={() => setFocused(true)}

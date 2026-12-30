@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,8 +11,9 @@ import Toast from 'react-native-toast-message';
 
 import type { SmartFinSQLiteDatabase } from '../../../database/sqliteDatabase';
 import { SQLiteCommandFailure } from '../../../database/atomicSQLite';
-import { bottomNavigationTop, SegmentedControl } from '../../../shared/components';
-import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
+import { bottomNavigationTop, Button, EmptyState, ErrorState, SegmentedControl, Text } from '../../../shared/components';
+import { colors, spacing, typography } from '../../../shared/theme';
+import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
 import { formatExactCopAmountInput, hasTooManyCopDecimals, parseCopAmountDraft } from '../../../shared/utils/copAmountInput';
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
@@ -28,8 +28,10 @@ import { createSqliteAccountRepository } from '../../accounts/repositories/sqlit
 import { createSqliteTransactionRepository } from '../../transactions/repositories/sqliteTransactionRepository';
 import type { CreditCardSummary } from '../types';
 import {
+  INVALID_CARD_DAY_MESSAGE,
   closeCreditCardWithReconciliation,
   isPaymentSourceAccount,
+  readPendingPurchasesForCard,
   registerCreditCardPayment,
   saveCreditCardWithAssociations,
 } from '../useCases';
@@ -48,27 +50,23 @@ import {
 } from './components/CreditCardPayment';
 import { CreditCardStatementCard } from './components/CreditCardStatementCard';
 import { PendingPurchasesSheet, type PendingPurchasesRequest } from './components/PendingPurchasesSheet';
-import {
-  CreditCardsEmptyState,
-  CreditCardsErrorState,
-  CreditCardsHeader,
-  CreditCardsLoadingState,
-} from './components/CreditCardsScreenStates';
+import { CreditCardsLoadingState } from './components/CreditCardsScreenStates';
 import {
   EMPTY_FORM_STATE,
   type CreditCardFormMode,
   type CreditCardFormState,
 } from './creditCardUiTypes';
-import { creditCardsPalettes } from './creditCardsPalette';
 import {
   formatCreditLimitInput,
   formStateFromCard,
+  hasInvalidCardDay,
   toFormInput,
 } from './creditCardFormatters';
 
 type CreditCardsScreenProps = {
   activeTheme: AppTheme;
   database?: SmartFinSQLiteDatabase;
+  databaseFailed?: boolean;
   /** Card selected when the screen opens; the first one if it is missing or not active. */
   initialCardId?: string;
   onOpenDebitCards?: () => void;
@@ -78,26 +76,29 @@ type CreditCardsScreenProps = {
 export function CreditCardsScreen({
   activeTheme,
   database,
+  databaseFailed = false,
   initialCardId,
   onOpenDebitCards,
   refreshKey = 0,
 }: CreditCardsScreenProps) {
   const insets = useSafeAreaInsets();
-  const palette = creditCardsPalettes[activeTheme];
+  const theme = colors[activeTheme];
   const [localRefreshKey, setLocalRefreshKey] = useState(0);
-  const { error, loading, overview } = useCreditCardsOverview(database, refreshKey + localRefreshKey);
+  const { error, loading: reading, overview } = useCreditCardsOverview(database, refreshKey + localRefreshKey);
+  const loading = reading || (!database && !databaseFailed);
   const [selectedCardId, setSelectedCardId] = useState(initialCardId);
   const [formMode, setFormMode] = useState<CreditCardFormMode>('create');
   const [formCardId, setFormCardId] = useState<string>();
   const formAccount = useRef<Account | undefined>(undefined);
   const formMonthlyRate = useRef<number | null | undefined>(undefined);
+  const formShownRate = useRef<string | undefined>(undefined);
+  const askingToClose = useRef(false);
   const [formState, setFormState] = useState<CreditCardFormState>(EMPTY_FORM_STATE);
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [toConfirm, setToConfirm] = useState<PendingPurchasesRequest>();
   const [paymentAccounts, setPaymentAccounts] = useState<Account[]>([]);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState('');
-  const editPaymentAmount = useCopAmountEdit(paymentAmount);
   // 6B.3: the debt captured when the user explicitly chose "Pagar deuda total"; undefined = partial.
   const [paymentFullDebt, setPaymentFullDebt] = useState<number>();
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
@@ -136,6 +137,7 @@ export function CreditCardsScreen({
     setFormCardId(undefined);
     formAccount.current = undefined;
     formMonthlyRate.current = undefined;
+    formShownRate.current = undefined;
     setFormState(EMPTY_FORM_STATE);
     setIsFormVisible(true);
   };
@@ -147,7 +149,9 @@ export function CreditCardsScreen({
     setFormCardId(card.account.id);
     formAccount.current = card.account;
     formMonthlyRate.current = card.minimumPaymentSimulation?.monthlyInterestRate ?? null;
-    setFormState(formStateFromCard(card));
+    const form = formStateFromCard(card);
+    formShownRate.current = form.annualEffectiveInterestRate;
+    setFormState(form);
     setIsFormVisible(true);
   };
 
@@ -169,7 +173,7 @@ export function CreditCardsScreen({
       return;
     }
     if (!database) {
-      Alert.alert('SmartFin', 'La base de datos local no esta disponible.');
+      Alert.alert('SmartFin', 'La base de datos local no está disponible.');
       return;
     }
 
@@ -178,7 +182,12 @@ export function CreditCardsScreen({
       return;
     }
 
-    const input = toFormInput(formState, formCardId);
+    if (hasInvalidCardDay(formState)) {
+      Alert.alert('SmartFin', INVALID_CARD_DAY_MESSAGE);
+      return;
+    }
+
+    const input = toFormInput(formState, formCardId, formShownRate.current);
     if (!input.name) {
       Alert.alert('SmartFin', 'Ingresa el nombre de la tarjeta.');
       return;
@@ -217,12 +226,34 @@ export function CreditCardsScreen({
     }
   };
 
-  const handleDeleteCard = () => {
-    if (!database || !formCardId) {
+  /** Purchases without a card that look like this one: closing it leaves them there. It informs and never blocks. */
+  const pendingPurchasesNotice = async (): Promise<string> => {
+    if (!database || !formAccount.current) return '';
+    try {
+      const { named, similar } = await readPendingPurchasesForCard({
+        account: formAccount.current,
+        accountRepository: createSqliteAccountRepository(database),
+        transactionRepository: createSqliteTransactionRepository(database),
+      });
+      const count = [...named, ...similar].filter(purchase => purchase.status !== 'cancelled').length;
+      if (count === 0) return '';
+      return count === 1 ? ' Hay 1 compra por clasificar que puede ser de esta tarjeta: seguirá sin tarjeta.'
+        : ` Hay ${count} compras por clasificar que pueden ser de esta tarjeta: seguirán sin tarjeta.`;
+    } catch {
+      return ' No se pudo comprobar si tiene compras por clasificar.';
+    }
+  };
+
+  const handleDeleteCard = async () => {
+    if (!database || !formCardId || askingToClose.current) {
       return;
     }
 
-    Alert.alert('Eliminar tarjeta', 'La tarjeta se ocultara de tus tarjetas activas.', [
+    askingToClose.current = true;
+    const notice = await pendingPurchasesNotice();
+    askingToClose.current = false;
+
+    Alert.alert('Eliminar tarjeta', `La tarjeta se ocultará de tus tarjetas activas.${notice}`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
@@ -278,7 +309,7 @@ export function CreditCardsScreen({
       const sourceAccounts = accounts.filter(isPaymentSourceAccount);
 
       if (sourceAccounts.length === 0) {
-        Alert.alert('SmartFin', 'Crea una cuenta debito o de ahorro para registrar el pago.');
+        Alert.alert('SmartFin', 'Crea una cuenta débito o de ahorro para registrar el pago.');
         return;
       }
 
@@ -319,7 +350,7 @@ export function CreditCardsScreen({
   const changePaymentAmount = (value: string) => {
     // Typing any amount is a partial payment, even if it equals the debt.
     setPaymentFullDebt(undefined);
-    setPaymentAmount(editPaymentAmount(value));
+    setPaymentAmount(value);
   };
 
   const closePaymentModal = () => guard.leave(paymentHasDraft, () => setPaymentModalVisible(false));
@@ -341,7 +372,7 @@ export function CreditCardsScreen({
     }
     const amount = fullDebt ? paymentFullDebt : parseCopAmountDraft(paymentAmount);
     if (!paymentSourceAccountId || amount <= 0) {
-      Alert.alert('SmartFin', 'Selecciona una cuenta origen e ingresa un monto valido.');
+      Alert.alert('SmartFin', 'Selecciona una cuenta origen e ingresa un monto válido.');
       return;
     }
 
@@ -367,7 +398,7 @@ export function CreditCardsScreen({
       Toast.show({
         type: 'success',
         text1: 'Pago registrado',
-        text2: `Se restauro ${formatCurrency(result.paidAmount, selectedCard.account.currency)} de cupo disponible.`,
+        text2: `Se restauró ${formatCurrency(result.paidAmount, selectedCard.account.currency)} de cupo disponible.`,
       });
     } catch (paymentError) {
       const unknown = paymentError instanceof SQLiteCommandFailure && paymentError.result.status === 'unknown';
@@ -383,14 +414,16 @@ export function CreditCardsScreen({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    // The inset is outside the scroll: the content never passes under the clock and the icons.
+    <View style={[styles.screen, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
+      <StatusBar backgroundColor={theme.surface} barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: bottomNavigationTop(insets.bottom) + 88, paddingTop: insets.top + 18 },
+          { paddingBottom: bottomNavigationTop(insets.bottom) + spacing.xl },
         ]}
         style={styles.scrollView}>
-        <CreditCardsHeader palette={palette} />
+        <Text accessibilityRole="header" style={[typography.headlineMedium, { color: theme.onSurface }]}>Tarjetas</Text>
         {onOpenDebitCards ? (
           <SegmentedControl
             colorScheme={activeTheme}
@@ -399,68 +432,76 @@ export function CreditCardsScreen({
             selected="credit"
           />
         ) : null}
-        <CreditCardsLoadingState loading={loading} palette={palette} />
-        <CreditCardsErrorState error={error} palette={palette} />
-        <CreditCardsEmptyState loading={loading} palette={palette} selectedCard={selectedCard} />
+        {/* A reload after saving keeps what is shown, so nothing jumps. */}
+        {loading && !selectedCard ? <CreditCardsLoadingState colorScheme={activeTheme} /> : null}
+        {databaseFailed ? (
+          <ErrorState
+            colorScheme={activeTheme}
+            message="No se pudo abrir la base de datos de este teléfono. Cierra la app y vuelve a abrirla."
+          />
+        ) : error ? (
+          <ErrorState
+            colorScheme={activeTheme}
+            message="No se pudieron leer tus tarjetas. Tus datos no cambiaron."
+            onRetry={refreshCards}
+          />
+        ) : !loading && !selectedCard ? (
+          <EmptyState
+            actionLabel="Agregar tarjeta de crédito"
+            colorScheme={activeTheme}
+            icon="credit-card"
+            message="Agrega una tarjeta para ver su cupo, sus cuotas y sus pagos."
+            onAction={openCreateForm}
+            title="No hay tarjetas activas"
+          />
+        ) : null}
 
         {overview.cards.length > 0 ? (
           <CreditCardCarousel
             cards={overview.cards}
+            colorScheme={activeTheme}
             onAddCard={openCreateForm}
             onCardPress={handleCardPress}
-            palette={palette}
             selectedCardId={selectedCard?.account.id}
           />
         ) : null}
 
         {selectedCard ? (
           <>
-            <CreditCardLimitCard card={selectedCard} palette={palette} />
+            <Button
+              colorScheme={activeTheme}
+              icon="edit"
+              label={`Editar ${selectedCard.account.name}`}
+              onPress={() => openEditForm(selectedCard)}
+              variant="text"
+            />
+            <CreditCardLimitCard card={selectedCard} colorScheme={activeTheme} />
             <CreditCardPaymentAction
               card={selectedCard}
+              colorScheme={activeTheme}
               onPress={openPaymentModal}
-              palette={palette}
               saving={payingCard}
             />
-            <CreditCardDatesCard card={selectedCard} palette={palette} />
-            <CreditCardStatementCard card={selectedCard} palette={palette} />
-            <MinimumPaymentCard card={selectedCard} palette={palette} />
+            <CreditCardDatesCard card={selectedCard} colorScheme={activeTheme} />
+            <CreditCardStatementCard card={selectedCard} colorScheme={activeTheme} />
+            <MinimumPaymentCard card={selectedCard} colorScheme={activeTheme} />
             {/* The key returns both lists to their first rows when the card changes. */}
             <React.Fragment key={selectedCard.account.id}>
-              <InstallmentsSection card={selectedCard} palette={palette} />
-              <StatementTransactionsSection card={selectedCard} palette={palette} />
+              <InstallmentsSection card={selectedCard} colorScheme={activeTheme} />
+              <StatementTransactionsSection card={selectedCard} colorScheme={activeTheme} />
             </React.Fragment>
           </>
         ) : null}
       </ScrollView>
 
-      <Pressable
-        accessibilityLabel="Agregar tarjeta de crédito"
-        accessibilityRole="button"
-        onPress={openCreateForm}
-        style={[
-          styles.fab,
-          {
-            bottom: bottomNavigationTop(insets.bottom) + 16,
-            backgroundColor: palette.primary,
-            shadowColor: palette.primary,
-            shadowOpacity: 0.4,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 6 },
-            elevation: 8,
-          },
-        ]}>
-        <Text style={[styles.fabIcon, { color: palette.inverseText }]}>+</Text>
-      </Pressable>
-
       <CreditCardFormModal
+        colorScheme={activeTheme}
         form={formState}
         mode={formMode}
         onChange={setFormState}
         onClose={closeForm}
         onDelete={handleDeleteCard}
         onSave={handleSaveCard}
-        palette={palette}
         saving={savingCard}
         visible={isFormVisible}
       />
@@ -469,6 +510,7 @@ export function CreditCardsScreen({
         accounts={paymentAccounts}
         amount={paymentAmount}
         card={selectedCard}
+        colorScheme={activeTheme}
         date={paymentDate}
         fullDebtSelected={paymentFullDebt !== undefined}
         onAmountChange={changePaymentAmount}
@@ -477,7 +519,6 @@ export function CreditCardsScreen({
         onSave={handleRegisterPayment}
         onSelectAccount={setPaymentSourceAccountId}
         onSelectFullDebt={selectFullDebtPayment}
-        palette={palette}
         saving={payingCard}
         selectedAccountId={paymentSourceAccountId}
         visible={paymentModalVisible}
@@ -500,33 +541,7 @@ export function CreditCardsScreen({
 }
 
 const styles = StyleSheet.create({
-  content: {
-    alignSelf: 'center',
-    gap: 24,
-    maxWidth: 520,
-    paddingHorizontal: 20,
-    width: '100%',
-  },
-  fab: {
-    alignItems: 'center',
-    borderRadius: 28,
-    height: 56,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 20,
-    width: 56,
-    zIndex: 40,
-  },
-  fabIcon: {
-    fontSize: 28,
-    fontWeight: '300',
-    lineHeight: 28,
-    textAlign: 'center',
-  },
-  screen: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
+  content: { alignSelf: 'center', gap: spacing.lg, maxWidth: 520, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, width: '100%' },
+  screen: { flex: 1 },
+  scrollView: { flex: 1 },
 });

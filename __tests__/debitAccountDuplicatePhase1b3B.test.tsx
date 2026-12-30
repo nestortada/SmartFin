@@ -157,7 +157,7 @@ describe('A1 in the debit form (screen, real SQLite)', () => {
     });
     const modal = () => view.root.findByType(DebitCardFormModal);
     const createAccount = async (balance: string) => {
-      await press(view.root, 'Agregar tarjeta debito');
+      await press(view.root, 'Agregar cuenta');
       await type(modal(), 'Nombre', 'Ahorros');
       await type(modal(), 'Banco', 'Banco X');
       await type(modal(), 'Saldo actual', balance);

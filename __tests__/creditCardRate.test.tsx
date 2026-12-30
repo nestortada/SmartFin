@@ -95,14 +95,14 @@ test('with a stored rate the field shows it and the simulation keeps its figures
     let balance = 500000; let months = 0; let interest = 0;
     while (balance > 0) { const charge = balance * 0.028; interest += charge; balance = balance + charge - 50000; months++; }
     expect(months).toBe(12);
-    expect(s.simulation()).toMatch(/minimo \(\$\s50\.000\).*12 meses/);
+    expect(s.simulation()).toMatch(/mínimo \(\$\s50\.000\).*12 meses/);
     expect(s.simulation()).toContain(new Intl.NumberFormat('es-CO').format(Math.round(interest)));
     await s.type('Nombre de la Tarjeta', 'Oro');
     await s.pressSave();
     expect(s.messages()).toEqual([]);
     expect(s.rates()).toHaveLength(1);
-    // Characterization of a known defect (docs/fase-4/PLAN.md §7.C): the rate is rewritten from its two-decimal text.
-    expect(s.rates()[0]!.rate).toBeCloseTo(0.028, 5);
+    // 4.6D: an untouched field keeps the stored rate; its text has only two decimals.
+    expect(s.rates()[0]!.rate).toBe(0.028);
   } finally { await s.close(); }
 });
 

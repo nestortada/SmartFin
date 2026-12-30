@@ -6,7 +6,6 @@ import React from 'react';
 import { TextInput } from 'react-native';
 import { act, create } from 'react-test-renderer';
 import { CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 import { registerCreditCardPayment } from '../src/modules/creditCards/useCases/creditCardTransactionRelations';
 import { buildClarificationQuestions } from '../src/modules/transactions/useCases/aiCommandPlanner';
@@ -219,11 +218,19 @@ describe('card payment', () => {
     const onDateChange = jest.fn();
     const account = (await f.accountRepository.getAccounts()).find(item => item.id === 'card')!;
     let view!: ReturnType<typeof create>;
-    act(() => {
+    await act(async () => {
       view = create(<CreditCardPaymentModal accounts={[]} amount="" card={{ account, usedCredit: 30000 } as CreditCardSummary}
         date={TODAY} fullDebtSelected={false} onAmountChange={jest.fn()} onClose={jest.fn()} onDateChange={onDateChange}
-        onSave={jest.fn()} onSelectAccount={jest.fn()} onSelectFullDebt={jest.fn()} palette={creditCardsPalettes.dark} saving={false} visible />);
+        onSave={jest.fn()} onSelectAccount={jest.fn()} onSelectFullDebt={jest.fn()} colorScheme="dark" saving={false} visible />);
     });
+    const days = () => view.root.findAll(node => node.props.accessibilityState?.selected && typeof node.type === 'string'
+      && ['Hoy', 'Ayer', 'Otra fecha'].includes(node.props.accessibilityLabel)).map(node => node.props.accessibilityLabel);
+    const pressDay = (label: string) => act(async () =>
+      view.root.findAll(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function')[0]!.props.onPress());
+    expect(days()).toEqual(['Hoy']);
+    await pressDay('Ayer');
+    expect(onDateChange).toHaveBeenCalledWith('2026-10-19');
+    await pressDay('Otra fecha');
     const input = view.root.findAllByType(TextInput).find(item => item.props.accessibilityLabel === 'Fecha del pago')!;
     expect(input.props.value).toBe(TODAY);
     act(() => input.props.onChangeText('2026-10-07'));

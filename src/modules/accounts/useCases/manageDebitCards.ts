@@ -89,7 +89,7 @@ export async function saveDebitCardFromForm(
   const bankName = input.bankName?.trim() || name;
 
   if (!name) {
-    throw new Error('Ingresa el nombre de la tarjeta debito.');
+    throw new Error('Ingresa el nombre de la cuenta.');
   }
   // D-F3 (b): a system account is never edited.
   if (input.accountId !== undefined && isSystemAccount({ id: input.accountId })) throw new Error(SYSTEM_ACCOUNT_MESSAGE);
@@ -191,7 +191,7 @@ export async function deleteDebitCard(
   const account = accounts.find(candidate => candidate.id === accountId);
 
   if (!account) {
-    throw new Error('No se encontro la tarjeta debito.');
+    throw new Error('No se encontró la cuenta.');
   }
 
   await repository.saveAccounts([

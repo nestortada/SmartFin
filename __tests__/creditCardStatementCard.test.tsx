@@ -10,7 +10,6 @@ import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getC
 import { serializeCreditCardVisualMetadata } from '../src/modules/creditCards/useCases/creditCardVisualMetadata';
 import { CreditCardStatementCard } from '../src/modules/creditCards/ui/components/CreditCardStatementCard';
 import { CreditCardDatesCard, MinimumPaymentCard, StatementTransactionsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import * as hooks from '../src/modules/creditCards/hooks';
 import type { Account } from '../src/modules/accounts';
@@ -49,10 +48,9 @@ async function render(element: React.ReactElement) {
   await act(async () => view.unmount());
   return text;
 }
-const palette = creditCardsPalettes.light;
-const statementText = (card: CreditCardSummary) => render(<CreditCardStatementCard card={card} palette={palette} />);
-const simulationText = (card: CreditCardSummary) => render(<MinimumPaymentCard card={card} palette={palette} />);
-const periodText = (card: CreditCardSummary) => render(<StatementTransactionsSection card={card} palette={palette} />);
+const statementText = (card: CreditCardSummary) => render(<CreditCardStatementCard card={card} colorScheme="light" />);
+const simulationText = (card: CreditCardSummary) => render(<MinimumPaymentCard card={card} colorScheme="light" />);
+const periodText = (card: CreditCardSummary) => render(<StatementTransactionsSection card={card} colorScheme="light" />);
 
 /** «Vencido» with its oldest date, the other amounts by due date («*»: open cycle), minimum and without a date, in pesos. */
 function figures({ statement }: CreditCardSummary) {
@@ -163,7 +161,7 @@ test('simulation: over the amount to pay; without one there are no figures', () 
   await f.pay(100000, at('2026-10-25'));
   const card = await viewOn(f, '2026-10-26');
   expect(card.minimumPaymentSimulation).toMatchObject({ balance: 200000, minimumPayment: 20000 });
-  expect(await simulationText(card)).toContain('minimo ($ 20.000)');
+  expect(await simulationText(card)).toContain('mínimo ($ 20.000)');
   await f.pay(200000, at('2026-10-26'), 'fullDebt');
   const paid = await simulationText(await viewOn(f, '2026-10-26'));
   expect(paid).toContain('No hay un extracto por pagar');
@@ -235,7 +233,7 @@ test('fallback: when the movements do not explain the debt it says so, only on t
   expect(text).not.toMatch(/Nada por pagar|Vencido|\$/);
   // Nor does the simulation, which cannot know either, even with a saved rate.
   expect(other!.minimumPaymentSimulation?.monthlyInterestRate).toBe(0.02);
-  expect(await simulationText(other!)).toMatch(/^!Simulacion de Pago\D*vencidos\.$/);
+  expect(await simulationText(other!)).toMatch(/^!Simulación de Pago\D*vencidos\.$/);
 }));
 
 test('a cancelled purchase does not count, and the movements are not needed by whoever does not read them', () => withCard(async f => {
@@ -261,9 +259,9 @@ test('without the payment day, the dates card shows the date of the statement ca
   await buy(f, 300000, '2026-10-11');
   const card = await viewOn(f, '2026-10-22');
   expect(await statementText(card)).toContain('Fecha límite: 25 oct 2026.');
-  expect(await render(<CreditCardDatesCard card={card} palette={palette} />)).toContain('Fecha de Pago25 Oct');
+  expect(await render(<CreditCardDatesCard card={card} colorScheme="light" />)).toContain('Fecha de Pago25 Oct');
   days(f, undefined, 5);
-  expect(await render(<CreditCardDatesCard card={await viewOn(f, '2026-11-02')} palette={palette} />)).toContain('Proximo Corte--');
+  expect(await render(<CreditCardDatesCard card={await viewOn(f, '2026-11-02')} colorScheme="light" />)).toContain('Próximo Corte--');
 }));
 
 test('the screen shows the statement card', () => withCard(async f => {

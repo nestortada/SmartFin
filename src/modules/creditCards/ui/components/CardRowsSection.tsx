@@ -1,57 +1,58 @@
 import React, { useState, type ReactElement } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { minTouchTarget } from '../../../../shared/theme';
-import type { CreditCardsPalette } from '../creditCardUiTypes';
+import { Card, Text } from '../../../../shared/components';
+import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 
 const FIRST_ROWS = 10;
 const MORE_ROWS = 20;
 
 /** List of a card that can hold thousands of rows: it draws the first ones and adds more on request. */
 export function CardRowsSection<Item>({
+  colorScheme,
   emptyText,
   items,
-  palette,
   renderRow,
   subtitle,
   title,
 }: {
+  colorScheme: ColorScheme;
   emptyText: string;
   items: Item[];
-  palette: CreditCardsPalette;
   /** The row must carry its own key. */
   renderRow: (item: Item, index: number) => ReactElement;
   subtitle?: string;
   title: string;
 }) {
+  const theme = colors[colorScheme];
   const [limit, setLimit] = useState(FIRST_ROWS);
   const next = Math.min(MORE_ROWS, items.length - limit);
+  const detail = [typography.bodyMedium, { color: theme.onSurfaceVariant }];
 
   return (
     <View style={styles.section}>
       <View style={styles.header}>
         <View style={styles.titleBlock}>
-          <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
-          {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
+          <Text accessibilityRole="header" style={[typography.titleLarge, { color: theme.onSurface }]}>{title}</Text>
+          {subtitle ? <Text style={detail}>{subtitle}</Text> : null}
         </View>
-        <Text style={[styles.count, { color: palette.primary }]}>
+        <Text style={detail}>
           {next > 0 ? `${limit.toLocaleString('es-CO')} de ` : ''}{items.length.toLocaleString('es-CO')}
         </Text>
       </View>
       {items.length === 0 ? (
-        <View style={[styles.empty, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.emptyBody, { color: palette.muted }]}>{emptyText}</Text>
-        </View>
+        <Card colorScheme={colorScheme}><Text style={detail}>{emptyText}</Text></Card>
       ) : (
         items.slice(0, limit).map(renderRow)
       )}
       {next > 0 ? (
+        // Not a `Button`: its spoken name also says which of the two lists grows.
         <Pressable
           accessibilityLabel={`Ver ${next} más, ${title}`}
           accessibilityRole="button"
           onPress={() => setLimit(limit + MORE_ROWS)}
-          style={[styles.moreButton, { borderColor: palette.border }]}>
-          <Text style={[styles.moreText, { color: palette.primary }]}>Ver {next} más</Text>
+          style={[styles.moreButton, { backgroundColor: theme.primaryContainer }]}>
+          <Text style={[styles.moreText, { color: theme.onPrimaryContainer }]}>Ver {next} más</Text>
         </Pressable>
       ) : null}
     </View>
@@ -59,56 +60,23 @@ export function CardRowsSection<Item>({
 }
 
 const styles = StyleSheet.create({
-  count: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  empty: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-  },
-  emptyBody: {
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 21,
-  },
   // Wraps instead of squeezing the title with a large font.
   header: {
     alignItems: 'center',
-    columnGap: 12,
+    columnGap: spacing.md,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
   moreButton: {
     alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: shape.extraLarge,
     justifyContent: 'center',
     minHeight: minTouchTarget,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  moreText: {
-    fontSize: 14,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  section: {
-    gap: 14,
-  },
-  subtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    lineHeight: 26,
-  },
-  titleBlock: {
-    flexShrink: 1,
-  },
+  moreText: { ...typography.labelLarge, textAlign: 'center' },
+  section: { gap: spacing.md },
+  titleBlock: { flexShrink: 1 },
 });

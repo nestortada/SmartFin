@@ -35,6 +35,7 @@ import {
   type MissingCreditCardAlert,
 } from '../../creditCards/repositories';
 import {
+  INVALID_CARD_DAY_MESSAGE,
   closeSettledCardNotices,
   readMissingCardNotice,
   saveCreditCardWithAssociations,
@@ -45,7 +46,7 @@ import {
   EMPTY_FORM_STATE,
   type CreditCardFormState,
 } from '../../creditCards/ui/creditCardUiTypes';
-import { toFormInput } from '../../creditCards/ui/creditCardFormatters';
+import { hasInvalidCardDay, toFormInput } from '../../creditCards/ui/creditCardFormatters';
 import type { Account } from '../../accounts';
 import { isSelectableDebitAccount, isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import type { Category } from '../../categories';
@@ -70,7 +71,6 @@ import {
   type TransactionDateGroup,
 } from './transactionsScreenFormatters';
 import {
-  getCreditCardPaletteForTransactions,
   getTransactionsThemeColors,
 } from './transactionsTheme';
 
@@ -292,7 +292,6 @@ export function TransactionsScreen({
 
   const theme = colors[activeTheme];
   const themeColors = getTransactionsThemeColors(activeTheme);
-  const creditCardPalette = getCreditCardPaletteForTransactions(activeTheme, themeColors);
 
 
   // These quick actions show no message on failure, but a blocked or uncertain write must be explained.
@@ -822,6 +821,11 @@ export function TransactionsScreen({
       return;
     }
 
+    if (hasInvalidCardDay(creditCardFormState)) {
+      Alert.alert('SmartFin', INVALID_CARD_DAY_MESSAGE);
+      return;
+    }
+
     const input = toFormInput(creditCardFormState);
     if (!input.name) {
       Alert.alert('SmartFin', 'Ingresa el nombre de la tarjeta.');
@@ -1167,13 +1171,13 @@ export function TransactionsScreen({
       />
 
       <CreditCardFormModal
+        colorScheme={activeTheme}
         form={creditCardFormState}
         mode="create"
         onChange={setCreditCardFormState}
         onClose={closeCreateCreditCardForm}
         onDelete={() => undefined}
         onSave={handleSaveCreditCardFromTransactionModal}
-        palette={creditCardPalette}
         saving={savingCreditCard}
         visible={creditCardFormVisible}
       />

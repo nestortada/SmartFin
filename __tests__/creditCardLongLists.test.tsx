@@ -3,15 +3,15 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
-import { contrastRatio, flattenColors } from './helpers/contrast';
+import { contrastRatio } from './helpers/contrast';
 import { financialIntegrityFixture, FINANCIAL_TEST_DATE } from './helpers/financialIntegrityFixture';
 import { CreditCardsScreen } from '../src/modules/creditCards/ui/CreditCardsScreen';
 import { CreditCardCarousel } from '../src/modules/creditCards/ui/components/CreditCardCarousel';
 import { CardRowsSection } from '../src/modules/creditCards/ui/components/CardRowsSection';
 import { InstallmentsSection, StatementTransactionsSection } from '../src/modules/creditCards/ui/components/CreditCardInsightCards';
 import { CreditCardPaymentAction, CreditCardPaymentModal } from '../src/modules/creditCards/ui/components/CreditCardPayment';
-import { creditCardsPalettes } from '../src/modules/creditCards/ui/creditCardsPalette';
 import { getCreditCardsOverview } from '../src/modules/creditCards/useCases/getCreditCardsOverview';
+import { colors as themeColors } from '../src/shared/theme';
 import type { Account } from '../src/modules/accounts';
 import type { CreditCardSummary } from '../src/modules/creditCards/types';
 
@@ -29,7 +29,6 @@ jest.setTimeout(30000);
 
 const INSTALLMENTS = 'Compras a cuotas';
 const PERIOD = 'Movimientos del periodo';
-const palette = creditCardsPalettes.light;
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
 const textsOf = (node: ReactTestInstance) => node.findAllByType(Text).map(item => textOf(item).replace(/\s/g, ' '));
 const buttonOf = (node: ReactTestInstance) => node.findAll(item => item.props.accessibilityRole === 'button' && typeof item.props.onPress === 'function')[0];
@@ -41,7 +40,7 @@ async function render(element: React.ReactElement) {
 
 describe('CardRowsSection', () => {
   const listOf = (count: number) => render(<CardRowsSection emptyText="Nada" items={Array.from({ length: count }, (_, n) => `fila ${n + 1}`)}
-    palette={palette} renderRow={item => <Text key={item}>{item}</Text>} title={PERIOD} />);
+    colorScheme="light" renderRow={item => <Text key={item}>{item}</Text>} title={PERIOD} />);
   const rowsOf = (view: ReactTestRenderer) => textsOf(view.root).filter(text => text.startsWith('fila '));
 
   // [items, count shown, rows drawn, button]
@@ -84,8 +83,13 @@ describe('CardRowsSection', () => {
     await act(async () => view.unmount());
   });
 
-  test.each(['light', 'dark'] as const)('the text of the button reaches 4.5:1 in %s', theme => {
-    expect(contrastRatio(creditCardsPalettes[theme].primary, creditCardsPalettes[theme].background)).toBeGreaterThanOrEqual(4.5);
+  test.each(['light', 'dark'] as const)('the text of the button reaches 4.5:1 in %s', async theme => {
+    const view = await render(<CardRowsSection colorScheme={theme} emptyText="Nada" items={Array.from({ length: 11 }, (_, n) => n)}
+      renderRow={item => <Text key={item}>{item}</Text>} title={PERIOD} />);
+    const button = buttonOf(view.root)!;
+    expect(contrastRatio(StyleSheet.flatten(button.findByType(Text).props.style).color as string,
+      StyleSheet.flatten(button.props.style).backgroundColor as string)).toBeGreaterThanOrEqual(4.5);
+    await act(async () => view.unmount());
   });
 });
 
@@ -163,7 +167,7 @@ describe('CreditCardsScreen with two cards', () => {
 
 test('installment row: the merchant keeps its room and the counter wraps when it does not fit', async () => {
   const card = { installments: [{ id: 'plan', installmentCount: 24, merchantName: 'Nevera', paidInstallments: 0, progressRatio: 0, progressSource: 'billedCycles' }] } as unknown as CreditCardSummary;
-  const view = await render(<InstallmentsSection card={card} palette={palette} />);
+  const view = await render(<InstallmentsSection card={card} colorScheme="light" />);
   const name = view.root.findAllByType(Text).find(node => textOf(node) === 'Nevera')!;
   expect(StyleSheet.flatten(name.props.style).flexBasis).toBeGreaterThanOrEqual(120);
   let row = name.parent!;
@@ -176,7 +180,7 @@ test('installment row: the merchant keeps its room and the counter wraps when it
 test('period row: the text keeps its room and the amount wraps when it does not fit', async () => {
   const card = { period: { start: '2026-11-21', end: '2026-12-20' }, recentTransactions: [{ id: 'tx', type: 'expense', amount: 1334320.5, currency: 'COP',
     merchantName: 'Nevera', date: '2026-12-01', civilDate: '2026-12-01' }] } as unknown as CreditCardSummary;
-  const view = await render(<StatementTransactionsSection card={card} palette={palette} />);
+  const view = await render(<StatementTransactionsSection card={card} colorScheme="light" />);
   const hostOver = (node: ReactTestInstance) => { let at = node.parent!; while (typeof at.type !== 'string') at = at.parent!; return at; };
   const block = hostOver(view.root.findAllByType(Text).find(node => textOf(node) === 'Nevera')!);
   expect(StyleSheet.flatten(block.props.style).flexBasis).toBeGreaterThanOrEqual(160);
@@ -187,13 +191,17 @@ test('period row: the text keeps its room and the amount wraps when it does not 
   await act(async () => view.unmount());
 });
 
-test.each(['light', 'dark'] as const)('the initials of a purchase reach 4.5:1 in %s', async theme => {
-  const colors = creditCardsPalettes[theme];
+test.each(['light', 'dark'] as const)('the texts of a purchase reach 4.5:1 in %s', async theme => {
   const card = { installments: [{ id: 'plan', installmentCount: 3, merchantName: 'Nevera', paidInstallments: 0, progressRatio: 0 }] } as unknown as CreditCardSummary;
-  const view = await render(<InstallmentsSection card={card} palette={colors} />);
-  const initials = view.root.findAllByType(Text).find(node => textOf(node) === 'HG')!;
-  const background = flattenColors(['rgba(255,255,255,0.04)', colors.card, colors.background]);
-  expect(contrastRatio(StyleSheet.flatten(initials.props.style).color as string, background)).toBeGreaterThanOrEqual(4.5);
+  const view = await render(<InstallmentsSection card={card} colorScheme={theme} />);
+  for (const label of ['Nevera', '0 / 3 cuotas']) {
+    const text = view.root.findAllByType(Text).find(node => textOf(node) === label)!;
+    let row = text.parent!;
+    while (typeof row.type !== 'string' || !StyleSheet.flatten(row.props.style)?.backgroundColor) row = row.parent!;
+    const background = StyleSheet.flatten(row.props.style).backgroundColor as string;
+    expect(background).toBe(themeColors[theme].surfaceContainer);
+    expect(contrastRatio(StyleSheet.flatten(text.props.style).color as string, background)).toBeGreaterThanOrEqual(4.5);
+  }
   await act(async () => view.unmount());
 });
 
@@ -204,28 +212,29 @@ test('payment sheet: the close button is named and 48 dp, the amount field is na
   const onClose = jest.fn();
   const view = await render(<CreditCardPaymentModal accounts={[source('Banco'), source('Ahorros')]} amount="" card={card} date="2026-12-01"
     fullDebtSelected={false} onAmountChange={noop} onClose={onClose} onDateChange={noop} onSave={noop} onSelectAccount={noop} onSelectFullDebt={noop}
-    palette={palette} saving={false} selectedAccountId="Ahorros" visible />);
+    colorScheme="light" saving={false} selectedAccountId="Ahorros" visible />);
   const buttons = view.root.findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function');
   const close = buttons.find(node => node.props.accessibilityLabel === 'Cerrar')!;
-  expect(StyleSheet.flatten(close.props.style)).toMatchObject({ height: 48, width: 48 });
+  expect(StyleSheet.flatten(close.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
   close.props.onPress();
   expect(onClose).toHaveBeenCalledTimes(1);
   const amountField = view.root.findAll(node => node.props.accessibilityLabel === 'Monto del pago' && typeof node.props.onChangeText === 'function');
   expect(amountField.length).toBeGreaterThan(0);
   const chosen = (name: string) => buttons.find(node => textOf(node).startsWith(name))!.props.accessibilityState;
-  expect([chosen('Banco'), chosen('Ahorros')]).toEqual([{ selected: false }, { selected: true }]);
+  expect([chosen('Banco'), chosen('Ahorros')]).toEqual([{ disabled: false, selected: false }, { disabled: false, selected: true }]);
   await act(async () => view.unmount());
 });
 
 test('payment block: the text has its own line over the button and neither is cut', async () => {
-  const card = { account: { currency: 'COP' }, usedCredit: 1334320.5 } as CreditCardSummary;
-  const view = await render(<CreditCardPaymentAction card={card} onPress={() => undefined} palette={palette} saving={false} />);
-  expect(textsOf(view.root)).toEqual(['Pago de tarjeta', 'Saldo pendiente: $ 1.334.320,50', 'Pago de tarjeta de credito']);
+  const card = { account: { name: 'Visa', currency: 'COP' }, usedCredit: 1334320.5 } as CreditCardSummary;
+  const view = await render(<CreditCardPaymentAction card={card} colorScheme="light" onPress={() => undefined} saving={false} />);
+  expect(textsOf(view.root)).toEqual(['Saldo pendiente', '$ 1.334.320,50', 'Pagar Visa']);
   const block = view.root.findAll(node => typeof node.type === 'string')[0]!;
   expect(StyleSheet.flatten(block.props.style).flexDirection ?? 'column').toBe('column');
   const button = buttonOf(view.root)!;
-  expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 48 });
-  for (const node of [block, button]) expect(StyleSheet.flatten(node.props.style).height).toBeUndefined();
+  const buttonStyle = StyleSheet.flatten(button.props.style({ pressed: false }));
+  expect(buttonStyle).toMatchObject({ minHeight: 48 });
+  for (const style of [StyleSheet.flatten(block.props.style), buttonStyle]) expect(style.height).toBeUndefined();
   for (const text of view.root.findAllByType(Text)) expect(text.props.numberOfLines).toBeUndefined();
   await act(async () => view.unmount());
 });

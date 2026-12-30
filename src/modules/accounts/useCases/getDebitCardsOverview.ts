@@ -47,6 +47,7 @@ export type DebitCardWeeklyTrendPoint = {
 
 export type DebitCardSummary = {
   account: Account;
+  /** Made up from the id, never the real number: do not show it. Kept because the backup evidence of phase 5E.5 compares this shape. */
   maskedNumber: string;
   monthlyMetrics: DebitCardMonthlyMetrics;
   movements: DebitCardMovement[];
@@ -159,16 +160,23 @@ function classifyMovement(accountId: string, transaction: Transaction, shared?: 
   };
 }
 
+function getMonthlyMovements(movements: DebitCardMovement[], currentDate: Date): DebitCardMovement[] {
+  const currentMonth = toYearMonth(currentDate);
+  return movements
+    .filter(movement => isPosted(movement.transaction))
+    .filter(movement => transactionDateKey(movement.transaction).slice(0, 7) === currentMonth);
+}
+
+/** The movements that `monthlyMetrics` adds up. */
+export function countMonthlyMovements(movements: DebitCardMovement[], now: Date = new Date()): number {
+  return getMonthlyMovements(movements, bogotaCalendarDate(now)).length;
+}
+
 function buildMonthlyMetrics(
   movements: DebitCardMovement[],
   currentDate: Date,
 ): DebitCardMonthlyMetrics {
-  const currentMonth = toYearMonth(currentDate);
-  const monthlyMovements = movements
-    .filter(movement => isPosted(movement.transaction))
-    .filter(movement => transactionDateKey(movement.transaction).slice(0, 7) === currentMonth);
-
-  return monthlyMovements.reduce<DebitCardMonthlyMetrics>(
+  return getMonthlyMovements(movements, currentDate).reduce<DebitCardMonthlyMetrics>(
     (metrics, movement) => ({
       income: metrics.income + (movement.kind === 'income' ? movement.amount : 0),
       netFlow: metrics.netFlow + movement.signedAmount,

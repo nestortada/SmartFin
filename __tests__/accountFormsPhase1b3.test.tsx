@@ -169,7 +169,7 @@ describe('D-S: editing a debit account never changes its balance (screen, real S
   test('two presses of «Guardar» before the next render save once', async () => {
     const s = await debitScreen();
     try {
-      await press(s.view.root, 'Agregar tarjeta debito');
+      await press(s.view.root, 'Agregar cuenta');
       await type(s.modal(), 'Nombre', 'Cuenta nueva');
       // Temporary triggers count the row writes to accounts (an upsert of a new row is one INSERT; a repeat, one UPDATE).
       s.native.exec(`CREATE TEMP TABLE account_writes (n INTEGER);
@@ -186,7 +186,7 @@ describe('D-S: editing a debit account never changes its balance (screen, real S
 describe('F1 + F2: the debit form uses the shared COP amount input (screen, real SQLite)', () => {
   async function createDebit(balanceText: string, extra?: (root: ReactTestInstance) => Promise<void>) {
     const s = await debitScreen();
-    await press(s.view.root, 'Agregar tarjeta debito');
+    await press(s.view.root, 'Agregar cuenta');
     await type(s.modal(), 'Nombre', 'Cuenta nueva');
     await type(s.modal(), 'Saldo actual', balanceText);
     if (extra) await extra(s.modal());

@@ -1,68 +1,71 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { formatCurrency } from '../../../../shared/utils/formatCurrency';
-import { debitCardsStyles as styles } from '../debitCardsStyles';
-import type { DebitCardsPalette } from '../debitCardsPalette';
+import { Card, Icon, MoneyText, Text } from '../../../../shared/components';
+import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
 
 type DebitCardsHeaderProps = {
+  children?: React.ReactNode;
+  colorScheme: ColorScheme;
   onOpenSettings: () => void;
-  palette: DebitCardsPalette;
-  totalAvailable: number;
+  /** Undefined while the accounts load or if they cannot be read: 0 would be a false balance. */
+  totalAvailable?: number;
 };
 
-export function DebitCardsHeader({
-  onOpenSettings,
-  palette,
-  totalAvailable,
-}: DebitCardsHeaderProps) {
+/** Title, what goes under it and the total of the accounts. */
+export function DebitCardsHeader({ children, colorScheme, onOpenSettings, totalAvailable }: DebitCardsHeaderProps) {
+  const theme = colors[colorScheme];
   return (
-    <View style={styles.header}>
-      <View>
-        <Text style={[styles.eyebrow, { color: palette.muted }]}>Saldo total disponible</Text>
-        <Text
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={[styles.totalBalance, { color: palette.text }]}>
-          {formatCurrency(totalAvailable, 'COP')}
-        </Text>
+    <>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.onSurface }]}>Tarjetas</Text>
+        <Pressable accessibilityLabel="Ajustes" accessibilityRole="button" onPress={onOpenSettings} style={styles.settings}>
+          <Icon color="onSurfaceVariant" colorScheme={colorScheme} name="settings" />
+        </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onOpenSettings}
-        style={[styles.roundButton, { borderColor: palette.border }]}>
-        <Text style={[styles.roundButtonText, { color: palette.primary }]}>AJ</Text>
-      </Pressable>
-    </View>
+      {children}
+      {totalAvailable === undefined ? null : (
+        <Card colorScheme={colorScheme}>
+          <View>
+            <Text importantForAccessibility="no" style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+              Saldo total disponible
+            </Text>
+            <MoneyText
+              colorScheme={colorScheme}
+              label="Saldo total disponible"
+              labelHidden
+              money={{ amount: totalAvailable, currency: 'COP' }}
+              variant="headlineMedium"
+            />
+          </View>
+        </Card>
+      )}
+    </>
   );
 }
 
-export function DebitCardsLoadingState({ palette }: { palette: DebitCardsPalette }) {
+export function DebitCardsLoadingState({ colorScheme }: { colorScheme: ColorScheme }) {
+  const theme = colors[colorScheme];
   return (
-    <View style={styles.statusRow}>
-      <ActivityIndicator color={palette.primary} size="small" />
-      <Text style={[styles.statusText, { color: palette.muted }]}>Cargando tarjetas...</Text>
+    <View accessibilityLabel="Cargando tus cuentas" accessibilityRole="progressbar" accessible style={styles.loading}>
+      <ActivityIndicator color={theme.primary} size="large" />
+      <Text style={[styles.loadingText, { color: theme.onSurfaceVariant }]}>Cargando tus cuentas…</Text>
     </View>
   );
 }
 
-export function DebitCardsErrorState({
-  error,
-  palette,
-}: {
-  error: string;
-  palette: DebitCardsPalette;
-}) {
-  return <Text style={[styles.statusText, { color: palette.danger }]}>{error}</Text>;
-}
-
-export function DebitCardsEmptyState({ palette }: { palette: DebitCardsPalette }) {
-  return (
-    <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-      <Text style={[styles.emptyTitle, { color: palette.text }]}>No hay tarjetas debito</Text>
-      <Text style={[styles.emptyText, { color: palette.muted }]}>
-        Crea una cuenta bancaria o de ahorro para verla aqui.
-      </Text>
-    </View>
-  );
-}
+const styles = StyleSheet.create({
+  header: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between' },
+  loading: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
+  loadingText: { ...typography.bodyMedium, textAlign: 'center' },
+  // The margin keeps the row as tall as its title, so nothing jumps when changing between Crédito and Débito.
+  settings: {
+    alignItems: 'center',
+    borderRadius: shape.full,
+    height: minTouchTarget,
+    justifyContent: 'center',
+    marginVertical: -spacing.sm,
+    width: minTouchTarget,
+  },
+  title: { ...typography.headlineMedium, flexShrink: 1 },
+});

@@ -393,7 +393,8 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
   test('a 0,40 debt is visible, the partial form rejects it, and "Pagar deuda total" pays it exactly', async () => {
     const f = await setup([0.4]);
     try {
-      expect(f.texts()).toEqual(expect.arrayContaining(['Saldo pendiente: $ 0,40', 'Deuda actual: $ 0,40', 'Pagar deuda total: $ 0,40'].map(cop)));
+      expect(f.view.root.findByType(CreditCardPaymentAction).findAll(node => node.props.accessibilityLabel === 'Saldo pendiente, 0,40 pesos')).not.toHaveLength(0);
+      expect(f.texts()).toEqual(expect.arrayContaining(['Saldo pendiente', '$ 0,40', 'Deuda actual: $ 0,40', 'Pagar deuda total: $ 0,40'].map(cop)));
       expect(f.modal().props).toMatchObject({ amount: '', fullDebtSelected: false });
       await act(async () => f.modal().props.onAmountChange('0,40'));
       await act(async () => f.modal().props.onSave());
@@ -401,7 +402,7 @@ describe('payment screen: partial form vs "Pagar deuda total"', () => {
       await act(async () => f.modal().props.onSelectFullDebt());
       expect(f.modal().props).toMatchObject({ amount: '0,40', fullDebtSelected: true });
       await act(async () => f.modal().props.onSave());
-      expect(Toast.show).toHaveBeenLastCalledWith(expect.objectContaining({ text2: cop('Se restauro $ 0,40 de cupo disponible.') }));
+      expect(Toast.show).toHaveBeenLastCalledWith(expect.objectContaining({ text2: cop('Se restauró $ 0,40 de cupo disponible.') }));
       expect(await f.snapshot()).toMatchObject({ balances: { bank: 999999.6 }, debt: 0, wealth: 999999.6, expense: 0.4 });
       await act(async () => f.modal().props.onSave());
       expect((await f.transactionRepository.getTransactions()).filter(tx => tx.type === 'creditCardPayment')).toHaveLength(1);

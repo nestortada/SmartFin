@@ -112,7 +112,7 @@ test('a new account becomes the visible and selected one, also when the rail was
   const s = await setup();
   try {
     await s.drag(2 * INTERVAL);
-    await act(async () => s.view.root.findAll(node => node.props.accessibilityLabel === 'Agregar tarjeta debito' && node.props.onPress)[0]!.props.onPress());
+    await act(async () => s.view.root.findAll(node => node.props.accessibilityLabel === 'Agregar cuenta' && node.props.onPress)[0]!.props.onPress());
     const form = () => s.view.root.findByType(DebitCardFormModal).props;
     await act(async () => form().onChange({ ...form().input, balanceText: '500', name: 'Zeta' }));
     // The rail goes back to the start while the list reloads; the end of that scroll must not replace the new account.
