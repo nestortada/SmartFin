@@ -130,3 +130,8 @@ Pendiente de autorización y de confirmar el serial. Solo `com.smartfin.prueba`,
 3. «Vincular» → «Registrar nuevo gasto»: al volver, la hoja propone el gasto recién guardado y «Vincular este gasto» lo vincula (PR #72).
 4. «Próximos cobros» → «Personalizado»: una fecha a medio escribir muestra el error y no cierra la pantalla (PR #71).
 5. Hoja «Vincular»: «Más movimientos», pulsado nada más abrirla, no vuelve a la primera página (PR #71).
+6. Pantalla de acceso (PR 6), con un PIN sintético y la huella del teléfono:
+   - Huella aceptada, rechazada y cancelada; pulsar «Usar huella» con el aviso ya abierto.
+   - Salir de la app con el aviso de huella abierto y con un PIN a medias: al volver, campo vacío y oculto.
+   - Letra máxima y teclado: «Entrar con PIN» y el error se alcanzan desplazando.
+   - TalkBack anuncia cada error, también tras cerrar el aviso de huella. Atrás no abre la app.
