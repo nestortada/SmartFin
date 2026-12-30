@@ -25,7 +25,6 @@ import { settingsPalettes } from '../src/modules/settings/ui/SettingsScreen';
 import { SecuritySection } from '../src/modules/settings/ui/components/SecuritySection';
 import { PersonalizationSection } from '../src/modules/settings/ui/components/PersonalizationSection';
 import { AiAssistantSection } from '../src/modules/settings/ui/components/AiAssistantSection';
-import { SubscriptionDesign } from '../src/modules/subscriptions/ui/subscriptionDesign';
 import { SubscriptionForm } from '../src/modules/subscriptions/ui/SubscriptionForm';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -242,9 +241,8 @@ describe.each(THEMES)('%s theme', theme => {
   });
 
   test.each([false, true])('subscription reminders on: %p', on => {
-    const form = <SubscriptionDesign theme={theme}><SubscriptionForm busy={false} onSave={async () => true}
-      options={{ accounts: [], categories: [], subcategories: [] } as unknown as React.ComponentProps<typeof SubscriptionForm>['options']} /></SubscriptionDesign>;
-    const screen = theme === 'dark' ? '#131314' : '#f8f7fb';
-    expect(check(form, screen, ['switch'], undefined, root => root.findByType(Switch).props.onValueChange(on))).toEqual([]);
+    const form = <SubscriptionForm busy={false} colorScheme={theme} onSave={async () => true}
+      options={{ accounts: [], categories: [], subcategories: [] } as unknown as React.ComponentProps<typeof SubscriptionForm>['options']} />;
+    expect(check(form, themeColors[theme].surface, ['switch'], undefined, root => root.findByType(Switch).props.onValueChange(on))).toEqual([]);
   });
 });

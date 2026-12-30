@@ -89,8 +89,13 @@ export function SubscriptionUpcoming({
       </View>
       {days === 'custom' ? (
         <Card colorScheme={colorScheme}>
-          <CivilDateField label="Desde" onChange={from => setRange(current => ({ ...current, from }))} value={range.from} />
-          <CivilDateField label="Hasta (incluido)" onChange={to => setRange(current => ({ ...current, to }))} value={range.to} />
+          <CivilDateField colorScheme={colorScheme} label="Desde" onChange={from => setRange(current => ({ ...current, from }))} value={range.from} />
+          <CivilDateField
+            colorScheme={colorScheme}
+            label="Hasta (incluido)"
+            onChange={to => setRange(current => ({ ...current, to }))}
+            value={range.to}
+          />
         </Card>
       ) : null}
       {result.loading ? (

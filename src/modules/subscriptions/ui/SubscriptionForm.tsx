@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Switch, TextInput, View } from 'react-native';
-import { useCopAmountEdit, useHasDraft, useWriteGuard } from '../../../shared/hooks';
+import { AccessibilityInfo, StyleSheet, Switch, View } from 'react-native';
+import { BottomSheet, Button, Card, ChoiceChip, MoneyField, Text, TextField } from '../../../shared/components';
+import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
+import { colors, minTouchTarget, spacing, typography, type ColorScheme } from '../../../shared/theme';
+import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type {
   Subscription,
   SubscriptionFormOptions,
@@ -16,116 +19,17 @@ import {
   subscriptionInputFromDraft,
   type SubscriptionFormDraft,
 } from '../useCases/subscriptionPresentation';
-import {
-  Card,
-  Chip,
-  Message,
-  SButton,
-  Sheet,
-  SIcon,
-  SText,
-  s,
-  useSubscriptionPalette,
-} from './subscriptionDesign';
 import { CivilDateField } from './components/CivilDateField';
+import { SelectField } from './components/PickerField';
+import { SubscriptionNotice } from './components/SubscriptionNotice';
+import { SheetAction } from './SubscriptionSheets';
 
-function Field({
-  label,
-  value,
-  onChange,
-  number = false,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  number?: boolean;
-  placeholder?: string;
-}) {
-  const p = useSubscriptionPalette();
-  return (
-    <View style={s.field}>
-      <SText style={s.label}>{label}</SText>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={p.muted}
-        keyboardType={number ? 'decimal-pad' : 'default'}
-        style={[
-          s.input,
-          { color: p.text, backgroundColor: p.card, borderColor: p.border },
-        ]}
-      />
-    </View>
-  );
-}
-function Select({
-  label,
-  value,
-  options,
-  onChange,
-  onCreate,
-  createLabel,
-}: {
-  label: string;
-  value: string;
-  options: { id: string; name: string }[];
-  onChange: (id: string) => void;
-  onCreate?: () => void;
-  createLabel?: string;
-}) {
-  const p = useSubscriptionPalette();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <SText style={s.label}>{label}</SText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={() => setOpen(true)}
-        style={[
-          s.input,
-          s.between,
-          { backgroundColor: p.card, borderColor: p.border },
-        ]}
-      >
-        <SText style={s.flex}>
-          {options.find(option => option.id === value)?.name ??
-            (value ? 'Referencia no disponible' : 'Sin asignar')}
-        </SText>
-        <SIcon name="expand-more" />
-      </Pressable>
-      {open ? (
-        <Sheet title={label} onClose={() => setOpen(false)}>
-          {onCreate && createLabel ? (
-            <SButton
-              label={createLabel}
-              icon="add"
-              onPress={() => {
-                setOpen(false);
-                onCreate();
-              }}
-            />
-          ) : null}
-          {options.map(option => (
-            <SButton
-              key={option.id}
-              label={option.name}
-              secondary={option.id !== value}
-              onPress={() => {
-                onChange(option.id);
-                setOpen(false);
-              }}
-            />
-          ))}
-        </Sheet>
-      ) : null}
-    </>
-  );
-}
+const NEEDS_CATEGORY = 'Selecciona primero una categoría de gasto.';
+// Their own field already shows them.
+const SHOWN_BY_FIELD = [NEEDS_CATEGORY, TOO_MANY_DECIMALS_MESSAGE];
+
 export function SubscriptionForm({
+  colorScheme,
   subscription,
   options,
   busy,
@@ -136,6 +40,7 @@ export function SubscriptionForm({
   onCreateReference,
   onDraftChange,
 }: {
+  colorScheme: ColorScheme;
   subscription?: Subscription;
   options: SubscriptionFormOptions;
   busy: boolean;
@@ -150,11 +55,11 @@ export function SubscriptionForm({
   ) => Promise<string | undefined>;
   onDraftChange?: (hasDraft: boolean) => void;
 }) {
-  const p = useSubscriptionPalette();
+  const theme = colors[colorScheme];
+  const secondary = [typography.bodyMedium, { color: theme.onSurfaceVariant }];
   const [draft, setDraft] = useState(() => subscriptionDraft(subscription));
   const hasDraft = useHasDraft(true, draft);
   useEffect(() => onDraftChange?.(hasDraft), [hasDraft, onDraftChange]);
-  const editAmount = useCopAmountEdit(formatSubscriptionAmountInput(draft.amount));
   const [error, setError] = useState<string>();
   const [creating, setCreating] = useState<'category' | 'subcategory'>();
   const sheetOpen = creating !== undefined;
@@ -164,6 +69,11 @@ export function SubscriptionForm({
   }, [onSheetChange, sheetOpen]);
   const [referenceName, setReferenceName] = useState('');
   const guard = useWriteGuard();
+  // Said here and not by the notice, so that a second try with the same mistake is heard too.
+  const fail = (message: string) => {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  };
   const startCreate = (kind: 'category' | 'subcategory') => {
     setReferenceName('');
     setError(undefined);
@@ -198,63 +108,57 @@ export function SubscriptionForm({
     !['weekly', 'biweekly'].includes(draft.periodicity) &&
     (draft.periodicity !== 'custom' || draft.unit === 'months');
   const save = async () => {
+    onClearError?.();
+    let input: SubscriptionInput;
     try {
-      onClearError?.();
-      const input = subscriptionInputFromDraft(draft);
-      setError(undefined);
-      await onSave(input);
+      input = subscriptionInputFromDraft(draft);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Revisa los datos.');
+      fail(reason instanceof Error ? reason.message : 'Revisa los datos.');
+      return;
     }
+    setError(undefined);
+    await onSave(input);
   };
+  const accounts = selectableSubscriptionAccounts(options);
+  // The one of the subscription, also when it can no longer be chosen: the form never changes it by itself.
+  const account = options.accounts.find(value => value.id === draft.accountId);
+  const accountWarning = !draft.accountId || accounts.some(value => value.id === draft.accountId) ? undefined
+    : account && account.status !== 'active'
+      ? `Está ${account.status === 'closed' ? 'cerrada' : 'inactiva'}. Se conserva mientras no elijas otra.`
+      : 'Ya no se puede elegir para una suscripción.';
+  const field = { colorScheme, disabled: busy };
+  const heading = (text: string) => (
+    <Text accessibilityRole="header" style={[styles.heading, { color: theme.onSurface }]}>{text}</Text>
+  );
   return (
-    <View style={s.stack}>
-      <Message text="Una suscripción es un cobro esperado. Guardarla no crea un gasto ni descuenta dinero." />
-      <Card>
-        <SText style={s.heading}>Datos del servicio</SText>
-        <Field
-          label="Nombre"
-          value={draft.name}
-          placeholder="Ej. Netflix"
-          onChange={value => update('name', value)}
-        />
-        <Field
-          label="Comercio (opcional)"
-          value={draft.merchantName}
-          onChange={value => update('merchantName', value)}
-        />
-        <Field
+    <>
+      <Text style={secondary}>Una suscripción es un cobro esperado. Guardarla no crea un gasto ni descuenta dinero.</Text>
+      <Card colorScheme={colorScheme}>
+        {heading('Datos del servicio')}
+        <TextField {...field} label="Nombre" onChangeText={value => update('name', value)} placeholder="Ej. Netflix" value={draft.name} />
+        <TextField {...field} label="Comercio (opcional)" onChangeText={value => update('merchantName', value)} value={draft.merchantName} />
+        <MoneyField
+          {...field}
           label="Importe en COP"
+          onChangeText={value => update('amount', value)}
           value={formatSubscriptionAmountInput(draft.amount)}
-          number
-          placeholder="38.900"
-          onChange={value =>
-            update('amount', editAmount(value))
-          }
         />
       </Card>
-      <Card>
-        <SText style={s.heading}>Organización</SText>
-        <Select
+      <Card colorScheme={colorScheme}>
+        {heading('Organización')}
+        <SelectField
+          {...field}
           label="Cuenta (opcional)"
-          value={draft.accountId}
-          options={[
-            { id: '', name: 'Sin cuenta asignada' },
-            ...selectableSubscriptionAccounts(options),
-          ]}
           onChange={value => update('accountId', value)}
+          options={[{ id: '', name: 'Sin cuenta asignada' }, ...accounts]}
+          shown={account?.name ?? 'Cuenta no disponible'}
+          value={draft.accountId}
+          warning={accountWarning}
         />
-        <Select
-          label="Categoría de gasto (opcional)"
+        <SelectField
+          {...field}
           createLabel="Crear categoría"
-          onCreate={
-            onCreateReference ? () => startCreate('category') : undefined
-          }
-          value={draft.categoryId}
-          options={[
-            { id: '', name: 'Sin categoría' },
-            ...options.categories.filter(value => value.type === 'expense'),
-          ]}
+          label="Categoría de gasto (opcional)"
           onChange={value =>
             setDraft(current => ({
               ...current,
@@ -262,34 +166,41 @@ export function SubscriptionForm({
               subcategoryId: '',
             }))
           }
+          onCreate={onCreateReference ? () => startCreate('category') : undefined}
+          options={[
+            { id: '', name: 'Sin categoría' },
+            ...options.categories.filter(value => value.type === 'expense'),
+          ]}
+          value={draft.categoryId}
         />
-        <Select
-          label="Subcategoría (opcional)"
+        <SelectField
+          {...field}
           createLabel="Crear subcategoría"
+          label="Subcategoría (opcional)"
+          onChange={value => update('subcategoryId', value)}
           onCreate={
             onCreateReference
               ? () => {
-                  if (!draft.categoryId)
-                    setError('Selecciona primero una categoría de gasto.');
+                  if (!draft.categoryId) fail(NEEDS_CATEGORY);
                   else startCreate('subcategory');
                 }
               : undefined
           }
-          value={draft.subcategoryId}
           options={[
             { id: '', name: 'Sin subcategoría' },
             ...options.subcategories.filter(
               value => value.isActive && value.categoryId === draft.categoryId,
             ),
           ]}
-          onChange={value => update('subcategoryId', value)}
+          value={draft.subcategoryId}
+          warning={error === NEEDS_CATEGORY && !draft.categoryId ? error : undefined}
         />
       </Card>
-      <Card>
-        <SText style={s.heading}>Programación</SText>
+      <Card colorScheme={colorScheme}>
+        {heading('Programación')}
         <CivilDateField
+          {...field}
           label="Fecha contractual de anclaje"
-          value={draft.anchorDate}
           onChange={value =>
             setDraft(current => ({
               ...current,
@@ -297,89 +208,78 @@ export function SubscriptionForm({
               billingDay: value.slice(-2),
             }))
           }
+          value={draft.anchorDate}
         />
-        <Select
+        <SelectField
+          {...field}
           label="Periodicidad"
+          onChange={value => update('periodicity', value as SubscriptionFormDraft['periodicity'])}
+          options={Object.entries(RECURRENCE_LABELS).map(([id, name]) => ({ id, name }))}
           value={draft.periodicity}
-          options={Object.entries(RECURRENCE_LABELS).map(([id, name]) => ({
-            id,
-            name,
-          }))}
-          onChange={value =>
-            update('periodicity', value as SubscriptionFormDraft['periodicity'])
-          }
         />
         {draft.periodicity === 'custom' ? (
           <>
-            <Field
+            <TextField
+              {...field}
+              keyboardType="number-pad"
               label="Cada cuántos periodos"
-              number
+              onChangeText={value => update('interval', value)}
               value={draft.interval}
-              onChange={value => update('interval', value)}
             />
-            <Select
+            <SelectField
+              {...field}
               label="Unidad"
-              value={draft.unit}
+              onChange={value => update('unit', value as SubscriptionFormDraft['unit'])}
               options={[
                 { id: 'days', name: 'Días' },
                 { id: 'weeks', name: 'Semanas' },
                 { id: 'months', name: 'Meses' },
               ]}
-              onChange={value =>
-                update('unit', value as SubscriptionFormDraft['unit'])
-              }
+              value={draft.unit}
             />
           </>
         ) : null}
         {monthly ? (
-          <>
-            <Field
-              label="Día contractual (1–31)"
-              number
-              value={draft.billingDay}
-              onChange={value => update('billingDay', value)}
-            />
-            <SText style={{ color: p.muted }}>
-              En meses más cortos se utiliza el último día disponible y se
-              conserva el día contractual.
-            </SText>
-          </>
+          <TextField
+            {...field}
+            hint="En meses más cortos se utiliza el último día disponible y se conserva el día contractual."
+            keyboardType="number-pad"
+            label="Día contractual (1–31)"
+            onChangeText={value => update('billingDay', value)}
+            value={draft.billingDay}
+          />
         ) : null}
-        <View style={[s.card, { backgroundColor: p.tint }]}>
-          <SText style={s.label}>PRÓXIMA FECHA CONTRACTUAL</SText>
-          <SText style={s.heading}>
-            {preview ?? 'Completa una programación válida'}
-          </SText>
-        </View>
+        <Card colorScheme={colorScheme} tone="primary">
+          <View accessible>
+            <Text style={[typography.labelLarge, { color: theme.onPrimaryContainerVariant }]}>Próxima fecha contractual</Text>
+            <Text style={[typography.titleMedium, { color: theme.onPrimaryContainer }]}>{preview ?? 'Completa una programación válida'}</Text>
+          </View>
+        </Card>
       </Card>
-      <Card>
-        <View style={s.between}>
-          <SText style={s.heading}>Recordatorios</SText>
+      <Card colorScheme={colorScheme}>
+        <View style={styles.switchRow}>
+          {heading('Recordatorios')}
           <Switch
             accessibilityLabel="Activar recordatorios"
-            value={draft.enabled}
+            disabled={busy}
             onValueChange={value => update('enabled', value)}
-            thumbColor={draft.enabled ? p.background : p.muted}
-            trackColor={{ true: p.primary, false: p.border }}
+            style={styles.switch}
+            thumbColor={theme[draft.enabled ? 'onPrimary' : 'onSurfaceVariant']}
+            trackColor={{ true: theme.primary, false: theme.outlineVariant }}
+            value={draft.enabled}
           />
         </View>
         {draft.enabled ? (
           <>
-            <SText style={{ color: p.muted }}>
-              Elige cuándo recibir avisos en este dispositivo.
-            </SText>
-            <View style={s.grid}>
+            <Text style={secondary}>Elige cuándo recibir avisos en este dispositivo.</Text>
+            <View style={styles.chips}>
               {[...new Set([0, 1, 3, 5, ...draft.offsets])]
                 .sort((a, b) => a - b)
                 .map(offset => (
-                  <Chip
+                  <ChoiceChip
                     key={offset}
-                    label={
-                      offset === 0
-                        ? 'Mismo día'
-                        : `${offset} ${offset === 1 ? 'día' : 'días'} antes`
-                    }
-                    selected={draft.offsets.includes(offset)}
+                    {...field}
+                    label={offset === 0 ? 'Mismo día' : `${offset} ${offset === 1 ? 'día' : 'días'} antes`}
                     onPress={() =>
                       update(
                         'offsets',
@@ -388,66 +288,55 @@ export function SubscriptionForm({
                           : [...draft.offsets, offset],
                       )
                     }
+                    selected={draft.offsets.includes(offset)}
                   />
                 ))}
             </View>
-            <Field
+            <TextField
+              {...field}
               label="Hora local (HH:mm)"
-              value={draft.time}
+              onChangeText={value => update('time', value)}
               placeholder="09:00"
-              onChange={value => update('time', value)}
+              value={draft.time}
             />
           </>
         ) : (
-          <SText style={{ color: p.muted }}>
-            Los cobros seguirán registrados sin avisos.
-          </SText>
+          <Text style={secondary}>Los cobros seguirán registrados sin avisos.</Text>
         )}
       </Card>
       {subscription ? (
-        <Message text="Los pagos anteriores conservarán sus importes. Precio y programación nuevos afectan únicamente pendientes posteriores a hoy." />
+        <Text style={secondary}>
+          Los pagos anteriores conservarán sus importes. Precio y programación nuevos afectan únicamente pendientes posteriores a hoy.
+        </Text>
       ) : null}
-      {error ? <Message text={error} error /> : null}
-      <SButton
-        label={
-          busy
-            ? 'Guardando…'
-            : subscription
-            ? 'Guardar cambios'
-            : 'Crear suscripción'
-        }
+      {error && !SHOWN_BY_FIELD.includes(error) ? <SubscriptionNotice colorScheme={colorScheme} error text={error} /> : null}
+      <Button
+        busy={busy}
+        colorScheme={colorScheme}
         icon="check-circle"
-        disabled={busy}
-        onPress={() => {
-          void save();
-        }}
-        testID="subscription-save"
+        label={busy ? 'Guardando…' : subscription ? 'Guardar cambios' : 'Crear suscripción'}
+        onPress={save}
       />
       {creating ? (
-        <Sheet
-          title={
-            creating === 'category'
-              ? 'Nueva categoría de gasto'
-              : 'Nueva subcategoría'
-          }
+        <BottomSheet
           busy={busy}
+          colorScheme={colorScheme}
+          footer={
+            <SheetAction busy={busy} colorScheme={colorScheme} error={sheetError} label="Guardar categoría o subcategoría" onPress={createReference} />
+          }
           onClose={() => guard.leave(referenceName.trim() !== '', () => setCreating(undefined))}
-        >
-          <Field
-            label="Nombre de la categoría o subcategoría"
-            value={referenceName}
-            onChange={setReferenceName}
-          />
-          {sheetError ? <Message text={sheetError} error /> : null}
-          <SButton
-            label="Guardar categoría o subcategoría"
-            disabled={busy}
-            onPress={() => {
-              void createReference();
-            }}
-          />
-        </Sheet>
+          title={creating === 'category' ? 'Nueva categoría de gasto' : 'Nueva subcategoría'}
+          visible>
+          <TextField {...field} label="Nombre de la categoría o subcategoría" onChangeText={setReferenceName} value={referenceName} />
+        </BottomSheet>
       ) : null}
-    </View>
+    </>
   );
 }
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  heading: { ...typography.titleMedium, flexShrink: 1 },
+  switch: { minHeight: minTouchTarget, minWidth: minTouchTarget },
+  switchRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: minTouchTarget },
+});

@@ -67,7 +67,9 @@ export function ChargeAmounts({ actual, colorScheme, expected }: { actual?: numb
   );
 }
 
-/** TalkBack adds which charge it is: the same two buttons repeat in every card. */
+/** What TalkBack adds to a button that repeats in every charge. */
+export const chargeHint = (charge: SubscriptionCharge) => `${charge.subscriptionName}, ${subscriptionDate(charge.expectedDate, true)}`;
+
 export function ChargeActions({ busy, charge, colorScheme, onLink, onSkip }: {
   busy: boolean;
   charge: SubscriptionCharge;
@@ -75,7 +77,7 @@ export function ChargeActions({ busy, charge, colorScheme, onLink, onSkip }: {
   onLink: () => void;
   onSkip: () => void;
 }) {
-  const hint = `${charge.subscriptionName}, ${subscriptionDate(charge.expectedDate, true)}`;
+  const hint = chargeHint(charge);
   return (
     <View style={styles.actions}>
       <Button accessibilityHint={hint} colorScheme={colorScheme} disabled={busy} icon="skip-next" label="Saltar" onPress={onSkip} variant="text" />

@@ -1,145 +1,114 @@
 import React, { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
-import { parseCivilDate } from '../../useCases/recurrence';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { BottomSheet, Button, Icon, Text, TextField } from '../../../../shared/components';
+import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } from '../../../../shared/theme';
+import { civilDate, parseCivilDate } from '../../useCases/recurrence';
 import { subscriptionDate } from '../../useCases/subscriptionPresentation';
-import {
-  Sheet,
-  SButton,
-  SIcon,
-  SText,
-  s,
-  useSubscriptionPalette,
-} from '../subscriptionDesign';
+import { PickerField } from './PickerField';
 
-export function CivilDateField({
-  label,
-  value,
-  onChange,
-}: {
+export function CivilDateField({ colorScheme, disabled, label, value, onChange }: {
+  colorScheme: ColorScheme;
+  disabled?: boolean;
   label: string;
   value: string;
   onChange: (value: string) => void;
 }) {
-  const p = useSubscriptionPalette();
+  const theme = colors[colorScheme];
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(value.slice(0, 7));
+  const [requested, setMonth] = useState(value.slice(0, 7));
   let display = value;
   try {
     display = subscriptionDate(value, true);
   } catch {
     /* Preserve invalid text for correction. */
   }
-  const validMonth =
-    /^\d{4}-\d{2}$/.test(month) &&
-    Number(month.slice(0, 4)) >= 1 &&
-    Number(month.slice(5)) >= 1 &&
-    Number(month.slice(5)) <= 12;
-  const first = validMonth ? parseCivilDate(`${month}-01`) : new Date();
+  // With an unfinished date there is no month to show: the calendar opens on the current one.
+  const month = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : civilDate(new Date()).slice(0, 7);
+  const first = parseCivilDate(`${month}-01`);
   const year = first.getUTCFullYear();
   const m = first.getUTCMonth();
   const count = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
   const blanks = (first.getUTCDay() + 6) % 7;
-  const shift = (offset: number) => {
-    const next = new Date(Date.UTC(year, m + offset, 1));
-    setMonth(next.toISOString().slice(0, 7));
-  };
+  const shift = (offset: number) => setMonth(new Date(Date.UTC(year, m + offset, 1)).toISOString().slice(0, 7));
+  const arrow = (name: string, monthLabel: string, offset: number) => (
+    <Pressable accessibilityLabel={monthLabel} accessibilityRole="button" onPress={() => shift(offset)} style={styles.arrow}>
+      <Icon colorScheme={colorScheme} name={name} />
+    </Pressable>
+  );
   return (
     <>
-      <SText style={s.label}>{label}</SText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
+      <PickerField
+        colorScheme={colorScheme}
+        disabled={disabled}
+        icon="calendar-today"
+        label={label}
         onPress={() => {
           setMonth(value.slice(0, 7));
           setOpen(true);
         }}
-        style={[
-          s.input,
-          s.between,
-          { backgroundColor: p.card, borderColor: p.border },
-        ]}
-      >
-        <SText style={s.flex}>{display}</SText>
-        <SIcon name="calendar-today" />
-      </Pressable>
+        text={display}
+      />
       {open ? (
-        <Sheet title={label} onClose={() => setOpen(false)}>
-          <SText>También puedes escribir una fecha YYYY-MM-DD.</SText>
-          <TextInput
-            accessibilityLabel="Fecha YYYY-MM-DD"
-            value={value}
+        <BottomSheet
+          colorScheme={colorScheme}
+          footer={<Button colorScheme={colorScheme} label="Usar fecha" onPress={() => setOpen(false)} />}
+          onClose={() => setOpen(false)}
+          title={label}
+          visible>
+          <TextField
+            colorScheme={colorScheme}
+            hint="Escríbela o elige un día del calendario."
+            label="Fecha YYYY-MM-DD"
             onChangeText={onChange}
-            style={[s.input, { borderColor: p.border, color: p.text }]}
             placeholder="2026-10-15"
+            value={value}
           />
-          <View style={s.between}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Mes anterior"
-              style={s.iconButton}
-              onPress={() => shift(-1)}
-            >
-              <SIcon name="chevron-left" />
-            </Pressable>
-            <SText>{month}</SText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Mes siguiente"
-              style={s.iconButton}
-              onPress={() => shift(1)}
-            >
-              <SIcon name="chevron-right" />
-            </Pressable>
+          <View>
+            <View style={styles.month}>
+              {arrow('chevron-left', 'Mes anterior', -1)}
+              <Text accessibilityLiveRegion="polite" style={[styles.monthName, { color: theme.onSurface }]}>{monthName(first)}</Text>
+              {arrow('chevron-right', 'Mes siguiente', 1)}
+            </View>
+            <View style={styles.grid}>
+              {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(day => (
+                <View key={day} importantForAccessibility="no-hide-descendants" style={styles.cell}>
+                  <Text style={[typography.labelLarge, { color: theme.onSurfaceVariant }]}>{day}</Text>
+                </View>
+              ))}
+              {Array.from({ length: blanks }, (_, index) => <View key={`blank-${index}`} style={styles.cell} />)}
+              {Array.from({ length: count }, (_, index) => index + 1).map(day => {
+                const date = `${month}-${String(day).padStart(2, '0')}`;
+                const selected = date === value;
+                return (
+                  <Pressable
+                    key={day}
+                    accessibilityLabel={subscriptionDate(date, true)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      onChange(date);
+                      setOpen(false);
+                    }}
+                    style={[styles.cell, selected ? { backgroundColor: theme.primary } : null]}>
+                    <Text style={[typography.bodyLarge, { color: theme[selected ? 'onPrimary' : 'onSurface'] }]}>{day}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(day => (
-              <View
-                key={day}
-                style={{
-                  width: '14.28%',
-                  alignItems: 'center',
-                  paddingVertical: 8,
-                }}
-              >
-                <SText style={s.label}>{day}</SText>
-              </View>
-            ))}
-            {Array.from({ length: blanks }, (_, index) => (
-              <View key={`blank-${index}`} style={{ width: '14.28%' }} />
-            ))}
-            {Array.from({ length: count }, (_, index) => index + 1).map(day => {
-              const date = `${month}-${String(day).padStart(2, '0')}`;
-              return (
-                <Pressable
-                  key={day}
-                  accessibilityRole="button"
-                  accessibilityLabel={date}
-                  accessibilityState={{ selected: date === value }}
-                  onPress={() => {
-                    onChange(date);
-                    setOpen(false);
-                  }}
-                  style={{
-                    width: '14.28%',
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 12,
-                    backgroundColor: date === value ? p.primary : undefined,
-                  }}
-                >
-                  <SText
-                    style={{ color: date === value ? p.onPrimary : p.text }}
-                  >
-                    {day}
-                  </SText>
-                </Pressable>
-              );
-            })}
-          </View>
-          <SButton label="Usar fecha" onPress={() => setOpen(false)} />
-        </Sheet>
+        </BottomSheet>
       ) : null}
     </>
   );
 }
+
+const monthName = (date: Date) => new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
+
+const styles = StyleSheet.create({
+  arrow: { alignItems: 'center', justifyContent: 'center', minHeight: minTouchTarget, minWidth: minTouchTarget },
+  cell: { alignItems: 'center', borderRadius: shape.medium, justifyContent: 'center', minHeight: minTouchTarget, width: '14.28%' },
+  // Seven days of 48 dp need more width than the sheet leaves on a 360 dp phone.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.md },
+  month: { alignItems: 'center', flexDirection: 'row' },
+  monthName: { ...typography.titleMedium, flex: 1, textAlign: 'center' },
+});
