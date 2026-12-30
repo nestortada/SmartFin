@@ -120,3 +120,18 @@ Honor CRT-NX3, Android 15, TalkBack 17.2. El propietario saltó un cobro; el res
 **Para el PR 5:** un gasto registrado desde «Vincular» con otra cuenta no se ofrece después, porque solo son compatibles los de la cuenta del cobro, y la del gimnasio está cerrada.
 
 Al terminar se restauraron letra, densidad, tema y TalkBack. Los datos sintéticos siguen en la app de prueba.
+
+## Próxima sesión
+
+Pendiente de autorización y de confirmar el serial. Solo `com.smartfin.prueba`, con datos sintéticos.
+
+1. Hoja «Nueva categoría de gasto» con letra máxima y teclado: el campo y su etiqueta se ven enteros, y el botón se alcanza desplazando (PR #73).
+2. Un aviso real de un día antes: llega y dice «se cobra en 1 día» (PR #73).
+3. «Vincular» → «Registrar nuevo gasto»: al volver, la hoja propone el gasto recién guardado y «Vincular este gasto» lo vincula (PR #72).
+4. «Próximos cobros» → «Personalizado»: una fecha a medio escribir muestra el error y no cierra la pantalla (PR #71).
+5. Hoja «Vincular»: «Más movimientos», pulsado nada más abrirla, no vuelve a la primera página (PR #71).
+6. Pantalla de acceso (PR 6), con un PIN sintético y la huella del teléfono:
+   - Huella aceptada, rechazada y cancelada; pulsar «Usar huella» con el aviso ya abierto.
+   - Salir de la app con el aviso de huella abierto y con un PIN a medias: al volver, campo vacío y oculto.
+   - Letra máxima y teclado: «Entrar con PIN» y el error se alcanzan desplazando.
+   - TalkBack anuncia cada error, también tras cerrar el aviso de huella. Atrás no abre la app.

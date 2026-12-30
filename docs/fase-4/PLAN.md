@@ -422,7 +422,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
   1. **Hecho (2026-12-29), PR #68 hacia `main`, `f81fcc4b`; llega a esta rama al integrar `main`.** Desactivar el PIN borraba primero la clave y después guardaba el ajuste: si fallaba lo segundo, la app pedía un PIN que ya no existía. Ahora guarda primero, y si falla el borrado avisa. Sin comprobar en un dispositivo.
   2. Si al cambiar el PIN falla solo el ajuste, el nuevo ya vale aunque se vea un error; el mensaje debe decirlo.
   3. Sin repositorio de ajustes, guardar un PIN se da por hecho sin guardarlo.
-  4. El campo del PIN no desactiva el autocompletado, y el módulo nativo usa `apply()`, que responde antes de escribir en disco.
+  4. El campo del PIN no desactiva el autocompletado (tampoco el de la pantalla de bloqueo, `AppAccessGate.tsx`), y el módulo nativo usa `apply()`, que responde antes de escribir en disco.
   5. TalkBack lee el botón de volver de Ajustes como un símbolo, sin nombre (Honor, 2026-12-29): en `SettingsScreen.tsx` tiene rol de botón, pero no `accessibilityLabel`.
 
 **4.6E, PR 2, lista de Suscripciones y próximos cobros (2026-12-29).** Solo diseño: ningún importe, fecha, estado, consulta ni cobro cambia.
@@ -465,8 +465,11 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Formulario:** al elegir otra cuenta dice cuántos cobros vencidos y de hoy se mueven. «Guardar cambios» espera ese dato; si no se puede leer, ofrece «Reintentar».
 - **«Registrar nuevo gasto»:** al volver, la hoja propone el gasto guardado con «Vincular este gasto». Si no es compatible, dice por qué. Si se cierra Movimientos sin guardar, no propone nada.
 - **Pruebas:** nueva, `subscriptionAccountMove46e`: todas las tablas antes y después, fallo antes y después de cada escritura, doble toque y el gimnasio con la cuenta cerrada. En `subscriptionFormSaved46e` cambia lo previsto: el cobro de hoy pasa a la cuenta nueva.
-- **Límite:** un cobro ya pagado conserva su cuenta. Si después se borra su gasto, vuelve a quedar sin pagar con la cuenta anterior. También quedan así los vencidos de una cuenta cambiada antes de este PR. La hoja lo explica: solo se mueven al guardar «Sin cuenta asignada» y después otra vez la cuenta.
+- **Límite:** un cobro ya pagado conserva su cuenta. Si después se borra su gasto, vuelve a quedar sin pagar con la cuenta anterior. También quedan así los vencidos de una cuenta cambiada antes de este PR. La hoja lo explica: solo se mueven al guardar «Sin cuenta asignada» y después otra vez la cuenta. **Propietario, 2026-12-30:** los vencidos de una cuenta cambiada antes del PR #72 se quedan como están, con esa explicación; no hay corrección automática.
 - **Sin comprobar en un dispositivo.** En `SubscriptionInterfaceTest.kt`, la tarjeta del gasto propuesto queda encima de la lista donde la prueba toca «Seleccionar…»; puede necesitar un desplazamiento.
+- **`SubscriptionInterfaceTest.kt` (2026-12-30, emulador API 35, `com.smartfin.prueba`, `6980b02e`):** pasa `netflixFlow…`, que crea, vincula, pausa y cancela. Las otras dos fallan antes de llegar a esa tarjeta porque buscan botones que ya no se llaman así: «Guardar Gasto» (ahora «Guardar gasto», 4.6B) y «Hablar con IA» en Inicio (ahora «Asistente»). El posible desplazamiento sigue sin comprobar. `deniedPermission…` no se ejecutó. `SubscriptionReminderTest.kt` no compila: llama a `schedule` y `cancel` sin el `token` que ahora piden.
+  - **Repetida el mismo día, con la prueba actualizada en el PR 6:** pasan `netflixFlow…` y `aiSubscriptionReview…`. Esta última guardaba un borrador sin número de revisión y la app lo rechazaba, como debe. La tarjeta del gasto propuesto no necesita desplazamiento.
+  - **`enhancements…` es intermitente:** pasó una vez y falló dos; tras «Más» → «Suscripciones» la app queda en Inicio. Causa probable, por lectura y sin reproducir aparte: al terminar de abrir la base, `AppNavigator.tsx` vuelve a Inicio, y la barra ya se puede tocar antes. Defecto previo de la app, sin corregir; no se tapa con una espera en la prueba.
 
 **4.6E, PR 5b, recordatorios, fechas y hojas (2026-12-30).** Decisiones 3 y 12, y tres defectos. Sale de la rama del PR 5a. Sin migración ni cambios nativos.
 - **Aviso de un cobro:** «se cobra en 1 día». Al abrir la app, los avisos de un día sin entregar solo cambian de título, una vez; conservan su revisión y la alarma ya puesta, y Android lee el título al entregar. Los entregados no cambian. Los vencidos que no llegaron a programarse se cancelan, como antes. **Propietario, 2026-12-30:** sustituye a «se reprograman una sola vez», porque reprogramar podía perder un aviso si la app se cerraba antes de poner la alarma nueva.
@@ -477,6 +480,17 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Pruebas:** nueva, `subscriptionReminderTitle46e`; casos nuevos en `subscriptionFormStage46e` y `subscriptionDetailStage46e`. Cambia lo previsto: dos títulos del snapshot de `subscriptionFormSaved46e`, y dos dobles de `subscriptionDetailStage46e` devuelven 31 movimientos para que haya otra página.
 - **Sin comprobar en un dispositivo:** la hoja de categoría con letra máxima y teclado, TalkBack y la entrega real de los avisos.
 - **Previo, sin corregir:** «Más vencidos», en Próximos cobros, también lleva a una página vacía con 50 vencidos justos.
+
+**4.6E, PR 6, pantalla de acceso (2026-12-30).** Solo `AppAccessGate`. No cambia qué se verifica, el módulo nativo ni cuándo se bloquea; Atrás sigue sin abrir la app.
+- **Cada bloqueo empieza limpio:** PIN vacío y oculto, también al salir de la app con uno a medias.
+- **Un toque, una comprobación:** dos toques, o el teclado y el botón, comprueban el PIN una vez. El botón muestra que está ocupado.
+- **Errores:** junto al control que falló, y TalkBack los anuncia en cada intento.
+- **Una respuesta tardía de la huella** de un bloqueo anterior ya no abre el siguiente.
+- **Letra máxima:** el contenido se desplaza. Usa los componentes compartidos; `TextField` gana `secureTextEntry` y `onSubmitEditing`.
+- **Pruebas:** `accessGateKept46e`, lo que se verifica y se guarda, en verde con la pantalla anterior y con la nueva; `accessGateStage46e`, los defectos, en rojo con la anterior. `colorLiteralBaseline.json` baja. Huella y almacén falsos, en Node.
+- **Pruebas instrumentadas:** `SubscriptionInterfaceTest.kt` y `SubscriptionReminderTest.kt` solo arrancan en `com.smartfin.prueba`. `docs/SUSCRIPCIONES.md` ya no recomienda `connectedDebugAndroidTest`, que apunta a la app real.
+- **Sin comprobar en un dispositivo:** huella real, TalkBack, teclado y letra máxima (`SESION_HONOR_4_6E.md`).
+- **Previo, sin corregir (por lectura):** el módulo nativo no limita los intentos de PIN; Recientes puede mostrar finanzas, porque la app se bloquea al volver y no usa `FLAG_SECURE`; si solo hay huella y el aviso nunca responde, el botón queda ocupado hasta reabrir la app.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -726,5 +740,5 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
 | 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
-| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71, `11fcaad4`; PR #72 (5a) y PR 5b, en borrador | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
+| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71, `11fcaad4`; PR #72 (5a), `1a404d61`; PR #73 (5b), `6980b02e` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
 | 4.7 Cierre | Pendiente | | |
