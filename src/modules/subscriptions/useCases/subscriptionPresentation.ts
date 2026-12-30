@@ -7,6 +7,7 @@ import type {
   OccurrenceStatus,
   SubscriptionStatus,
   SkipReason,
+  SubscriptionAccountMove,
 } from '../types';
 import { isSystemAccount } from '../../accounts/useCases/systemAccounts';
 import { formatStoredCopBalance, hasTooManyCopDecimals } from '../../../shared/utils/copAmountInput';
@@ -103,6 +104,21 @@ export function selectableSubscriptionAccounts(
       ) &&
       !isSystemAccount(value), // D-F3 (a)
   );
+}
+/** What the form says before saving another account; without `accountName`, the subscription is left without one. */
+export function accountMoveText({ overdue, today }: SubscriptionAccountMove, accountName?: string): string {
+  const due = [
+    overdue ? `${overdue} ${overdue === 1 ? 'cobro vencido' : 'cobros vencidos'}` : '',
+    today ? `${today} ${overdue ? '' : 'cobro '}de hoy` : '',
+  ].filter(Boolean).join(' y ');
+  const one = overdue + today === 1;
+  const target = accountName ? `${one ? 'pasará' : 'pasarán'} a «${accountName}»` : `${one ? 'quedará' : 'quedarán'} sin cuenta`;
+  return [
+    due ? `Al guardar, ${target} ${due}, sin pagar. También los futuros.`
+      : `Al guardar, solo ${target} los cobros futuros: no hay vencidos ni de hoy sin pagar.`,
+    `Los pagados y saltados no cambian${due ? ', ni el importe y la fecha de los vencidos y de hoy' : ''}.`,
+    accountName ? '' : 'Un cobro sin cuenta se puede vincular con un gasto de cualquier cuenta.',
+  ].filter(Boolean).join(' ');
 }
 export type SubscriptionFormDraft = {
   name: string;

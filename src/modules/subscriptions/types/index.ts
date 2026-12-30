@@ -151,6 +151,13 @@ export type SubscriptionFormOptions = {
     isActive: boolean;
   }[];
 };
+/** Unpaid charges that change account with their subscription. */
+export type SubscriptionAccountMove = { overdue: number; today: number };
+export type SubscriptionPaymentProposal = {
+  transaction: Transaction;
+  /** Why it cannot be linked. */
+  mismatch?: string;
+};
 export type SubscriptionPaymentCandidate = {
   transaction: Transaction;
   score: number;

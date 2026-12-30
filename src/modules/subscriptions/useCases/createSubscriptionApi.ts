@@ -13,6 +13,8 @@ import type {
   SubscriptionMutationResult,
   SubscriptionSummary,
   SubscriptionStatus,
+  SubscriptionAccountMove,
+  SubscriptionPaymentProposal,
 } from '../types';
 import {
   annualEquivalent,
@@ -31,6 +33,8 @@ import {
   subscriptionMatches,
   compatibleSubscriptionPayment,
   updateOccurrenceAmount,
+  isUnpaidDueCharge,
+  subscriptionPaymentMismatch,
 } from './subscriptionLifecycle';
 import {
   createCategory,
@@ -305,6 +309,63 @@ function buildSubscriptionApi(dependencies: SubscriptionDependencies, deferRemin
             a.transaction.id.localeCompare(b.transaction.id),
         )
         .slice(offset, offset + limit);
+    },
+    /** The movement just saved for a charge, and why it cannot pay it if so. It writes nothing. */
+    getSubscriptionPaymentProposal: (input: {
+      occurrenceId: string;
+      transactionId: string;
+    }): Promise<SubscriptionPaymentProposal | undefined> =>
+      repository.mutate(
+        { ...input, today: civilDate(clock.now()) },
+        state => {
+          const occurrence = state.occurrences.find(
+            value => value.id === input.occurrenceId,
+          );
+          const transaction = state.transactions.find(
+            value => value.id === input.transactionId,
+          );
+          if (!occurrence || !transaction) return undefined;
+          const subscription = state.subscriptions.find(
+            value => value.id === occurrence.subscriptionId,
+          );
+          return {
+            transaction,
+            mismatch: state.occurrences.some(
+              value => value.transactionId === transaction.id,
+            )
+              ? 'El gasto ya está vinculado con un cobro.'
+              : !['pending', 'overdue'].includes(occurrence.status)
+                ? 'El cobro ya está resuelto.'
+                : subscriptionPaymentMismatch(
+                    occurrence,
+                    transaction,
+                    subscription?.accountId,
+                  ),
+          };
+        },
+      ),
+    /** What saving `accountId` in a subscription would move, besides its future charges. */
+    getSubscriptionAccountMove: async (
+      id: string,
+      accountId?: string,
+    ): Promise<SubscriptionAccountMove> => {
+      const today = civilDate(clock.now());
+      const moved = (
+        await repository.getCharges('0001-01-01', '9999-12-31', [
+          'pending',
+          'overdue',
+        ])
+      ).filter(
+        value =>
+          value.subscriptionId === id &&
+          isUnpaidDueCharge(value, today) &&
+          value.accountId !== accountId,
+      );
+      const dueToday = moved.filter(value => value.expectedDate === today);
+      return {
+        overdue: moved.length - dueToday.length,
+        today: dueToday.length,
+      };
     },
     createSubscription: (input: SubscriptionInput) =>
       mutate((state, _today, now) =>

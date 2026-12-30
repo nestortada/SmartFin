@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Switch, View } from 'react-native';
 import { BottomSheet, Button, Card, ChoiceChip, MoneyField, Text, TextField } from '../../../shared/components';
 import { useHasDraft, useWriteGuard } from '../../../shared/hooks';
@@ -6,10 +6,13 @@ import { colors, minTouchTarget, spacing, typography, type ColorScheme } from '.
 import { TOO_MANY_DECIMALS_MESSAGE } from '../../../shared/utils/copAmountValidation';
 import type {
   Subscription,
+  SubscriptionAccountMove,
   SubscriptionFormOptions,
   SubscriptionInput,
 } from '../types';
+import { useSubscriptionQuery } from '../hooks/useSubscriptionQuery';
 import {
+  accountMoveText,
   previewSubscriptionDate,
   formatSubscriptionAmountInput,
   RECURRENCE_LABELS,
@@ -21,7 +24,7 @@ import {
 } from '../useCases/subscriptionPresentation';
 import { CivilDateField } from './components/CivilDateField';
 import { SelectField } from './components/PickerField';
-import { SubscriptionNotice } from './components/SubscriptionNotice';
+import { SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
 import { SheetAction } from './SubscriptionSheets';
 
 const NEEDS_CATEGORY = 'Selecciona primero una categoría de gasto.';
@@ -39,6 +42,8 @@ export function SubscriptionForm({
   onSave,
   onCreateReference,
   onDraftChange,
+  readAccountMove,
+  revision,
 }: {
   colorScheme: ColorScheme;
   subscription?: Subscription;
@@ -54,6 +59,9 @@ export function SubscriptionForm({
     categoryId?: string,
   ) => Promise<string | undefined>;
   onDraftChange?: (hasDraft: boolean) => void;
+  /** The unpaid charges that would change to that account when saving. */
+  readAccountMove?: (accountId?: string) => Promise<SubscriptionAccountMove>;
+  revision?: number;
 }) {
   const theme = colors[colorScheme];
   const secondary = [typography.bodyMedium, { color: theme.onSurfaceVariant }];
@@ -107,6 +115,23 @@ export function SubscriptionForm({
   const monthly =
     !['weekly', 'biweekly'].includes(draft.periodicity) &&
     (draft.periodicity !== 'custom' || draft.unit === 'months');
+  const accountId = draft.accountId || undefined;
+  const accountChanged = !!subscription && accountId !== subscription.accountId;
+  const move = useSubscriptionQuery(
+    useCallback(
+      async () => accountChanged && readAccountMove ? { accountId, counts: await readAccountMove(accountId) } : undefined,
+      [accountChanged, accountId, readAccountMove],
+    ),
+    revision,
+  );
+  // Never the answer of the account chosen before.
+  const moveCounts = accountChanged && move.data?.accountId === accountId ? move.data?.counts : undefined;
+  const moveText = moveCounts && accountMoveText(
+    moveCounts,
+    accountId && (options.accounts.find(value => value.id === accountId)?.name ?? 'Cuenta no disponible'),
+  );
+  const moveError = accountChanged && move.error ? 'No se pudo comprobar qué cobros cambian de cuenta.' : undefined;
+  useAnnounce(moveText ?? moveError, accountChanged && move.loading);
   const save = async () => {
     onClearError?.();
     let input: SubscriptionInput;
@@ -155,6 +180,16 @@ export function SubscriptionForm({
           value={draft.accountId}
           warning={accountWarning}
         />
+        {moveText ? <SubscriptionNotice colorScheme={colorScheme} text={moveText} />
+          : moveError ? (
+            <SubscriptionNotice
+              action="Reintentar"
+              colorScheme={colorScheme}
+              error
+              onPress={() => { void move.reload(); }}
+              text={moveError}
+            />
+          ) : null}
         <SelectField
           {...field}
           createLabel="Crear categoría"
@@ -313,6 +348,8 @@ export function SubscriptionForm({
       <Button
         busy={busy}
         colorScheme={colorScheme}
+        // What moves is said before saving.
+        disabled={accountChanged && !moveCounts}
         icon="check-circle"
         label={busy ? 'Guardando…' : subscription ? 'Guardar cambios' : 'Crear suscripción'}
         onPress={save}

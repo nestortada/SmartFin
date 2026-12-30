@@ -111,7 +111,7 @@ export function AppNavigator() {
   const [backupStatus, setBackupStatus] = useState<DriveBackupStatus>();
   const backupStatusRequest = useRef(0);
   const [transactionsInitialDraft, setTransactionsInitialDraft] = useState<TransactionsInitialDraft>();
-  const [subscriptionPaymentReturn, setSubscriptionPaymentReturn] = useState<SubscriptionCharge>();
+  const [subscriptionPaymentReturn, setSubscriptionPaymentReturn] = useState<{ charge: SubscriptionCharge; expenseId?: string }>();
   /** Card that Home asks to pay; Tarjetas opens with it selected. */
   const [cardToPay, setCardToPay] = useState<string>();
   /** Home asked for a new account; Débito opens with its form. */
@@ -552,10 +552,11 @@ export function AppNavigator() {
       case 'subscriptions':
         return (
           <SubscriptionsScreen
-            initialPaymentCharge={subscriptionPaymentReturn}
+            initialPaymentCharge={subscriptionPaymentReturn?.charge}
+            initialPaymentTransactionId={subscriptionPaymentReturn?.expenseId}
             onInitialPaymentConsumed={() => setSubscriptionPaymentReturn(undefined)}
             onCreateTransaction={(charge, subscription) => {
-              setSubscriptionPaymentReturn(charge);
+              setSubscriptionPaymentReturn({ charge });
               setTransactionsInitialDraft({
                 action: 'subscriptionExpense',
                 accountId: charge.accountId ?? '',
@@ -610,7 +611,10 @@ export function AppNavigator() {
             onForceRefresh={() => setDashboardRefreshKey(k => k + 1)}
             onInitialDraftConsumed={() => setTransactionsInitialDraft(undefined)}
             // The save may finish after the person left Movements: only that screen is closed.
-            onDraftClosed={() => setStack(current => current[current.length - 1] === 'transactions' ? closeRoute(current) : current)}
+            onDraftClosed={expenseId => {
+              if (expenseId) setSubscriptionPaymentReturn(current => current && { ...current, expenseId });
+              setStack(current => current[current.length - 1] === 'transactions' ? closeRoute(current) : current);
+            }}
           />
         );
       case 'creditCards':
