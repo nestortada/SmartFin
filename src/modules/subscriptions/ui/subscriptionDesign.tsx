@@ -1,6 +1,5 @@
 import React, { createContext, useContext } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,8 +12,6 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import type { AppTheme } from '../../settings';
-import { STATUS_LABELS } from '../useCases/subscriptionPresentation';
-import type { SubscriptionStatus, OccurrenceStatus } from '../types';
 
 const palettes = {
   dark: {
@@ -162,33 +159,6 @@ export function Chip({
     </Pressable>
   );
 }
-export function Status({
-  status,
-}: {
-  status: SubscriptionStatus | OccurrenceStatus;
-}) {
-  const p = useSubscriptionPalette();
-  const color = ['active', 'paid'].includes(status)
-    ? p.green
-    : status === 'overdue'
-    ? p.danger
-    : p.muted;
-  const name = ['active', 'paid'].includes(status)
-    ? 'check-circle'
-    : status === 'overdue'
-    ? 'error-outline'
-    : status === 'paused'
-    ? 'pause-circle-outline'
-    : status === 'pending'
-    ? 'schedule'
-    : 'remove-circle-outline';
-  return (
-    <View style={[s.status, { backgroundColor: p.raised }]}>
-      <SIcon name={name} size={15} color={color} />
-      <SText style={[s.label, { color }]}>{STATUS_LABELS[status]}</SText>
-    </View>
-  );
-}
 export function Message({
   text,
   action,
@@ -220,28 +190,6 @@ export function Message({
       ) : null}
     </Card>
   );
-}
-export function QueryState({
-  loading,
-  error,
-  empty,
-  onRetry,
-}: {
-  loading: boolean;
-  error?: string;
-  empty?: string;
-  onRetry: () => void;
-}) {
-  if (loading)
-    return (
-      <View style={s.loading}>
-        <ActivityIndicator />
-        <SText>Cargando…</SText>
-      </View>
-    );
-  if (error)
-    return <Message text={error} error action="Reintentar" onPress={onRetry} />;
-  return empty ? <Message text={empty} /> : null;
 }
 export function Sheet({
   title,

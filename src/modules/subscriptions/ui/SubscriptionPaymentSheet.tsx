@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { BottomSheet, Button, ChoiceChip, ErrorState, Icon, spokenMoney, Text, TextField } from '../../../shared/components';
+import { colors, minTouchTarget, shape, spacing, tabularFigures, typography, type ColorScheme } from '../../../shared/theme';
+import { formatCurrency } from '../../../shared/utils/formatCurrency';
 import { transactionDateKey } from '../../../shared/utils/transactionDate';
-import { Pressable, TextInput, View } from 'react-native';
 import type { SubscriptionApi } from '../useCases/createSubscriptionApi';
 import type {
   SubscriptionCharge,
@@ -8,25 +11,16 @@ import type {
   SubscriptionPaymentCandidate,
 } from '../types';
 import { useSubscriptionQuery } from '../hooks/useSubscriptionQuery';
-import {
-  subscriptionDate,
-  subscriptionTransactionDate,
-  subscriptionMoney,
-} from '../useCases/subscriptionPresentation';
-import {
-  Card,
-  Chip,
-  Message,
-  QueryState,
-  SButton,
-  Sheet,
-  SIcon,
-  SText,
-  s,
-  useSubscriptionPalette,
-} from './subscriptionDesign';
+import { subscriptionTransactionDate } from '../useCases/subscriptionPresentation';
+import { ChargeAmounts } from './components/SubscriptionCards';
+import { SubscriptionLoading, SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
+import { ChargeSummary, SheetAction } from './SubscriptionSheets';
+
+const NO_MOVEMENTS =
+  'No hay movimientos compatibles en esta búsqueda. Registra el gasto en Movimientos cuando se haya realizado y vuelve a vincularlo aquí.';
 
 export function SubscriptionPaymentSheet({
+  colorScheme,
   charge,
   options,
   acquireApi,
@@ -38,6 +32,7 @@ export function SubscriptionPaymentSheet({
   onCreateTransaction,
   manualInitially = false,
 }: {
+  colorScheme: ColorScheme;
   charge: SubscriptionCharge;
   options: SubscriptionFormOptions;
   acquireApi: () => Promise<SubscriptionApi>;
@@ -49,7 +44,7 @@ export function SubscriptionPaymentSheet({
   onCreateTransaction?: () => void;
   manualInitially?: boolean;
 }) {
-  const p = useSubscriptionPalette();
+  const theme = colors[colorScheme];
   const [search, setSearch] = useState('');
   const [queryText, setQueryText] = useState('');
   const [suggested, setSuggested] = useState(!manualInitially);
@@ -73,160 +68,148 @@ export function SubscriptionPaymentSheet({
     });
   }, [acquireApi, charge.id, queryText, suggested, page]);
   const result = useSubscriptionQuery(query, revision);
+  useAnnounce(result.data?.length === 0 ? NO_MOVEMENTS : undefined, result.loading);
+  // Only a movement on screen can be linked: its difference with the charge is shown right under it.
+  const current = result.data?.find(item => item.transaction.id === selected?.transaction.id);
+  const showSuggested = (value: boolean) => {
+    setSuggested(value);
+    setPage(0);
+    setSelected(undefined);
+  };
   return (
-    <Sheet title="Vincular cobro esperado" onClose={onClose} busy={busy}>
-      <Card tint>
-        <SText style={s.heading}>{charge.subscriptionName}</SText>
-        <SText style={s.amount}>
-          {subscriptionMoney(charge.expectedAmount)}
-        </SText>
-        <SText>
-          {subscriptionDate(charge.expectedDate, true)} ·{' '}
-          {options.accounts.find(item => item.id === charge.accountId)?.name ??
-            'Sin cuenta asignada'}
-        </SText>
-      </Card>
-      {onCreateTransaction ? (
-        <Message
-          text="¿Ya pagaste y todavía no registraste el gasto? Regístralo en Movimientos y después selecciónalo para vincularlo."
-          action="Registrar nuevo gasto"
-          onPress={onCreateTransaction}
+    <BottomSheet
+      busy={busy}
+      colorScheme={colorScheme}
+      footer={
+        <SheetAction
+          busy={busy}
+          colorScheme={colorScheme}
+          disabled={!current || result.loading}
+          error={error}
+          label="Vincular movimiento seleccionado"
+          onPress={async () => {
+            if (current) await onConfirm(current.transaction.id);
+          }}
         />
+      }
+      onClose={onClose}
+      title="Vincular cobro esperado"
+      visible>
+      <ChargeSummary
+        account={options.accounts.find(item => item.id === charge.accountId)?.name ?? 'Sin cuenta asignada'}
+        charge={charge}
+        colorScheme={colorScheme}
+      />
+      <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+        Esta acción vincula un movimiento ya registrado. No crea otro gasto ni modifica el importe esperado.
+      </Text>
+      {onCreateTransaction ? (
+        <View style={styles.block}>
+          <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+            ¿Ya pagaste y todavía no registraste el gasto? Regístralo en Movimientos y después selecciónalo para vincularlo.
+          </Text>
+          <Button colorScheme={colorScheme} disabled={busy} label="Registrar nuevo gasto" onPress={onCreateTransaction} variant="secondary" />
+        </View>
       ) : null}
-      <TextInput
-        accessibilityLabel="Buscar movimientos"
-        value={search}
+      <TextField
+        colorScheme={colorScheme}
+        disabled={busy}
+        label="Buscar movimientos"
         onChangeText={text => {
           setSearch(text);
           setSuggested(false);
           setSelected(undefined);
         }}
         placeholder="Comercio, importe o referencia"
-        placeholderTextColor={p.muted}
-        style={[s.input, { color: p.text, borderColor: p.border }]}
+        value={search}
       />
-      <View style={s.grid}>
-        <Chip
-          label="Sugeridos"
-          selected={suggested}
-          onPress={() => {
-            setSuggested(true);
-            setPage(0);
-            setSelected(undefined);
-          }}
-        />
-        <Chip
-          label="Todos compatibles"
-          selected={!suggested}
-          onPress={() => {
-            setSuggested(false);
-            setPage(0);
-            setSelected(undefined);
-          }}
-        />
+      <View style={styles.row}>
+        <ChoiceChip colorScheme={colorScheme} disabled={busy} label="Sugeridos" onPress={() => showSuggested(true)} selected={suggested} />
+        <ChoiceChip colorScheme={colorScheme} disabled={busy} label="Todos compatibles" onPress={() => showSuggested(false)} selected={!suggested} />
       </View>
-      <QueryState
-        loading={result.loading}
-        error={result.error}
-        empty={
-          result.data?.length === 0
-            ? 'No hay movimientos compatibles en esta búsqueda. Registra el gasto en Movimientos cuando se haya realizado y vuelve a vincularlo aquí.'
-            : undefined
-        }
-        onRetry={() => {
-          void result.reload();
-        }}
-      />
-      {!result.loading && !result.error
-        ? result.data?.map(candidate => (
-            <Pressable
-              key={candidate.transaction.id}
-              accessibilityRole="radio"
-              accessibilityState={{
-                checked: selected?.transaction.id === candidate.transaction.id,
-              }}
-              accessibilityLabel={`Seleccionar ${candidate.transaction.description}`}
-              onPress={() => setSelected(candidate)}
-            >
-              <Card
-                tint={selected?.transaction.id === candidate.transaction.id}
-              >
-                <View style={s.between}>
-                  <SText style={[s.heading, s.flex]}>
-                    {candidate.transaction.description}
-                  </SText>
-                  <SIcon
-                    name={
-                      selected?.transaction.id === candidate.transaction.id
-                        ? 'radio-button-checked'
-                        : 'radio-button-unchecked'
-                    }
-                  />
-                </View>
-                <SText>
-                  {subscriptionTransactionDate(transactionDateKey(candidate.transaction))} ·{' '}
-                  {options.accounts.find(
-                    item => item.id === candidate.transaction.accountId,
-                  )?.name ?? 'Cuenta no disponible'}
-                </SText>
-                <SText style={s.amount}>
-                  {subscriptionMoney(candidate.transaction.amount)}
-                </SText>
-                {candidate.score ? (
-                  <SText style={[s.label, { color: p.green }]}>
-                    Coincidencia {candidate.score}/100
-                  </SText>
+      {result.loading ? <SubscriptionLoading colorScheme={colorScheme} />
+        : result.error ? <ErrorState colorScheme={colorScheme} message={result.error} onRetry={result.reload} />
+          : result.data?.length === 0 ? <SubscriptionNotice colorScheme={colorScheme} text={NO_MOVEMENTS} />
+            : result.data?.map(candidate => (
+              <View key={candidate.transaction.id} style={styles.block}>
+                <Candidate
+                  account={options.accounts.find(item => item.id === candidate.transaction.accountId)?.name ?? 'Cuenta no disponible'}
+                  candidate={candidate}
+                  checked={candidate === current}
+                  colorScheme={colorScheme}
+                  disabled={busy}
+                  onPress={() => setSelected(candidate)}
+                />
+                {candidate === current ? (
+                  <ChargeAmounts actual={candidate.transaction.amount} colorScheme={colorScheme} expected={charge.expectedAmount} />
                 ) : null}
-                {candidate.reasons.map(reason => (
-                  <SText key={reason} style={[s.label, { color: p.muted }]}>
-                    ✓ {reason}
-                  </SText>
-                ))}
-              </Card>
-            </Pressable>
-          ))
-        : null}
-      <View style={s.grid}>
+              </View>
+            ))}
+      <View style={styles.row}>
         {page > 0 ? (
-          <SButton
-            label="Anteriores"
-            secondary
-            onPress={() => setPage(value => value - 1)}
-          />
+          <Button colorScheme={colorScheme} disabled={busy} label="Anteriores" onPress={() => setPage(value => value - 1)} variant="secondary" />
         ) : null}
         {result.data?.length === 30 ? (
-          <SButton
-            label="Más movimientos"
-            secondary
-            onPress={() => setPage(value => value + 1)}
-          />
+          <Button colorScheme={colorScheme} disabled={busy} label="Más movimientos" onPress={() => setPage(value => value + 1)} variant="secondary" />
         ) : null}
       </View>
-      {selected ? (
-        <Card tint>
-          <SText>Esperado: {subscriptionMoney(charge.expectedAmount)}</SText>
-          <SText>Real: {subscriptionMoney(selected.transaction.amount)}</SText>
-          {selected.transaction.amount !== charge.expectedAmount ? (
-            <SText>
-              Diferencia:{' '}
-              {subscriptionMoney(
-                selected.transaction.amount - charge.expectedAmount,
-              )}
-            </SText>
-          ) : null}
-        </Card>
-      ) : null}
-      <Message text="Esta acción vincula un movimiento ya registrado. No crea otro gasto ni modifica el importe esperado." />
-      {error ? <Message text={error} error /> : null}
-      <SButton
-        label={busy ? 'Vinculando…' : 'Vincular movimiento seleccionado'}
-        icon="link"
-        disabled={busy || !selected || result.loading}
-        onPress={() => {
-          if (selected) void onConfirm(selected.transaction.id);
-        }}
-        testID="subscription-confirm-payment"
-      />
-    </Sheet>
+    </BottomSheet>
   );
 }
+
+/** The mark says which one is chosen, besides the colour. */
+function Candidate({ account, candidate, checked, colorScheme, disabled, onPress }: {
+  account: string;
+  candidate: SubscriptionPaymentCandidate;
+  checked: boolean;
+  colorScheme: ColorScheme;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = colors[colorScheme];
+  const { transaction, score, reasons } = candidate;
+  const money = formatCurrency(transaction.amount, 'COP');
+  const date = subscriptionTransactionDate(transactionDateKey(transaction));
+  const match = score ? `Coincidencia ${score}/100` : undefined;
+  const main = theme[checked ? 'onPrimaryContainer' : 'onSurface'];
+  const secondary = theme[checked ? 'onPrimaryContainerVariant' : 'onSurfaceVariant'];
+  return (
+    <Pressable
+      // The label replaces the texts inside, so the rest is a hint, as in the list of subscriptions.
+      accessibilityHint={[spokenMoney(money, 'COP'), date, account, match, ...reasons].filter(Boolean).join(', ')}
+      accessibilityLabel={`Seleccionar ${transaction.description}`}
+      accessibilityRole="radio"
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.candidate, { backgroundColor: checked ? theme.primaryContainer : theme.surfaceContainerHigh }]}>
+      <Icon
+        color={checked ? 'onPrimaryContainer' : 'onSurfaceVariant'}
+        colorScheme={colorScheme}
+        name={checked ? 'radio-button-checked' : 'radio-button-unchecked'}
+      />
+      <View style={styles.candidateText}>
+        <Text style={[typography.titleMedium, { color: main }]}>{transaction.description}</Text>
+        <Text style={[typography.titleMedium, tabularFigures, { color: main }]}>{money}</Text>
+        <Text style={[typography.bodyMedium, { color: secondary }]}>{date} · {account}</Text>
+        {[match, ...reasons].filter(Boolean).map(text => (
+          <Text key={text} style={[typography.bodyMedium, { color: secondary }]}>{text}</Text>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  block: { gap: spacing.sm },
+  candidate: {
+    alignItems: 'center',
+    borderRadius: shape.medium,
+    flexDirection: 'row',
+    gap: spacing.md,
+    minHeight: minTouchTarget,
+    padding: spacing.lg,
+  },
+  candidateText: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+});

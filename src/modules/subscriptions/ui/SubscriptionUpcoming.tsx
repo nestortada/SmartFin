@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button, Card, ChoiceChip, ErrorState, MoneyText, Text } from '../../../shared/components';
 import { colors, spacing, typography, type ColorScheme } from '../../../shared/theme';
 import type { SubscriptionApi } from '../useCases/createSubscriptionApi';
@@ -13,7 +13,9 @@ import {
 } from '../useCases/subscriptionPresentation';
 import { CivilDateField } from './components/CivilDateField';
 import { ChargeCard } from './components/SubscriptionCards';
-import { SubscriptionNotice } from './components/SubscriptionNotice';
+import { SubscriptionLoading, SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
+
+const NO_CHARGES = 'No hay cobros próximos dentro de este periodo.';
 
 export function SubscriptionUpcoming({
   colorScheme,
@@ -49,6 +51,7 @@ export function SubscriptionUpcoming({
     };
   }, [acquireApi, range, page]);
   const result = useSubscriptionQuery(query, revision);
+  useAnnounce(result.data?.charges.length === 0 ? NO_CHARGES : undefined, result.loading);
   const total = result.data ? expectedChargeTotal(result.data.charges) : 0;
   const theme = colors[colorScheme];
   const chargeCard = (value: SubscriptionCharge) => (
@@ -91,10 +94,7 @@ export function SubscriptionUpcoming({
         </Card>
       ) : null}
       {result.loading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator color={theme.primary} />
-          <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>Cargando…</Text>
-        </View>
+        <SubscriptionLoading colorScheme={colorScheme} />
       ) : result.error ? (
         <ErrorState colorScheme={colorScheme} message={result.error} onRetry={result.reload} />
       ) : result.data ? (
@@ -138,7 +138,7 @@ export function SubscriptionUpcoming({
             </View>
           ))}
           {result.data.charges.length ? null : (
-            <SubscriptionNotice colorScheme={colorScheme} text="No hay cobros próximos dentro de este periodo." />
+            <SubscriptionNotice colorScheme={colorScheme} text={NO_CHARGES} />
           )}
         </>
       ) : null}
@@ -148,6 +148,5 @@ export function SubscriptionUpcoming({
 
 const styles = StyleSheet.create({
   group: { gap: spacing.md },
-  loading: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
