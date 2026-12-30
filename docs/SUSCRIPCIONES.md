@@ -63,6 +63,8 @@ Un fallo de plataforma después del commit no invalida la suscripción guardada.
 | `getOverdueSubscriptionCharges({ limit?, offset? })` | Vencidos paginados; el detalle usa páginas de 50 |
 | `getSubscriptionFormOptions()` | Referencias existentes para el formulario; selección de cuentas activas COP compatibles |
 | `getSubscriptionPaymentCandidates({ occurrenceId, query?, suggestedOnly?, limit?, offset? })` | Gastos compatibles no vinculados; sugerencias ±7 días o búsqueda manual |
+| `getSubscriptionPaymentProposal({ occurrenceId, transactionId })` | Movimiento recién guardado y, si no se puede vincular, el motivo; no escribe |
+| `getSubscriptionAccountMove(id, accountId?)` | Cuántos cobros vencidos y de hoy cambiarían de cuenta; no escribe |
 | `getNextSubscriptionCharge()` | Próximo pendiente desde hoy, o `undefined` |
 | `getSubscriptionSummary({ from, to }?)` | Activas, equivalentes mensual/anual, próximo cobro, próximos y vencidos |
 | `getMonthlySubscriptionCommitment()`, `getAnnualSubscriptionCommitment()` | Equivalentes de suscripciones activas |
@@ -102,6 +104,8 @@ no finitos o inseguros. No se ha migrado el resto de SmartFin a unidades enteras
 - Pendiente puede vencer, pagarse o saltarse; vencido puede pagarse o saltarse.
 - Cambiar precio o regla afecta pendientes estrictamente posteriores a hoy;
   pagos, saltos manuales y obligaciones pasadas conservan sus importes.
+- Cambiar o quitar la cuenta mueve todos los cobros sin pagar: vencidos, de hoy
+  y futuros. Pagados y saltados conservan la suya.
 - Pausa/cancelación conserva futuros cobros como saltados con motivo. Reanudar
   restaura solo fechas futuras válidas saltadas por pausa y no recupera periodos
   suspendidos. Cambiar regla conserva cobros retirados con motivo `rescheduled`.
@@ -270,7 +274,7 @@ El APK debug usa Metro. Un intento anterior de `assembleRelease` fue bloqueado p
 
 - Los importes del formulario y de un cobro individual incluyen separadores de miles y coma decimal mientras se escriben; el formulario de Movimientos usa el mismo helper y conserva los decimales.
 - Los selectores de categoría y subcategoría ofrecen Crear categoría/Crear subcategoría. Se reutilizan las reglas del módulo Categorías, incluidos nombres duplicados; la subcategoría requiere una categoría de gasto válida. El borrador de suscripción se conserva y la referencia creada se selecciona.
-- Vincular muestra Registrar nuevo gasto. Abre el formulario existente de Movimientos con importe, comercio, cuenta y referencias sugeridos. Guardar crea un gasto real y aplica sus efectos contables normales; regresar no lo concilia automáticamente. La selección y confirmación del vínculo siguen siendo explícitas. La búsqueda manual al regresar permite también fechas fuera de ±7 días.
+- Vincular muestra Registrar nuevo gasto. Abre el formulario existente de Movimientos con importe, comercio, cuenta y referencias sugeridos. Guardar crea un gasto real y aplica sus efectos contables normales; regresar no lo concilia automáticamente: la hoja propone el gasto guardado con un botón para vincularlo, o explica por qué no es compatible. La selección y confirmación del vínculo siguen siendo explícitas. La búsqueda manual al regresar permite también fechas fuera de ±7 días.
 - Cada cobro pendiente, vencido o pagado del historial ofrece Editar importe de este cobro. Cambia únicamente `expected_amount` de esa ocurrencia, actualiza sus proyecciones y recordatorios y conserva contrato, otros meses, movimiento e importe real. Los saltados no se editan. Los cambios de importe de un movimiento real se realizan en Movimientos.
 
 API añadida: `createSubscriptionCategory(name)`, `createSubscriptionSubcategory(categoryId, name)` y `updateSubscriptionOccurrenceAmount(occurrenceId, amount)`. La composición inyecta los repositorios de Categorías. No se añadieron migraciones ni se elimina la base instalada.

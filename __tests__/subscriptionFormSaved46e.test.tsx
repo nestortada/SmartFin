@@ -168,9 +168,9 @@ test('editing every field saves each of them and reschedules only the charges af
       recurrence: { periodicity: 'custom', interval: 1, unit: 'months' }, anchorDate: '2026-10-11', billingDay: 31,
       reminders: { enabled: true, offsets: [5, 3], hour: 20, minute: 15 }, createdAt: NOW, updatedAt: LATER,
     })]);
-    // The one of today stays as it was: that rule only changes in PR 5.
+    // PR 5a, decision 1: the one of today only changes account, not its amount or date.
     expect(charges(s).slice(0, 2)).toEqual([
-      { date: '2026-10-11', amount: 44900.5, account: 'bank' }, { date: '2026-10-31', amount: 80000, account: 'target' },
+      { date: '2026-10-11', amount: 44900.5, account: 'target' }, { date: '2026-10-31', amount: 80000, account: 'target' },
     ]);
     expect(charges(s, 'skipped').map(row => row.date)).toEqual(['2026-11-11', '2026-12-11']);
   } finally { await s.close(); }

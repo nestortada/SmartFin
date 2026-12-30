@@ -82,8 +82,11 @@ type TransactionsScreenProps = {
   refreshKey?: number;
   onForceRefresh: () => void;
   onInitialDraftConsumed?: () => void;
-  /** The form opened by `initialDraft` was saved or closed: the app goes back to where it was asked for. */
-  onDraftClosed?: () => void;
+  /**
+   * The form opened by `initialDraft` was saved or closed: the app goes back to where it was asked for. Only saving the
+   * expense of a subscription says which movement it is.
+   */
+  onDraftClosed?: (subscriptionExpenseId?: string) => void;
 };
 
 export type TransactionsInitialDraft = {
@@ -590,11 +593,12 @@ export function TransactionsScreen({
     setAddTxModalVisible(true);
   };
 
-  const closeDraft = () => {
+  const closeDraft = (savedId?: string) => {
+    const expenseId = subscriptionDraft.current ? savedId : undefined;
     subscriptionDraft.current = undefined;
     if (!returnsOnClose.current) return;
     returnsOnClose.current = false;
-    onDraftClosed?.();
+    onDraftClosed?.(expenseId);
   };
 
   const closeAddTransactionModal = () => guard.leave(movementHasDraft, () => {
@@ -968,7 +972,7 @@ export function TransactionsScreen({
       resetInstallmentForm();
       // An expense waiting for its card stays in Movements, where that notice is.
       const missingCard = isCreditCardExpense && creditCardTarget.missingCreditCard;
-      if (subscriptionDraft.current || !missingCard) closeDraft();
+      if (subscriptionDraft.current || !missingCard) closeDraft(transaction.id);
       else returnsOnClose.current = false;
       if (isCreditCardExpense) {
         if (creditCardTarget.missingCreditCard) {

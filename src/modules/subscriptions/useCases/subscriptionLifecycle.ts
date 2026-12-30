@@ -153,6 +153,16 @@ export function requireSubscription(
     throw new Error('Suscripción inexistente o configuración inválida.');
   return value;
 }
+/** Overdue or due today, and unpaid: 4.6E, decision 1, they follow the account of their subscription when it changes. */
+export function isUnpaidDueCharge(
+  occurrence: SubscriptionOccurrence,
+  today: string,
+): boolean {
+  return (
+    occurrence.status === 'overdue' ||
+    (occurrence.status === 'pending' && occurrence.expectedDate <= today)
+  );
+}
 export function updateSubscriptionState(
   state: SubscriptionState,
   id: string,
@@ -225,6 +235,7 @@ export function updateSubscriptionState(
     value.anchorDate !== candidate.anchorDate ||
     value.billingDay !== candidate.billingDay;
   const priceChanged = value.amount !== candidate.amount;
+  const accountChanged = value.accountId !== candidate.accountId;
   const changed =
     JSON.stringify({ ...value, updatedAt: '' }) !==
     JSON.stringify({ ...candidate, updatedAt: '' });
@@ -232,12 +243,17 @@ export function updateSubscriptionState(
   candidate.scheduleRevision += 1;
   candidate.updatedAt = now;
   for (const occurrence of state.occurrences) {
-    if (
-      occurrence.subscriptionId !== id ||
-      occurrence.status !== 'pending' ||
-      occurrence.expectedDate <= today
-    )
+    if (occurrence.subscriptionId !== id) continue;
+    if (isUnpaidDueCharge(occurrence, today)) {
+      // Only the account: their amount and date are what was already owed.
+      if (accountChanged && occurrence.accountId !== candidate.accountId)
+        Object.assign(occurrence, {
+          accountId: candidate.accountId,
+          updatedAt: now,
+        });
       continue;
+    }
+    if (occurrence.status !== 'pending') continue;
     if (ruleChanged) {
       Object.assign(occurrence, {
         status: 'skipped',
@@ -336,19 +352,31 @@ export function changeSubscriptionStatus(
   }
   return value;
 }
+/** Why a movement cannot pay a charge, for the person; undefined when it can. */
+export function subscriptionPaymentMismatch(
+  occurrence: SubscriptionOccurrence,
+  transaction: Transaction,
+  subscriptionAccountId?: string,
+): string | undefined {
+  if (transaction.type !== 'expense' || transaction.direction !== 'outflow')
+    return 'No es un gasto, y un cobro solo se vincula con un gasto.';
+  if (transaction.status !== 'posted') return 'El gasto no está confirmado.';
+  if (transaction.currency !== occurrence.currency)
+    return 'El gasto está en otra moneda.';
+  if (!Number.isFinite(transaction.amount) || transaction.amount <= 0)
+    return 'El importe del gasto no es válido.';
+  if (occurrence.accountId && occurrence.accountId !== transaction.accountId)
+    // The charge stayed behind on an earlier account: only a change of account moves it.
+    return subscriptionAccountId === transaction.accountId
+      ? 'El cobro sigue en la cuenta anterior de la suscripción. Para traerlo, guarda la suscripción «Sin cuenta asignada» y luego otra vez con esta cuenta.'
+      : 'El gasto salió de una cuenta distinta a la del cobro. Para vincularlo, cambia la cuenta de la suscripción o la del gasto.';
+  return undefined;
+}
 export function compatibleSubscriptionPayment(
   occurrence: SubscriptionOccurrence,
   transaction: Transaction,
 ): boolean {
-  return (
-    transaction.type === 'expense' &&
-    transaction.status === 'posted' &&
-    transaction.direction === 'outflow' &&
-    transaction.currency === occurrence.currency &&
-    Number.isFinite(transaction.amount) &&
-    transaction.amount > 0 &&
-    (!occurrence.accountId || occurrence.accountId === transaction.accountId)
-  );
+  return subscriptionPaymentMismatch(occurrence, transaction) === undefined;
 }
 export function reconcileTransactionChanges(
   state: SubscriptionState,

@@ -935,7 +935,7 @@ exports[`editing every field saves each of them and reschedules only the charges
   ],
   "cashFlow": [
     {
-      "account_id": "bank",
+      "account_id": "target",
       "amount": 44900.5,
       "created_at": "2026-10-11T12:00:00.000Z",
       "currency": "COP",
@@ -1021,7 +1021,7 @@ exports[`editing every field saves each of them and reschedules only the charges
   ],
   "charges": [
     {
-      "account_id": "bank",
+      "account_id": "target",
       "actual_amount": null,
       "created_at": "2026-10-11T12:00:00.000Z",
       "currency": "COP",
@@ -1035,7 +1035,7 @@ exports[`editing every field saves each of them and reschedules only the charges
       "status": "pending",
       "subscription_id": "sub-1",
       "transaction_id": null,
-      "updated_at": "2026-10-11T12:00:00.000Z",
+      "updated_at": "2026-10-11T13:00:00.000Z",
     },
     {
       "account_id": "target",

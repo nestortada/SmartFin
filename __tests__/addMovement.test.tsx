@@ -60,6 +60,7 @@ test('saving or closing the form goes back once; asked for in Movements, or with
         // Two taps on «Guardar» before the next render write one movement.
         await act(async () => { if (save) await Promise.all([screen.form().onSave(), screen.form().onSave()]); else screen.form().onClose(); });
         expect([closed.mock.calls.length, saved() - before]).toEqual([returns, save ? 1 : 0]);
+        expect(closed.mock.calls.flat().filter(Boolean)).toEqual([]); // only the expense of a subscription goes back with its id
         expect(screen.form().visible).toBe(false);
         await screen.end();
       }

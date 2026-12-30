@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import {
   KeyboardAvoidingView,
@@ -47,6 +47,8 @@ type Props = {
     subscription?: Subscription,
   ) => void;
   initialPaymentCharge?: SubscriptionCharge;
+  /** The movement saved for that charge: it is proposed, never linked by itself. */
+  initialPaymentTransactionId?: string;
   onInitialPaymentConsumed?: () => void;
 };
 type Route =
@@ -56,7 +58,8 @@ type Route =
   | { type: 'form'; id?: string };
 type Overlay =
   | { type: 'info' | 'reminders' }
-  | { type: 'payment' | 'skip' | 'amount'; charge: SubscriptionCharge }
+  | { type: 'skip' | 'amount'; charge: SubscriptionCharge }
+  | { type: 'payment'; charge: SubscriptionCharge; proposedId?: string }
   | {
       type: 'status';
       action: 'pause' | 'resume' | 'cancel';
@@ -75,18 +78,18 @@ export function SubscriptionsScreen(props: Props) {
   const [chargeAmount, setChargeAmount] = useState('');
   const [amountError, setAmountError] = useState<string>();
   const [paymentManual, setPaymentManual] = useState(false);
-  const { initialPaymentCharge, onInitialPaymentConsumed } = props;
+  const { initialPaymentCharge, initialPaymentTransactionId, onInitialPaymentConsumed } = props;
   useEffect(() => {
     if (initialPaymentCharge) {
       setRoute({
         type: 'detail',
         id: initialPaymentCharge.subscriptionId,
       });
-      setOverlay({ type: 'payment', charge: initialPaymentCharge });
+      setOverlay({ type: 'payment', charge: initialPaymentCharge, proposedId: initialPaymentTransactionId });
       setPaymentManual(true);
       onInitialPaymentConsumed?.();
     }
-  }, [initialPaymentCharge, onInitialPaymentConsumed]);
+  }, [initialPaymentCharge, initialPaymentTransactionId, onInitialPaymentConsumed]);
   const scroll = useRef<ScrollView | null>(null);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -98,7 +101,12 @@ export function SubscriptionsScreen(props: Props) {
   const guard = useWriteGuard();
   const [formHasDraft, setFormHasDraft] = useState(false);
   const [formSheetOpen, setFormSheetOpen] = useState(false);
-  const { clearError } = controller;
+  const { acquireApi, clearError } = controller;
+  const editedId = route.type === 'form' ? route.id : undefined;
+  const readAccountMove = useCallback(
+    async (accountId?: string) => (await acquireApi()).getSubscriptionAccountMove(editedId ?? '', accountId),
+    [acquireApi, editedId],
+  );
   // An error belongs to the place where it happened: the next screen or sheet starts without it.
   useEffect(clearError, [clearError, route, overlay, formSheetOpen]);
   // Here and not in each notice: the same one can be on the screen and in the sheet above it.
@@ -309,6 +317,8 @@ export function SubscriptionsScreen(props: Props) {
             onSheetChange={setFormSheetOpen}
             onSave={save}
             onDraftChange={setFormHasDraft}
+            readAccountMove={readAccountMove}
+            revision={controller.revision}
             onCreateReference={async (name, categoryId) => {
               let id: string | undefined;
               const success = await controller.run(async api => {
@@ -336,6 +346,7 @@ export function SubscriptionsScreen(props: Props) {
           {...sheet}
           manualInitially={paymentManual}
           charge={overlay.charge}
+          proposedId={overlay.proposedId}
           options={controller.options}
           acquireApi={controller.acquireApi}
           revision={controller.revision}

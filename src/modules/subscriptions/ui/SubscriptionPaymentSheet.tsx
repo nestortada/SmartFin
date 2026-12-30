@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { BottomSheet, Button, ChoiceChip, ErrorState, Icon, spokenMoney, Text, TextField } from '../../../shared/components';
+import { BottomSheet, Button, Card, ChoiceChip, ErrorState, Icon, spokenMoney, Text, TextField } from '../../../shared/components';
 import { colors, minTouchTarget, shape, spacing, tabularFigures, typography, type ColorScheme } from '../../../shared/theme';
 import { formatCurrency } from '../../../shared/utils/formatCurrency';
 import { transactionDateKey } from '../../../shared/utils/transactionDate';
@@ -19,6 +19,9 @@ import { ChargeSummary, SheetAction } from './SubscriptionSheets';
 const NO_MOVEMENTS =
   'No hay movimientos compatibles en esta búsqueda. Registra el gasto en Movimientos cuando se haya realizado y vuelve a vincularlo aquí.';
 
+const JUST_SAVED = 'Gasto recién guardado';
+const NOT_LINKABLE = 'Este movimiento no se puede vincular con el cobro.';
+
 export function SubscriptionPaymentSheet({
   colorScheme,
   charge,
@@ -31,6 +34,7 @@ export function SubscriptionPaymentSheet({
   onConfirm,
   onCreateTransaction,
   manualInitially = false,
+  proposedId,
 }: {
   colorScheme: ColorScheme;
   charge: SubscriptionCharge;
@@ -43,6 +47,8 @@ export function SubscriptionPaymentSheet({
   onConfirm: (transactionId: string) => Promise<void>;
   onCreateTransaction?: () => void;
   manualInitially?: boolean;
+  /** The movement just saved in Movimientos for this charge. */
+  proposedId?: string;
 }) {
   const theme = colors[colorScheme];
   const [search, setSearch] = useState('');
@@ -70,8 +76,23 @@ export function SubscriptionPaymentSheet({
   }, [acquireApi, charge.id, queryText, suggested, page]);
   const result = useSubscriptionQuery(query, revision);
   useAnnounce(result.data?.length === 0 ? NO_MOVEMENTS : undefined, result.loading);
+  const proposal = useSubscriptionQuery(
+    useCallback(
+      async () => proposedId
+        ? (await acquireApi()).getSubscriptionPaymentProposal({ occurrenceId: charge.id, transactionId: proposedId })
+        : undefined,
+      [acquireApi, charge.id, proposedId],
+    ),
+    revision,
+  );
+  const proposed = proposal.data;
+  useAnnounce(
+    proposed && (proposed.mismatch ? `${NOT_LINKABLE} ${proposed.mismatch}` : `${JUST_SAVED}: ${proposed.transaction.description}`),
+    proposal.loading || busy, // once linked, it is read again before the sheet closes
+  );
   // Only a movement on screen can be linked: its difference with the charge is shown right under it.
   const current = result.data?.find(item => item.transaction.id === selected?.transaction.id);
+  const accountName = (id: string) => options.accounts.find(item => item.id === id)?.name ?? 'Cuenta no disponible';
   const showSuggested = (value: boolean) => {
     setSuggested(value);
     setPage(0);
@@ -104,7 +125,38 @@ export function SubscriptionPaymentSheet({
       <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
         Esta acción vincula un movimiento ya registrado. No crea otro gasto ni modifica el importe esperado.
       </Text>
-      {onCreateTransaction ? (
+      {proposed ? (
+        <Card colorScheme={colorScheme}>
+          <Text accessibilityRole="header" style={[typography.titleMedium, { color: theme.onSurface }]}>
+            {proposed.transaction.type === 'expense' ? JUST_SAVED : 'Movimiento recién guardado'}
+          </Text>
+          <View>
+            <Text style={[typography.bodyLarge, { color: theme.onSurface }]}>{proposed.transaction.description}</Text>
+            <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
+              {subscriptionTransactionDate(transactionDateKey(proposed.transaction))} · {accountName(proposed.transaction.accountId)}
+            </Text>
+          </View>
+          <ChargeAmounts actual={proposed.transaction.amount} colorScheme={colorScheme} expected={charge.expectedAmount} />
+          {proposed.mismatch ? (
+            <Text style={[typography.bodyMedium, { color: theme.error }]}>{NOT_LINKABLE} {proposed.mismatch}</Text>
+          ) : (
+            <Button
+              busy={busy}
+              colorScheme={colorScheme}
+              icon="link"
+              label="Vincular este gasto"
+              onPress={() => onConfirm(proposed.transaction.id)}
+              variant={current ? 'secondary' : 'primary'}
+            />
+          )}
+        </Card>
+      ) : proposedId && proposal.loading ? (
+        <SubscriptionLoading colorScheme={colorScheme} />
+      ) : proposal.error ? (
+        <ErrorState colorScheme={colorScheme} message={proposal.error} onRetry={proposal.reload} />
+      ) : null}
+      {/* Not until the one just saved is known: it would be registered twice. */}
+      {onCreateTransaction && (!proposedId || proposed?.mismatch) ? (
         <View style={styles.block}>
           <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>
             ¿Ya pagaste y todavía no registraste el gasto? Regístralo en Movimientos y después selecciónalo para vincularlo.
@@ -135,7 +187,7 @@ export function SubscriptionPaymentSheet({
             : result.data?.map(candidate => (
               <View key={candidate.transaction.id} style={styles.block}>
                 <Candidate
-                  account={options.accounts.find(item => item.id === candidate.transaction.accountId)?.name ?? 'Cuenta no disponible'}
+                  account={accountName(candidate.transaction.accountId)}
                   candidate={candidate}
                   checked={candidate === current}
                   colorScheme={colorScheme}

@@ -423,6 +423,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
   2. Si al cambiar el PIN falla solo el ajuste, el nuevo ya vale aunque se vea un error; el mensaje debe decirlo.
   3. Sin repositorio de ajustes, guardar un PIN se da por hecho sin guardarlo.
   4. El campo del PIN no desactiva el autocompletado, y el módulo nativo usa `apply()`, que responde antes de escribir en disco.
+  5. TalkBack lee el botón de volver de Ajustes como un símbolo, sin nombre (Honor, 2026-12-29): en `SettingsScreen.tsx` tiene rol de botón, pero no `accessibilityLabel`.
 
 **4.6E, PR 2, lista de Suscripciones y próximos cobros (2026-12-29).** Solo diseño: ningún importe, fecha, estado, consulta ni cobro cambia.
 - **Lista (`SubscriptionList`):** compromiso mensual y anual, próximo cobro y «Próximos cobros», con los componentes y tokens de `src/shared`. «Añadir suscripción» pasa encima de los filtros, para no tener que recorrer la lista; sin suscripciones está bajo el estado vacío. Los filtros ocupan varias líneas en vez de desplazarse de lado. Se quita el icono de adorno de cada suscripción.
@@ -456,6 +457,16 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Defecto previo, corregido (propietario, 2026-12-30):** al abrir la hoja «Vincular», el temporizador de la búsqueda (250 ms) devolvía la lista a la primera página aunque nadie hubiera buscado: pulsar «Más movimientos» antes no servía, y una prueba fallaba a veces. Ahora solo se vuelve a la primera página al cambiar el texto. Caso nuevo en `subscriptionDetailStage46e` (14).
 - **Sin corregir, leve:** con el calendario abierto, el error de una fecha a medias queda detrás de la hoja, y TalkBack podría repetirlo en cada tecla; sin comprobar en el dispositivo.
 - **Pruebas:** nuevas, `subscriptionFormSaved46e` (11 casos) y `subscriptionFormStage46e` (13). PR 1 a 4 comprobados en el Honor (2026-12-29), con cuatro defectos menores anotados: `SESION_HONOR_4_6E.md`. Sin comprobar: TalkBack con gestos reales, contraste medido y frames.
+
+**4.6E, PR 5a, cuenta de los cobros y gasto recién guardado (2026-12-30).** Decisiones 1 y 2. Cambio financiero aprobado; sin migración.
+- **Cambiar la cuenta:** los cobros sin pagar vencidos, de hoy y futuros pasan a la cuenta nueva, en la misma transacción que la suscripción. Sus previsiones de flujo de caja también. Pagados, saltados, importes, fechas y saldos no cambian.
+- **«Sin cuenta asignada» (propietario, 2026-12-30):** misma regla; todos los sin pagar quedan sin cuenta y se pueden vincular con un gasto de cualquier cuenta. Antes, los vencidos y el de hoy conservaban la anterior.
+- **Conservar una cuenta cerrada:** no es un cambio, así que no se mueve nada.
+- **Formulario:** al elegir otra cuenta dice cuántos cobros vencidos y de hoy se mueven. «Guardar cambios» espera ese dato; si no se puede leer, ofrece «Reintentar».
+- **«Registrar nuevo gasto»:** al volver, la hoja propone el gasto guardado con «Vincular este gasto». Si no es compatible, dice por qué. Si se cierra Movimientos sin guardar, no propone nada.
+- **Pruebas:** nueva, `subscriptionAccountMove46e`: todas las tablas antes y después, fallo antes y después de cada escritura, doble toque y el gimnasio con la cuenta cerrada. En `subscriptionFormSaved46e` cambia lo previsto: el cobro de hoy pasa a la cuenta nueva.
+- **Límite:** un cobro ya pagado conserva su cuenta. Si después se borra su gasto, vuelve a quedar sin pagar con la cuenta anterior. También quedan así los vencidos de una cuenta cambiada antes de este PR. La hoja lo explica: solo se mueven al guardar «Sin cuenta asignada» y después otra vez la cuenta.
+- **Sin comprobar en un dispositivo.** En `SubscriptionInterfaceTest.kt`, la tarjeta del gasto propuesto queda encima de la lista donde la prueba toca «Seleccionar…»; puede necesitar un desplazamiento.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -705,5 +716,5 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
 | 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
-| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71 (PR 4), abierto en `fase-4-6e4-suscripciones` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
+| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR #70, `72fa6332`; PR #71, `11fcaad4`; PR 5a, en borrador en `fase-4-6e5a-cuenta-cobros` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 4, comprobados en el Honor con TalkBack y letra máxima; sin frames |
 | 4.7 Cierre | Pendiente | | |
