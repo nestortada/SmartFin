@@ -419,10 +419,18 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Ajustes:** el editor del PIN no se cierra ni borra lo escrito si el guardado no terminó, y vuelve a ocultarlo. El progreso, el error y el aviso salen una vez, fijos bajo la cabecera, también los del respaldo. Se quita la campana, que no hacía nada, y el pie muestra la versión de la app (1.0).
 - **Pruebas:** nueva, `defectsStage46e`, con once casos vistos antes en rojo; SQLite real en Node, red y almacén de claves falsos. Sin comprobar en un dispositivo.
 - **Previo, sin corregir, para el PR 9 (por lectura):**
-  1. Desactivar el PIN borra primero la clave y después guarda el ajuste. Si falla lo segundo, la app pide un PIN que ya no existe y, sin biometría, no deja entrar. El orden debe ser el contrario.
+  1. **Hecho (2026-12-29), PR #68 hacia `main`, `f81fcc4b`; llega a esta rama al integrar `main`.** Desactivar el PIN borraba primero la clave y después guardaba el ajuste: si fallaba lo segundo, la app pedía un PIN que ya no existía. Ahora guarda primero, y si falla el borrado avisa. Sin comprobar en un dispositivo.
   2. Si al cambiar el PIN falla solo el ajuste, el nuevo ya vale aunque se vea un error; el mensaje debe decirlo.
   3. Sin repositorio de ajustes, guardar un PIN se da por hecho sin guardarlo.
   4. El campo del PIN no desactiva el autocompletado, y el módulo nativo usa `apply()`, que responde antes de escribir en disco.
+
+**4.6E, PR 2, lista de Suscripciones y próximos cobros (2026-12-29).** Solo diseño: ningún importe, fecha, estado, consulta ni cobro cambia.
+- **Lista (`SubscriptionList`):** compromiso mensual y anual, próximo cobro y «Próximos cobros», con los componentes y tokens de `src/shared`. «Añadir suscripción» pasa encima de los filtros, para no tener que recorrer la lista; sin suscripciones está bajo el estado vacío. Los filtros ocupan varias líneas en vez de desplazarse de lado. Se quita el icono de adorno de cada suscripción.
+- **Próximos cobros:** mismos periodos, total, vencidos y grupos por fecha. «Vincular» y «Saltar» siguen abriendo las hojas de antes.
+- **Importes:** `formatCurrency`, como en el resto de la app; el texto pierde «COP» al final. Un nombre o un importe largo pasa a otra línea sin cortarse. El resto de la suscripción va en la indicación de TalkBack; la etiqueta sigue siendo «Ver Netflix», que es la que busca la prueba de Android.
+- **Sin migrar:** detalle, formulario, hojas y selector de fecha «Personalizado», que siguen con la paleta del módulo.
+- **Doble toque:** medido con la app completa sobre SQLite real en Node, igual antes y después. Registrar guarda un movimiento, vincular y saltar llaman una vez a su caso de uso, y las tarjetas quedan bloqueadas mientras se guarda.
+- **Pruebas:** nueva, `subscriptionListStage46e`. Ninguna existente cambia. «COMPROMISO MENSUAL» se conserva porque lo busca `SubscriptionInterfaceTest.kt`. Sin comprobar en un dispositivo: letra máxima, TalkBack, contraste en pantalla y frames.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
@@ -672,5 +680,5 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
 | 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
-| 4.6E Pantallas | En curso | `fase-4-6e-integracion`; PR 1 en `fase-4-6e1-defectos` | Doce PRs hacia una rama de integración. PR 1, defectos, sin comprobar en un dispositivo |
+| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR 2 en `fase-4-6e2-suscripciones` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 y PR 2, sin comprobar en un dispositivo |
 | 4.7 Cierre | Pendiente | | |
