@@ -419,7 +419,7 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Ajustes:** el editor del PIN no se cierra ni borra lo escrito si el guardado no terminó, y vuelve a ocultarlo. El progreso, el error y el aviso salen una vez, fijos bajo la cabecera, también los del respaldo. Se quita la campana, que no hacía nada, y el pie muestra la versión de la app (1.0).
 - **Pruebas:** nueva, `defectsStage46e`, con once casos vistos antes en rojo; SQLite real en Node, red y almacén de claves falsos. Sin comprobar en un dispositivo.
 - **Previo, sin corregir, para el PR 9 (por lectura):**
-  1. Desactivar el PIN borra primero la clave y después guarda el ajuste. Si falla lo segundo, la app pide un PIN que ya no existe y, sin biometría, no deja entrar. El orden debe ser el contrario.
+  1. **Hecho (2026-12-29), PR #68 hacia `main`, `f81fcc4b`; llega a esta rama al integrar `main`.** Desactivar el PIN borraba primero la clave y después guardaba el ajuste: si fallaba lo segundo, la app pedía un PIN que ya no existía. Ahora guarda primero, y si falla el borrado avisa. Sin comprobar en un dispositivo.
   2. Si al cambiar el PIN falla solo el ajuste, el nuevo ya vale aunque se vea un error; el mensaje debe decirlo.
   3. Sin repositorio de ajustes, guardar un PIN se da por hecho sin guardarlo.
   4. El campo del PIN no desactiva el autocompletado, y el módulo nativo usa `apply()`, que responde antes de escribir en disco.
