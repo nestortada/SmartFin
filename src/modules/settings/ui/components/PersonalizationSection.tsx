@@ -51,12 +51,14 @@ export function PersonalizationSection({
               { backgroundColor: palette.background, borderColor: palette.border },
             ]}>
             <SegmentButton
+              disabled={destructiveDisabled}
               isActive={theme === 'dark'}
               label="Oscuro"
               onPress={() => { void onThemeChange('dark'); }}
               palette={palette}
             />
             <SegmentButton
+              disabled={destructiveDisabled}
               isActive={theme === 'light'}
               label="Claro"
               onPress={() => { void onThemeChange('light'); }}

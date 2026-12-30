@@ -217,18 +217,20 @@ export function GlassButton({
 // ─── SegmentButton ────────────────────────────────────────────────────────────
 
 export function SegmentButton({
+  disabled,
   isActive,
   label,
   onPress,
   palette,
 }: {
+  disabled?: boolean;
   isActive: boolean;
   label: string;
   onPress: () => void;
   palette: SettingsPalette;
 }) {
   return (
-    <PressableMotion onPress={onPress}>
+    <PressableMotion disabled={disabled} onPress={onPress}>
       <View
         style={[
           primitiveStyles.segmentButton,
