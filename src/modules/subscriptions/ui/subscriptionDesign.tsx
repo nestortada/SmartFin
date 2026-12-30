@@ -329,16 +329,6 @@ export const s = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    maxWidth: 520,
-    width: '100%',
-    alignSelf: 'center',
-  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   between: {
     flexDirection: 'row',

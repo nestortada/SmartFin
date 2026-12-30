@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
 import { transactionDateKey } from '../../../shared/utils/transactionDate';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -9,10 +10,13 @@ import {
   RefreshControl,
   ScrollView,
   StatusBar,
+  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { bottomNavigationTop, ErrorState, Icon, Text } from '../../../shared/components';
+import { colors, minTouchTarget, spacing, typography } from '../../../shared/theme';
 import type { AppTheme } from '../../settings';
 import type {
   Subscription,
@@ -31,20 +35,17 @@ import {
   subscriptionMoney,
 } from '../useCases/subscriptionPresentation';
 import {
-  Card,
-  Chip,
   Message,
-  QueryState,
   SButton,
   Sheet,
-  SIcon,
   SText,
   SubscriptionDesign,
   s,
   useSubscriptionPalette,
 } from './subscriptionDesign';
-import { SubscriptionCard } from './components/SubscriptionCards';
+import { SubscriptionNotice } from './components/SubscriptionNotice';
 import { SubscriptionForm } from './SubscriptionForm';
+import { SubscriptionList } from './SubscriptionList';
 import { SubscriptionUpcoming } from './SubscriptionUpcoming';
 import { SubscriptionDetail } from './SubscriptionDetail';
 import { SubscriptionPaymentSheet } from './SubscriptionPaymentSheet';
@@ -164,6 +165,9 @@ function SubscriptionContent(props: Props) {
     );
     if (success) setOverlay(undefined);
   };
+  const theme = colors[props.activeTheme];
+  // The detail and the form keep the old palette until their own PR.
+  const migrated = route.type === 'list' || route.type === 'upcoming';
   const title =
     route.type === 'list'
       ? 'Suscripciones'
@@ -174,15 +178,12 @@ function SubscriptionContent(props: Props) {
       : route.id
       ? 'Editar suscripción'
       : 'Nueva suscripción';
-  const visible = controller.subscriptions.filter(
-    value => filter === 'all' || value.status === filter,
-  );
   const notices = controller.sync?.reminderErrors.length;
   return (
     <KeyboardAvoidingView
       style={[
         s.root,
-        { backgroundColor: p.background, paddingTop: insets.top },
+        { backgroundColor: migrated ? theme.surface : p.background, paddingTop: insets.top },
       ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
@@ -191,36 +192,36 @@ function SubscriptionContent(props: Props) {
           props.activeTheme === 'dark' ? 'light-content' : 'dark-content'
         }
       />
-      <View style={s.header}>
-        {route.type === 'list' ? (
-          <SIcon name="subscriptions" />
-        ) : (
+      <View style={styles.header}>
+        {route.type === 'list' ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Volver"
+            accessibilityState={{ disabled: controller.busy }}
             disabled={controller.busy}
             onPress={back}
-            style={s.iconButton}
+            style={styles.iconButton}
           >
-            <SIcon name="arrow-back" />
+            <Icon colorScheme={props.activeTheme} name="arrow-back" />
           </Pressable>
         )}
-        <SText style={[s.title, s.flex]}>{title}</SText>
+        <Text accessibilityRole="header" style={[route.type === 'list' ? typography.headlineMedium : typography.titleLarge, s.flex, { color: theme.onSurface }]}>{title}</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Estado de recordatorios"
           onPress={() => setOverlay({ type: 'reminders' })}
-          style={s.iconButton}
+          style={styles.iconButton}
         >
-          <SIcon name="notifications-none" />
+          <Icon color="onSurfaceVariant" colorScheme={props.activeTheme} name="notifications-none" />
         </Pressable>
       </View>
       {/* Outside the list: after a save, Android scrolls back to the focused field and would hide it. */}
       {(controller.error && !overlay && !formSheetOpen) || (controller.loadError && controller.summary) ? (
         <ScrollView style={s.fixedMessage} contentContainerStyle={s.fixedMessageContent} keyboardShouldPersistTaps="handled">
-          {controller.error && !overlay && !formSheetOpen ? <Message text={controller.error} error /> : null}
+          {controller.error && !overlay && !formSheetOpen ? <SubscriptionNotice colorScheme={props.activeTheme} text={controller.error} error /> : null}
           {controller.loadError && controller.summary ? (
-            <Message
+            <SubscriptionNotice
+              colorScheme={props.activeTheme}
               text={controller.loadError}
               error
               action="Reintentar"
@@ -238,7 +239,7 @@ function SubscriptionContent(props: Props) {
           s.content,
           {
             paddingBottom:
-              route.type === 'list' ? 120 + insets.bottom : 40 + insets.bottom,
+              route.type === 'list' ? bottomNavigationTop(insets.bottom) + spacing.xl : 40 + insets.bottom,
           },
         ]}
         refreshControl={
@@ -247,12 +248,14 @@ function SubscriptionContent(props: Props) {
             onRefresh={() => {
               void controller.reload();
             }}
-            tintColor={p.primary}
+            colors={[theme.primary]}
+            tintColor={theme.primary}
           />
         }
       >
         {controller.notice ? (
-          <Message
+          <SubscriptionNotice
+            colorScheme={props.activeTheme}
             text={controller.notice}
             action={notices ? 'Reintentar recordatorios' : undefined}
             onPress={() => {
@@ -261,192 +264,35 @@ function SubscriptionContent(props: Props) {
           />
         ) : null}
         {!controller.summary ? (
-          <QueryState
-            loading={controller.loading}
-            error={controller.loadError}
-            onRetry={() => {
-              void controller.reload();
-            }}
-          />
+          controller.loadError && !controller.loading ? (
+            <ErrorState colorScheme={props.activeTheme} message={controller.loadError} onRetry={controller.reload} />
+          ) : (
+            <View style={styles.loading}>
+              <ActivityIndicator color={theme.primary} />
+              <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>Cargando…</Text>
+            </View>
+          )
         ) : null}
         {route.type === 'list' && controller.summary ? (
-          <>
-            <Card tint>
-              <View style={s.between}>
-                <SText style={s.eyebrow}>COMPROMISO MENSUAL</SText>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Cómo se calcula el compromiso"
-                  onPress={() => setOverlay({ type: 'info' })}
-                  style={s.iconButton}
-                >
-                  <SIcon name="info-outline" size={20} />
-                </Pressable>
-              </View>
-              <SText style={s.money}>
-                {subscriptionMoney(controller.summary.monthlyEquivalent)}
-              </SText>
-              <SText style={[s.label, { color: p.muted }]}>
-                {controller.summary.activeCount} activas ·{' '}
-                {
-                  controller.subscriptions.filter(
-                    value => value.status === 'paused',
-                  ).length
-                }{' '}
-                en pausa
-              </SText>
-              <View style={s.row}>
-                <SIcon name="calendar-today" size={18} />
-                <SText style={s.flex}>Equivalente anual</SText>
-                <SText style={s.amount}>
-                  {subscriptionMoney(controller.summary.annualEquivalent)}
-                </SText>
-              </View>
-            </Card>
-            {controller.summary.nextCharge ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Gestionar próximo cobro"
-                onPress={() =>
-                  setRoute({
-                    type: 'detail',
-                    id: controller.summary!.nextCharge!.subscriptionId,
-                  })
-                }
-              >
-                <Card>
-                  <SText style={[s.eyebrow, { color: p.secondary }]}>
-                    PRÓXIMO COBRO ESPERADO
-                  </SText>
-                  <View style={s.row}>
-                    <View
-                      style={[s.serviceIcon, { backgroundColor: p.raised }]}
-                    >
-                      <SIcon name="event-repeat" color={p.secondary} />
-                    </View>
-                    <View style={s.flex}>
-                      <SText style={s.heading}>
-                        {controller.summary.nextCharge.subscriptionName}
-                      </SText>
-                      <SText style={{ color: p.muted }}>
-                        {subscriptionDate(
-                          controller.summary.nextCharge.expectedDate,
-                          true,
-                        )}
-                      </SText>
-                    </View>
-                  </View>
-                  <SText style={s.amount}>
-                    {subscriptionMoney(
-                      controller.summary.nextCharge.expectedAmount,
-                    )}
-                  </SText>
-                  <View style={s.row}>
-                    <SIcon name="account-balance-wallet" />
-                    <SText style={s.flex}>
-                      {controller.options.accounts.find(
-                        value =>
-                          value.id ===
-                          controller.summary?.nextCharge?.accountId,
-                      )?.name ?? 'Sin cuenta asignada'}
-                    </SText>
-                    <SText style={{ color: p.primary }}>Gestionar ›</SText>
-                  </View>
-                </Card>
-              </Pressable>
-            ) : null}
-            <SButton
-              label={`Próximos cobros${
-                controller.summary.overdueCount
-                  ? ` · ${controller.summary.overdueCount} vencidos`
-                  : ''
-              }`}
-              secondary
-              icon="calendar-today"
-              onPress={() => setRoute({ type: 'upcoming' })}
-            />
-            {controller.sync &&
-            (!controller.sync.reminders.available ||
-              controller.sync.reminders.permission === 'denied' ||
-              (controller.subscriptions.length > 0 &&
-                controller.subscriptions.every(
-                  value => !value.reminders.enabled,
-                ))) ? (
-              <Message
-                text={
-                  !controller.sync.reminders.available
-                    ? 'Recordatorios no disponibles en este dispositivo.'
-                    : controller.sync.reminders.permission === 'denied'
-                    ? 'Las notificaciones están bloqueadas. Tus cobros siguen guardados.'
-                    : 'Los recordatorios están desactivados. Puedes activarlos al editar cada suscripción.'
-                }
-                action="Revisar recordatorios"
-                onPress={() => setOverlay({ type: 'reminders' })}
-              />
-            ) : null}
-            {controller.sync?.diagnostics.map(diagnostic => (
-              <Message
-                key={diagnostic.subscriptionId}
-                error
-                text={`Una suscripción guardada necesita revisión: ${diagnostic.message.replace(/\.$/, '')}. Se conservan los datos originales.`}
-              />
-            ))}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8 }}
-            >
-              {(['all', 'active', 'paused', 'cancelled'] as const).map(
-                value => (
-                  <Chip
-                    key={value}
-                    selected={filter === value}
-                    label={`${
-                      value === 'all'
-                        ? 'Todas'
-                        : value === 'active'
-                        ? 'Activas'
-                        : value === 'paused'
-                        ? 'Pausadas'
-                        : 'Canceladas'
-                    } (${
-                      controller.subscriptions.filter(
-                        item => value === 'all' || item.status === value,
-                      ).length
-                    })`}
-                    onPress={() => setFilter(value)}
-                  />
-                ),
-              )}
-            </ScrollView>
-            {visible.map(value => (
-              <SubscriptionCard
-                key={value.id}
-                value={value}
-                options={controller.options}
-                onPress={() => setRoute({ type: 'detail', id: value.id })}
-              />
-            ))}
-            {!visible.length ? (
-              <Message
-                text={
-                  controller.subscriptions.length
-                    ? 'No hay suscripciones con este estado.'
-                    : 'Organiza tus compromisos recurrentes. Añade tu primera suscripción para ver fechas, importes y recordatorios.'
-                }
-              />
-            ) : null}
-            <SButton
-              label="Añadir suscripción"
-              icon="add"
-              disabled={controller.busy || controller.loading}
-              onPress={() => setRoute({ type: 'form' })}
-              testID="subscription-add"
-            />
-          </>
+          <SubscriptionList
+            addDisabled={controller.busy || controller.loading}
+            colorScheme={props.activeTheme}
+            filter={filter}
+            onAdd={() => setRoute({ type: 'form' })}
+            onFilter={setFilter}
+            onInfo={() => setOverlay({ type: 'info' })}
+            onOpen={id => setRoute({ type: 'detail', id })}
+            onReminders={() => setOverlay({ type: 'reminders' })}
+            onUpcoming={() => setRoute({ type: 'upcoming' })}
+            options={controller.options}
+            subscriptions={controller.subscriptions}
+            summary={controller.summary}
+            sync={controller.sync}
+          />
         ) : null}
         {route.type === 'upcoming' ? (
           <SubscriptionUpcoming
+            colorScheme={props.activeTheme}
             acquireApi={controller.acquireApi}
             revision={controller.revision}
             options={controller.options}
@@ -767,3 +613,18 @@ function SubscriptionContent(props: Props) {
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    maxWidth: 520,
+    paddingHorizontal: 20,
+    paddingVertical: spacing.sm,
+    width: '100%',
+  },
+  iconButton: { alignItems: 'center', justifyContent: 'center', minHeight: minTouchTarget, minWidth: minTouchTarget },
+  loading: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
+});
