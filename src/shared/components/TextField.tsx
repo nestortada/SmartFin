@@ -12,7 +12,9 @@ export function TextField({
   maxLength,
   multiline,
   onChangeText,
+  onSubmitEditing,
   placeholder,
+  secureTextEntry,
   selectTextOnFocus,
   value,
 }: {
@@ -25,7 +27,10 @@ export function TextField({
   maxLength?: number;
   multiline?: boolean;
   onChangeText?: (value: string) => void;
+  /** The key of the keyboard that finishes. */
+  onSubmitEditing?: () => void;
   placeholder?: string;
+  secureTextEntry?: boolean;
   /** For a field that is never empty: typing replaces its value. */
   selectTextOnFocus?: boolean;
   value: string;
@@ -48,8 +53,10 @@ export function TextField({
         onBlur={() => setFocused(false)}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
+        onSubmitEditing={onSubmitEditing}
         placeholder={placeholder}
         placeholderTextColor={theme.onSurfaceVariant}
+        secureTextEntry={secureTextEntry}
         selectTextOnFocus={selectTextOnFocus}
         style={[styles.textInput, {
           backgroundColor: disabled ? theme.surfaceContainerHigh : undefined,

@@ -41,7 +41,7 @@ async function openApp(access: { biometricsEnabled: boolean; localCredentialEnab
     clearLocalCredential: jest.fn(async () => undefined),
     enableBiometrics: jest.fn(async () => undefined),
     isBiometricsAvailable: jest.fn(async () => true),
-    setLocalCredential: jest.fn(async () => undefined),
+    setLocalCredential: jest.fn(async (_secret: string) => undefined),
     verifyLocalCredential: jest.fn(async secret => secret === PIN),
   };
   const listeners = jest.mocked(AppState.addEventListener); // the React Native preset already fakes it
@@ -57,6 +57,8 @@ async function openApp(access: { biometricsEnabled: boolean; localCredentialEnab
     before: rows(),
     rows,
     locked: () => gate() !== undefined,
+    // Booleans: printing a node of a failed expectation prints the whole tree.
+    opened: () => view.root.findAll(node => String(node.type) === 'Dashboard').length > 0,
     asksForPin: () => (gate()?.findAllByType(TextInput).length ?? 0) > 0,
     shows: (part: string) => gate()!.findAllByType(Text).some(node => textOf(node).includes(part)),
     type: (pin: string) => act(async () => { input().props.onChangeText(pin); }),
@@ -154,6 +156,17 @@ test('a fingerprint prompt that never answers does not block the PIN', async () 
   } finally { await s.close(); }
 });
 
+test('entering with the PIN before the fingerprint prompt appears cancels it', async () => {
+  const s = await openApp(BOTH);
+  try {
+    await s.type(PIN);
+    await s.tap('Entrar con PIN');
+    expect(s.locked()).toBe(false);
+    await s.wait();
+    expect(mockSecurity.authenticateBiometrics).not.toHaveBeenCalled();
+  } finally { await s.close(); }
+});
+
 test('Back does not open the app, and returning to it locks it again', async () => {
   const s = await openApp(PIN_ONLY);
   try {
@@ -171,6 +184,7 @@ test('Back does not open the app, and returning to it locks it again', async () 
 test('without PIN or fingerprint the app opens unlocked', async () => {
   const s = await openApp({ biometricsEnabled: false, localCredentialEnabled: false });
   try {
+    expect(s.opened()).toBe(true);
     expect(s.locked()).toBe(false);
   } finally { await s.close(); }
 });
