@@ -10,6 +10,7 @@ import { createSqliteSubscriptionRepository } from '../src/modules/subscriptions
 import { getSubscriptionApi } from '../src/modules/subscriptions/services/subscriptionRuntime';
 import { SubscriptionsScreen } from '../src/modules/subscriptions/ui/SubscriptionsScreen';
 import { createSubscriptionApi, type SubscriptionApi } from '../src/modules/subscriptions/useCases/createSubscriptionApi';
+import { subscriptionDate } from '../src/modules/subscriptions/useCases/subscriptionPresentation';
 import { createWriteGuard, WriteGuardContext } from '../src/shared/hooks';
 
 jest.mock('react-native-sqlite-storage', () => ({ enablePromise: jest.fn(), openDatabase: jest.fn() }));
@@ -233,5 +234,18 @@ test('«Editar importe de este cobro» says which charge it changes', async () =
     await s.tap('Ver Netflix');
     const hints = new Set(s.buttons('Editar importe de este cobro').map(button => button.props.accessibilityHint));
     expect([...hints].sort()).toEqual(['Netflix, 11 de diciembre de 2026', 'Netflix, 11 de noviembre de 2026', 'Netflix, 11 de octubre de 2026']);
+  } finally { await s.close(); }
+});
+
+test.each(['Desde', 'Hasta (incluido)'])('typing a date of the custom range in «%s» keeps the screen, explains the error and recovers', async label => {
+  const s = await open();
+  const invalid = 'Fecha civil inválida. Usa YYYY-MM-DD.';
+  const typed = label === 'Desde' ? '2026-10-10' : '2026-10-20';
+  try {
+    await s.tap('Próximos cobros', 'Personalizado', label);
+    await s.enter('Fecha YYYY-MM-DD', typed.slice(0, -1));
+    expect([s.field('Fecha YYYY-MM-DD')!.props.value, s.shown(invalid)]).toEqual([typed.slice(0, -1), 1]);
+    await s.enter('Fecha YYYY-MM-DD', typed);
+    expect([s.shown(invalid), s.shown(label === 'Desde' ? `${subscriptionDate(typed)} a ` : ` a ${subscriptionDate(typed)}`)]).toEqual([0, 1]);
   } finally { await s.close(); }
 });

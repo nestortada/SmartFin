@@ -279,3 +279,42 @@ test('a chosen movement can be linked only while its page is on screen', async (
     expect(confirm()).toBe(false);
   } finally { await s.close(); }
 });
+
+test('the page of movements goes back to the first one only when the search changes', async () => {
+  const s = await open();
+  // The clock of the search is moved by hand, so a slow machine cannot start it early.
+  jest.useFakeTimers({ now: Date.now(), doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+  const wait = () => act(async () => { jest.advanceTimersByTime(250); });
+  try {
+    await s.f.save({ accountId: 'bank', amount: 44900.5, merchantName: 'Netflix' });
+    const real = s.api.getSubscriptionPaymentCandidates.bind(s.api);
+    const asked = jest.spyOn(s.api, 'getSubscriptionPaymentCandidates').mockImplementation(async input => {
+      const [found] = await real({ ...input, query: '', suggestedOnly: false, offset: 0 });
+      return Array.from({ length: 30 }, (_, index) => ({
+        ...found!, transaction: { ...found!.transaction, id: `copy-${input.offset}-${index}` },
+      }));
+    });
+    const last = () => { const { query, offset } = asked.mock.lastCall![0]; return { query, offset }; };
+    const search = (text: string) => act(async () => {
+      s.view.root.findAll(node => node.props.accessibilityLabel === 'Buscar movimientos' && node.props.onChangeText)[0]!.props.onChangeText(text);
+    });
+    await s.tap('Próximos cobros');
+    await s.tap('Vincular');
+    // Before the 250 ms of the search have passed since the sheet opened.
+    await s.tap('Más movimientos');
+    await wait();
+    expect(last()).toEqual({ query: '', offset: 30 });
+    // The page changes at once, and again if it was moved before the new search started.
+    await search('net');
+    expect(last()).toEqual({ query: '', offset: 0 });
+    await s.tap('Más movimientos');
+    await wait();
+    expect(last()).toEqual({ query: 'net', offset: 0 });
+    // Text changed and put back before the search starts: the list is another one, so it starts over too.
+    await s.tap('Más movimientos');
+    await search('netf');
+    await search('net');
+    await wait();
+    expect(last()).toEqual({ query: 'net', offset: 0 });
+  } finally { await s.close(); }
+});

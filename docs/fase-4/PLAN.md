@@ -452,8 +452,10 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Fecha (`CivilDateField`), también en «Personalizado» de «Próximos cobros»:** el mes y los días se dicen con palabras. Con una fecha a medio escribir, el calendario abre en el mes actual; antes ofrecía días que no existían y el guardado rechazaba.
 - **«Editar importe de este cobro»:** la indicación añade la suscripción y la fecha, como «Saltar» y «Vincular».
 - **Retirado:** `subscriptionDesign.tsx` (paleta, estilos y piezas del módulo) y `subscriptionMoney`. `controlContrast` mide el formulario con los colores compartidos, y los dos importes de la prueba de `subscriptionMoney` pasan a la de `formatCurrency`.
-- **Defecto previo, sin corregir:** en «Próximos cobros» → «Personalizado», escribir una fecha a medias (`2026-10-1`) cierra la pantalla con un error, porque el resumen da formato al rango sin validarlo. Reproducido; espera decisión.
-- **Pruebas:** nuevas, `subscriptionFormSaved46e` (11 casos) y `subscriptionFormStage46e` (11). PR 1 a 4 comprobados en el Honor (2026-12-29), con cuatro defectos menores anotados: `SESION_HONOR_4_6E.md`. Sin comprobar: TalkBack con gestos reales, contraste medido y frames.
+- **Defecto previo, corregido (propietario, 2026-12-30):** en «Próximos cobros» → «Personalizado», escribir una fecha a medias (`2026-10-1`) cerraba la pantalla. El resumen usa ahora las fechas de la consulta que trajo los cobros, y la fecha a medias muestra «Fecha civil inválida. Usa YYYY-MM-DD.».
+- **Defecto previo, corregido (propietario, 2026-12-30):** al abrir la hoja «Vincular», el temporizador de la búsqueda (250 ms) devolvía la lista a la primera página aunque nadie hubiera buscado: pulsar «Más movimientos» antes no servía, y una prueba fallaba a veces. Ahora solo se vuelve a la primera página al cambiar el texto. Caso nuevo en `subscriptionDetailStage46e` (14).
+- **Sin corregir, leve:** con el calendario abierto, el error de una fecha a medias queda detrás de la hoja, y TalkBack podría repetirlo en cada tecla; sin comprobar en el dispositivo.
+- **Pruebas:** nuevas, `subscriptionFormSaved46e` (11 casos) y `subscriptionFormStage46e` (13). PR 1 a 4 comprobados en el Honor (2026-12-29), con cuatro defectos menores anotados: `SESION_HONOR_4_6E.md`. Sin comprobar: TalkBack con gestos reales, contraste medido y frames.
 
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
