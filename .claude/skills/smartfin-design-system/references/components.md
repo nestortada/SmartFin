@@ -2,7 +2,7 @@
 
 ## Antes de migrar
 
-Cada módulo tiene todavía su tema y sus piezas: `src/modules/settings/ui/components/primitives.tsx`, `src/modules/subscriptions/ui/subscriptionDesign.tsx`, `src/modules/creditCards/ui/creditCardsPalette.ts`, `src/modules/accounts/ui/debitCardsPalette.ts` y `src/modules/transactions/ui/transactionsTheme.ts`. No copies esas piezas a otro módulo: si dos las necesitan, el componente va a `src/shared/components/`.
+Cada módulo tiene todavía su tema y sus piezas: `src/modules/settings/ui/components/primitives.tsx`, `src/modules/creditCards/ui/creditCardsPalette.ts`, `src/modules/accounts/ui/debitCardsPalette.ts` y `src/modules/transactions/ui/transactionsTheme.ts`. No copies esas piezas a otro módulo: si dos las necesitan, el componente va a `src/shared/components/`.
 
 ## Componentes compartidos (4.4B)
 
