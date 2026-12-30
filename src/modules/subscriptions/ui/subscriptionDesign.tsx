@@ -320,7 +320,7 @@ export const s = StyleSheet.create({
   root: { flex: 1 },
   // With large text and the keyboard open, the form keeps most of the height and the message scrolls.
   fixedMessage: { flexGrow: 0, flexShrink: 0, maxHeight: '40%' },
-  fixedMessageContent: { paddingHorizontal: 20, paddingBottom: 8, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  fixedMessageContent: { gap: 8, paddingHorizontal: 20, paddingBottom: 8, maxWidth: 520, width: '100%', alignSelf: 'center' },
   content: {
     paddingHorizontal: 20,
     paddingBottom: 120,

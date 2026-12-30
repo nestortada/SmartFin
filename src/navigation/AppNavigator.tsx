@@ -221,10 +221,12 @@ export function AppNavigator() {
   const runSettingsTask = settingsTaskRunner.current;
   const { aiEnabled, setAiConsent } = useAiConsent(database);
   const handleAiConsentChange = useCallback(
-    (enabled: boolean) => runSettingsTask(
-      enabled ? 'Activando el asistente de IA...' : 'Desactivando el asistente de IA...',
-      () => setAiConsent(enabled),
-    ),
+    async (enabled: boolean) => {
+      await runSettingsTask(
+        enabled ? 'Activando el asistente de IA...' : 'Desactivando el asistente de IA...',
+        () => setAiConsent(enabled),
+      );
+    },
     [runSettingsTask, setAiConsent],
   );
 
@@ -276,7 +278,7 @@ export function AppNavigator() {
 
   const handleSaveCredential = useCallback(
     async (secret: string) => {
-      await runSettingsTask('Guardando credencial local...', async () => {
+      return runSettingsTask('Guardando credencial local...', async () => {
         if (!settingsRepository) {
           await persistSettings({
             ...settings,

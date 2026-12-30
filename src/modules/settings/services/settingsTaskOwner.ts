@@ -9,11 +9,11 @@ type Presentation = {
   notice: (message: string | undefined) => void;
 };
 
-/** Synchronous admission; ownership survives screen navigation and late callbacks. */
+/** Synchronous admission; ownership survives screen navigation and late callbacks. Resolves to whether the task ran without an error. */
 export function createSettingsTaskRunner(presentation: Presentation) {
   let active: object | undefined;
-  return async (message: string, task: (owner: SettingsTaskOwner) => Promise<void>): Promise<void> => {
-    if (active) return;
+  return async (message: string, task: (owner: SettingsTaskOwner) => Promise<void>): Promise<boolean> => {
+    if (active) return false;
     const token = {};
     active = token;
     let confirmation: string | undefined;
@@ -31,6 +31,7 @@ export function createSettingsTaskRunner(presentation: Presentation) {
       presentation.error(undefined);
       presentation.notice(undefined);
       await task(owner);
+      return true;
     } catch (error) {
       if (current()) {
         const detail = error instanceof Error ? error.message : 'No se pudo completar la acción.';
@@ -38,6 +39,7 @@ export function createSettingsTaskRunner(presentation: Presentation) {
           ? `${confirmation} No se pudo actualizar la presentación: ${detail}. No repitas la operación confirmada por este error.`
           : detail);
       }
+      return false;
     } finally {
       if (current()) {
         active = undefined;

@@ -114,6 +114,10 @@ function SubscriptionContent(props: Props) {
       : undefined;
   const guard = useWriteGuard();
   const [formHasDraft, setFormHasDraft] = useState(false);
+  const [formSheetOpen, setFormSheetOpen] = useState(false);
+  const { clearError } = controller;
+  // An error belongs to the place where it happened: the next screen or sheet starts without it.
+  useEffect(clearError, [clearError, route, overlay, formSheetOpen]);
   const overlayHasDraft = useHasDraft(overlay?.type === 'amount' || overlay?.type === 'skip', [chargeAmount, notes]);
   const closeOverlay = () => guard.leave(overlayHasDraft, () => setOverlay(undefined));
   const back = () => {
@@ -212,16 +216,19 @@ function SubscriptionContent(props: Props) {
         </Pressable>
       </View>
       {/* Outside the list: after a save, Android scrolls back to the focused field and would hide it. */}
-      {controller.error ? (
+      {(controller.error && !overlay && !formSheetOpen) || (controller.loadError && controller.summary) ? (
         <ScrollView style={s.fixedMessage} contentContainerStyle={s.fixedMessageContent} keyboardShouldPersistTaps="handled">
-          <Message
-            text={controller.error}
-            error
-            action="Reintentar"
-            onPress={() => {
-              void controller.reload();
-            }}
-          />
+          {controller.error && !overlay && !formSheetOpen ? <Message text={controller.error} error /> : null}
+          {controller.loadError && controller.summary ? (
+            <Message
+              text={controller.loadError}
+              error
+              action="Reintentar"
+              onPress={() => {
+                void controller.reload();
+              }}
+            />
+          ) : null}
         </ScrollView>
       ) : null}
       <ScrollView
@@ -256,7 +263,7 @@ function SubscriptionContent(props: Props) {
         {!controller.summary ? (
           <QueryState
             loading={controller.loading}
-            error={controller.error}
+            error={controller.loadError}
             onRetry={() => {
               void controller.reload();
             }}
@@ -361,9 +368,10 @@ function SubscriptionContent(props: Props) {
             {controller.sync &&
             (!controller.sync.reminders.available ||
               controller.sync.reminders.permission === 'denied' ||
-              controller.subscriptions.every(
-                value => !value.reminders.enabled,
-              )) ? (
+              (controller.subscriptions.length > 0 &&
+                controller.subscriptions.every(
+                  value => !value.reminders.enabled,
+                ))) ? (
               <Message
                 text={
                   !controller.sync.reminders.available
@@ -380,7 +388,7 @@ function SubscriptionContent(props: Props) {
               <Message
                 key={diagnostic.subscriptionId}
                 error
-                text={`Configuración por revisar (${diagnostic.subscriptionId}): ${diagnostic.message}. Se conservan los datos originales.`}
+                text={`Una suscripción guardada necesita revisión: ${diagnostic.message.replace(/\.$/, '')}. Se conservan los datos originales.`}
               />
             ))}
             <ScrollView
@@ -475,7 +483,9 @@ function SubscriptionContent(props: Props) {
             subscription={selected}
             options={controller.options}
             busy={controller.busy}
-            externalError={controller.error}
+            sheetError={controller.error}
+            onClearError={clearError}
+            onSheetChange={setFormSheetOpen}
             onSave={save}
             onDraftChange={setFormHasDraft}
             onCreateReference={async (name, categoryId) => {
@@ -748,9 +758,8 @@ function SubscriptionContent(props: Props) {
             Cuenta:{' '}
             {controller.options.accounts.find(
               value => value.id === overlay.item.transaction?.accountId,
-            )?.name ?? overlay.item.transaction.accountId}
+            )?.name ?? 'Cuenta no disponible'}
           </SText>
-          <SText>Referencia: {overlay.item.transaction.id}</SText>
           <SText>{overlay.item.transaction.notes}</SText>
           <Message text="Este movimiento ya está registrado. La vinculación no genera otro gasto." />
         </Sheet>

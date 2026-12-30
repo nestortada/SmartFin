@@ -265,7 +265,7 @@ export function StatusPill({
 
   return (
     <View style={[primitiveStyles.statusPill, { backgroundColor, borderColor: color }]}>
-      <Text style={[primitiveStyles.statusPillText, { color }]}>{text}</Text>
+      <Text accessibilityLiveRegion="polite" accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={[primitiveStyles.statusPillText, { color }]}>{text}</Text>
     </View>
   );
 }

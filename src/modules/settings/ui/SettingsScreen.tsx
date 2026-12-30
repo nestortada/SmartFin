@@ -74,7 +74,7 @@ type SettingsScreenProps = {
   onChooseDriveBackupDirectory: () => Promise<void>;
   onExportDriveBackup: () => Promise<void>;
   onOpenCategories: () => void;
-  onSaveCredential: (secret: string) => Promise<void>;
+  onSaveCredential: (secret: string) => Promise<boolean | void>;
   onThemeChange: (theme: AppTheme) => Promise<void>;
   onToggleBiometrics: (enabled: boolean) => Promise<void>;
   onToggleLocalCredential: (enabled: boolean) => Promise<void>;
@@ -142,11 +142,7 @@ export function SettingsScreen({
         </Pressable>
         <Text style={[styles.title, { color: palette.primary }]}>Ajustes</Text>
         
-        {/* Right side items: Bell notification and profile mark */}
         <View style={styles.topRightControls}>
-          <Pressable style={styles.iconButton}>
-            <MaterialIcons name="notifications-active" size={24} color={palette.muted} />
-          </Pressable>
           <View style={[styles.profileMark, { backgroundColor: '#3d5afe', borderColor: palette.primary }]}>
             <Text style={[styles.profileMarkText, { color: palette.text }]}>
               SF
@@ -155,22 +151,22 @@ export function SettingsScreen({
         </View>
       </View>
 
+      {/* Outside the list: the button that started the task can be far below its start. */}
+      {busyMessage || errorMessage || backupNotice ? (
+        <ScrollView contentContainerStyle={styles.status} style={styles.statusScroll}>
+          {busyMessage ? <StatusPill palette={palette} text={busyMessage} tone="primary" /> : null}
+          {errorMessage ? <StatusPill palette={palette} text={errorMessage} tone="danger" /> : null}
+          {!busyMessage && backupNotice ? <StatusPill palette={palette} text={backupNotice} tone="primary" /> : null}
+        </ScrollView>
+      ) : null}
+
       {/* ── Content ── */}
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 128, paddingTop: insets.top + 116 },
+          { paddingBottom: insets.bottom + 128, paddingTop: 24 },
         ]}>
         <SettingsHeroCard palette={palette} />
-
-        {busyMessage ? (
-          <StatusPill palette={palette} text={busyMessage} tone="primary" />
-        ) : null}
-
-        {errorMessage ? (
-          <StatusPill palette={palette} text={errorMessage} tone="danger" />
-        ) : null}
-        {!busyMessage && backupNotice ? <StatusPill palette={palette} text={backupNotice} tone="primary" /> : null}
 
         {/* SECURITY CARD */}
         <SecuritySection
@@ -192,8 +188,6 @@ export function SettingsScreen({
 
         <DriveBackupSection
           busy={!!busyMessage}
-          progressMessage={busyMessage ?? backupNotice}
-          errorMessage={errorMessage}
           backupStatus={backupStatus}
           onChooseDirectory={onChooseDriveBackupDirectory}
           onExport={onExportDriveBackup}
@@ -213,7 +207,7 @@ export function SettingsScreen({
         {/* FOOTER */}
         <View style={styles.footer}>
           <Text style={[styles.footerText, { color: palette.muted }]}>
-            SmartFin v2.4.0 (Build 8291)
+            SmartFin 1.0
           </Text>
           <Text style={[styles.footerTextSmall, { color: palette.muted }]}>
             Hecho con seguridad por el equipo de SmartFin
@@ -255,13 +249,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  iconButton: {
-    alignItems: 'center',
-    borderRadius: 18,
-    height: 32,
-    justifyContent: 'center',
-    width: 32,
-  },
   profileMark: {
     alignItems: 'center',
     borderRadius: 16,
@@ -277,6 +264,16 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  status: {
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+  statusScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+    maxHeight: '40%',
+  },
   title: {
     flex: 1,
     fontSize: 28,
@@ -288,14 +285,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     flexDirection: 'row',
     gap: 8,
-    left: 0,
     paddingBottom: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    zIndex: 10,
   },
   topRightControls: {
     alignItems: 'center',

@@ -15,7 +15,8 @@ type SecuritySectionProps = {
   biometricsEnabled: boolean;
   localCredentialEnabled: boolean;
   palette: SettingsPalette;
-  onSaveCredential: (secret: string) => Promise<void>;
+  /** Resolves to true only when the PIN was saved. */
+  onSaveCredential: (secret: string) => Promise<boolean | void>;
   onToggleBiometrics: (enabled: boolean) => Promise<void>;
   onToggleLocalCredential: (enabled: boolean) => Promise<void>;
 };
@@ -35,10 +36,11 @@ export function SecuritySection({
   const [showCredential, setShowCredential] = useState(false);
 
   const saveCredential = () => {
-    void onSaveCredential(credentialDraft).then(() => {
+    void onSaveCredential(credentialDraft).then(saved => {
+      setShowCredential(false);
+      if (!saved) return;
       setCredentialDraft('');
       setShowEditor(false);
-      setShowCredential(false);
     });
   };
 

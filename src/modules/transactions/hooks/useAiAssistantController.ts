@@ -155,6 +155,8 @@ export function useAiAssistantController(
   onCommitted: () => void,
 ) {
   const confirmationActive = useRef(false);
+  // Synchronous: a second tap that arrives before the render must not send another request.
+  const requestActive = useRef(false);
   const guard = useWriteGuard();
   const cancelledDraftId = useRef<string | undefined>(undefined);
   const [busyMessage, setBusyMessage] = useState<string>();
@@ -217,11 +219,12 @@ export function useAiAssistantController(
   }, [database]);
 
   const submit = useCallback(async () => {
-    if (confirmationActive.current) return;
+    if (confirmationActive.current || requestActive.current) return;
     if (!database) {
       setErrorMessage('La base de datos local aun no esta lista.');
       return;
     }
+    requestActive.current = true;
     setBusyMessage('Gemini esta interpretando tu solicitud...');
     setErrorMessage(undefined);
     setResultMessages([]);
@@ -255,6 +258,7 @@ export function useAiAssistantController(
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No se pudo interpretar la solicitud.');
     } finally {
+      requestActive.current = false;
       setBusyMessage(undefined);
     }
   }, [database, input]);
@@ -323,7 +327,8 @@ export function useAiAssistantController(
   }, []);
 
   const reviseDraft = useCallback(async () => {
-    if (!database || !draft || !context || !input.trim() || confirmationActive.current) return;
+    if (!database || !draft || !context || !input.trim() || confirmationActive.current || requestActive.current) return;
+    requestActive.current = true;
     setBusyMessage('Gemini está revisando el borrador con el contexto anterior...');
     setErrorMessage(undefined);
     try {
@@ -360,6 +365,7 @@ export function useAiAssistantController(
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No se pudo corregir el borrador.');
     } finally {
+      requestActive.current = false;
       setBusyMessage(undefined);
     }
   }, [context, conversationSource, database, draft, input, persistDraft]);

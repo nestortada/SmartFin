@@ -25,6 +25,8 @@ export function useSubscriptionsController(
   const [sync, setSync] = useState<SubscriptionSyncResult>();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  // Only reading again can solve a failed load; a failed action is repeated with its own button.
+  const [loadError, setLoadError] = useState<string>();
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [revision, setRevision] = useState(0);
@@ -52,11 +54,11 @@ export function useSubscriptionsController(
       setOptions(formOptions);
       setSummary(totals);
       setSync(result);
-      setError(undefined);
+      setLoadError(undefined);
       setRevision(value => value + 1);
     } catch (reason) {
       if (alive.current && token === generation.current)
-        setError(
+        setLoadError(
           reason instanceof Error
             ? reason.message
             : 'No se pudieron cargar las suscripciones.',
@@ -126,6 +128,7 @@ export function useSubscriptionsController(
       if (operationActive.current) return;
       operationActive.current = true;
       setBusy(true);
+      setError(undefined);
       try {
         const current = api.current ?? (await acquireApi());
         if (request) await current.requestReminderPermission();
@@ -152,6 +155,7 @@ export function useSubscriptionsController(
     },
     [acquireApi, reload],
   );
+  const clearError = useCallback(() => setError(undefined), []);
   return {
     subscriptions,
     options,
@@ -159,7 +163,9 @@ export function useSubscriptionsController(
     sync,
     loading,
     busy,
+    loadError,
     error,
+    clearError,
     notice,
     revision,
     reload,
