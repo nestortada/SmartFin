@@ -1,12 +1,12 @@
 # Sesión en el Honor: 4.6E, PR 1 a PR 4
 
-**Estado: preparada, sin ejecutar.** Compilar, instalar y usar el teléfono esperan la autorización del propietario. Solo `com.smartfin.prueba`, con datos sintéticos; `com.smartfin` no se toca.
+**Estado: hecha (2026-12-29); resultados al final.** El propietario autorizó compilar e instalar, confirmó el serial `AXCC6R3919012932` y aceptó el riesgo de la clave de Gemini. APK de `7225cbf3`, SHA-256 `02509D2B…FA57`. Estado inicial: letra 0,85, densidad 480 sin ajuste y tema oscuro. Solo `com.smartfin.prueba`, con datos sintéticos; `com.smartfin` no se toca.
 
 Son unos 10 minutos con el teléfono en la mano; la preparación va aparte.
 
 ## Preparación (tras la autorización)
 
-Desde la raíz del checkout que tiene la rama `fase-4-6e4-suscripciones`.
+Desde un checkout de la rama `fase-4-6e4-suscripciones` con su propio `node_modules` (`npm ci`). Con `node_modules` enlazado, Metro no empaqueta el JavaScript.
 
 1. `adb devices -l`: el propietario confirma el serial del CRT-NX3. Va en todas las órdenes como `<serial>`.
 2. **Clave de Gemini:** la variante `prueba` la deja al alcance de cualquier equipo con ADB autorizado. El propietario la borra en Ajustes o acepta el riesgo. No se usa `clear`: los datos de prueba que ya haya se conservan.
@@ -94,3 +94,29 @@ node scripts/pruebaData.js --serial <serial> query "SELECT s.name, s.amount, s.a
 ```
 
 Lo esperado: un cobro de «Música prueba» pagado con `honor46e-movement` y el siguiente saltado, los demás pendientes; el gimnasio con `honor46e-closed`; «Luz prueba» con 1500.75. El resultado se anota en `PLAN.md`. La sesión no mide frames.
+
+## Resultados (2026-12-29)
+
+Honor CRT-NX3, Android 15, TalkBack 17.2. El propietario saltó un cobro; el resto se hizo por ADB. Lo que dice TalkBack se leyó en pantalla con su opción «Mostrar respuesta hablada», moviendo el foco con el tabulador: nadie lo escuchó con gestos reales.
+
+| Pasos | Resultado |
+|---|---|
+| 1 | Bien. «Saltar. Botón. Música prueba, 19 de enero de 2027», y 26 de enero en el siguiente; igual «Vincular» |
+| 2, 3 | Bien. Se saltó el cobro del 29 de diciembre y se vinculó el del 5 de enero (al revés que en la guía). No se leyó el anuncio de «Cambios guardados.» |
+| 4 | Bien. «El nombre es obligatorio.» en los dos intentos |
+| 5, 8 | Bien. «Luz prueba» con 1500,75 y día 15; el gimnasio cambió de nombre y conserva la cuenta cerrada y el día 31. No se leyó el calendario con TalkBack |
+| 6, 7 | Bien. «Editar importe de este cobro. Botón. Gimnasio prueba 2, 28 de febrero de 2027» y «Cuenta (opcional). Botón. Ahorros cerrada. Está cerrada. Se conserva mientras no elijas otra.» La lista no ofrece esa cuenta |
+| 9 | Bien. El error se dice una vez, el campo conserva lo escrito y el PIN sigue desactivado |
+| 10, 11, 13, 14 | Bien, con letra 2,0 y densidad 540 |
+| 12 | Se puede usar, pero la hoja tapa el borde inferior del campo y su etiqueta |
+| 15, 16 | Bien, a la vista; el contraste no se midió |
+
+**Defectos menores, sin corregir:**
+- Con letra máxima se parten palabras: «Suscripcion/es», «Nueva su/scripción», «Recordatorio/s» y el nombre junto al importe («Gimn/asio»).
+- Hoja «Nueva categoría de gasto» con letra máxima y teclado: paso 12.
+- Días del calendario con densidad 540: 42 × 48 dp.
+- Ajustes (fuera de estos PR): TalkBack lee el botón de volver como un símbolo, sin nombre.
+
+**Para el PR 5:** un gasto registrado desde «Vincular» con otra cuenta no se ofrece después, porque solo son compatibles los de la cuenta del cobro, y la del gimnasio está cerrada.
+
+Al terminar se restauraron letra, densidad, tema y TalkBack. Los datos sintéticos siguen en la app de prueba.
