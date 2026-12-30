@@ -10,6 +10,7 @@ export function TextField({
   keyboardType,
   label,
   maxLength,
+  multiline,
   onChangeText,
   placeholder,
   selectTextOnFocus,
@@ -22,6 +23,7 @@ export function TextField({
   keyboardType?: TextInputProps['keyboardType'];
   label: string;
   maxLength?: number;
+  multiline?: boolean;
   onChangeText?: (value: string) => void;
   placeholder?: string;
   /** For a field that is never empty: typing replaces its value. */
@@ -42,6 +44,7 @@ export function TextField({
         editable={!disabled}
         keyboardType={keyboardType}
         maxLength={maxLength}
+        multiline={multiline}
         onBlur={() => setFocused(false)}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}

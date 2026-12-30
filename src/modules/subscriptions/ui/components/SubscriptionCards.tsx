@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Icon, spokenMoney, Text } from '../../../../shared/components';
+import { Button, Card, Icon, signedMoney, spokenMoney, Text } from '../../../../shared/components';
 import { colors, shape, spacing, tabularFigures, typography, type ColorScheme, type ColorTokens } from '../../../../shared/theme';
 import { formatCurrency } from '../../../../shared/utils/formatCurrency';
 import type {
@@ -23,7 +23,7 @@ const statusIcons: Record<SubscriptionStatus | OccurrenceStatus, string> = {
 };
 
 /** The icon and the word say it; the colour only helps. */
-function StatusTag({ colorScheme, status }: { colorScheme: ColorScheme; status: SubscriptionStatus | OccurrenceStatus }) {
+export function StatusTag({ colorScheme, status }: { colorScheme: ColorScheme; status: SubscriptionStatus | OccurrenceStatus }) {
   const color: keyof ColorTokens = status === 'overdue' ? 'error'
     : status === 'active' || status === 'paid' ? 'tertiary' : 'onSurfaceVariant';
   return (
@@ -42,6 +42,44 @@ function NameAndAmount({ amount, colorScheme, name }: { amount: number; colorSch
     <View style={styles.nameRow}>
       <Text style={[styles.name, { color }]}>{name}</Text>
       <Text accessibilityLabel={spokenMoney(money, 'COP')} style={[typography.titleMedium, tabularFigures, { color }]}>{money}</Text>
+    </View>
+  );
+}
+
+/** Expected amount of a charge and, once there is a movement, the real one and what changes between them. */
+export function ChargeAmounts({ actual, colorScheme, expected }: { actual?: number; colorScheme: ColorScheme; expected: number }) {
+  const lines: [label: string, money: string][] = [['Esperado', formatCurrency(expected, 'COP')]];
+  if (actual !== undefined) lines.push(['Real', formatCurrency(actual, 'COP')]);
+  if (actual !== undefined && actual !== expected) {
+    lines.push(['Diferencia', signedMoney({ amount: actual - expected, currency: 'COP' }, 'income')]);
+  }
+  return (
+    <View>
+      {lines.map(([label, money]) => (
+        <Text
+          key={label}
+          accessibilityLabel={`${label}: ${spokenMoney(money, 'COP')}`}
+          style={[typography.bodyLarge, tabularFigures, { color: colors[colorScheme].onSurface }]}>
+          {label}: {money}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** TalkBack adds which charge it is: the same two buttons repeat in every card. */
+export function ChargeActions({ busy, charge, colorScheme, onLink, onSkip }: {
+  busy: boolean;
+  charge: SubscriptionCharge;
+  colorScheme: ColorScheme;
+  onLink: () => void;
+  onSkip: () => void;
+}) {
+  const hint = `${charge.subscriptionName}, ${subscriptionDate(charge.expectedDate, true)}`;
+  return (
+    <View style={styles.actions}>
+      <Button accessibilityHint={hint} colorScheme={colorScheme} disabled={busy} icon="skip-next" label="Saltar" onPress={onSkip} variant="text" />
+      <Button accessibilityHint={hint} colorScheme={colorScheme} disabled={busy} icon="link" label="Vincular" onPress={onLink} variant="secondary" />
     </View>
   );
 }
@@ -102,10 +140,7 @@ export function ChargeCard({ colorScheme, value, options, busy, onLink, onSkip }
           <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>Cobro esperado sin movimiento vinculado.</Text>
         ) : null}
       </View>
-      <View style={styles.actions}>
-        <Button colorScheme={colorScheme} disabled={busy} icon="skip-next" label="Saltar" onPress={onSkip} variant="text" />
-        <Button colorScheme={colorScheme} disabled={busy} icon="link" label="Vincular" onPress={onLink} variant="secondary" />
-      </View>
+      <ChargeActions busy={busy} charge={value} colorScheme={colorScheme} onLink={onLink} onSkip={onSkip} />
     </Card>
   );
 }

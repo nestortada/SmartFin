@@ -1,17 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatStoredCopBalance } from '../../../shared/utils/copAmountInput';
-import { transactionDateKey } from '../../../shared/utils/transactionDate';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,30 +21,24 @@ import type {
   SubscriptionInput,
   SubscriptionStatus,
 } from '../types';
-import { useCopAmountEdit, useHasDraft, useScreenNavigation, useWriteGuard } from '../../../shared/hooks';
+import { useHasDraft, useScreenNavigation, useWriteGuard } from '../../../shared/hooks';
 import { useSubscriptionsController } from '../hooks/useSubscriptionsController';
-import {
-  subscriptionDate,
-  subscriptionTransactionDate,
-  formatSubscriptionAmountInput,
-  parseSubscriptionAmount,
-  subscriptionMoney,
-} from '../useCases/subscriptionPresentation';
-import {
-  Message,
-  SButton,
-  Sheet,
-  SText,
-  SubscriptionDesign,
-  s,
-  useSubscriptionPalette,
-} from './subscriptionDesign';
-import { SubscriptionNotice } from './components/SubscriptionNotice';
+import { parseSubscriptionAmount } from '../useCases/subscriptionPresentation';
+import { SubscriptionDesign, s, useSubscriptionPalette } from './subscriptionDesign';
+import { SubscriptionLoading, SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
 import { SubscriptionForm } from './SubscriptionForm';
 import { SubscriptionList } from './SubscriptionList';
 import { SubscriptionUpcoming } from './SubscriptionUpcoming';
 import { SubscriptionDetail } from './SubscriptionDetail';
 import { SubscriptionPaymentSheet } from './SubscriptionPaymentSheet';
+import {
+  ChargeAmountSheet,
+  CommitmentInfoSheet,
+  LinkedMovementSheet,
+  RemindersSheet,
+  SkipChargeSheet,
+  StatusSheet,
+} from './SubscriptionSheets';
 
 type Props = {
   activeTheme: AppTheme;
@@ -74,6 +64,8 @@ type Overlay =
       subscription: Subscription;
     }
   | { type: 'movement'; item: SubscriptionHistoryItem };
+const UNAVAILABLE = 'Esta suscripción ya no está disponible. Vuelve al listado para consultar los datos actuales.';
+
 export function SubscriptionsScreen(props: Props) {
   return (
     <SubscriptionDesign theme={props.activeTheme}>
@@ -90,7 +82,6 @@ function SubscriptionContent(props: Props) {
   const [filter, setFilter] = useState<SubscriptionStatus | 'all'>('all');
   const [notes, setNotes] = useState('');
   const [chargeAmount, setChargeAmount] = useState('');
-  const editChargeAmount = useCopAmountEdit(formatSubscriptionAmountInput(chargeAmount));
   const [amountError, setAmountError] = useState<string>();
   const [paymentManual, setPaymentManual] = useState(false);
   const { initialPaymentCharge, onInitialPaymentConsumed } = props;
@@ -119,6 +110,13 @@ function SubscriptionContent(props: Props) {
   const { clearError } = controller;
   // An error belongs to the place where it happened: the next screen or sheet starts without it.
   useEffect(clearError, [clearError, route, overlay, formSheetOpen]);
+  // Here and not in each notice: the same one can be on the screen and in the sheet above it.
+  const unavailable = 'id' in route && !!route.id && !selected && !controller.loading;
+  useAnnounce(unavailable ? UNAVAILABLE : undefined, controller.loading);
+  useAnnounce(controller.notice);
+  useAnnounce(controller.error);
+  // Without a summary, the error state of the whole screen announces itself.
+  useAnnounce(controller.summary ? controller.loadError : undefined);
   const overlayHasDraft = useHasDraft(overlay?.type === 'amount' || overlay?.type === 'skip', [chargeAmount, notes]);
   const closeOverlay = () => guard.leave(overlayHasDraft, () => setOverlay(undefined));
   const back = () => {
@@ -153,21 +151,13 @@ function SubscriptionContent(props: Props) {
       );
     return success;
   };
-  const confirmStatus = async () => {
-    if (overlay?.type !== 'status') return;
-    const { subscription, action } = overlay;
-    const success = await controller.run(api =>
-      action === 'pause'
-        ? api.pauseSubscription(subscription.id)
-        : action === 'resume'
-        ? api.resumeSubscription(subscription.id)
-        : api.cancelSubscription(subscription.id),
-    );
-    if (success) setOverlay(undefined);
+  const runAndClose = async (task: Parameters<typeof controller.run>[0]) => {
+    if (await controller.run(task)) setOverlay(undefined);
   };
+  const sheet = { busy: controller.busy, colorScheme: props.activeTheme, error: controller.error, onClose: closeOverlay };
   const theme = colors[props.activeTheme];
-  // The detail and the form keep the old palette until their own PR.
-  const migrated = route.type === 'list' || route.type === 'upcoming';
+  // The form keeps the old palette until its own PR.
+  const migrated = route.type !== 'form';
   const title =
     route.type === 'list'
       ? 'Suscripciones'
@@ -267,10 +257,7 @@ function SubscriptionContent(props: Props) {
           controller.loadError && !controller.loading ? (
             <ErrorState colorScheme={props.activeTheme} message={controller.loadError} onRetry={controller.reload} />
           ) : (
-            <View style={styles.loading}>
-              <ActivityIndicator color={theme.primary} />
-              <Text style={[typography.bodyMedium, { color: theme.onSurfaceVariant }]}>Cargando…</Text>
-            </View>
+            <SubscriptionLoading colorScheme={props.activeTheme} />
           )
         ) : null}
         {route.type === 'list' && controller.summary ? (
@@ -304,6 +291,7 @@ function SubscriptionContent(props: Props) {
         {route.type === 'detail' && selected ? (
           <SubscriptionDetail
             key={selected.id}
+            colorScheme={props.activeTheme}
             value={selected}
             options={controller.options}
             acquireApi={controller.acquireApi}
@@ -347,9 +335,10 @@ function SubscriptionContent(props: Props) {
             }}
           />
         ) : null}
-        {'id' in route && route.id && !selected && !controller.loading ? (
-          <Message
-            text="Esta suscripción ya no está disponible. Vuelve al listado para consultar los datos actuales."
+        {unavailable ? (
+          <SubscriptionNotice
+            colorScheme={props.activeTheme}
+            text={UNAVAILABLE}
             action="Volver al listado"
             onPress={() => setRoute({ type: 'list' })}
           />
@@ -357,14 +346,12 @@ function SubscriptionContent(props: Props) {
       </ScrollView>
       {overlay?.type === 'payment' ? (
         <SubscriptionPaymentSheet
+          {...sheet}
           manualInitially={paymentManual}
           charge={overlay.charge}
           options={controller.options}
           acquireApi={controller.acquireApi}
           revision={controller.revision}
-          busy={controller.busy}
-          error={controller.error}
-          onClose={() => setOverlay(undefined)}
           onCreateTransaction={
             props.onCreateTransaction
               ? () => {
@@ -377,238 +364,67 @@ function SubscriptionContent(props: Props) {
                 }
               : undefined
           }
-          onConfirm={async transactionId => {
-            const success = await controller.run(api =>
-              api.confirmSubscriptionPayment({
-                occurrenceId: overlay.charge.id,
-                transactionId,
-              }),
-            );
-            if (success) setOverlay(undefined);
-          }}
+          onConfirm={transactionId => runAndClose(api =>
+            api.confirmSubscriptionPayment({ occurrenceId: overlay.charge.id, transactionId }),
+          )}
         />
       ) : null}
       {overlay?.type === 'amount' ? (
-        <Sheet
-          title="Importe de este cobro"
-          busy={controller.busy}
-          onClose={closeOverlay}
-        >
-          <SText style={s.heading}>{overlay.charge.subscriptionName}</SText>
-          <SText>{subscriptionDate(overlay.charge.expectedDate, true)}</SText>
-          <Message text="Cambia únicamente el importe esperado de esta fecha. El precio contractual, otros meses y el importe del movimiento real se conservan." />
-          <TextInput
-            accessibilityLabel="Importe esperado de este cobro"
-            value={formatSubscriptionAmountInput(chargeAmount)}
-            onChangeText={value =>
-              setChargeAmount(editChargeAmount(value))
+        <ChargeAmountSheet
+          {...sheet}
+          // A mistake in the field replaces the failure of the previous try.
+          error={amountError ? undefined : controller.error}
+          amount={chargeAmount}
+          amountError={amountError}
+          charge={overlay.charge}
+          onChangeAmount={setChargeAmount}
+          onConfirm={async () => {
+            let amount: number;
+            try {
+              amount = parseSubscriptionAmount(chargeAmount);
+            } catch (reason) {
+              setAmountError(reason instanceof Error ? reason.message : 'Importe inválido.');
+              return;
             }
-            keyboardType="decimal-pad"
-            style={[s.input, { color: p.text, borderColor: p.border }]}
-          />
-          {amountError || controller.error ? (
-            <Message text={amountError ?? controller.error!} error />
-          ) : null}
-          <SButton
-            label="Guardar importe de este cobro"
-            disabled={controller.busy}
-            onPress={() => {
-              void (async () => {
-                try {
-                  const amount = parseSubscriptionAmount(chargeAmount);
-                  setAmountError(undefined);
-                  const success = await controller.run(api =>
-                    api.updateSubscriptionOccurrenceAmount(
-                      overlay.charge.id,
-                      amount,
-                    ),
-                  );
-                  if (success) setOverlay(undefined);
-                } catch (reason) {
-                  setAmountError(
-                    reason instanceof Error
-                      ? reason.message
-                      : 'Importe inválido.',
-                  );
-                }
-              })();
-            }}
-          />
-        </Sheet>
+            setAmountError(undefined);
+            await runAndClose(api => api.updateSubscriptionOccurrenceAmount(overlay.charge.id, amount));
+          }}
+        />
       ) : null}
       {overlay?.type === 'skip' ? (
-        <Sheet
-          title="Saltar este cobro"
-          busy={controller.busy}
-          onClose={closeOverlay}
-        >
-          <SText style={s.heading}>{overlay.charge.subscriptionName}</SText>
-          <SText>
-            {subscriptionDate(overlay.charge.expectedDate, true)} ·{' '}
-            {subscriptionMoney(overlay.charge.expectedAmount)}
-          </SText>
-          <Message text="Este cobro se marcará como saltado. La suscripción continuará con el siguiente periodo." />
-          <TextInput
-            accessibilityLabel="Nota opcional"
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            placeholder="Nota opcional"
-            placeholderTextColor={p.muted}
-            style={[s.input, { color: p.text, borderColor: p.border }]}
-          />
-          {controller.error ? <Message text={controller.error} error /> : null}
-          <SButton
-            label="Confirmar salto"
-            disabled={controller.busy}
-            onPress={() => {
-              void controller
-                .run(api =>
-                  api.skipSubscriptionOccurrence(
-                    overlay.charge.id,
-                    notes.trim() || undefined,
-                  ),
-                )
-                .then(success => {
-                  if (success) setOverlay(undefined);
-                });
-            }}
-          />
-        </Sheet>
+        <SkipChargeSheet
+          {...sheet}
+          charge={overlay.charge}
+          notes={notes}
+          onChangeNotes={setNotes}
+          onConfirm={() => runAndClose(api => api.skipSubscriptionOccurrence(overlay.charge.id, notes.trim() || undefined))}
+        />
       ) : null}
       {overlay?.type === 'status' ? (
-        <Sheet
-          title={
-            overlay.action === 'cancel'
-              ? 'Cancelar compromiso'
-              : overlay.action === 'pause'
-              ? 'Pausar suscripción'
-              : 'Reanudar suscripción'
-          }
-          busy={controller.busy}
-          onClose={() => setOverlay(undefined)}
-        >
-          <SText style={s.heading}>{overlay.subscription.name}</SText>
-          <SText>
-            {overlay.action === 'resume'
-              ? 'Se calculará el siguiente cobro desde hoy. No se recuperarán periodos transcurridos durante la pausa.'
-              : overlay.action === 'pause'
-              ? 'Los pendientes futuros se marcarán como saltados por pausa y dejarán de proyectarse. Sus recordatorios se cancelarán. Los cobros de hoy y anteriores se conservan.'
-              : 'Esta acción es definitiva dentro de SmartFin. Los pendientes futuros dejarán de proyectarse y se cancelarán sus recordatorios. El historial y los cobros de hoy o anteriores se conservan.'}
-          </SText>
-          <Message text="Esta acción no cancela ni modifica el servicio con su proveedor." />
-          {controller.error ? <Message text={controller.error} error /> : null}
-          <SButton
-            label={
-              overlay.action === 'cancel'
-                ? 'Cancelar compromiso definitivamente'
-                : overlay.action === 'pause'
-                ? 'Confirmar pausa'
-                : 'Confirmar reanudación'
-            }
-            danger={overlay.action === 'cancel'}
-            disabled={controller.busy}
-            onPress={() => {
-              void confirmStatus();
-            }}
-          />
-          <SButton
-            label="Volver"
-            secondary
-            disabled={controller.busy}
-            onPress={() => setOverlay(undefined)}
-          />
-        </Sheet>
+        <StatusSheet
+          {...sheet}
+          action={overlay.action}
+          onConfirm={() => runAndClose(api =>
+            overlay.action === 'pause'
+              ? api.pauseSubscription(overlay.subscription.id)
+              : overlay.action === 'resume'
+              ? api.resumeSubscription(overlay.subscription.id)
+              : api.cancelSubscription(overlay.subscription.id),
+          )}
+          subscription={overlay.subscription}
+        />
       ) : null}
-      {overlay?.type === 'info' ? (
-        <Sheet
-          title="Compromiso mensual equivalente"
-          onClose={() => setOverlay(undefined)}
-        >
-          <SText>
-            Es una estimación que distribuye los compromisos activos a lo largo
-            del año. No representa el gasto real de este mes ni dinero
-            descontado.
-          </SText>
-          <SText>
-            Las recurrencias mensuales se anualizan según su intervalo. Las
-            semanales y diarias usan el promedio gregoriano de 365,2425 días; el
-            mensual se calcula desde el anual.
-          </SText>
-        </Sheet>
-      ) : null}
+      {overlay?.type === 'info' ? <CommitmentInfoSheet colorScheme={props.activeTheme} onClose={closeOverlay} /> : null}
       {overlay?.type === 'reminders' ? (
-        <Sheet
-          title="Recordatorios del dispositivo"
-          busy={controller.busy}
-          onClose={() => setOverlay(undefined)}
-        >
-          <Message
-            text={
-              !controller.sync?.reminders.available
-                ? 'Este dispositivo no ofrece recordatorios compatibles. El módulo de suscripciones continúa funcionando.'
-                : controller.sync.reminders.permission === 'granted'
-                ? 'Notificaciones permitidas. Los avisos siguen la hora local del dispositivo.'
-                : 'Notificaciones bloqueadas. La intención de programación se conserva.'
-            }
-          />
-          <SText>
-            Activa o modifica los avisos desde el formulario de cada
-            suscripción. En pantalla bloqueada el contenido es genérico.
-          </SText>
-          {controller.sync?.reminders.available ? (
-            <>
-              <SButton
-                label="Solicitar permiso de notificaciones"
-                disabled={controller.busy}
-                onPress={() => {
-                  void controller.reminders(true);
-                }}
-              />
-              <SButton
-                label="Abrir ajustes del dispositivo"
-                secondary
-                onPress={() => {
-                  void Linking.openSettings().catch(() => undefined);
-                }}
-              />
-              <SButton
-                label="Reintentar programación"
-                secondary
-                disabled={controller.busy}
-                onPress={() => {
-                  void controller.reminders();
-                }}
-              />
-            </>
-          ) : null}
-          {controller.notice ? <Message text={controller.notice} /> : null}
-          {controller.error ? <Message text={controller.error} error /> : null}
-        </Sheet>
+        <RemindersSheet {...sheet} notice={controller.notice} onSync={controller.reminders} reminders={controller.sync?.reminders} />
       ) : null}
       {overlay?.type === 'movement' && overlay.item.transaction ? (
-        <Sheet
-          title="Movimiento vinculado"
-          onClose={() => setOverlay(undefined)}
-        >
-          <SText style={s.heading}>
-            {overlay.item.transaction.description}
-          </SText>
-          <SText style={s.money}>
-            {subscriptionMoney(overlay.item.transaction.amount)}
-          </SText>
-          <SText>
-            {subscriptionTransactionDate(transactionDateKey(overlay.item.transaction), true)}
-          </SText>
-          <SText>
-            Cuenta:{' '}
-            {controller.options.accounts.find(
-              value => value.id === overlay.item.transaction?.accountId,
-            )?.name ?? 'Cuenta no disponible'}
-          </SText>
-          <SText>{overlay.item.transaction.notes}</SText>
-          <Message text="Este movimiento ya está registrado. La vinculación no genera otro gasto." />
-        </Sheet>
+        <LinkedMovementSheet
+          account={controller.options.accounts.find(value => value.id === overlay.item.transaction?.accountId)?.name ?? 'Cuenta no disponible'}
+          colorScheme={props.activeTheme}
+          onClose={closeOverlay}
+          transaction={overlay.item.transaction}
+        />
       ) : null}
     </KeyboardAvoidingView>
   );
@@ -626,5 +442,4 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   iconButton: { alignItems: 'center', justifyContent: 'center', minHeight: minTouchTarget, minWidth: minTouchTarget },
-  loading: { alignItems: 'center', gap: spacing.md, padding: spacing.xl },
 });

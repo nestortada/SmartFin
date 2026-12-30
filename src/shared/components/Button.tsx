@@ -26,6 +26,8 @@ type ButtonProps = {
   disabled?: boolean;
   /** For an operation that the button does not start itself. */
   busy?: boolean;
+  /** What TalkBack adds after the label when several buttons share it, such as which item it acts on. */
+  accessibilityHint?: string;
   /** For a button that shows or hides what is below it. */
   expanded?: boolean;
 };
@@ -38,6 +40,7 @@ export function Button({
   icon,
   disabled = false,
   busy = false,
+  accessibilityHint,
   expanded,
 }: ButtonProps) {
   const theme = colors[colorScheme];
@@ -67,6 +70,7 @@ export function Button({
 
   return (
     <Pressable
+      accessibilityHint={accessibilityHint}
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ busy: inProgress, disabled: blocked, expanded }}

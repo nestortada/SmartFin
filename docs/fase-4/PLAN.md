@@ -432,6 +432,18 @@ El defecto previo del reembolso queda resuelto en el PR 2: al editarlo, tocar el
 - **Doble toque:** medido con la app completa sobre SQLite real en Node, igual antes y después. Registrar guarda un movimiento, vincular y saltar llaman una vez a su caso de uso, y las tarjetas quedan bloqueadas mientras se guarda.
 - **Pruebas:** nueva, `subscriptionListStage46e`. Ninguna existente cambia. «COMPROMISO MENSUAL» se conserva porque lo busca `SubscriptionInterfaceTest.kt`. Sin comprobar en un dispositivo: letra máxima, TalkBack, contraste en pantalla y frames.
 
+**4.6E, PR 3, detalle de una suscripción y sus hojas (2026-12-29).** Solo diseño: ningún importe, fecha, estado, consulta ni cobro cambia. Las reglas aprobadas para el PR 5 siguen ahí.
+- **Detalle:** nombre, estado, importe y datos en una sola tarjeta; historial con los mismos cobros, páginas y acciones. «Cancelar» pasa a botón de texto.
+- **Hojas (`SubscriptionSheets`, `SubscriptionPaymentSheet`):** información, recordatorios, vincular, movimiento vinculado, saltar, importe del cobro y pausar, reanudar o cancelar usan `BottomSheet`. La acción queda fija abajo, con su error encima, y mientras guarda no se puede cambiar ni cerrar nada. Se quita «Volver» de la hoja de estado: «Cerrar» y Atrás hacen lo mismo.
+- **Vincular:** «Esperado», «Real» y «Diferencia» salen justo debajo del movimiento elegido. Con el botón fijo abajo, solo se puede vincular uno que esté en la página a la vista.
+- **Importes:** `formatCurrency`, como en el PR 2. «COP» solo queda en el formulario.
+- **TalkBack, «Saltar» y «Vincular»:** añaden la suscripción y la fecha («Netflix, 11 de octubre de 2026»), también en «Próximos cobros». Van en la indicación, no en la etiqueta: el texto y la etiqueta siguen iguales, y `SubscriptionInterfaceTest.kt` no cambia.
+- **TalkBack, avisos:** uno nuevo se anuncia una vez (`useAnnounce`), aunque se vea a la vez en la pantalla y en la hoja. Android no anuncia una región viva que aparece junto con su texto.
+- **Doble toque:** pausar, cambiar el importe, saltar y vincular escriben una vez.
+- **Compartido:** `Button` gana `accessibilityHint` y `TextField`, `multiline`.
+- **Sin migrar:** formulario, sus hojas y selector de fecha (PR 4). Entonces se retiran también `subscriptionMoney` y los estilos antiguos sin uso.
+- **Pruebas:** nueva, `subscriptionDetailStage46e`, con trece casos. Ninguna existente cambia. Sin comprobar en un dispositivo: letra máxima, teclado, TalkBack, contraste en pantalla y frames.
+
 ### 4.7 Validación y cierre
 Prueba manual (§8), API 24 y 35, teléfono (Android 15), `docs/cierre-fase4.md` y documentación. Merge sin squash, con tu autorización.
 
@@ -680,5 +692,5 @@ Quedan por debajo del mínimo, sin corregir en esta etapa:
 | 4.6B Agregar movimiento | Fusionada (2026-12-28) | PR #47, `885dfd57`; PR #48, `3fed8f2e`; PR #49, `69a56975`; PR #50, `d04d3680`; PR #51, `45f4bc66`, y PR #52 hacia `main`, `ad6b52f1` | Cuatro PRs: valores iniciales, hoja e importe, categoría y «Pagas con», y el resto. PR 2 y hoja de D-U17 comprobados en el Honor, con TalkBack. TalkBack comprobado también en los PR 3 y 4; la edición en el teléfono, sin comprobar |
 | 4.6C Movimientos | Fusionada (2026-12-29) | PR #53, `f8cdcafd`; PR #54, `ec5e52ad`; PR #55, `9f64a108`; PR #56, `b4c89c42`; PR #57, `13f80b00`, y PR #58 hacia `main`, `ed2ed0f4` | Cinco PRs: defectos, 4x1000, cabecera y filtros, fila, y detalle. Detalle comprobado en el Honor. D-U18, en el PR #59, comprobada en el Honor (oscuro, letra máxima y foco de TalkBack) |
 | 4.6D Tarjetas | Fusionada (2026-12-29) | PR #60, `d77eeed0`; PR #61, `1e56b52e`; PR #63, `f0dce0d0`; PR #64, `b214650c`; PR #65, `e535e576`, y PR #66 hacia `main`, `6dae03d7` | PR 2 a PR 5 comprobados en el Honor; PR 1, sin comprobar en un dispositivo. **Sin comprobar: TalkBack y frames**; van en la sesión final de la 4.6E |
-| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR 2 en `fase-4-6e2-suscripciones` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 y PR 2, sin comprobar en un dispositivo |
+| 4.6E Pantallas | En curso | PR #67, `093eae6b`; PR #69, `4b87b659`; PR 3 en `fase-4-6e3-suscripciones` | Doce PRs hacia `fase-4-6e-integracion`. PR 1 a PR 3, sin comprobar en un dispositivo |
 | 4.7 Cierre | Pendiente | | |

@@ -5,8 +5,9 @@ import { colors, minTouchTarget, spacing, typography, type ColorScheme } from '.
 import type { Subscription, SubscriptionFormOptions, SubscriptionStatus, SubscriptionSummary, SubscriptionSyncResult } from '../types';
 import { subscriptionDate } from '../useCases/subscriptionPresentation';
 import { SubscriptionCard } from './components/SubscriptionCards';
-import { SubscriptionNotice } from './components/SubscriptionNotice';
+import { SubscriptionNotice, useAnnounce } from './components/SubscriptionNotice';
 
+const NO_MATCHES = 'No hay suscripciones con este estado.';
 const FILTERS: { id: SubscriptionStatus | 'all'; label: string }[] = [
   { id: 'all', label: 'Todas' },
   { id: 'active', label: 'Activas' },
@@ -31,6 +32,7 @@ export function SubscriptionList({ colorScheme, subscriptions, summary, sync, op
 }) {
   const theme = colors[colorScheme];
   const visible = subscriptions.filter(value => filter === 'all' || value.status === filter);
+  useAnnounce(subscriptions.length && !visible.length ? NO_MATCHES : undefined);
   const count = (id: SubscriptionStatus | 'all') => subscriptions.filter(value => id === 'all' || value.status === id).length;
   const { nextCharge, overdueCount } = summary;
   const reminders = sync?.reminders;
@@ -131,7 +133,7 @@ export function SubscriptionList({ colorScheme, subscriptions, summary, sync, op
           {visible.map(value => (
             <SubscriptionCard key={value.id} colorScheme={colorScheme} onPress={() => onOpen(value.id)} options={options} value={value} />
           ))}
-          {visible.length ? null : <SubscriptionNotice colorScheme={colorScheme} text="No hay suscripciones con este estado." />}
+          {visible.length ? null : <SubscriptionNotice colorScheme={colorScheme} text={NO_MATCHES} />}
         </>
       ) : (
         <>
