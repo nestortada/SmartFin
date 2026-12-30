@@ -8,6 +8,7 @@ import { useSubscriptionQuery } from '../hooks/useSubscriptionQuery';
 import {
   expectedChargeTotal,
   chargeRange,
+  civilDateError,
   groupCharges,
   subscriptionDate,
 } from '../useCases/subscriptionPresentation';
@@ -36,6 +37,8 @@ export function SubscriptionUpcoming({
 }) {
   const [days, setDays] = useState<7 | 30 | 'custom'>(7);
   const [range, setRange] = useState(() => chargeRange(7));
+  // A date still being typed: the charges are asked for only with complete ones.
+  const [unfinished, setUnfinished] = useState<{ from?: string; to?: string }>({});
   useEffect(() => {
     if (days !== 'custom') setRange(chargeRange(days));
   }, [days, revision]);
@@ -43,7 +46,7 @@ export function SubscriptionUpcoming({
   const query = useCallback(async () => {
     const api = await acquireApi();
     return {
-      range, // the dates of these charges: the ones being typed may be unfinished
+      range, // the dates of these charges, while the next ones load
       charges: await api.getUpcomingSubscriptionCharges(range),
       overdue: await api.getOverdueSubscriptionCharges({
         limit: 50,
@@ -66,6 +69,22 @@ export function SubscriptionUpcoming({
       value={value}
     />
   );
+  const dateField = (key: 'from' | 'to', label: string) => {
+    const typed = unfinished[key];
+    return (
+      <CivilDateField
+        colorScheme={colorScheme}
+        error={typed === undefined ? undefined : civilDateError(typed)}
+        label={label}
+        onChange={value => {
+          const valid = !civilDateError(value);
+          setUnfinished(current => ({ ...current, [key]: valid ? undefined : value }));
+          if (valid) setRange(current => ({ ...current, [key]: value }));
+        }}
+        value={typed ?? range[key]}
+      />
+    );
+  };
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[typography.titleMedium, { color: theme.onSurface }]}>{text}</Text>
   );
@@ -82,6 +101,7 @@ export function SubscriptionUpcoming({
             label={value === 'custom' ? 'Personalizado' : `Próximos ${value} días`}
             onPress={() => {
               setDays(value);
+              setUnfinished({});
               if (value !== 'custom') setRange(chargeRange(value));
             }}
             selected={days === value}
@@ -90,13 +110,8 @@ export function SubscriptionUpcoming({
       </View>
       {days === 'custom' ? (
         <Card colorScheme={colorScheme}>
-          <CivilDateField colorScheme={colorScheme} label="Desde" onChange={from => setRange(current => ({ ...current, from }))} value={range.from} />
-          <CivilDateField
-            colorScheme={colorScheme}
-            label="Hasta (incluido)"
-            onChange={to => setRange(current => ({ ...current, to }))}
-            value={range.to}
-          />
+          {dateField('from', 'Desde')}
+          {dateField('to', 'Hasta (incluido)')}
         </Card>
       ) : null}
       {result.loading ? (

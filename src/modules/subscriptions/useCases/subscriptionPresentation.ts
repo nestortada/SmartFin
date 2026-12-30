@@ -136,6 +136,25 @@ export type SubscriptionFormDraft = {
   offsets: number[];
   time: string;
 };
+/** What is wrong with a date being typed; undefined when it is complete and exists. */
+export function civilDateError(value: string): string | undefined {
+  try {
+    parseCivilDate(value);
+    return undefined;
+  } catch (reason) {
+    return reason instanceof Error ? reason.message : 'Fecha inválida.';
+  }
+}
+/** The date proposes the billing day only when it is complete, and never changes one already chosen. */
+export function draftWithAnchorDate(
+  draft: SubscriptionFormDraft,
+  anchorDate: string,
+  dayChosen: boolean,
+): SubscriptionFormDraft {
+  return dayChosen || civilDateError(anchorDate)
+    ? { ...draft, anchorDate }
+    : { ...draft, anchorDate, billingDay: String(Number(anchorDate.slice(-2))) };
+}
 export function subscriptionDraft(value?: Subscription): SubscriptionFormDraft {
   const anchorDate = value?.anchorDate ?? civilDate(new Date());
   return {

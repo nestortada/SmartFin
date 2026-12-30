@@ -260,10 +260,10 @@ test('a chosen movement can be linked only while its page is on screen', async (
   try {
     await s.f.save({ accountId: 'bank', amount: 44900.5, merchantName: 'Netflix' });
     const real = s.api.getSubscriptionPaymentCandidates.bind(s.api);
-    // A first page of 30 copies with their own ids, and a second one with another movement.
+    // A first page of 30 copies with their own ids, one more to say that there is another page, and a second one with another movement.
     jest.spyOn(s.api, 'getSubscriptionPaymentCandidates').mockImplementation(async input => {
       const [found] = await real({ ...input, offset: 0 });
-      return Array.from({ length: input.offset ? 1 : 30 }, (_, index) => ({
+      return Array.from({ length: input.offset ? 1 : 31 }, (_, index) => ({
         ...found!, transaction: { ...found!.transaction, id: `copy-${input.offset}-${index}` },
       }));
     });
@@ -290,7 +290,7 @@ test('the page of movements goes back to the first one only when the search chan
     const real = s.api.getSubscriptionPaymentCandidates.bind(s.api);
     const asked = jest.spyOn(s.api, 'getSubscriptionPaymentCandidates').mockImplementation(async input => {
       const [found] = await real({ ...input, query: '', suggestedOnly: false, offset: 0 });
-      return Array.from({ length: 30 }, (_, index) => ({
+      return Array.from({ length: 31 }, (_, index) => ({
         ...found!, transaction: { ...found!.transaction, id: `copy-${input.offset}-${index}` },
       }));
     });
@@ -316,5 +316,27 @@ test('the page of movements goes back to the first one only when the search chan
     await search('net');
     await wait();
     expect(last()).toEqual({ query: 'net', offset: 0 });
+  } finally { await s.close(); }
+});
+
+test.each([[30, false], [31, true]])('with exactly %s movements, another page is offered: %s', async (count, offered) => {
+  const s = await open();
+  try {
+    for (let index = 0; index < count; index++) await s.f.save({ accountId: 'bank', amount: 44900.5, merchantName: 'Netflix' });
+    await s.tap('Próximos cobros');
+    await s.tap('Vincular');
+    const shown = () => new Set(s.view.root.findAll(node => node.props.accessibilityRole === 'radio' && node.props.accessibilityLabel === 'Seleccionar Netflix' && node.props.onPress)
+      .map(node => node.props.onPress)).size;
+    expect([shown(), s.buttons('Más movimientos').length > 0]).toEqual([30, offered]);
+    if (offered) {
+      await s.tap('Más movimientos');
+      expect([shown(), s.buttons('Más movimientos').length]).toEqual([1, 0]);
+      // The one of the second page was also asked for by the first, which does not show it: it cannot be linked from there.
+      const confirm = () => s.buttons('Vincular movimiento seleccionado')[0]!.props.disabled;
+      await s.tap('Seleccionar Netflix');
+      expect(confirm()).toBe(false);
+      await s.tap('Anteriores');
+      expect(confirm()).toBe(true);
+    }
   } finally { await s.close(); }
 });

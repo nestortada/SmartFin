@@ -805,12 +805,17 @@ export function synchronizeSubscriptionState(
       const title =
         offsetDays === 0
           ? `${subscription.name} se cobra hoy`
-          : `${subscription.name} se cobra en ${offsetDays} días`;
+          : `${subscription.name} se cobra en ${offsetDays} ${offsetDays === 1 ? 'día' : 'días'}`;
+      // One already due keeps the title it had before the singular: rescheduling it now could lose or repeat it.
+      const dueTitle =
+        offsetDays === 1 && fireAt <= now
+          ? `${subscription.name} se cobra en 1 días`
+          : title;
       const message = noticeAmount(occurrence.expectedAmount);
       if (
         existing &&
         existing.fireAt === fireAt &&
-        existing.title === title &&
+        [title, dueTitle].includes(existing.title) &&
         existing.message === message &&
         existing.desired === 'scheduled'
       )

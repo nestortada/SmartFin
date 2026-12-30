@@ -5,16 +5,20 @@ import { colors, minTouchTarget, shape, spacing, typography, type ColorScheme } 
 import { civilDate, parseCivilDate } from '../../useCases/recurrence';
 import { subscriptionDate } from '../../useCases/subscriptionPresentation';
 import { PickerField } from './PickerField';
+import { SubscriptionNotice, useAnnounce } from './SubscriptionNotice';
 
-export function CivilDateField({ colorScheme, disabled, label, value, onChange }: {
+export function CivilDateField({ colorScheme, disabled, error, label, value, onChange }: {
   colorScheme: ColorScheme;
   disabled?: boolean;
+  /** What is wrong with the date: in the sheet while it is open, under the field after. */
+  error?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
 }) {
   const theme = colors[colorScheme];
   const [open, setOpen] = useState(false);
+  useAnnounce(error);
   const [requested, setMonth] = useState(value.slice(0, 7));
   let display = value;
   try {
@@ -47,6 +51,7 @@ export function CivilDateField({ colorScheme, disabled, label, value, onChange }
           setOpen(true);
         }}
         text={display}
+        warning={open ? undefined : error}
       />
       {open ? (
         <BottomSheet
@@ -63,6 +68,7 @@ export function CivilDateField({ colorScheme, disabled, label, value, onChange }
             placeholder="2026-10-15"
             value={value}
           />
+          {error ? <SubscriptionNotice colorScheme={colorScheme} error text={error} /> : null}
           <View>
             <View style={styles.month}>
               {arrow('chevron-left', 'Mes anterior', -1)}
