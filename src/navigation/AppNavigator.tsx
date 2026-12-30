@@ -232,15 +232,18 @@ export function AppNavigator() {
 
   const handleThemeChange = useCallback(
     async (theme: SettingsState['theme']) => {
-      if (!settingsRepository) {
-        await persistSettings({ ...settings, theme });
-        return;
-      }
+      // It saves the access settings too: during another settings task it would bring back their old values.
+      await runSettingsTask('Cambiando el tema...', async () => {
+        if (!settingsRepository) {
+          await persistSettings({ ...settings, theme });
+          return;
+        }
 
-      const nextSettings = await updateTheme(settingsRepository, settings, theme);
-      setSettings(nextSettings);
+        const nextSettings = await updateTheme(settingsRepository, settings, theme);
+        setSettings(nextSettings);
+      });
     },
-    [persistSettings, settings, settingsRepository],
+    [persistSettings, runSettingsTask, settings, settingsRepository],
   );
 
   const handleToggleBiometrics = useCallback(
@@ -309,7 +312,7 @@ export function AppNavigator() {
         return;
       }
 
-      await runSettingsTask('Desactivando PIN de acceso...', async () => {
+      await runSettingsTask('Desactivando PIN de acceso...', async owner => {
         if (!settingsRepository) {
           await persistSettings({
             ...settings,
@@ -322,6 +325,7 @@ export function AppNavigator() {
           settingsRepository,
           securityService,
           settings,
+          () => owner.confirmed('PIN desactivado, pero no se pudo borrar la clave guardada. SmartFin ya no la pide ni la usa.'),
         );
         setSettings(nextSettings);
       });

@@ -68,12 +68,21 @@ export async function setLocalAccessSecret(
   return updateLocalCredentialEnabled(settingsRepository, currentSettings, true);
 }
 
+/** Saves the setting first: the other order can leave the app asking for a PIN that no longer exists. */
 export async function disableLocalAccessSecret(
   settingsRepository: SettingsRepository,
   securityService: SecurityService,
   currentSettings: SettingsState,
+  /** The PIN is already off, but its key is still stored. Nothing reads it while the setting is off. */
+  onSecretNotCleared?: () => void,
 ): Promise<SettingsState> {
-  await securityService.clearLocalCredential();
+  const nextSettings = await updateLocalCredentialEnabled(settingsRepository, currentSettings, false);
 
-  return updateLocalCredentialEnabled(settingsRepository, currentSettings, false);
+  try {
+    await securityService.clearLocalCredential();
+  } catch {
+    onSecretNotCleared?.();
+  }
+
+  return nextSettings;
 }
